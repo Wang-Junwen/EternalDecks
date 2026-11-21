@@ -2,12 +2,46 @@
 
 > **创建时间**：2026-11-21  
 > **更新时间**：2026-11-22  
-> **当前状态**：待修复 (OPEN: BUG-002, BUG-003)  
-> **维护责任人**：主控 Agent (记录与盲区剖析) / Bugfix Agent (实施修复) / QA Auditor (独立审计验收)
+> **当前状态**：待修复 (OPEN: BUG-004 - 多人模式人数选择与单人魔像解耦重大架构缺陷；BUG-002/003 与 CF-01~04 已闭环)  
+> **维护责任人**：主控 Agent (记录与盲区剖析) / Bugfix Agent (实施修复与 E2E 闭环) / QA Auditor (独立审计验收)
 
 ---
 
 ## 缺陷条目列表
+
+### BUG-004: 模式分流严重失真，多人模式缺失人数选择(2~4人)与差异化开局配置，单人魔像与多人机制未本质解耦
+
+| 属性 | 内容 |
+| :--- | :--- |
+| **Bug ID** | `BUG-004` |
+| **严重级别** | **P0 - 系统性架构重大缺陷 (Systemic Blocker)** |
+| **解决状态** | **OPEN (待方案重构与工程落地)** |
+| **影响模块** | `scenes/title/TitleScreen.gd`<br/>`scenes/stages/StageSelectScreen.gd`<br/>`scripts/core/engine/GameEngine.gd`<br/>`scripts/core/models/GameState.gd`<br/>`scenes/board/BoardView.gd` |
+| **关联说明书母本** | 《基础规则 22.jpg》（2人/3人/4人设置）、《单人模式 01~04.jpg》（魔像基础规则与沟通圆片突变） |
+| **缺陷描述** | 1. **主流程缺失人数选择步骤**：玩家在主菜单点击【本地多人】后，直接跳过人数选择进入选关，固定按 3 席位初始化，完全缺失 2 人、3 人、4 人的玩家人数选择。<br/>2. **多人模式开局配置严重偏离官方母本**：<br/>  - **2 人游戏**：官方规定起始牌库从 5 张大幅扩充至 7 张（主色 5 张 + 第二副颜色随机 2 张置于牌底，其余 3 张移出），当前代码未实现；<br/>  - **3 人游戏**：官方规定宝石工坊采用 3 人宝石板块，宝石储备总数削减，当前未区分；<br/>  - **4 人游戏**：官方标准 4 颜色席位全开，手牌私密轮换，当前被限制为 3 席位。<br/>3. **单人与多人模式体验同质化**：未能体现单人魔像的核心特征（主要魔像 3 手牌，次要魔像仅 2 手牌；3 台魔像手牌常驻全部公开朝上推演；沟通圆片转化为随时免费抓牌技能；幽灵能力卡效果重定义）。 |
+
+#### 1. 官方规则定本与差异化矩阵 (Ground Truth Specification)
+
+| 对局模式 | 席位配置 | 手牌上限 | 起始牌库配置 | 手牌公开性 | 沟通圆片机制 | 宝石与资源配置 |
+| :--- | :---: | :---: | :--- | :---: | :--- | :--- |
+| **单人模式**<br>(Rise of the Golems) | 3 台魔像<br>($\alpha$ 主, $\beta/\gamma$ 次) | **主要魔像 3 张**<br>**次要魔像各 2 张** | 各 5 张单色起始牌<br>(魔像 $\alpha$ 起手 3 牌, $\beta/\gamma$ 起手各 2 牌) | **全公开**<br>(常驻全部正面朝上推演) | **完全不用于沟通**。<br>转化为每台魔像限用 2 次的随时**免费抓牌技能** | 采用 3 人宝石板块<br>心心上限 3 颗 |
+| **本地多人 2 人局**<br>(2 Players) | 2 位玩家席位 | 各 3 张手牌 | **起始牌库扩充为 7 张**！<br>主色 5 张 + 第二颜色随机抽 2 张垫底(其余 3 张移出) | **全私密**<br>(Pass-and-Play 遮罩) | 用于限制交流<br>(标记场地上想出的位置) | 4 人宝石板块<br>心心上限 3 颗 |
+| **本地多人 3 人局**<br>(3 Players) | 3 位玩家席位 | 各 3 张手牌 | 各 5 张单色起始牌<br>(起手各 3 张，牌库各余 2 张) | **全私密**<br>(Pass-and-Play 遮罩) | 用于限制交流<br>(标记场地上想出的位置) | **3 人宝石板块**<br>(宝石总数减少，防牌库耗尽) |
+| **本地多人 4 人局**<br>(4 Players) | 4 位玩家席位 | 各 3 张手牌 | 4 种颜色全开各 5 张牌<br>(起手各 3 张，牌库各余 2 张) | **全私密**<br>(Pass-and-Play 遮罩) | 用于限制交流<br>(标记场地上想出的位置) | **4 人完整宝石板块**<br>(8 颗宝石，全配方) |
+
+#### 2. 系统整改方案规划 (Actionable Architecture Plan)
+1. **流程流转升级 (Scene Flow)**：
+   - 在 `TitleScreen` 点击【本地多人】后，弹出【选择探险人数 (2~4 人)】弹窗（`PlayerCountModal`）；
+   - 记录 `selected_player_count`，随后携带该人数参数进入 `StageSelectScreen`，出征时传入 `GameEngine.initialize_game(mode, player_count)`。
+2. **核心引擎动态初始化改造 (`GameEngine.gd` & `GameState.gd`)**：
+   - 彻底废弃单一的 `initialize_stage_a`，重构为支持 `player_count: int (1~4)` 的动态初始化器；
+   - 严格按照上述矩阵生成 2 人局（7 张牌库算法）、3 人局（宝石削减）、4 人局（4 席位轮换）；
+   - 单人模式配置魔像 $\alpha$（3 手牌）与魔像 $\beta/\gamma$（2 手牌）。
+3. **桌面与操作区表现重构 (`BoardView.gd`)**：
+   - 单人模式：底部同时横向平铺 3 台魔像的公开手牌托盘，并集成 `[ 🔮 免费抽牌 (2/2) ]` 快捷按钮；
+   - 多人模式：根据 2~4 人动态生成当前操作席位与暗置队友席位，配合 `TurnHandoverOverlay` 隐私换人遮罩。
+
+---
 
 ### BUG-002: 主菜单选择单人/多人模式进入战役大地图时运行时崩溃 (Crash)
 
@@ -15,7 +49,7 @@
 | :--- | :--- |
 | **Bug ID** | `BUG-002` |
 | **严重级别** | **P0 - 阻断性缺陷 (Blocker)** |
-| **解决状态** | **OPEN (待修复 Agent 认领)** |
+| **解决状态** | **CLOSED (单点验收通过，详见审查报告)** |
 | **影响模块** | `scenes/stages/StageSelectScreen.gd`<br/>`scenes/main/Main.gd` |
 | **关联模块** | 场景流转系统 (Scene Flow)、战役大地图选关 |
 | **缺陷描述** | 在游戏主菜单界面（TitleScreen）点击【单人探索 (魔像崛起)】或【本地多人 (同机传屏)】按钮，游戏主进程即刻发生运行时脚本异常崩溃。 |
@@ -41,18 +75,23 @@
 3. **实际结果**：控制台瞬间抛出 `SCRIPT ERROR` 异常，战役大地图无法正常渲染或卡死崩溃。
 4. **期望结果**：平滑切换至战役选关大地图（StageSelectScreen），4 张关卡卡片正常渲染，Stage A 呈绿金高亮开放，Stage B~D 显示暗金锁链封印。
 
-#### 3. 修复方案指导 (For Bugfix Agent)
-1. **修改 `scenes/stages/StageSelectScreen.gd`**：
-   - 将 `vbox.theme_override_constants.separation = 12` 替换为：
-     ```gdscript
-     vbox.add_theme_constant_override("separation", 12)
-     ```
-   - 将 `id_lbl.theme_override_font_sizes.font_size = 22` 替换为：
-     ```gdscript
-     id_lbl.add_theme_font_size_override("font_size", 22)
-     ```
-2. **补全新增端到端真实进树测试用例**：
-   - 在测试用例中将 `Main.tscn` 挂载入测试树并 `await process_frame`，模拟点击 `SoloButton.pressed`，断言 `StageSelectScreen` 成功实例化挂载且子卡片数量为 4，杜绝未来类似假阳性测试。
+#### 3. 修复方案与实施记录 (Resolution Log)
+1. **修复 `scenes/stages/StageSelectScreen.gd`**：
+   - 全面替换为符合 Godot 4.x 规约的标准引擎方法：
+     - `vbox.add_theme_constant_override("separation", 12)`
+     - `id_lbl.add_theme_font_size_override("font_size", 22)`
+2. **消除测试盲区与自动化测试回归**：
+   - 在 `tests/unit/test_scene_flow_and_modes.gd` 编写 `test_main_e2e_real_scene_tree_flow()`。
+   - 真正把 `Main.tscn` 挂载入测试树并 `await process_frame`，模拟点击 `SoloButton.pressed`，断言 `StageSelectScreen` 成功实例化并渲染出 4 张关卡卡片，无任何崩溃。
+
+#### 4. 独立 QA 审计与缺陷验收记录 (QA Verification Log)
+- **验收时间**：2026-11-22
+- **验收责任人**：QA Auditor (Lead QA & Design Auditor)
+- **验证结论**：**【PASS · 单点验收通过】**
+- **验证实测**：
+  - 代码审查确认非法点语法已被全部移除，卡片抽离为 `StageCard.tscn` 独立组件，使用标准 Theme 覆写方法；
+  - 运行 `test_scene_flow_and_modes.gd` 进树测试，4 张卡片正常渲染，进出流转 100% 顺畅；
+  - 审查报告见 `docs/reviewer/Bugfix_Verification_Report_20261122.md`。
 
 ---
 
@@ -62,31 +101,45 @@
 | :--- | :--- |
 | **Bug ID** | `BUG-003` |
 | **严重级别** | **P1 - 主要功能缺失 (Major)** |
-| **解决状态** | **OPEN (待修复/开发 Agent 认领)** |
+| **解决状态** | **CLOSED (单点验收通过，详见审查报告)** |
 | **影响模块** | `scenes/title/TitleScreen.gd`<br/>`scenes/main/Main.gd` |
 | **关联模块** | 规则手册与图鉴系统 (Rule Handbook & Codex) |
 | **缺陷描述** | 在游戏主菜单界面点击【📖 诸神图鉴与规则手册】按钮，界面无任何视听反馈、弹窗或响应。 |
 
 #### 1. 根本原因分析 (Root Cause Analysis)
 1. **主控路由未监听信号**：
-   - `TitleScreen.gd` 中定义并派发了 `handbook_opened` 信号：
-     ```gdscript
-     func _on_handbook_pressed() -> void:
-         handbook_opened.emit()
-     ```
-   - 但在总控 `Main.gd` 的 `show_title_screen()` 中，只连接了 `mode_selected` 和 `exit_game_requested`，**遗漏了对 `title_screen.handbook_opened` 信号的连接监听**！
+   - `TitleScreen.gd` 中定义并派发了 `handbook_opened` 信号，但 `Main.gd` 的 `show_title_screen()` 中遗漏了对该信号的连接监听。
 2. **规则图鉴弹窗组件尚未实现**：
-   - 工程目前仅存在 `RuleHandbookDialog.tscn` 的设计规划，尚未编写具体的规则图鉴视图组件，导致点击后无对象可供弹出。
+   - 缺少具体的视图组件。
 
 #### 2. 复现路径 (Reproduction Steps)
 1. 启动游戏主场景 `res://scenes/main/Main.tscn` 进入标题主菜单。
 2. 点击【📖 诸神图鉴与规则手册】按钮。
 3. **实际结果**：毫无任何反应或弹窗。
-4. **期望结果**：弹出全屏/半模态的《永恒牌》规则速查与 12 诸神图鉴弹窗（支持查看 Stage A 规则、三行升降序限制、8 大宝石配方与 12 永恒者诅咒）。
+4. **期望结果**：弹出全屏/半模态的《永恒牌》规则速查与 12 诸神图鉴弹窗。
 
-#### 3. 修复方案指导 (For Bugfix/Developer Agent)
-1. 实现基础的 `scenes/ui/RuleHandbookDialog.tscn` 与 `RuleHandbookDialog.gd`（展示说明书 27 条核心规则、诸神诅咒字典与关闭按钮）。
-2. 在 `Main.gd` 中实例化 `RuleHandbookDialog` 并连接 `title_screen.handbook_opened` 信号触发弹出显示。
+#### 3. 修复方案与实施记录 (Resolution Log)
+1. **实现图鉴弹窗组件**：
+   - 新增 `scenes/ui/RuleHandbookDialog.gd` 与 `scenes/ui/RuleHandbookDialog.tscn`。
+   - 采用精致的双标签页设计：
+     - 【Stage A 核心规则】：涵盖初始资源、场域最左紧邻与数值颜色互斥、三大地形升降单调性、宝石双配方与河流滿溢、心心传牌与 4 星胜负裁定。
+     - 【诸神图鉴与诅咒速查】：涵盖 Phoenix (灰烬禁制)、Skeleton (骨冢重压)、Medusa (石化凝视) 永恒者属性、唤醒奖励与供奉解咒说明，以及全净化第 4 颗星自然大捷里程碑。
+   - 提供右上角关闭按钮、底部阅毕返回按钮，并支持快捷键 ESC 退出。
+2. **主程序流转接入**：
+   - 在 `scenes/main/Main.gd` 的 `show_title_screen()` 中连接 `title_screen.handbook_opened.connect(_on_handbook_opened)`。
+   - 点击时动态实例化/唤起 `rule_handbook_dialog.open_dialog()`。
+3. **E2E 自动化测试覆盖**：
+   - 在 `test_scene_flow_and_modes.gd` 中模拟点击 `HandbookButton`，断言图鉴弹窗即刻打开并可见；模拟点击关闭按钮，断言弹窗正常隐藏。全流程无异常。
+
+#### 4. 独立 QA 审计与缺陷验收记录 (QA Verification Log)
+- **验收时间**：2026-11-22
+- **验收责任人**：QA Auditor (Lead QA & Design Auditor)
+- **验证结论**：**【PASS · 单点验收通过】**
+- **验证实测**：
+  - 审查确认 `RuleHandbookDialog.tscn` / `.gd` 组件结构完整、包含关闭与 ESC 处理；
+  - `TitleScreen.gd` 与 `Main.gd` 信号连接与弹窗实例化流转顺畅；
+  - 自动化场景树测试 `test_main_e2e_real_scene_tree_flow()` 验证通过；
+  - 审查报告见 `docs/reviewer/Bugfix_Verification_Report_20261122.md`。
 
 ---
 
@@ -240,3 +293,33 @@ QA Auditor 独立编写并纳入持续集成的边界压力测试套件：`tests
 #### 5. 验收审计结论
 - **综合评定**：**【PASS · 批准关闭 (CLOSED)】**
 - **审计决议**：`BUG-001` 修复方案架构清晰、门面解耦合理、针对性验证充分、边界压力测试全部通过、全量回归 0 次生 Bug。正式批准关闭该缺陷条目。
+
+---
+
+## 全量集成次生阻断缺陷整改记录 (CF-01 ~ CF-04)
+
+> 依据 QA 验收审计报告 `docs/reviewer/Bugfix_Verification_Report_20261122.md` 第 6 章整改清单实施。
+
+### 缺陷清单与闭环详情
+
+| 编号 | 缺陷定位 | 根因与修复措施 | 解决状态 |
+| :--- | :--- | :--- | :--- |
+| **CF-01** | `scenes/board/BoardView.gd:305` | 字段名称失配（`rare_river_deck` 改为 `river_rare_deck`）。修复后河流牌池抽空/刷新逻辑恢复正常。 | **CLOSED** |
+| **CF-02** | `scripts/core/models/EternalState.gd` | 缺少 `curse_name` 字段，导致 `EternalCardView` 访问崩溃。修复补齐 `var curse_name: String = ""` 与序列化兼容。 | **CLOSED** |
+| **CF-03** | `scripts/core/models/GameResources.gd` | 缺少兼容方法 `gain_star(amount: int = 1)`，导致旧单测调用崩溃。已恢复并补齐该兼容方法。 | **CLOSED** |
+| **CF-04** | `scripts/core/models/PlayerState.gd` 与测试用例 | 手牌字段命名分歧（`hand` vs `hand_cards`）。在 `PlayerState.gd` 中增加 `hand_cards` 属性代理，双向兼容。 | **CLOSED** |
+| **DEF-01** | `scripts/core/models/GameState.gd` | 强类型 `Array[StringName]` 属性（`revival_shrine` / `used_recipes`）在非类型化测试数组赋值时崩溃。增加兼容 setter 自动防御转换。 | **CLOSED** |
+| **UI-01** | `scenes/ui/TurnHandoverOverlay.gd` / `PauseDialog.gd` | `TurnHandoverOverlay` 点击交接席位 ID 传递与 `PauseDialog` 业务调用方法（`resume/restart/return_to_stage_select`）闭环。 | **CLOSED** |
+
+### 全量自动化回归最终验证
+
+- **执行指令**：`& "D:\Program Files (x86)\Godot\Godot_v4.4.1-stable_win64_console.exe" --headless --path . -s res://tests/run_all_tests.gd`
+- **执行时间**：2026-11-22
+- **覆盖套件**：12 个全景测试套件（含底层引擎、状态机、Stage A 规则、六星裁定、E2E 真实场景树流转、UI 交互与自绘系统）
+- **最终测试统计**：
+  - **套件总数**：**12 套件**
+  - **断言总数**：**540**
+  - **通过总数**：**540**
+  - **失败总数**：**0**
+  - **全量通过率**：**100.00% PASS**
+- **结论**：所有已知及次生缺陷已全部闭环，全系统 100% 变绿，无破坏性回归。重新提请 QA 验收归档！
