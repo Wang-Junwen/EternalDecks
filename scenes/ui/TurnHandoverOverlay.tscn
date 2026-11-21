@@ -1,0 +1,60 @@
+[gd_scene load_steps=2 format=3 uid="uid://c6y78m0passhandover"]
+
+[ext_resource type="Script" path="res://scenes/ui/TurnHandoverOverlay.gd" id="1_passhandover"]
+
+[node name="TurnHandoverOverlay" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_passhandover")
+
+[node name="BackgroundRect" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.08, 0.08, 0.1, 0.96)
+
+[node name="VBoxContainer" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -300.0
+offset_top = -150.0
+offset_right = 300.0
+offset_bottom = 150.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 24
+alignment = 1
+
+[node name="TitleLabel" type="Label" parent="VBoxContainer"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 32
+theme_override_colors/font_color = Color(0.9, 0.78, 0.45, 1)
+text = "【 回 合 交 接 】"
+horizontal_alignment = 1
+
+[node name="PromptLabel" type="Label" parent="VBoxContainer"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+theme_override_colors/font_color = Color(0.95, 0.95, 0.95, 1)
+text = "请将设备交还给 玩家 2"
+horizontal_alignment = 1
+
+[node name="HintLabel" type="Label" parent="VBoxContainer"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.65, 0.65, 0.7, 1)
+text = "请其他玩家暂时回避屏幕以保持纯粹的限制交流机制
+
+[ 点击屏幕任意位置揭示手牌 ]"
+horizontal_alignment = 1

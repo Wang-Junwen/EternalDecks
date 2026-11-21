@@ -26,16 +26,28 @@ static func resolve(
 	# 3. 若为三色共鸣配方 (RECIPE_COLOR_3)，额外恢复 1 颗已消耗的心心
 	if cmd.recipe_id == RuleEngine.RECIPE_COLOR_3:
 		state.resources.refresh_heart(1)
+	elif cmd.recipe_id == &"RECIPE_1_5_9":
+		# 配方 8: 1・5・9 奇迹合成，直接获得一颗黄金星星 (★星 4)
+		state.resources.gain_star(1)
 
-	# 4. 若指定了立即供奉安抚的诅咒
-	if cmd.target_curse_to_appease != &"":
+	# 4. 供奉安抚诅咒 (消歧机制: 指定目标或自动按神座从左至右选择首个未解咒永恒者)
+	var target_curse: StringName = cmd.target_curse_to_appease
+	if target_curse == &"":
+		# 自动消歧: 寻找第一个处于诅咒激活状态的永恒者
 		for et_id in state.eternals:
 			var et: EternalState = state.eternals[et_id]
-			if et.curse_id == cmd.target_curse_to_appease and et.is_curse_active():
+			if et.is_curse_active():
+				target_curse = et.curse_id
+				break
+
+	if target_curse != &"":
+		for et_id in state.eternals:
+			var et: EternalState = state.eternals[et_id]
+			if et.curse_id == target_curse and et.is_curse_active():
 				et.purify()
 				state.resources.spend_jewel(1)
 				if event_queue:
-					event_queue.push_curse_appeased(cmd.target_curse_to_appease)
+					event_queue.push_curse_appeased(target_curse)
 				break
 
 	# 5. 向 EventQueue 追加河流检查事件 (材料进入可能导致河流满 6 张)
