@@ -1,15 +1,96 @@
 # 《永恒牌》（Eternal Decks）缺陷追踪与修复清单 (Bug List)
 
 > **创建时间**：2026-11-21  
-> **更新时间**：2026-11-21  
-> **状态**：已验收关闭 (CLOSED)  
-> **维护责任人**：主控 Agent (记录) / Bugfix Agent (实施修复) / QA Auditor (独立审计验收)
+> **更新时间**：2026-11-22  
+> **当前状态**：待修复 (OPEN: BUG-002, BUG-003)  
+> **维护责任人**：主控 Agent (记录与盲区剖析) / Bugfix Agent (实施修复) / QA Auditor (独立审计验收)
 
 ---
 
 ## 缺陷条目列表
 
-### BUG-001: 3 个永恒者诅咒全部净化后未触发第 4 颗星与胜利判定
+### BUG-002: 主菜单选择单人/多人模式进入战役大地图时运行时崩溃 (Crash)
+
+| 属性 | 内容 |
+| :--- | :--- |
+| **Bug ID** | `BUG-002` |
+| **严重级别** | **P0 - 阻断性缺陷 (Blocker)** |
+| **解决状态** | **OPEN (待修复 Agent 认领)** |
+| **影响模块** | `scenes/stages/StageSelectScreen.gd`<br/>`scenes/main/Main.gd` |
+| **关联模块** | 场景流转系统 (Scene Flow)、战役大地图选关 |
+| **缺陷描述** | 在游戏主菜单界面（TitleScreen）点击【单人探索 (魔像崛起)】或【本地多人 (同机传屏)】按钮，游戏主进程即刻发生运行时脚本异常崩溃。 |
+| **控制台错误日志** | `SCRIPT ERROR: Invalid access to property or key 'theme_override_constants' on a base object of type 'VBoxContainer'.`<br/>`   at: StageSelectScreen._build_stage_cards (res://scenes/stages/StageSelectScreen.gd:45)`<br/>以及 `id_lbl.theme_override_font_sizes.font_size` 同类非法访问。 |
+
+#### 1. 根本原因分析 (Root Cause Analysis)
+1. **Godot 4 API 属性语法误用**：
+   - 在 `StageSelectScreen.gd` 的 `_build_stage_cards()` 方法中，动态生成关卡卡片时，代码编写为：
+     ```gdscript
+     vbox.theme_override_constants.separation = 12
+     id_lbl.theme_override_font_sizes.font_size = 22
+     ```
+   - 在 Godot 4.x 的 GDScript 体系中，`Control` 节点的 Theme 覆盖属性并不支持通过点语法直接读写内部字典，必须调用标准引擎方法：
+     - 正确设置间隔：`vbox.add_theme_constant_override("separation", 12)`
+     - 正确设置字号：`id_lbl.add_theme_font_size_override("font_size", 22)`
+2. **测试盲区剖析（为什么先前的单测未能捕获此缺陷？）**：
+   - 现有的 `test_scene_flow_and_modes.gd` 针对 UI 仅执行了简单的 `load().instantiate()` 并断言了子节点是否存在，**并未将该场景挂载入全局场景树（`add_child`），也未驱动帧循环（`process_frame`）**。
+   - 在 Godot 机制中，仅 `instantiate()` 的节点**不会触发 `_ready()` 虚函数**，导致 `_build_stage_cards()` 这一段包含语法错误的动态渲染代码在单测中被完全绕过，造成了“测试全绿但真机运行一碰即崩”的虚假安全感！
+
+#### 2. 复现路径 (Reproduction Steps)
+1. 启动游戏主场景 `res://scenes/main/Main.tscn` 进入标题主菜单。
+2. 鼠标左键点击【🔮 单人探索 (魔像崛起)】或【👥 本地多人 (同机传屏)】。
+3. **实际结果**：控制台瞬间抛出 `SCRIPT ERROR` 异常，战役大地图无法正常渲染或卡死崩溃。
+4. **期望结果**：平滑切换至战役选关大地图（StageSelectScreen），4 张关卡卡片正常渲染，Stage A 呈绿金高亮开放，Stage B~D 显示暗金锁链封印。
+
+#### 3. 修复方案指导 (For Bugfix Agent)
+1. **修改 `scenes/stages/StageSelectScreen.gd`**：
+   - 将 `vbox.theme_override_constants.separation = 12` 替换为：
+     ```gdscript
+     vbox.add_theme_constant_override("separation", 12)
+     ```
+   - 将 `id_lbl.theme_override_font_sizes.font_size = 22` 替换为：
+     ```gdscript
+     id_lbl.add_theme_font_size_override("font_size", 22)
+     ```
+2. **补全新增端到端真实进树测试用例**：
+   - 在测试用例中将 `Main.tscn` 挂载入测试树并 `await process_frame`，模拟点击 `SoloButton.pressed`，断言 `StageSelectScreen` 成功实例化挂载且子卡片数量为 4，杜绝未来类似假阳性测试。
+
+---
+
+### BUG-003: 主菜单【规则说明与诸神图鉴】点击无任何响应 (Feature Incomplete)
+
+| 属性 | 内容 |
+| :--- | :--- |
+| **Bug ID** | `BUG-003` |
+| **严重级别** | **P1 - 主要功能缺失 (Major)** |
+| **解决状态** | **OPEN (待修复/开发 Agent 认领)** |
+| **影响模块** | `scenes/title/TitleScreen.gd`<br/>`scenes/main/Main.gd` |
+| **关联模块** | 规则手册与图鉴系统 (Rule Handbook & Codex) |
+| **缺陷描述** | 在游戏主菜单界面点击【📖 诸神图鉴与规则手册】按钮，界面无任何视听反馈、弹窗或响应。 |
+
+#### 1. 根本原因分析 (Root Cause Analysis)
+1. **主控路由未监听信号**：
+   - `TitleScreen.gd` 中定义并派发了 `handbook_opened` 信号：
+     ```gdscript
+     func _on_handbook_pressed() -> void:
+         handbook_opened.emit()
+     ```
+   - 但在总控 `Main.gd` 的 `show_title_screen()` 中，只连接了 `mode_selected` 和 `exit_game_requested`，**遗漏了对 `title_screen.handbook_opened` 信号的连接监听**！
+2. **规则图鉴弹窗组件尚未实现**：
+   - 工程目前仅存在 `RuleHandbookDialog.tscn` 的设计规划，尚未编写具体的规则图鉴视图组件，导致点击后无对象可供弹出。
+
+#### 2. 复现路径 (Reproduction Steps)
+1. 启动游戏主场景 `res://scenes/main/Main.tscn` 进入标题主菜单。
+2. 点击【📖 诸神图鉴与规则手册】按钮。
+3. **实际结果**：毫无任何反应或弹窗。
+4. **期望结果**：弹出全屏/半模态的《永恒牌》规则速查与 12 诸神图鉴弹窗（支持查看 Stage A 规则、三行升降序限制、8 大宝石配方与 12 永恒者诅咒）。
+
+#### 3. 修复方案指导 (For Bugfix/Developer Agent)
+1. 实现基础的 `scenes/ui/RuleHandbookDialog.tscn` 与 `RuleHandbookDialog.gd`（展示说明书 27 条核心规则、诸神诅咒字典与关闭按钮）。
+2. 在 `Main.gd` 中实例化 `RuleHandbookDialog` 并连接 `title_screen.handbook_opened` 信号触发弹出显示。
+
+---
+
+## 历史已修复条目归档
 
 | 属性 | 内容 |
 | :--- | :--- |
