@@ -1,0 +1,56 @@
+# 全套自动化测试调度执行入口 (Headless 执行)
+extends SceneTree
+
+const TestCase = preload("res://tests/framework/test_case.gd")
+
+func _init() -> void:
+	print("=================================================================")
+	print("【永恒牌 Eternal Decks】自动化测试套件 (Test Suite Runner)")
+	print("=================================================================")
+
+	var suites: Array[TestCase] = []
+
+	# 1. 动态加载并实例化 unit/ 下的所有测试用例
+	_register_suites(suites)
+
+	var total_passed: int = 0
+	var total_failed: int = 0
+
+	for s in suites:
+		s.run()
+		total_passed += s.passed_count
+		total_failed += s.failed_count
+
+	var total_asserts: int = total_passed + total_failed
+	var pass_rate: float = (float(total_passed) / float(total_asserts) * 100.0) if total_asserts > 0 else 0.0
+
+	print("\n=================================================================")
+	print("测试总体汇总: %d 套件 | 断言总数: %d | 通过: %d | 失败: %d" % [suites.size(), total_asserts, total_passed, total_failed])
+	print("通过率: %.2f%%" % pass_rate)
+	print("=================================================================")
+
+	quit(0 if total_failed == 0 else 1)
+
+func _register_suites(suites: Array[TestCase]) -> void:
+	var target_dirs: Array[String] = ["res://tests/unit/", "res://tests/simulation/"]
+	var discovered_paths: Array[String] = []
+
+	for dir_path in target_dirs:
+		var dir = DirAccess.open(dir_path)
+		if dir != null:
+			dir.list_dir_begin()
+			var file_name = dir.get_next()
+			while file_name != "":
+				if not dir.current_is_dir() and file_name.ends_with(".gd"):
+					discovered_paths.append(dir_path + file_name)
+				file_name = dir.get_next()
+			dir.list_dir_end()
+
+	discovered_paths.sort()
+	for full_path in discovered_paths:
+		var script_res = load(full_path)
+		if script_res != null:
+			var inst = script_res.new()
+			if inst is TestCase:
+				suites.append(inst)
+

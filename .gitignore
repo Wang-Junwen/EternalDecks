@@ -1,0 +1,28 @@
+# Godot 4+ specific ignores
+.godot/
+*.translation
+
+# Imported assets cache
+.import/
+
+# Exported binaries
+bin/
+export/
+build/
+
+# Mono/C# specific ignores (if applicable)
+.mono/
+*.csproj
+*.sln
+
+# OS specific ignores
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.tmp
+*.bak
+*.swp
+
+# Logs and crash dumps
+*.log
+crash_dump*

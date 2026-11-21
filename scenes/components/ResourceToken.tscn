@@ -1,0 +1,12 @@
+[gd_scene load_steps=2 format=3 uid="uid://c6xk4y8t0p21m"]
+
+[ext_resource type="Script" path="res://scenes/components/ResourceToken.gd" id="1_45dqa"]
+
+[node name="ResourceToken" type="Control"]
+custom_minimum_size = Vector2(32, 32)
+layout_mode = 3
+anchors_preset = 0
+offset_right = 32.0
+offset_bottom = 32.0
+mouse_filter = 1
+script = ExtResource("1_45dqa")

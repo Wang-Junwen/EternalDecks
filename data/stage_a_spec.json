@@ -1,0 +1,44 @@
+{
+  "schema_version": "1.0",
+  "stage_id": "STAGE_A_NATURE_STAR",
+  "stage_name": "初识自然 (Nature Star)",
+  "mode": "Rise_of_the_Golems_Solo",
+  "target_stars": 4,
+  "seats_count": 3,
+  "hand_size_limit": 3,
+  "starting_resources": {
+    "available_hearts": 2,
+    "spent_hearts": 0,
+    "max_hearts": 3,
+    "jewel_count": 0,
+    "max_jewels": 3,
+    "star_count": 0
+  },
+  "field_rows": [
+    {
+      "row_index": 0,
+      "name": "Mountain (山脉)",
+      "slots_count": 4,
+      "rule_type": "ASCENDING_STRICT",
+      "associated_eternal_id": "ET_PHOENIX"
+    },
+    {
+      "row_index": 1,
+      "name": "Cave (洞窟)",
+      "slots_count": 4,
+      "rule_type": "DESCENDING_STRICT",
+      "associated_eternal_id": "ET_SKELETON"
+    },
+    {
+      "row_index": 2,
+      "name": "Camp (营地)",
+      "slots_count": 4,
+      "rule_type": "ADJACENT_MUTUAL_EXCLUSION",
+      "associated_eternal_id": "ET_MEDUSA"
+    }
+  ],
+  "river_config": {
+    "bonus_trigger_threshold": 6,
+    "rare_cards_reward_count": 1
+  }
+}

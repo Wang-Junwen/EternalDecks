@@ -1,0 +1,91 @@
+# 回合生命周期状态机管理器 (继承 RefCounted，管理 3 魔像轮流回合时序)
+class_name TurnLifecycleManager
+extends RefCounted
+
+const HAND_SIZE_TARGET: int = 3
+const SEATS_COUNT: int = 3
+
+var state: GameState
+var events_hub: GameEvents
+
+func _init(p_state: GameState, p_events: GameEvents = null) -> void:
+	state = p_state
+	events_hub = p_events
+
+# 启动新回合 (步骤 1: 检查合法行动，若无合法行动即刻判负)
+func start_turn() -> bool:
+	if state.is_game_over:
+		return false
+
+	var seat_id: int = state.current_seat_id
+
+	# 1. 检查是否存在合法行动
+	var has_legals: bool = ObjectiveTracker.check_seat_legal_actions(state, seat_id)
+	if not has_legals:
+		if events_hub:
+			events_hub.game_defeat.emit(seat_id, state.game_over_reason)
+		return false
+
+	# 2. 触发回合开始事件
+	if events_hub:
+		events_hub.turn_started.emit(seat_id, state.turn_count)
+
+	return true
+
+# 执行当前席位提交的行动 (步骤 2~4: 事务执行与连锁处理)
+func execute_action(cmd: GameCommand) -> ValidationResult:
+	if state.is_game_over:
+		return ValidationResult.failure(&"ERR_GAME_OVER", "游戏已经结束: %s" % state.game_over_reason)
+
+	if cmd.seat_id != state.current_seat_id:
+		return ValidationResult.failure(&"ERR_WRONG_SEAT", "非当前行动席位提交的命令")
+
+	# 事务执行
+	var res: ValidationResult = ActionResolver.execute_command_transactional(state, cmd, events_hub)
+	if not res.is_valid:
+		return res
+
+	# 检查是否达成胜利
+	if state.is_victory:
+		if events_hub:
+			events_hub.game_victory.emit(state.game_over_reason)
+		return res
+
+	# 步骤 5: 补足手牌至 3 张
+	_replenish_hand(state.current_seat_id)
+
+	# 步骤 6: 推进至下一席位
+	_advance_turn()
+
+	# 步骤 7: 启动新席位的回合 (自动检查下一席位是否有合法行动)
+	start_turn()
+
+	return res
+
+# 补足手牌至 3 张 (牌库不足时有多少补多少，不直接判负)
+func _replenish_hand(seat_id: int) -> void:
+	var player: PlayerState = state.get_player(seat_id)
+	if player == null:
+		return
+
+	var needed: int = HAND_SIZE_TARGET - player.get_hand_size()
+	var drawn_count: int = 0
+
+	while needed > 0 and not player.draw_pile.is_empty():
+		var card_id: int = player.draw_pile[0]
+		CardZones.move_card(
+			state,
+			card_id,
+			CardInstance.Zone.PLAYER_HAND,
+			{"seat_id": seat_id}
+		)
+		drawn_count += 1
+		needed -= 1
+
+	if drawn_count > 0 and events_hub:
+		events_hub.hand_replenished.emit(seat_id, drawn_count)
+
+# 推进轮转至下一个席位
+func _advance_turn() -> void:
+	state.current_seat_id = (state.current_seat_id + 1) % SEATS_COUNT
+	state.turn_count += 1

@@ -1,0 +1,24 @@
+# 核心游戏事件中心 (纯逻辑信号定义，供 UI 与测试监听)
+class_name GameEvents
+extends RefCounted
+
+# 行动与卡牌移动事件
+signal card_moved(instance_id: int, from_zone: int, to_zone: int, target_coord: Vector2i)
+signal card_given(from_seat: int, to_seat: int, instance_id: int)
+
+# 场域与永恒者事件
+signal row_completed(row_index: int, triggering_seat: int)
+signal eternal_awakened(eternal_id: StringName, row_index: int)
+signal eternal_curse_activated(curse_id: StringName, eternal_id: StringName)
+signal eternal_curse_appeased(curse_id: StringName)
+
+# 资源与河流事件
+signal resources_changed(available_hearts: int, spent_hearts: int, jewels: int, stars: int)
+signal river_bonus_triggered(triggering_seat: int, rare_card_id: int)
+signal river_cleared()
+
+# 回合与对局结果事件
+signal turn_started(current_seat_id: int, turn_number: int)
+signal hand_replenished(seat_id: int, drawn_cards_count: int)
+signal game_victory(reason: String)
+signal game_defeat(seat_id: int, reason: String)

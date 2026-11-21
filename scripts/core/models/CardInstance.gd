@@ -1,0 +1,48 @@
+# 运行时卡牌唯一实例 (继承 RefCounted，持有独立 ID 与容器位置)
+class_name CardInstance
+extends RefCounted
+
+enum Zone {
+	UNKNOWN,
+	PLAYER_DECK,    # 玩家私有牌库
+	PLAYER_HAND,    # 玩家私有手牌
+	PLAYER_DISCARD, # 玩家私有弃牌区
+	FIELD,          # 场域插槽
+	RIVER,          # 生命之河
+	VORTEX,         # 弃牌旋涡
+	ETERNAL_POOL    # 永恒者未唤醒牌库池
+}
+
+var instance_id: int = 0
+var definition: CardDefinition
+var owner_seat_id: int = -1              # 归属魔像席位 (0: Golem A, 1: Golem B, 2: Golem C, -1: 公共)
+var current_zone: Zone = Zone.UNKNOWN    # 当前所在容器区域
+var slot_coord: Vector2i = Vector2i(-1, -1) # 若在场域中，存储 (row, col)；否则为 (-1, -1)
+var is_face_down: bool = false           # 是否面朝下
+var modifiers: Array[CardModifier] = []  # 临时修饰器列表
+
+func _init(p_id: int = 0, p_def: CardDefinition = null, p_owner: int = -1) -> void:
+	instance_id = p_id
+	definition = p_def
+	owner_seat_id = p_owner
+
+# 获取经过临时修饰器修正后的实际数值
+func get_effective_number() -> int:
+	if definition == null:
+		return 0
+	var val: int = definition.number_value
+	for mod in modifiers:
+		if mod.modifier_type == CardModifier.ModifierType.MODIFY_NUMBER:
+			val += mod.int_param
+	return val
+
+# 检查是否包含指定颜色
+func has_color(color: CardDefinition.CardColor) -> bool:
+	if definition == null:
+		return false
+	if definition.primary_color == color or definition.secondary_color == color:
+		return true
+	for mod in modifiers:
+		if mod.modifier_type == CardModifier.ModifierType.ADD_COLOR and mod.int_param == int(color):
+			return true
+	return false

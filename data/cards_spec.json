@@ -1,0 +1,176 @@
+{
+  "schema_version": "1.0",
+  "cards": [
+    {
+      "card_id": "CARD_01",
+      "card_type": "NUMBER",
+      "number_value": 1,
+      "primary_color": "RED",
+      "secondary_color": "NONE",
+      "rarity": "COMMON",
+      "initial_owner_seat": 0,
+      "description": "红 1 (魔像 A 初始牌)"
+    },
+    {
+      "card_id": "CARD_02",
+      "card_type": "NUMBER",
+      "number_value": 2,
+      "primary_color": "BLUE",
+      "secondary_color": "NONE",
+      "rarity": "COMMON",
+      "initial_owner_seat": 0,
+      "description": "蓝 2 (魔像 A 初始牌)"
+    },
+    {
+      "card_id": "CARD_03",
+      "card_type": "NUMBER",
+      "number_value": 3,
+      "primary_color": "GREEN",
+      "secondary_color": "NONE",
+      "rarity": "COMMON",
+      "initial_owner_seat": 0,
+      "description": "绿 3 (魔像 A 初始牌)"
+    },
+    {
+      "card_id": "CARD_04",
+      "card_type": "NUMBER",
+      "number_value": 4,
+      "primary_color": "YELLOW",
+      "secondary_color": "NONE",
+      "rarity": "COMMON",
+      "initial_owner_seat": 0,
+      "description": "黄 4 (魔像 A 初始牌)"
+    },
+    {
+      "card_id": "CARD_05",
+      "card_type": "NUMBER",
+      "number_value": 5,
+      "primary_color": "PURPLE",
+      "secondary_color": "NONE",
+      "rarity": "COMMON",
+      "initial_owner_seat": 0,
+      "description": "紫 5 (魔像 A 初始牌)"
+    },
+    {
+      "card_id": "CARD_06",
+      "card_type": "NUMBER",
+      "number_value": 1,
+      "primary_color": "BLUE",
+      "secondary_color": "NONE",
+      "rarity": "COMMON",
+      "initial_owner_seat": 1,
+      "description": "蓝 1 (魔像 B 初始牌)"
+    },
+    {
+      "card_id": "CARD_07",
+      "card_type": "NUMBER",
+      "number_value": 2,
+      "primary_color": "GREEN",
+      "secondary_color": "NONE",
+      "rarity": "COMMON",
+      "initial_owner_seat": 1,
+      "description": "绿 2 (魔像 B 初始牌)"
+    },
+    {
+      "card_id": "CARD_08",
+      "card_type": "NUMBER",
+      "number_value": 3,
+      "primary_color": "YELLOW",
+      "secondary_color": "NONE",
+      "rarity": "COMMON",
+      "initial_owner_seat": 1,
+      "description": "黄 3 (魔像 B 初始牌)"
+    },
+    {
+      "card_id": "CARD_09",
+      "card_type": "NUMBER",
+      "number_value": 4,
+      "primary_color": "PURPLE",
+      "secondary_color": "NONE",
+      "rarity": "COMMON",
+      "initial_owner_seat": 1,
+      "description": "紫 4 (魔像 B 初始牌)"
+    },
+    {
+      "card_id": "CARD_10",
+      "card_type": "NUMBER",
+      "number_value": 5,
+      "primary_color": "RED",
+      "secondary_color": "NONE",
+      "rarity": "COMMON",
+      "initial_owner_seat": 1,
+      "description": "红 5 (魔像 B 初始牌)"
+    },
+    {
+      "card_id": "CARD_11",
+      "card_type": "NUMBER",
+      "number_value": 1,
+      "primary_color": "GREEN",
+      "secondary_color": "NONE",
+      "rarity": "COMMON",
+      "initial_owner_seat": 2,
+      "description": "绿 1 (魔像 C 初始牌)"
+    },
+    {
+      "card_id": "CARD_12",
+      "card_type": "NUMBER",
+      "number_value": 2,
+      "primary_color": "YELLOW",
+      "secondary_color": "NONE",
+      "rarity": "COMMON",
+      "initial_owner_seat": 2,
+      "description": "黄 2 (魔像 C 初始牌)"
+    },
+    {
+      "card_id": "CARD_13",
+      "card_type": "NUMBER",
+      "number_value": 3,
+      "primary_color": "PURPLE",
+      "secondary_color": "NONE",
+      "rarity": "COMMON",
+      "initial_owner_seat": 2,
+      "description": "紫 3 (魔像 C 初始牌)"
+    },
+    {
+      "card_id": "CARD_14",
+      "card_type": "NUMBER",
+      "number_value": 4,
+      "primary_color": "RED",
+      "secondary_color": "NONE",
+      "rarity": "COMMON",
+      "initial_owner_seat": 2,
+      "description": "红 4 (魔像 C 初始牌)"
+    },
+    {
+      "card_id": "CARD_15",
+      "card_type": "NUMBER",
+      "number_value": 5,
+      "primary_color": "BLUE",
+      "secondary_color": "NONE",
+      "rarity": "COMMON",
+      "initial_owner_seat": 2,
+      "description": "蓝 5 (魔像 C 初始牌)"
+    },
+    {
+      "card_id": "RARE_RIVER_01",
+      "card_type": "DUAL_COLOR",
+      "number_value": 3,
+      "primary_color": "RED",
+      "secondary_color": "BLUE",
+      "rarity": "RARE",
+      "initial_owner_seat": -1,
+      "description": "河流稀有牌：红蓝双色 3"
+    },
+    {
+      "card_id": "RARE_RIVER_02",
+      "card_type": "ABILITY",
+      "number_value": 0,
+      "primary_color": "NONE",
+      "secondary_color": "NONE",
+      "rarity": "RARE",
+      "initial_owner_seat": -1,
+      "ability_id": "ABILITY_REFRESH_HEART",
+      "description": "河流稀有能力牌：打出时立即恢复 1 颗已消耗的心心"
+    }
+  ]
+}

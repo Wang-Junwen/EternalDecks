@@ -1,0 +1,155 @@
+[gd_scene load_steps=3 format=3 uid="uid://bkncwe18r3fma"]
+
+[ext_resource type="Script" path="res://scenes/cards/EternalCardView.gd" id="1_45dqa"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_popup"]
+bg_color = Color(0.08, 0.09, 0.12, 0.98)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.831373, 0.686275, 0.215686, 0.8)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+shadow_color = Color(0, 0, 0, 0.6)
+shadow_size = 8
+
+[node name="EternalCardView" type="Control"]
+custom_minimum_size = Vector2(120, 170)
+layout_mode = 3
+anchors_preset = 0
+offset_right = 120.0
+offset_bottom = 170.0
+mouse_filter = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("1_45dqa")
+
+[node name="BgPanel" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 6
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 6
+theme_override_constants/margin_bottom = 6
+
+[node name="Content" type="VBoxContainer" parent="Margin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="NameLabel" type="Label" parent="Margin/Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92549, 0.909804, 0.882353, 1)
+theme_override_font_sizes/font_size = 14
+text = "Phoenix"
+horizontal_alignment = 1
+
+[node name="DeckBox" type="CenterContainer" parent="Margin/Content"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="DeckLabel" type="Label" parent="Margin/Content/DeckBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7, 0.7, 0.7, 1)
+theme_override_font_sizes/font_size = 11
+text = "专属牌: 8/8"
+
+[node name="StatusBox" type="HBoxContainer" parent="Margin/Content"]
+layout_mode = 2
+mouse_filter = 2
+alignment = 1
+
+[node name="StatusLight" type="ColorRect" parent="Margin/Content/StatusBox"]
+custom_minimum_size = Vector2(8, 8)
+layout_mode = 2
+size_flags_vertical = 4
+color = Color(0.4, 0.4, 0.4, 1)
+
+[node name="StatusText" type="Label" parent="Margin/Content/StatusBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "沉睡中"
+
+[node name="CurseBox" type="CenterContainer" parent="Margin/Content"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="CurseSummaryLabel" type="Label" parent="Margin/Content/CurseBox"]
+custom_minimum_size = Vector2(104, 32)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.6, 0.6, 0.6, 1)
+theme_override_font_sizes/font_size = 11
+text = "诅咒封印中"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="AppeaseBtn" type="Button" parent="Margin/Content"]
+visible = false
+custom_minimum_size = Vector2(100, 26)
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "供奉1宝石"
+
+[node name="HoverPopup" type="Panel" parent="."]
+visible = false
+z_index = 20
+custom_minimum_size = Vector2(180, 100)
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = 8.0
+offset_top = 0.0
+offset_right = 188.0
+offset_bottom = 100.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_popup")
+
+[node name="Margin" type="MarginContainer" parent="HoverPopup"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 8
+
+[node name="VBox" type="VBoxContainer" parent="HoverPopup/Margin"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="CurseTitle" type="Label" parent="HoverPopup/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.82, 0.4, 1)
+theme_override_font_sizes/font_size = 12
+text = "【灰烬禁制】"
+
+[node name="CurseDetail" type="Label" parent="HoverPopup/Margin/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_colors/font_color = Color(0.85, 0.85, 0.85, 1)
+theme_override_font_sizes/font_size = 11
+text = "所有席位禁止向场域放置偶数数值的卡牌。"
+autowrap_mode = 3

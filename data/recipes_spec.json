@@ -1,0 +1,23 @@
+{
+  "schema_version": "1.0",
+  "recipes": [
+    {
+      "recipe_id": "RECIPE_BASIC_2",
+      "name": "基础宝石合成",
+      "description": "消耗手牌中任意 2 张卡牌打入河流，获得 1 颗宝石。",
+      "required_card_count": 2,
+      "validation_type": "ANY_CARDS",
+      "reward_jewels": 1,
+      "bonus_refresh_heart": false
+    },
+    {
+      "recipe_id": "RECIPE_COLOR_3",
+      "name": "三色共鸣宝石",
+      "description": "消耗手牌中 3 张不同颜色的卡牌打入河流，获得 1 颗宝石，并复原 1 颗已翻面的心心（若当前无已消耗心心则仅获得宝石）。",
+      "required_card_count": 3,
+      "validation_type": "DISTINCT_COLORS",
+      "reward_jewels": 1,
+      "bonus_refresh_heart": true
+    }
+  ]
+}

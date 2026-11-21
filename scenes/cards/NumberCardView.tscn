@@ -1,0 +1,80 @@
+[gd_scene load_steps=2 format=3 uid="uid://d1g8j3x2f601a"]
+
+[ext_resource type="Script" path="res://scenes/cards/NumberCardView.gd" id="1_45dka"]
+
+[node name="NumberCardView" type="Control"]
+custom_minimum_size = Vector2(110, 154)
+layout_mode = 3
+anchors_preset = 0
+offset_right = 110.0
+offset_bottom = 154.0
+mouse_filter = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("1_45dka")
+
+[node name="BgPanel" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 6
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 6
+theme_override_constants/margin_bottom = 4
+
+[node name="Content" type="VBoxContainer" parent="Margin"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="TopBar" type="HBoxContainer" parent="Margin/Content"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="CornerNumLabel" type="Label" parent="Margin/Content/TopBar"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "1"
+
+[node name="CornerSuitLabel" type="Label" parent="Margin/Content/TopBar"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "▲"
+
+[node name="CenterBox" type="CenterContainer" parent="Margin/Content"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="CenterNumLabel" type="Label" parent="Margin/Content/CenterBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 46
+text = "1"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="BottomBar" type="HBoxContainer" parent="Margin/Content"]
+layout_mode = 2
+mouse_filter = 2
+alignment = 2
+
+[node name="BottomSuitLabel" type="Label" parent="Margin/Content/BottomBar"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "▲"
+
+[node name="BottomNumLabel" type="Label" parent="Margin/Content/BottomBar"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "1"

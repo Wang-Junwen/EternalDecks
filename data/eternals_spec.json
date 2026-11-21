@@ -1,0 +1,53 @@
+{
+  "schema_version": "1.0",
+  "eternals": [
+    {
+      "eternal_id": "ET_PHOENIX",
+      "name": "Phoenix (凤凰)",
+      "row_index": 0,
+      "curse": {
+        "curse_id": "CURSE_PHOENIX_EVEN",
+        "name": "灰烬禁制",
+        "description": "所有席位禁止向场域放置偶数数值的卡牌。",
+        "affected_zone": "FIELD",
+        "restriction_type": "BAN_EVEN_NUMBERS"
+      },
+      "deck_size": 8,
+      "reward_stars": 1,
+      "appease_cost_jewels": 1
+    },
+    {
+      "eternal_id": "ET_SKELETON",
+      "name": "Skeleton (骷髅)",
+      "row_index": 1,
+      "curse": {
+        "curse_id": "CURSE_SKELETON_GIVE_TAX",
+        "name": "骨冢重压",
+        "description": "执行传牌行动时，必须额外弃置 1 张手牌打入河流。",
+        "affected_zone": "HAND_TO_RIVER",
+        "restriction_type": "GIVE_CARD_EXTRA_DISCARD"
+      },
+      "deck_size": 8,
+      "reward_stars": 1,
+      "appease_cost_jewels": 1
+    },
+    {
+      "eternal_id": "ET_MEDUSA",
+      "name": "Medusa (美杜莎)",
+      "row_index": 2,
+      "curse": {
+        "curse_id": "CURSE_MEDUSA_GREEN",
+        "name": "石化凝视",
+        "description": "禁止向场域放置绿色 (Green) 卡牌。",
+        "affected_zone": "FIELD",
+        "restriction_type": "BAN_COLOR",
+        "restriction_params": {
+          "banned_color": "GREEN"
+        }
+      },
+      "deck_size": 8,
+      "reward_stars": 1,
+      "appease_cost_jewels": 1
+    }
+  ]
+}
