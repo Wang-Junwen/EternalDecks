@@ -29,17 +29,43 @@
 | **本地多人 3 人局**<br>(3 Players) | 3 位玩家席位 | 各 3 张手牌 | 各 5 张单色起始牌<br>(起手各 3 张，牌库各余 2 张) | **全私密**<br>(Pass-and-Play 遮罩) | 用于限制交流<br>(标记场地上想出的位置) | **3 人宝石板块**<br>(宝石总数减少，防牌库耗尽) |
 | **本地多人 4 人局**<br>(4 Players) | 4 位玩家席位 | 各 3 张手牌 | 4 种颜色全开各 5 张牌<br>(起手各 3 张，牌库各余 2 张) | **全私密**<br>(Pass-and-Play 遮罩) | 用于限制交流<br>(标记场地上想出的位置) | **4 人完整宝石板块**<br>(8 颗宝石，全配方) |
 
-#### 2. 系统整改方案规划 (Actionable Architecture Plan)
-1. **流程流转升级 (Scene Flow)**：
-   - 在 `TitleScreen` 点击【本地多人】后，弹出【选择探险人数 (2~4 人)】弹窗（`PlayerCountModal`）；
-   - 记录 `selected_player_count`，随后携带该人数参数进入 `StageSelectScreen`，出征时传入 `GameEngine.initialize_game(mode, player_count)`。
-2. **核心引擎动态初始化改造 (`GameEngine.gd` & `GameState.gd`)**：
-   - 彻底废弃单一的 `initialize_stage_a`，重构为支持 `player_count: int (1~4)` 的动态初始化器；
-   - 严格按照上述矩阵生成 2 人局（7 张牌库算法）、3 人局（宝石削减）、4 人局（4 席位轮换）；
-   - 单人模式配置魔像 $\alpha$（3 手牌）与魔像 $\beta/\gamma$（2 手牌）。
-3. **桌面与操作区表现重构 (`BoardView.gd`)**：
-   - 单人模式：底部同时横向平铺 3 台魔像的公开手牌托盘，并集成 `[ 🔮 免费抽牌 (2/2) ]` 快捷按钮；
-   - 多人模式：根据 2~4 人动态生成当前操作席位与暗置队友席位，配合 `TurnHandoverOverlay` 隐私换人遮罩。
+#### 2. 系统整改方案规划 (基于 Stage_A_Game_Flow_Specification.md 定本)
+
+根据最新出炉的《Stage A 游戏全流程与人数配置规格书》（`docs/designer/Stage_A_Game_Flow_Specification.md`），整改方案分为以下三个具体实施阶段：
+
+1. **引入全新关卡上下文配置模型 (`scripts/core/models/StageRunConfig.gd`)**：
+   - 新建 `StageRunConfig` 类，统筹管理当前对局人数与特化参数：
+     ```gdscript
+     class_name StageRunConfig
+     extends RefCounted
+     
+     enum GameMode { SOLO_GOLEMS, MULTIPLAYER_PASS_PLAY }
+     
+     var game_mode: GameMode = GameMode.SOLO_GOLEMS
+     var player_count: int = 3         # 1人模式下为 3 (3魔像)；多人模式为 2, 3, 4
+     var starting_deck_size: int = 5    # 2人模式为 7，其余为 5
+     var main_seat_hand_limit: int = 3  # 主魔像/多人模式玩家为 3
+     var sub_seat_hand_limit: int = 2   # 单人模式次要魔像为 2，多人模式为 3
+     var total_jewels_in_bank: int = 8  # 3人模式与单人模式为 6，其余为 8
+     var target_stars: int = 4
+     var total_available_stars: int = 6
+     ```
+2. **前端场景流转与人数选择弹窗 (`TitleScreen` & `PlayerCountModal`)**：
+   - 修改 `TitleScreen.tscn` / `TitleScreen.gd`：点击【👥 本地多人】后，切出【选择探险人数 (2人 / 3人 / 4人)】对话框；
+   - 选定人数后，将 `player_count` 注入全局调度器 `SceneRouter`，随后进入 `StageSelectScreen`；
+   - 点击【立即出征】时，将生成的 `StageRunConfig` 传递给游戏引擎。
+3. **核心引擎动态发牌与牌库构建算法 (`GameEngine.gd`)**：
+   - **2 人模式 7 张牌库算法**：
+     - Seat 0 选红色（红 1~5），Seat 1 选蓝色（蓝 1~5）；
+     - 未被选中的绿色与黄色牌库：分别随机移除 3 张，将其余 2 张正面朝下垫入 Seat 0 和 Seat 1 的牌库底，使两人牌库均达到 $5 + 2 = 7$ 张；混洗后起手各抽 3 张。
+   - **3 人与单人模式 6 宝石算法**：
+     - 宝石储备池初始设为 6 颗（替换默认的 8 颗通用宝石）。
+   - **单人魔像手牌配比算法**：
+     - 魔像 $\alpha$ 手牌上限 3 张（初始发 3 张），魔像 $\beta/\gamma$ 手牌上限各 2 张（初始各发 2 张）；
+     - 每台魔像配备 2 枚沟通圆片，面板提供随时免费抓牌行动（`request_free_disc_draw()`）。
+4. **桌面表现层适配 (`BoardView.gd` & `PlayerSeatPanel.gd`)**：
+   - 单人模式：底部平铺展示 3 台魔像的公开手牌区；
+   - 多人模式：根据 2~4 人动态生成座位，当前操作席位正面显示，其余席位暗置牌背并配合 `TurnHandoverOverlay` 遮罩换人。
 
 ---
 
