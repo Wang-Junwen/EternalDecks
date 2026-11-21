@@ -4,6 +4,8 @@
 
 # Imported assets cache
 .import/
+*.import
+*.uid
 
 # Exported binaries
 bin/
