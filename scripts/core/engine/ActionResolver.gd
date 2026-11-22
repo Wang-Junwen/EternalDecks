@@ -225,8 +225,9 @@ static func _handle_row_completed(
 
 	# 检查第 4 回封门时序 (C-03)
 	var current_laps: int = state.field.get_row_laps(row_index)
-	if current_laps >= FieldState.MAX_LAPS_BEFORE_SEAL and not state.field.is_row_sealed(row_index):
-		state.field.seal_row(row_index)
+	if current_laps >= FieldState.MAX_LAPS_BEFORE_SEAL:
+		if not state.field.is_row_sealed(row_index):
+			state.field.seal_row(row_index)
 
 		# 发放第 4 回封印专属奖励
 		match row_index:

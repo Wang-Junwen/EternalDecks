@@ -368,7 +368,6 @@ func _build_board_static_structure() -> void:
 		var row_array: Array[CardSlot] = []
 		var target_box: HBoxContainer = row_boxes[r]
 		if target_box:
-			target_box.custom_minimum_size.x = 734 # 统一固定列宽，确保右侧永恒者容器严格垂直对齐 (BUG-009)
 			for child in target_box.get_children():
 				child.queue_free()
 			var init_cap: int = FieldState.MIN_SLOTS_PER_ROW
@@ -397,6 +396,8 @@ func _build_board_static_structure() -> void:
 					ev.eternal_clicked.connect(func(card_view): _on_eternal_card_clicked(bound_r, card_view))
 					row_eternal_nodes[r].append(ev)
 					eternal_view_nodes[et_id] = ev
+
+	_sync_field_slots_width()
 		
 	# 3. 生命之河 6 插槽 (E 分区)
 	if river_slots_container:
@@ -534,13 +535,41 @@ func _update_terrain_tag_display(row: int, terrain_id: StringName, remaining_cou
 	var detail_str: String = cfg.get("detail", "")
 	var accent_color: Color = cfg.get("color", Color.WHITE)
 	
+	# 处理可能挂载的 DeckBadge
+	var badge: Label = tag_node.get_node_or_null("DeckBadge") as Label
+	var show_badge: bool = false
+	if badge:
+		if is_sealed:
+			badge.text = "🔒 已封印"
+			badge.visible = true
+			show_badge = true
+			badge.add_theme_color_override("font_color", Color(0.7, 0.4, 0.4))
+		elif has_dynamic_deck:
+			badge.visible = true
+			show_badge = true
+			if remaining_count > 0:
+				badge.text = "🂠 牌堆: %d张" % remaining_count
+				badge.add_theme_color_override("font_color", Color(0.95, 0.82, 0.45, 1))
+			else:
+				badge.text = "🂠 最终回"
+				badge.add_theme_color_override("font_color", Color(0.9, 0.5, 0.3, 1))
+		else:
+			badge.visible = false
+
 	if is_sealed:
-		tag_node.text = "%s (封印)\n%s\n🔒 玄武岩石门已封死" % [title_str, desc_str]
+		tag_node.text = "%s (封印)\n%s" % [title_str, desc_str]
+		tag_node.tooltip_text = "🔒 玄武岩石门已封死"
 		tag_node.add_theme_color_override("font_color", Color(0.65, 0.65, 0.7, 0.8))
+	elif show_badge:
+		# BUG-025: 当角标可见时，仅显示前两行，第 3 行通过悬停 Tooltip 展示，彻底消除绝对位置与角标文字重叠
+		tag_node.text = "%s\n%s" % [title_str, desc_str]
+		tag_node.tooltip_text = detail_str
+		tag_node.add_theme_color_override("font_color", accent_color)
 	else:
 		tag_node.text = "%s\n%s\n%s" % [title_str, desc_str, detail_str]
+		tag_node.tooltip_text = ""
 		tag_node.add_theme_color_override("font_color", accent_color)
-		
+
 	# 动态卡面 StyleBoxFlat 定制
 	var sb := StyleBoxFlat.new()
 	sb.content_margin_left = 6.0
@@ -556,24 +585,6 @@ func _update_terrain_tag_display(row: int, terrain_id: StringName, remaining_cou
 		sb.bg_color = cfg.get("bg_color", Color(0.12, 0.14, 0.18, 0.95))
 		sb.border_color = cfg.get("border_color", Color(0.4, 0.45, 0.55, 0.8))
 	tag_node.add_theme_stylebox_override("normal", sb)
-	
-	# 处理可能挂载的 DeckBadge
-	var badge: Label = tag_node.get_node_or_null("DeckBadge") as Label
-	if badge:
-		if is_sealed:
-			badge.text = "🔒 已封印"
-			badge.visible = true
-			badge.add_theme_color_override("font_color", Color(0.7, 0.4, 0.4))
-		elif has_dynamic_deck:
-			badge.visible = true
-			if remaining_count > 0:
-				badge.text = "🂠 牌堆: %d张" % remaining_count
-				badge.add_theme_color_override("font_color", Color(0.95, 0.82, 0.45, 1))
-			else:
-				badge.text = "🂠 最终回"
-				badge.add_theme_color_override("font_color", Color(0.9, 0.5, 0.3, 1))
-		else:
-			badge.visible = false
 
 ## 获取指定行当前地形名称 (如 【森林】)
 func get_row_terrain_name(row: int) -> String:
@@ -612,6 +623,19 @@ func _refresh_eternals() -> void:
 				ev.setup_from_state(et)
 			else:
 				eternal_view_nodes.erase(et_id)
+
+func _sync_field_slots_width() -> void:
+	var row_boxes := [row_mountain_slots, row_cave_slots, row_camp_slots]
+	var max_cap: int = FieldState.MIN_SLOTS_PER_ROW
+	for r in range(FieldState.ROWS_COUNT):
+		if r < field_slot_nodes.size():
+			max_cap = maxi(max_cap, field_slot_nodes[r].size())
+	# BUG-009 & BUG-025: 动态根据三行当前最大卡槽数同步统一固定列宽，确保右侧永恒者严格对齐且不超出视口
+	var unified_width: float = float(114 * max_cap + 10 * (max_cap - 1))
+	for r in range(FieldState.ROWS_COUNT):
+		var target_box: HBoxContainer = row_boxes[r] if r < row_boxes.size() else null
+		if target_box:
+			target_box.custom_minimum_size.x = unified_width
 
 func _refresh_field() -> void:
 	var st := engine.get_state()
@@ -654,6 +678,8 @@ func _refresh_field() -> void:
 					var card: CardInstance = st.get_card(cid)
 					var cv := _create_card_view(card)
 					slot_node.set_card_view(cv)
+
+	_sync_field_slots_width()
 
 	# 刷新右侧石门封印圈数纯净展示（彻底剔除 Label 文本伪造永恒者代码）
 	var laps_0: int = st.field.row_laps[0] if st.field.row_laps.size() > 0 else 0
@@ -851,9 +877,9 @@ func _render_solo_golems_tray(st: GameState) -> void:
 	for p in st.players:
 		var is_active_seat := (p.seat_id == cur_seat)
 
-		# 单台魔像面板卡片容器
+		# 单台魔像面板卡片容器 (BUG-025: 严格控制在 340px 内，为底部预留充足视口安全边距)
 		var panel := PanelContainer.new()
-		panel.custom_minimum_size = Vector2(360, 190)
+		panel.custom_minimum_size = Vector2(340, 185)
 		panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 		var sb := StyleBoxFlat.new()
@@ -913,11 +939,14 @@ func _render_solo_golems_tray(st: GameState) -> void:
 			)
 		top_row.add_child(btn_insight)
 
-		# 手牌横向陈列
+		# 手牌横向陈列 (BUG-025: 超过3张牌时自适应动态重叠，确保物理宽度紧凑不突破魔像面板)
 		var cards_row := HBoxContainer.new()
 		cards_row.custom_minimum_size = Vector2(0, 140)
 		cards_row.alignment = BoxContainer.ALIGNMENT_CENTER
-		cards_row.add_theme_constant_override("separation", 8)
+		var card_sep := 6
+		if p.hand.size() > 3:
+			card_sep = int((300.0 - 110.0 * p.hand.size()) / max(1, p.hand.size() - 1))
+		cards_row.add_theme_constant_override("separation", card_sep)
 		vbox.add_child(cards_row)
 
 		for cid in p.hand:

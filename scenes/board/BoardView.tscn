@@ -150,7 +150,7 @@ mouse_filter = 1
 theme_override_constants/separation = 10
 
 [node name="LeftJewelWorkshop" type="PanelContainer" parent="RootMargin/MainVBox/BodyHBox"]
-custom_minimum_size = Vector2(280, 0)
+custom_minimum_size = Vector2(240, 0)
 layout_mode = 2
 mouse_filter = 1
 theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
@@ -214,49 +214,49 @@ theme_override_constants/v_separation = 6
 columns = 2
 
 [node name="BtnRecipe1" type="Button" parent="RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox/RecipeBox/RecipeGrid"]
-custom_minimum_size = Vector2(124, 32)
+custom_minimum_size = Vector2(104, 32)
 layout_mode = 2
 theme_override_font_sizes/font_size = 10
 text = "配方 1: 任意 2 张"
 
 [node name="BtnRecipe2" type="Button" parent="RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox/RecipeBox/RecipeGrid"]
-custom_minimum_size = Vector2(124, 32)
+custom_minimum_size = Vector2(104, 32)
 layout_mode = 2
 theme_override_font_sizes/font_size = 10
 text = "配方 2: 任意 3 张"
 
 [node name="BtnRecipe3" type="Button" parent="RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox/RecipeBox/RecipeGrid"]
-custom_minimum_size = Vector2(124, 32)
+custom_minimum_size = Vector2(104, 32)
 layout_mode = 2
 theme_override_font_sizes/font_size = 10
 text = "配方 3: 同色 3 张"
 
 [node name="BtnRecipe4" type="Button" parent="RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox/RecipeBox/RecipeGrid"]
-custom_minimum_size = Vector2(124, 32)
+custom_minimum_size = Vector2(104, 32)
 layout_mode = 2
 theme_override_font_sizes/font_size = 10
 text = "配方 4: 异色 3 张"
 
 [node name="BtnRecipe5" type="Button" parent="RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox/RecipeBox/RecipeGrid"]
-custom_minimum_size = Vector2(124, 32)
+custom_minimum_size = Vector2(104, 32)
 layout_mode = 2
 theme_override_font_sizes/font_size = 10
 text = "配方 5: 1或9 (1张)"
 
 [node name="BtnRecipe6" type="Button" parent="RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox/RecipeBox/RecipeGrid"]
-custom_minimum_size = Vector2(124, 32)
+custom_minimum_size = Vector2(104, 32)
 layout_mode = 2
 theme_override_font_sizes/font_size = 10
 text = "配方 6: 同数 2 张"
 
 [node name="BtnRecipe7" type="Button" parent="RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox/RecipeBox/RecipeGrid"]
-custom_minimum_size = Vector2(124, 32)
+custom_minimum_size = Vector2(104, 32)
 layout_mode = 2
 theme_override_font_sizes/font_size = 10
 text = "配方 7: 同数 3 张"
 
 [node name="BtnRecipe8" type="Button" parent="RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox/RecipeBox/RecipeGrid"]
-custom_minimum_size = Vector2(124, 32)
+custom_minimum_size = Vector2(104, 32)
 layout_mode = 2
 theme_override_font_sizes/font_size = 10
 text = "配方 8: 1・5・9 ★4"
@@ -312,8 +312,24 @@ text = "▲【山脉】
 horizontal_alignment = 1
 vertical_alignment = 1
 
+[node name="DeckBadge" type="Label" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row0/Tag"]
+visible = false
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -18.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_colors/font_color = Color(0.95, 0.82, 0.45, 1)
+theme_override_font_sizes/font_size = 10
+text = "牌堆: 0张"
+horizontal_alignment = 1
+vertical_alignment = 1
+
 [node name="Slots" type="HBoxContainer" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row0"]
-custom_minimum_size = Vector2(734, 0)
+custom_minimum_size = Vector2(490, 0)
 layout_mode = 2
 mouse_filter = 1
 theme_override_constants/separation = 10
@@ -351,8 +367,24 @@ text = "▼【洞窟】
 horizontal_alignment = 1
 vertical_alignment = 1
 
+[node name="DeckBadge" type="Label" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row1/Tag"]
+visible = false
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -18.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_colors/font_color = Color(0.95, 0.82, 0.45, 1)
+theme_override_font_sizes/font_size = 10
+text = "牌堆: 0张"
+horizontal_alignment = 1
+vertical_alignment = 1
+
 [node name="Slots" type="HBoxContainer" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row1"]
-custom_minimum_size = Vector2(734, 0)
+custom_minimum_size = Vector2(490, 0)
 layout_mode = 2
 mouse_filter = 1
 theme_override_constants/separation = 10
@@ -421,7 +453,7 @@ horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="Slots" type="HBoxContainer" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row2"]
-custom_minimum_size = Vector2(734, 0)
+custom_minimum_size = Vector2(490, 0)
 layout_mode = 2
 mouse_filter = 1
 theme_override_constants/separation = 10
@@ -441,7 +473,7 @@ text = "第4回石门: 0/4
 vertical_alignment = 1
 
 [node name="RightObjectivePanel" type="PanelContainer" parent="RootMargin/MainVBox/BodyHBox"]
-custom_minimum_size = Vector2(290, 0)
+custom_minimum_size = Vector2(240, 0)
 layout_mode = 2
 mouse_filter = 1
 theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
@@ -573,7 +605,7 @@ mouse_filter = 1
 theme_override_constants/separation = 14
 
 [node name="RiverSection" type="VBoxContainer" parent="RootMargin/MainVBox/BottomArea/Margin/HBox"]
-custom_minimum_size = Vector2(480, 0)
+custom_minimum_size = Vector2(728, 0)
 layout_mode = 2
 mouse_filter = 1
 theme_override_constants/separation = 4
@@ -655,5 +687,6 @@ visible = false
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 1
-theme_override_constants/separation = 12
+theme_override_constants/separation = 8
+alignment = 1
 alignment = 1

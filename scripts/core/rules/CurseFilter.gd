@@ -64,4 +64,39 @@ static func validate_field_card(state: GameState, incoming_card: CardInstance) -
 					"请先使用宝石供奉克拉肯神座解除限制"
 				)
 
+		# 6. 检查木乃伊诅咒：禁止打出黄色与蓝黄双色卡 (BUG-021)
+		if et.eternal_id == &"ET_MUMMY" or et.eternal_id == &"C-4":
+			if def.primary_color == CardDefinition.CardColor.YELLOW or def.is_blue_yellow_dual():
+				return ValidationResult.failure(
+					&"ERR_CURSE_FORBIDDEN_COLOR",
+					"受到木乃伊的诅咒限制（禁止打出黄色与蓝黄双色卡）",
+					"请先使用宝石供奉木乃伊神座解除限制"
+				)
+
+		# 7. 检查吸血鬼诅咒：禁止打出紫色卡牌 (BUG-021)
+		if et.eternal_id == &"ET_VAMPIRE" or et.eternal_id == &"B-4":
+			if def.primary_color == CardDefinition.CardColor.PURPLE:
+				return ValidationResult.failure(
+					&"ERR_CURSE_FORBIDDEN_COLOR",
+					"受到吸血鬼的诅咒限制（禁止打出紫色卡牌）",
+					"请先使用宝石供奉吸血鬼神座解除限制"
+				)
+
+		# 8. 通用 forbidden_colors 属性防御
+		if not et.forbidden_colors.is_empty():
+			for fc in et.forbidden_colors:
+				var fc_str: String = str(fc).to_lower()
+				if fc_str == "yellow" and (def.primary_color == CardDefinition.CardColor.YELLOW or def.is_blue_yellow_dual()):
+					return ValidationResult.failure(
+						&"ERR_CURSE_FORBIDDEN_COLOR",
+						"受到 %s 的诅咒限制（禁止打出黄色与蓝黄双色卡）" % et.eternal_name,
+						"请先使用宝石供奉解咒"
+					)
+				elif fc_str == "purple" and def.primary_color == CardDefinition.CardColor.PURPLE:
+					return ValidationResult.failure(
+						&"ERR_CURSE_FORBIDDEN_COLOR",
+						"受到 %s 的诅咒限制（禁止打出紫色卡牌）" % et.eternal_name,
+						"请先使用宝石供奉解咒"
+					)
+
 	return ValidationResult.success()

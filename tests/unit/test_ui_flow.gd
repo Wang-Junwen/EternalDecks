@@ -18,6 +18,7 @@ func run_tests() -> void:
 	await test_revival_awaiting_slots_and_eternals_alignment()
 	await test_card_slot_aspect_ratio_and_eternals_grid_alignment()
 	await test_card_drag_preview_centering_and_slot_position_invariance()
+	await test_board_view_layout_bounds_and_no_overflow()
 
 func _mount_scene(node: Node) -> Node:
 	var tree := Engine.get_main_loop() as SceneTree
@@ -451,3 +452,82 @@ func test_card_drag_preview_centering_and_slot_position_invariance() -> void:
 	assert_equal(slot0.global_position, initial_global_pos, "BUG-011: 多次 _can_drop_data 后 CardSlot 全局坐标必须绝对恒定，绝不被撞飞！")
 
 	await _unmount_and_free(board)
+
+## BUG-025: 验证桌面视图总宽度不突破 1920px 视口上限且地形角标与文字无重叠
+func test_board_view_layout_bounds_and_no_overflow() -> void:
+	print("\n>>> 开始测试: 【BUG-025】界面宽度自适应不超 1920px 且角标不重叠")
+	var engine := GameEngine.new()
+	var cfg := StageRunConfig.create_multiplayer(4, &"STAGE_A_NATURE_STAR", StageRunConfig.Difficulty.STANDARD)
+	engine.initialize_stage_a(cfg, 2026)
+
+	var board: BoardView = load("res://scenes/board/BoardView.tscn").instantiate()
+	await _mount_scene(board)
+	board.setup(engine)
+
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree != null:
+		await tree.process_frame
+		await tree.process_frame
+
+	# 1. 验证 BodyHBox 右边界不突破 1920px
+	var body_hbox: HBoxContainer = board.get_node("RootMargin/MainVBox/BodyHBox")
+	var body_right: float = body_hbox.global_position.x + body_hbox.size.x
+	assert_true(body_right <= 1920.0, "BUG-025: BodyHBox 右边界 (%f) 绝不能超过 1920px" % body_right)
+
+	# 2. 验证 BottomArea 右边界不突破 1920px
+	var bottom_area: PanelContainer = board.get_node("RootMargin/MainVBox/BottomArea")
+	var bottom_right: float = bottom_area.global_position.x + bottom_area.size.x
+	assert_true(bottom_right <= 1920.0, "BUG-025: BottomArea 右边界 (%f) 绝不能超过 1920px" % bottom_right)
+
+	# 3. 验证多人席位面板与生命之河在安全视口内
+	var river_sec: VBoxContainer = board.get_node("RootMargin/MainVBox/BottomArea/Margin/HBox/RiverSection")
+	var river_right: float = river_sec.global_position.x + river_sec.size.x
+	assert_true(river_right <= 1920.0, "BUG-025: RiverSection 右边界必须在 1920px 视口内")
+
+	# 4. 验证第三行动态地形角标开启时主标签文字无第 3 行重叠
+	var row2_tag: Label = board.get_node("RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row2/Tag")
+	var badge: Label = row2_tag.get_node_or_null("DeckBadge") as Label
+	if badge and badge.visible:
+		var line_count: int = row2_tag.text.split("\n").size()
+		assert_true(line_count <= 2, "BUG-025: 角标显示时地形标签主体文字最多 2 行，防止与角标叠压 (当前行数: %d)" % line_count)
+		assert_true(row2_tag.tooltip_text.length() > 0, "BUG-025: 第 3 行细节必须转存至 tooltip_text 中")
+
+	# 5. 验证场域三行 Slots 优化至 490px 且 RiverSection >= 724px
+	var row0_slots: HBoxContainer = board.get_node("RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row0/Slots")
+	assert_true(row0_slots.custom_minimum_size.x <= 500.0, "BUG-025: Row0 Slots 最小尺寸必须控制在 500px 内防爆框")
+	assert_true(river_sec.custom_minimum_size.x >= 724.0, "BUG-025: RiverSection 声明尺寸必须至少 724px 容纳 6 个卡槽")
+
+	await _unmount_and_free(board)
+
+	# 6. 单人 3 魔像模式 (SOLO_GOLEMS) 布局边界与手牌溢出保护测试
+	var solo_engine := GameEngine.new()
+	var solo_cfg := StageRunConfig.create_solo(&"STAGE_A_NATURE_STAR", StageRunConfig.Difficulty.STANDARD)
+	solo_engine.initialize_stage_a(solo_cfg, 2026)
+
+	var solo_board: BoardView = load("res://scenes/board/BoardView.tscn").instantiate()
+	await _mount_scene(solo_board)
+	solo_board.setup(solo_engine)
+
+	if tree != null:
+		await tree.process_frame
+		await tree.process_frame
+
+	var solo_tray: HBoxContainer = solo_board.get_node("RootMargin/MainVBox/BottomArea/Margin/HBox/HandSection/SoloGolemsTray")
+	assert_true(solo_tray.visible, "BUG-025: 单人模式下魔像平铺托盘必须可见")
+	var solo_bottom: PanelContainer = solo_board.get_node("RootMargin/MainVBox/BottomArea")
+	var solo_bottom_right: float = solo_bottom.global_position.x + solo_bottom.size.x
+	assert_true(solo_bottom_right <= 1920.0, "BUG-025: 单人模式 BottomArea 右边界 (%f) 绝不能突破 1920px" % solo_bottom_right)
+
+	# 模拟手牌扩展至 4 张，验证自适应动态重叠不撑破魔像面板
+	var p0 = solo_engine.get_state().players[0]
+	if not p0.draw_pile.is_empty():
+		var extra_card_id = p0.draw_pile.pop_front()
+		p0.hand.append(extra_card_id)
+		solo_board.refresh_all()
+		if tree != null:
+			await tree.process_frame
+			await tree.process_frame
+		var expanded_bottom_right: float = solo_bottom.global_position.x + solo_bottom.size.x
+		assert_true(expanded_bottom_right <= 1920.0, "BUG-025: 4张手牌自适应动态重叠后，BottomArea 右边界 (%f) 绝不可溢出" % expanded_bottom_right)
+
+	await _unmount_and_free(solo_board)

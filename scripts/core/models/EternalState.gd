@@ -11,6 +11,11 @@ enum Status {
 }
 
 var eternal_id: StringName = &""
+var id: StringName:
+	get:
+		return eternal_id
+	set(v):
+		eternal_id = StringName(v)
 var eternal_name: String = ""
 var group: StringName = &""             # 组别: &"A", &"B", &"C"
 var row_index: int = 0
@@ -38,8 +43,33 @@ var curse: String:
 		curse_name = v
 
 var curse_id: StringName = &""           # 兼容字段
-var forbidden_numbers: Array[int] = []  # 禁止出的数字列表
-var forbidden_colors: Array[CardDefinition.CardColor] = [] # 禁止出的单颜色列表
+var _forbidden_numbers: Array[int] = []
+var forbidden_numbers: Array:
+	get:
+		return _forbidden_numbers
+	set(v):
+		_forbidden_numbers.clear()
+		if v is Array:
+			for item in v:
+				_forbidden_numbers.append(int(item))
+
+var _forbidden_colors: Array[CardDefinition.CardColor] = []
+var forbidden_colors: Array:
+	get:
+		return _forbidden_colors
+	set(v):
+		_forbidden_colors.clear()
+		if v is Array:
+			for item in v:
+				if item is int:
+					_forbidden_colors.append(item as CardDefinition.CardColor)
+				elif item is String or item is StringName:
+					match str(item).to_lower():
+						"red": _forbidden_colors.append(CardDefinition.CardColor.RED)
+						"blue": _forbidden_colors.append(CardDefinition.CardColor.BLUE)
+						"green": _forbidden_colors.append(CardDefinition.CardColor.GREEN)
+						"yellow": _forbidden_colors.append(CardDefinition.CardColor.YELLOW)
+						"purple": _forbidden_colors.append(CardDefinition.CardColor.PURPLE)
 var forbid_rare_cards: bool = false     # 是否禁止打出稀有卡牌 (女巫诅咒)
 var forbid_red_green_dual: bool = false # 是否禁止打出红绿双色卡 (美杜莎/克拉肯诅咒)
 var forbid_blue_yellow_dual: bool = false # 是否禁止打出蓝黄双色卡 (米诺陶诅咒)

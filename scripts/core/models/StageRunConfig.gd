@@ -35,6 +35,7 @@ var dynamic_terrain_middle: bool = false # 中层是否使用动态场地卡堆 
 var dynamic_terrain_bottom: bool = false # 下层是否使用动态场地卡堆 (标准/资深/专业为 true)
 var target_stars: int = 4          # 胜利所需目标星星数 (4 颗)
 var total_available_stars: int = 6 # 关卡可获得星星总数 (6 颗)
+var randomize_eternals: bool = false # 是否使用 4 面骰随机剔除永恒者 (4 选 3)
 
 # 各席位专属配置列表 (Array[Dictionary]，包含 name, hand_limit, insight_tokens, primary_color)
 var seat_configs: Array = []
@@ -117,6 +118,12 @@ func apply_difficulty(p_diff: Difficulty) -> void:
 	recalculate_parameters()
 
 # 创建单人探索 (魔像崛起) 配置
+static func create_solo(
+	p_stage_id: StringName = &"STAGE_A_NATURE_STAR",
+	p_difficulty: Difficulty = Difficulty.NOVICE
+) -> StageRunConfig:
+	return create_solo_golems(p_stage_id, p_difficulty)
+
 static func create_solo_golems(
 	p_stage_id: StringName = &"STAGE_A_NATURE_STAR",
 	p_difficulty: Difficulty = Difficulty.NOVICE
