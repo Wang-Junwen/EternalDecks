@@ -104,19 +104,28 @@ static func _process_cascade_events(
 					events_hub.eternal_curse_appeased.emit(eternal_id)
 				ObjectiveTracker.evaluate_stars(state, events_hub)
 
+			EventQueue.EventType.TERRAIN_CHANGED:
+				var row: int = event.params.get("row_index", -1)
+				var new_t: StringName = event.params.get("new_terrain", &"")
+				var old_t: StringName = event.params.get("old_terrain", &"")
+				var remaining: int = event.params.get("remaining_count", 0)
+				if events_hub:
+					events_hub.terrain_changed.emit(row, new_t, old_t, remaining)
+
 		# 胜利判定优先
 		if state.is_victory:
 			break
 
 	return true
 
-# 官方原子复苏永恒者：神明入驻神座、专属 8 张卡牌垫入牌库底（严禁混洗！）、剩余神明向右靠齐、可用卡槽容量 +1
+# 官方原子复苏永恒者：神明入驻神座、专属 8 张卡牌垫入牌库底（严禁混洗！）、剩余神明向右靠齐、可用卡槽容量 +1、动态地形轮换
 static func perform_eternal_revival(
 	state: GameState,
 	row_index: int,
 	chosen_et_id: StringName,
 	triggering_seat: int,
-	events_hub: GameEvents = null
+	events_hub: GameEvents = null,
+	event_queue: EventQueue = null
 ) -> bool:
 	if row_index < 0 or row_index >= 3:
 		return false
@@ -157,6 +166,9 @@ static func perform_eternal_revival(
 	# 4. 该行左侧可用卡槽正式扩展 +1 (通过 FieldState.row_capacities 记录，最大 6 格)
 	state.field.expand_row_capacity(row_index)
 
+	# 4.1 动态地形轮换检查 (清行翻开新地形并派发 terrain_changed)
+	_try_cycle_terrain(state, row_index, events_hub, event_queue)
+
 	# 5. 恢复状态机为正常阶段
 	state.phase = GameState.Phase.NORMAL
 	state.pending_revival_row = -1
@@ -164,6 +176,26 @@ static func perform_eternal_revival(
 	state.pending_revival_seat = -1
 
 	return true
+
+# 动态地形轮替判定与信号发射
+static func _try_cycle_terrain(
+	state: GameState,
+	row_index: int,
+	events_hub: GameEvents = null,
+	event_queue: EventQueue = null
+) -> void:
+	if state == null or state.field == null:
+		return
+	if state.field.has_next_terrain(row_index):
+		var cycle_res: Dictionary = state.field.cycle_row_terrain(row_index)
+		if cycle_res.get("cycled", false):
+			var old_t: StringName = cycle_res.get("old_terrain", &"")
+			var new_t: StringName = cycle_res.get("new_terrain", &"")
+			var remaining: int = cycle_res.get("remaining_count", 0)
+			if events_hub:
+				events_hub.terrain_changed.emit(row_index, new_t, old_t, remaining)
+			elif event_queue:
+				event_queue.push_terrain_changed(row_index, new_t, old_t, remaining)
 
 # 解析玩家选择复苏永恒者命令
 static func _resolve_choose_revival(
@@ -179,7 +211,7 @@ static func _resolve_choose_revival(
 	if seat < 0:
 		seat = state.pending_revival_seat if state.pending_revival_seat >= 0 else state.current_seat_id
 
-	return perform_eternal_revival(state, cmd.row_index, cmd.chosen_et_id, seat, events_hub)
+	return perform_eternal_revival(state, cmd.row_index, cmd.chosen_et_id, seat, events_hub, event_queue)
 
 # 处理第 4 回封门时序 (C-03)
 static func _handle_row_completed(
@@ -199,8 +231,11 @@ static func _handle_row_completed(
 		# 发放第 4 回封印专属奖励
 		match row_index:
 			FieldState.ROW_MOUNTAIN:
-				# 上层行封印奖励: 全队获得 1 张营地卡 (生成 1 张营地万能牌放入牌库)
-				_grant_camp_bonus_card(state, triggering_seat)
+				# 上层行封印奖励 (BUG-012): 获得【营地场地卡】，将中层洞窟（Row 1）替换为营地，彻底解除严格降序死局
+				var old_terrain: StringName = state.field.get_row_terrain(FieldState.ROW_CAVE)
+				state.field.set_row_terrain(FieldState.ROW_CAVE, FieldState.TERRAIN_CAMP)
+				if events_hub:
+					events_hub.terrain_changed.emit(FieldState.ROW_CAVE, FieldState.TERRAIN_CAMP, old_terrain, 0)
 			FieldState.ROW_CAVE:
 				# 中层行封印奖励: 恢复全队所有已消耗的心心
 				state.resources.restore_all_hearts()
@@ -214,24 +249,6 @@ static func _handle_row_completed(
 			FieldState.ROW_CAMP:
 				# 下层行封印奖励: 直接获得 ★ 星 5
 				ObjectiveTracker.evaluate_stars(state, events_hub)
-
-# 给予山脉第 4 回奖励营地卡
-static func _grant_camp_bonus_card(state: GameState, target_seat: int) -> void:
-	var def: CardDefinition = CardDefinition.new()
-	def.card_id = &"REWARD_CAMP_BONUS"
-	def.card_type = CardDefinition.CardType.NUMBER
-	def.number_value = 5
-	def.primary_color = CardDefinition.CardColor.YELLOW
-	def.rarity = CardDefinition.Rarity.SPECIAL
-	def.description = "山脉第 4 回封印奖励：营地探索卡"
-
-	var inst: CardInstance = state.create_card_instance(def, target_seat)
-	CardZones.move_card(
-		state,
-		inst.instance_id,
-		CardInstance.Zone.PLAYER_DECK,
-		{"seat_id": target_seat, "at_bottom": true}
-	)
 
 # 处理河流容量检测：满 5 张立即触发抽 R 牌/判负，并将河流 5 张牌移入弃牌漩涡 (C-01)
 static func _handle_river_check(

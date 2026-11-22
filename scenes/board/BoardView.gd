@@ -14,6 +14,66 @@ const PREFAB_SEAT_PANEL := preload("res://scenes/components/PlayerSeatPanel.tscn
 const PREFAB_TOKEN := preload("res://scenes/components/ResourceToken.tscn")
 const PREFAB_PAUSE_DIALOG := preload("res://scenes/ui/PauseDialog.tscn")
 
+# 地形卡展示配置与样式映射 (对齐官方 10 大场地与进阶动态轮换规则)
+const TERRAIN_DISPLAY_CONFIG: Dictionary = {
+	FieldState.TERRAIN_CAMP: {
+		"title": "≠【营地】",
+		"desc": "颜色互斥",
+		"detail": "相邻花色不同",
+		"color": Color(0.3, 0.8, 0.6, 1.0),
+		"bg_color": Color(0.08, 0.18, 0.14, 0.95),
+		"border_color": Color(0.25, 0.68, 0.48, 0.8)
+	},
+	FieldState.TERRAIN_MOUNTAIN: {
+		"title": "▲【山脉】",
+		"desc": "严格递增",
+		"detail": "1 < 2 < 3 < 4",
+		"color": Color(0.85, 0.38, 0.3, 1.0),
+		"bg_color": Color(0.18, 0.11, 0.09, 0.95),
+		"border_color": Color(0.75, 0.35, 0.25, 0.8)
+	},
+	FieldState.TERRAIN_CAVE: {
+		"title": "▼【洞窟】",
+		"desc": "严格递减",
+		"detail": "4 > 3 > 2 > 1",
+		"color": Color(0.3, 0.6, 0.85, 1.0),
+		"bg_color": Color(0.08, 0.14, 0.22, 0.95),
+		"border_color": Color(0.25, 0.52, 0.78, 0.8)
+	},
+	FieldState.TERRAIN_FOREST: {
+		"title": "🌲【森林】",
+		"desc": "相邻非连续",
+		"detail": "数值差 |Δ| ≥ 2",
+		"color": Color(0.22, 0.82, 0.52, 1.0),
+		"bg_color": Color(0.06, 0.19, 0.12, 0.95),
+		"border_color": Color(0.2, 0.75, 0.45, 0.85)
+	},
+	FieldState.TERRAIN_LAKE: {
+		"title": "💧【湖泊】",
+		"desc": "顺时针五色环",
+		"detail": "红➔蓝➔绿➔黄",
+		"color": Color(0.25, 0.75, 0.98, 1.0),
+		"bg_color": Color(0.06, 0.16, 0.24, 0.95),
+		"border_color": Color(0.2, 0.65, 0.92, 0.85)
+	},
+	FieldState.TERRAIN_GRASSLAND: {
+		"title": "🌾【草原】",
+		"desc": "严禁 5 / 6 / 7",
+		"detail": "仅限 1234 / 89",
+		"color": Color(0.92, 0.78, 0.28, 1.0),
+		"bg_color": Color(0.22, 0.18, 0.06, 0.95),
+		"border_color": Color(0.85, 0.7, 0.22, 0.85)
+	},
+	FieldState.TERRAIN_RIVERSIDE: {
+		"title": "🌊【河畔】",
+		"desc": "仅限奇数卡牌",
+		"detail": "1/3/5/7/9 (禁偶)",
+		"color": Color(0.28, 0.88, 0.82, 1.0),
+		"bg_color": Color(0.06, 0.18, 0.19, 0.95),
+		"border_color": Color(0.25, 0.78, 0.72, 0.85)
+	}
+}
+
 var engine: GameEngine
 var state_machine: InputStateMachine
 var pause_dialog: PauseDialog
@@ -46,6 +106,10 @@ var pause_dialog: PauseDialog
 var recipe_buttons: Dictionary = {} # recipe_id -> Button
 
 # 3. 中央三行场地与封印石门 (C 分区)
+@onready var row_mountain_tag: Label = $RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row0/Tag
+@onready var row_cave_tag: Label = $RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row1/Tag
+@onready var row_camp_tag: Label = $RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row2/Tag
+@onready var row_terrain_tags: Array[Label] = [row_mountain_tag, row_cave_tag, row_camp_tag]
 @onready var row_mountain_slots: HBoxContainer = $RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row0/Slots
 @onready var row_mountain_eternals: HBoxContainer = $RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row0/Eternals0
 @onready var seal_bonus_0: Label = $RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row0/SealBonus0
@@ -132,6 +196,8 @@ func _do_setup() -> void:
 		ev.eternal_curse_appeased.connect(_on_curse_appeased_event)
 	if not ev.eternal_revival_choice_requested.is_connected(_on_eternal_revival_choice_requested):
 		ev.eternal_revival_choice_requested.connect(_on_eternal_revival_choice_requested)
+	if not ev.terrain_changed.is_connected(_on_terrain_changed):
+		ev.terrain_changed.connect(_on_terrain_changed)
 	
 	_build_board_static_structure()
 	refresh_all()
@@ -398,12 +464,140 @@ func refresh_all() -> void:
 			if not prev_active and now_active and is_inside_tree():
 				CardAnimator.pop_star(tok, get_tree())
 			
+	_refresh_terrains()
 	_refresh_eternals()
 	_refresh_field()
 	_refresh_river()
 	_refresh_hand()
 	_refresh_resources()
 	_refresh_seats()
+
+# =============================================================
+# 动态地形展示与轮换动效体系
+# =============================================================
+
+## 监听核心引擎派发的地形更迭信号
+func _on_terrain_changed(row_index: int, new_terrain: StringName, _old_terrain: StringName, remaining_count: int) -> void:
+	var tag_node: Label = _get_terrain_tag_node(row_index)
+	var cfg: Dictionary = TERRAIN_DISPLAY_CONFIG.get(new_terrain, {})
+	var title: String = cfg.get("title", String(new_terrain))
+	var desc: String = cfg.get("desc", "")
+	
+	# 右侧规则说明面板同步更新说明
+	if rule_explanation_label:
+		rule_explanation_label.text = "✦【场地更迭】✦\n第 %d 行翻开全新进阶地形 %s！\n规则约束: %s" % [row_index + 1, title, desc]
+	
+	# 权威同步更新文本与卡牌样式
+	_update_terrain_tag_display(row_index, new_terrain, remaining_count, false, true)
+
+	# 播放地形卡翻牌与高亮微光动效
+	if tag_node and is_inside_tree():
+		CardAnimator.animate_terrain_card_flip(
+			tag_node,
+			get_tree(),
+			Callable(),
+			Callable()
+		)
+
+## 全场地形展示状态全量刷新
+func _refresh_terrains() -> void:
+	if engine == null or engine.get_state() == null:
+		return
+	var st := engine.get_state()
+	if st.field == null:
+		return
+		
+	for r in range(FieldState.ROWS_COUNT):
+		var terrain_id: StringName = st.field.get_row_terrain(r)
+		var remaining_count: int = st.field.get_remaining_terrain_count(r)
+		var is_sealed: bool = st.field.is_row_sealed(r)
+		var has_dynamic_deck: bool = st.field.terrain_decks[r].size() > 0 or (st.run_config != null and st.run_config.dynamic_terrain_bottom and r == FieldState.ROW_CAMP)
+		_update_terrain_tag_display(r, terrain_id, remaining_count, is_sealed, has_dynamic_deck)
+
+## 更新单行地形标签与牌堆剩余角标展示
+func _update_terrain_tag_display(row: int, terrain_id: StringName, remaining_count: int, is_sealed: bool, has_dynamic_deck: bool) -> void:
+	var tag_node: Label = _get_terrain_tag_node(row)
+	if tag_node == null:
+		return
+		
+	var cfg: Dictionary = TERRAIN_DISPLAY_CONFIG.get(terrain_id, {
+		"title": "【%s】" % String(terrain_id),
+		"desc": "特殊场地",
+		"detail": "",
+		"color": Color(0.8, 0.85, 0.95),
+		"bg_color": Color(0.12, 0.14, 0.18, 0.95),
+		"border_color": Color(0.4, 0.45, 0.55, 0.8)
+	})
+	
+	var title_str: String = cfg.get("title", "")
+	var desc_str: String = cfg.get("desc", "")
+	var detail_str: String = cfg.get("detail", "")
+	var accent_color: Color = cfg.get("color", Color.WHITE)
+	
+	if is_sealed:
+		tag_node.text = "%s (封印)\n%s\n🔒 玄武岩石门已封死" % [title_str, desc_str]
+		tag_node.add_theme_color_override("font_color", Color(0.65, 0.65, 0.7, 0.8))
+	else:
+		tag_node.text = "%s\n%s\n%s" % [title_str, desc_str, detail_str]
+		tag_node.add_theme_color_override("font_color", accent_color)
+		
+	# 动态卡面 StyleBoxFlat 定制
+	var sb := StyleBoxFlat.new()
+	sb.content_margin_left = 6.0
+	sb.content_margin_top = 4.0
+	sb.content_margin_right = 6.0
+	sb.content_margin_bottom = 4.0
+	sb.set_corner_radius_all(6)
+	sb.set_border_width_all(1)
+	if is_sealed:
+		sb.bg_color = Color(0.08, 0.09, 0.11, 0.95)
+		sb.border_color = Color(0.3, 0.35, 0.4, 0.5)
+	else:
+		sb.bg_color = cfg.get("bg_color", Color(0.12, 0.14, 0.18, 0.95))
+		sb.border_color = cfg.get("border_color", Color(0.4, 0.45, 0.55, 0.8))
+	tag_node.add_theme_stylebox_override("normal", sb)
+	
+	# 处理可能挂载的 DeckBadge
+	var badge: Label = tag_node.get_node_or_null("DeckBadge") as Label
+	if badge:
+		if is_sealed:
+			badge.text = "🔒 已封印"
+			badge.visible = true
+			badge.add_theme_color_override("font_color", Color(0.7, 0.4, 0.4))
+		elif has_dynamic_deck:
+			badge.visible = true
+			if remaining_count > 0:
+				badge.text = "🂠 牌堆: %d张" % remaining_count
+				badge.add_theme_color_override("font_color", Color(0.95, 0.82, 0.45, 1))
+			else:
+				badge.text = "🂠 最终回"
+				badge.add_theme_color_override("font_color", Color(0.9, 0.5, 0.3, 1))
+		else:
+			badge.visible = false
+
+## 获取指定行当前地形名称 (如 【森林】)
+func get_row_terrain_name(row: int) -> String:
+	if engine == null or engine.get_state() == null or engine.get_state().field == null:
+		return ""
+	var t_id: StringName = engine.get_state().field.get_row_terrain(row)
+	var cfg: Dictionary = TERRAIN_DISPLAY_CONFIG.get(t_id, {})
+	return cfg.get("title", String(t_id))
+
+## 获取指定行地形牌堆剩余数量
+func get_row_terrain_deck_count(row: int) -> int:
+	if engine == null or engine.get_state() == null or engine.get_state().field == null:
+		return 0
+	return engine.get_state().field.get_remaining_terrain_count(row)
+
+## 获取指定行地形卡展示节点
+func get_row_terrain_card(row: int) -> Control:
+	return _get_terrain_tag_node(row)
+
+func _get_terrain_tag_node(row: int) -> Label:
+	_ensure_nodes()
+	if row >= 0 and row < row_terrain_tags.size():
+		return row_terrain_tags[row]
+	return null
 
 func _refresh_eternals() -> void:
 	var st := engine.get_state()
@@ -994,12 +1188,16 @@ func _ensure_nodes() -> void:
 
 	if row_mountain_slots == null:
 		row_mountain_slots = get_node_or_null("RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row0/Slots") as HBoxContainer
+	if row_mountain_tag == null:
+		row_mountain_tag = get_node_or_null("RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row0/Tag") as Label
 	if row_mountain_eternals == null:
 		row_mountain_eternals = get_node_or_null("RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row0/Eternals0") as HBoxContainer
 	if seal_bonus_0 == null:
 		seal_bonus_0 = get_node_or_null("RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row0/SealBonus0") as Label
 	if row_cave_slots == null:
 		row_cave_slots = get_node_or_null("RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row1/Slots") as HBoxContainer
+	if row_cave_tag == null:
+		row_cave_tag = get_node_or_null("RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row1/Tag") as Label
 	if row_cave_eternals == null:
 		row_cave_eternals = get_node_or_null("RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row1/Eternals1") as HBoxContainer
 	if heart_count_label == null:
@@ -1010,10 +1208,14 @@ func _ensure_nodes() -> void:
 		seal_bonus_1 = get_node_or_null("RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row1/SealBonus1") as Label
 	if row_camp_slots == null:
 		row_camp_slots = get_node_or_null("RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row2/Slots") as HBoxContainer
+	if row_camp_tag == null:
+		row_camp_tag = get_node_or_null("RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row2/Tag") as Label
 	if row_camp_eternals == null:
 		row_camp_eternals = get_node_or_null("RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row2/Eternals2") as HBoxContainer
 	if seal_bonus_2 == null:
 		seal_bonus_2 = get_node_or_null("RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row2/SealBonus2") as Label
+	if row_terrain_tags.is_empty() or row_terrain_tags[0] == null:
+		row_terrain_tags = [row_mountain_tag, row_cave_tag, row_camp_tag]
 
 	if star_track_box == null:
 		star_track_box = get_node_or_null("RootMargin/MainVBox/BodyHBox/RightObjectivePanel/Margin/VBox/StarTrack") as HBoxContainer

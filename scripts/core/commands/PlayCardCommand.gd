@@ -13,6 +13,7 @@ var card_instance_id: int = 0
 var field_row: int = -1
 var field_slot: int = -1
 var chosen_eternal_id: StringName = &""
+var is_rotated: bool = false
 
 func _init(
 	p_seat: int = -1,
@@ -20,7 +21,8 @@ func _init(
 	p_dest: DestinationType = DestinationType.FIELD,
 	p_row: int = -1,
 	p_slot: int = -1,
-	p_chosen_eternal: StringName = &""
+	p_chosen_eternal: StringName = &"",
+	p_is_rotated: bool = false
 ) -> void:
 	super._init(ActionType.PLAY_CARD, p_seat)
 	card_instance_id = p_card_id
@@ -28,3 +30,4 @@ func _init(
 	field_row = p_row
 	field_slot = p_slot
 	chosen_eternal_id = p_chosen_eternal
+	is_rotated = p_is_rotated

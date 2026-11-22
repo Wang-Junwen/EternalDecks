@@ -8,6 +8,7 @@ signal card_given(from_seat: int, to_seat: int, instance_id: int)
 
 # 场域与永恒者事件
 signal row_completed(row_index: int, triggering_seat: int)
+signal terrain_changed(row_index: int, new_terrain: StringName, old_terrain: StringName, remaining_count: int)
 signal eternal_revival_choice_requested(row_index: int, candidate_ids: Array[StringName])
 signal eternal_awakened(eternal_id: StringName, row_index: int)
 signal eternal_curse_activated(curse_id: StringName, eternal_id: StringName)

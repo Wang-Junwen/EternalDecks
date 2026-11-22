@@ -40,7 +40,10 @@ func execute_action(cmd: GameCommand) -> ValidationResult:
 	if cmd is ChooseRevivalEternalCommand and cmd.seat_id < 0:
 		cmd.seat_id = state.pending_revival_seat if state.pending_revival_seat >= 0 else state.current_seat_id
 
-	if cmd.seat_id != state.current_seat_id:
+	# 单人魔像模式下：沟通圆片为各魔像的即时免费技能，允许任何魔像在任何时候跨回合使用 (BUG-023)
+	if cmd is UseInsightCommand and state.game_mode == GameState.GameMode.SOLO_GOLEMS:
+		pass
+	elif cmd.seat_id != state.current_seat_id:
 		return ValidationResult.failure(&"ERR_WRONG_SEAT", "非当前行动席位提交的命令")
 
 	# 事务执行

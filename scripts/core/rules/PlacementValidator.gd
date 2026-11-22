@@ -63,12 +63,20 @@ static func validate_placement(
 	if not curse_res.is_valid:
 		return curse_res
 
-	# 6. 若不是首槽 (slot > 0)，验证与左邻卡牌的数值互斥、颜色互斥及地形规则
+	# 6. 地形规则校验 (全槽位生效：草原禁 5/6/7、河畔仅限奇数；非首槽校验山脉升序、洞穴降序、森林非连续、湖泊顺时针轮转)
+	var prev_card: CardInstance = null
 	if slot > 0:
 		var prev_card_id: int = state.field.get_card_at(row, slot - 1)
-		var prev_card: CardInstance = state.get_card(prev_card_id)
-		if prev_card != null:
-			# 6.1 相邻数值不可相同
+		prev_card = state.get_card(prev_card_id)
+
+	var terrain_res: ValidationResult = TerrainRule.validate_terrain_rule(state, row, slot, incoming_card, prev_card)
+	if not terrain_res.is_valid:
+		return terrain_res
+
+	# 7. 若不是首槽 (slot > 0)，验证与左邻卡牌的数值互斥与颜色互斥铁律
+	if slot > 0 and prev_card != null:
+		# 7.1 相邻数值不可相同 (万能 R 牌可选择任意合法数字，不与左邻相同)
+		if not incoming_card.is_rare_wild() and not prev_card.is_rare_wild():
 			if incoming_card.get_effective_number() == prev_card.get_effective_number():
 				return ValidationResult.failure(
 					&"ERR_SAME_NUMBER_ADJACENT",
@@ -76,33 +84,32 @@ static func validate_placement(
 					"相邻卡牌数值不可重复，请更换其他数值卡牌"
 				)
 
-			# 6.2 相邻花色不可重叠 (交集不为空)
-			if has_color_conflict(prev_card, incoming_card):
-				return ValidationResult.failure(
-					&"ERR_SAME_COLOR_ADJACENT",
-					"与左邻卡牌颜色相同",
-					"相邻卡牌花色不可相同，请更换其他颜色卡牌"
-				)
-
-			# 6.3 地形单调性 (山脉递增 / 洞穴递减)
-			var terrain_res: ValidationResult = TerrainRule.validate_terrain_monotonicity(row, prev_card, incoming_card)
-			if not terrain_res.is_valid:
-				return terrain_res
+		# 7.2 相邻花色不可重叠 (接触边缘颜色不可相同，支持双色卡旋转边缘对调与 R 牌通配)
+		if has_color_conflict(prev_card, incoming_card):
+			return ValidationResult.failure(
+				&"ERR_SAME_COLOR_ADJACENT",
+				"与左邻卡牌颜色相同",
+				"相邻卡牌接触边缘花色不可相同，请更换其他颜色卡牌或旋转卡牌"
+			)
 
 	return ValidationResult.success()
 
-# 判断两张卡牌是否存在颜色冲突 (花色集合是否有交集)
-static func has_color_conflict(card_a: CardInstance, card_b: CardInstance) -> bool:
-	if card_a == null or card_b == null or card_a.definition == null or card_b.definition == null:
+# 判断两张水平相邻卡牌是否存在接触边缘颜色冲突 (左卡右边缘 vs 右卡左边缘)
+static func has_color_conflict(left_card: CardInstance, right_card: CardInstance) -> bool:
+	if left_card == null or right_card == null or left_card.definition == null or right_card.definition == null:
 		return false
 
-	var colors_a: Array[CardDefinition.CardColor] = _get_card_colors(card_a)
-	var colors_b: Array[CardDefinition.CardColor] = _get_card_colors(card_b)
+	# 万能稀有神鹿卡 (R 牌) 通配一切合法颜色，绝不产生边缘颜色冲突
+	if left_card.is_rare_wild() or right_card.is_rare_wild():
+		return false
 
-	for c in colors_a:
-		if c != CardDefinition.CardColor.NONE and colors_b.has(c):
-			return true
-	return false
+	var left_edge: CardDefinition.CardColor = left_card.get_right_color()
+	var right_edge: CardDefinition.CardColor = right_card.get_left_color()
+
+	if left_edge == CardDefinition.CardColor.NONE or right_edge == CardDefinition.CardColor.NONE:
+		return false
+
+	return left_edge == right_edge
 
 # 提取卡牌包含的所有颜色集合
 static func _get_card_colors(card: CardInstance) -> Array[CardDefinition.CardColor]:

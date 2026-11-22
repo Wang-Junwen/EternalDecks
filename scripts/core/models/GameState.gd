@@ -130,6 +130,10 @@ func create_card_instance(def: CardDefinition, owner_seat: int = -1) -> CardInst
 func get_card(instance_id: int) -> CardInstance:
 	return card_instances.get(instance_id, null)
 
+# 兼容别名 (BUG-014 / 引擎规范)
+func get_card_instance(instance_id: int) -> CardInstance:
+	return get_card(instance_id)
+
 # 获取指定席位魔像状态
 func get_player(seat_id: int) -> PlayerState:
 	if seat_id >= 0 and seat_id < players.size():

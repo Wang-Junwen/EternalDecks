@@ -20,12 +20,37 @@ var owner_seat_id: int = -1                 # 归属魔像席位 (0: Golem A, 1:
 var current_zone: Zone = Zone.UNKNOWN       # 当前所在容器区域
 var slot_coord: Vector2i = Vector2i(-1, -1) # 若在场域中，存储 (row, col)；否则为 (-1, -1)
 var is_face_down: bool = false              # 是否面朝下 (用于 Pass-and-Play 传牌隐私)
+var is_rotated: bool = false                # 是否旋转 180° (双色卡边缘对调)
 var modifiers: Array[CardModifier] = []     # 临时修饰器列表
 
 func _init(p_id: int = 0, p_def: CardDefinition = null, p_owner: int = -1) -> void:
 	instance_id = p_id
 	definition = p_def
 	owner_seat_id = p_owner
+
+# 检查是否为万能稀有神鹿卡 (R 牌)
+func is_rare_wild() -> bool:
+	return definition != null and definition.is_rare_wild()
+
+# 获取卡牌左半侧边缘物理颜色 (打出时与左侧卡牌右边缘相接)
+func get_left_color() -> CardDefinition.CardColor:
+	if definition == null:
+		return CardDefinition.CardColor.NONE
+	if is_rare_wild():
+		return CardDefinition.CardColor.NONE
+	if definition.secondary_color == CardDefinition.CardColor.NONE:
+		return definition.primary_color
+	return definition.secondary_color if is_rotated else definition.primary_color
+
+# 获取卡牌右半侧边缘物理颜色 (打出时与右侧卡牌左边缘相接)
+func get_right_color() -> CardDefinition.CardColor:
+	if definition == null:
+		return CardDefinition.CardColor.NONE
+	if is_rare_wild():
+		return CardDefinition.CardColor.NONE
+	if definition.secondary_color == CardDefinition.CardColor.NONE:
+		return definition.primary_color
+	return definition.primary_color if is_rotated else definition.secondary_color
 
 # 获取经过临时修饰器修正后的实际数值
 func get_effective_number() -> int:

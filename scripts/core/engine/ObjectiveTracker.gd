@@ -15,13 +15,29 @@ static func evaluate_stars(state: GameState, events_hub: GameEvents = null) -> v
 	var purified_count: int = state.get_purified_eternals_count()
 	var revived_count: int = state.get_revived_eternals_count()
 
-	# 星 1: 复苏神殿前 3 位供奉
-	if purified_count >= 3:
+	# 星 1: 复苏神殿前 3 位供奉 (神座物理槽位 0, 1, 2 全部入驻且已净化)
+	var star_1_qualified: bool = false
+	if state.revival_shrine.size() >= 3:
+		star_1_qualified = true
+		for i in range(3):
+			var et: EternalState = state.get_eternal(state.revival_shrine[i])
+			if et == null or et.status != EternalState.Status.PURIFIED:
+				star_1_qualified = false
+				break
+	if star_1_qualified:
 		if res.award_star(STAR_INDEX_1) and events_hub:
 			events_hub.resources_changed.emit(res.available_hearts, res.spent_hearts, res.jewel_count, res.star_count)
 
-	# 星 2: 复苏神殿中 3 位供奉
-	if purified_count >= 6:
+	# 星 2: 复苏神殿中 3 位供奉 (神座物理槽位 3, 4, 5 全部入驻且已净化)
+	var star_2_qualified: bool = false
+	if state.revival_shrine.size() >= 6:
+		star_2_qualified = true
+		for i in range(3, 6):
+			var et: EternalState = state.get_eternal(state.revival_shrine[i])
+			if et == null or et.status != EternalState.Status.PURIFIED:
+				star_2_qualified = false
+				break
+	if star_2_qualified:
 		if res.award_star(STAR_INDEX_2) and events_hub:
 			events_hub.resources_changed.emit(res.available_hearts, res.spent_hearts, res.jewel_count, res.star_count)
 

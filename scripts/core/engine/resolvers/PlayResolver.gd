@@ -23,6 +23,11 @@ static func resolve(
 			if not ok:
 				return false
 
+			# 同步记录卡牌旋转状态 (BUG-014)
+			var placed_card: CardInstance = state.get_card(cmd.card_instance_id)
+			if placed_card:
+				placed_card.is_rotated = cmd.is_rotated
+
 			# 2. 若放置于当前行末槽 (紧邻永恒者左侧或第4回冲刺末槽)，触发官方清空与复苏流程
 			if state.field.is_row_trigger_slot(cmd.field_row, cmd.field_slot):
 				var row_idx: int = cmd.field_row
@@ -36,7 +41,7 @@ static func resolve(
 
 					if cmd.chosen_eternal_id != &"" and candidates.has(cmd.chosen_eternal_id):
 						# 玩家提交打牌命令时已直接明确指定复苏神明，执行清行与官方复苏流程 (BUG-008)
-						ActionResolver.perform_eternal_revival(state, row_idx, cmd.chosen_eternal_id, cmd.seat_id, null)
+						ActionResolver.perform_eternal_revival(state, row_idx, cmd.chosen_eternal_id, cmd.seat_id, null, event_queue)
 					else:
 						# 挂起状态机，等待玩家自由点选决策！(BUG-008: 严禁在玩家决策前提前清行或扩展卡槽)
 						state.phase = GameState.Phase.AWAITING_REVIVAL_CHOICE
@@ -46,9 +51,8 @@ static func resolve(
 						if event_queue:
 							event_queue.push_revival_choice_requested(row_idx, candidates)
 				else:
-					# 该行 3 位永恒者已全部复苏完毕，清行并进入第 4 回封门时序
-					var cleared_cards: Array[int] = state.field.complete_and_clear_row(cmd.field_row)
-					CardZones.move_cards(state, cleared_cards, CardInstance.Zone.VORTEX)
+					# 该行 3 位永恒者已全部复苏完毕，进入第 4 回封门时序 (BUG-018: 物理留存，不移入漩涡)
+					state.field.complete_and_seal_row(cmd.field_row)
 					if event_queue:
 						event_queue.push_row_completed(row_idx, cmd.seat_id)
 

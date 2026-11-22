@@ -198,6 +198,31 @@ func _init() -> void:
 	assert(ObjectiveTracker.check_victory(state), "达成 4 颗星必须立即裁定大胜利！")
 	assert(state.is_victory and state.is_game_over, "游戏状态应为已结束且胜利")
 	print("✔ 4 颗黄金星星大胜利裁定验证通过！")
+
+	# ----------------------------------------------------
+	# 10. 【BUG-013】验证神座 1~3 与 4~6 物理槽位供奉与跳位防虚假发星
+	# ----------------------------------------------------
+	print("\n[测试 10] 验证神座物理槽位与跳位防误发星...")
+	var test_state = engine.initialize_stage_a(GameState.GameMode.SOLO_GOLEMS, 2026)
+	# 模拟神座入驻 4 位永恒者：0: Phoenix, 1: Skeleton, 2: Medusa, 3: Minotaur
+	test_state.revival_shrine = [&"ET_PHOENIX", &"ET_SKELETON", &"ET_MEDUSA", &"ET_MINOTAUR"]
+	var et0 = test_state.get_eternal(&"ET_PHOENIX")
+	var et1 = test_state.get_eternal(&"ET_SKELETON")
+	var et2 = test_state.get_eternal(&"ET_MEDUSA")
+	var et3 = test_state.get_eternal(&"ET_MINOTAUR")
+	
+	# 仅供奉 0, 1, 3 (跳过 2)，此时净化总数为 3，但槽位 0~2 未全净化
+	et0.status = EternalState.Status.PURIFIED
+	et1.status = EternalState.Status.PURIFIED
+	et3.status = EternalState.Status.PURIFIED
+	ObjectiveTracker.evaluate_stars(test_state, null)
+	assert(not test_state.resources.is_star_achieved(ObjectiveTracker.STAR_INDEX_1), "BUG-013: 跳位供奉槽位 0,1,3 时绝不可误发星 1！")
+
+	# 将槽位 2 也供奉净化，此时槽位 0, 1, 2 全部供奉
+	et2.status = EternalState.Status.PURIFIED
+	ObjectiveTracker.evaluate_stars(test_state, null)
+	assert(test_state.resources.is_star_achieved(ObjectiveTracker.STAR_INDEX_1), "BUG-013: 槽位 0, 1, 2 全部净化时必须正确激活星 1！")
+	print("✔ BUG-013 神座物理槽位与跳位防虚假发星验证通过！")
 	
 	print("\n==================================================")
 	print("🎉 官方说明书母本与 Stage A 规则全景测试全部 100% 通过！")

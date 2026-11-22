@@ -2,7 +2,7 @@
 
 > **创建时间**：2026-11-21  
 > **更新时间**：2026-11-22  
-> **当前状态**：全部闭环 (CLOSED: BUG-001~BUG-011, CF-01~04, DEF-01, UI-01)  
+> **当前状态**：待修复 (OPEN: BUG-012~BUG-025; CLOSED: BUG-001~BUG-011, CF-01~04, DEF-01, UI-01)  
 > **维护责任人**：缺陷分析专家 (Bug Analyst) / 实施修复工程师 (Bugfix Agent) / 独立审计专家 (QA Auditor)
 
 ---
@@ -10,7 +10,7 @@
 ## 缺陷跟踪总览表 (Bug Tracking Summary)
 
 | 编号 | 严重级别 | 缺陷标题摘要 | 解决状态 | 影响模块 | 关联官方母本 |
-| :--- | :---: | :--- | :--- :--- | :--- | :--- |
+| :---: | :---: | :--- | :---: | :--- | :--- |
 | **BUG-001** | P0 | 全净化未触发第4颗星与大捷结算 | **CLOSED** | `ActionResolver.gd`<br/>`JewelResolver.gd` | 《基础规则 08/24.jpg》胜负判定 |
 | **BUG-002** | P0 | 主菜单进入战役大地图属性语法崩溃 | **CLOSED** | `StageSelectScreen.gd` | Godot 4.x Control 属性规范 |
 | **BUG-003** | P1 | 主菜单【诸神图鉴与规则手册】点击无响应 | **CLOSED** | `TitleScreen.gd`<br/>`RuleHandbookDialog.gd` | 《官方说明书》全量图鉴展示 |
@@ -22,6 +22,20 @@
 | **BUG-009** | P1 | 核心场域插槽纵向拉伸畸变(竖长失真)，且行扩容后永恒者错位 | **CLOSED** | `CardSlot.tscn`<br/>`BoardView.tscn`<br/>`ThemeStyles.gd` | 《说明书母本》第四章 C 分区<br/>附录 C 欧式标准卡牌尺寸比例 |
 | **BUG-010** | P0 | 宝石工坊曲解母本臆造储备池，且剥夺玩家自由指定解咒权 | **CLOSED** | `JewelResolver.gd`<br/>`InputStateMachine.gd`<br/>`BoardView.gd`<br/>`GameResources.gd` | 《说明书母本》第六章第 6.3 节<br/>行动 2：生成宝石与解咒机制 |
 | **BUG-011** | P1 | 卡牌拖拽抓取点偏离鼠标中心死锁左上角，高频判定位移卡槽致碰撞错位 | **CLOSED** | `NumberCardView.gd`<br/>`AbilityCardView.gd`<br/>`CardSlot.gd`<br/>`CardAnimator.gd` | 《说明书母本》附录 C 桌面物理仿真<br/>第二章第 2.3 节 核心卡槽矩阵 |
+| **BUG-012** | P0 | 上层行第4回封门奖励被私自偷换为黄5牌，缺失营地卡替换另一行机制 | **OPEN** | `ActionResolver.gd`<br/>`FieldState.gd`<br/>`BoardView.gd` | 《说明书母本》第六章第 6.2 节<br/>第九章第 9.1 节 营地场地卡 |
+| **BUG-013** | P0 | 关卡A黄金星1与星2判定严重漏洞，未校验神座1~3/4~6物理槽位致虚假发星 | **OPEN** | `ObjectiveTracker.gd` | 《说明书母本》第九章第 9.1 节<br/>第九章第 9.2 节 星星仲裁条件 |
+| **BUG-014** | P0 | 双色卡180°旋转机制被抹杀，PlayCardCommand无朝向且粗暴求交集判违规 | **OPEN** | `CardInstance.gd`<br/>`PlayCardCommand.gd`<br/>`PlacementValidator.gd` | 《说明书母本》第三章第 3 条<br/>第六章第 6.1.1 节 双色卡边缘几何 |
+| **BUG-015** | P0 | 河流稀有卡(R牌)万能通配属性被篡改写死为固定双色卡 | **OPEN** | `GameEngine.gd`<br/>`RuleEngine.gd`<br/>`TerrainRule.gd` | 《说明书母本》第一章第 1.2 节<br/>第三章第 3.4 节 万能神鹿卡 |
+| **BUG-016** | P0 | 宝石工坊配方8与多材料不支持多张R牌通配及双色卡次色指定 | **OPEN** | `RuleEngine.gd` | 《说明书母本》第六章第 6.3 节<br/>配方 8 奇迹合成与通配解算 |
+| **BUG-017** | P1 | UI存在脱离法定行动的独立供奉后门，破坏手牌入河法定闭环 | **OPEN** | `RevivalAreaView.gd`<br/>`InputStateMachine.gd` | 《说明书母本》第六章三大法定行动<br/>第六章第 6.3 节 献祭与解咒 |
+| **BUG-018** | P1 | 第4回封门时插槽卡牌被违规清空进漩涡，破坏物理留存规定 | **OPEN** | `PlayResolver.gd` | 《说明书母本》第六章第 6.2 节<br/>第九章第 9.1 节 封印行留存 |
+| **BUG-019** | P2 | 进阶三大地形(山谷Valley/沙漠Desert/沼泽Swamp)完全缺失 | **OPEN** | `FieldState.gd`<br/>`TerrainRule.gd` | 《说明书母本》第七章<br/>全 10 大地形法则与单调性 |
+| **BUG-020** | P1 | 永恒者专属8张牌库清单彻底伪造，且B/C组专属能力卡全量缺失降级 | **OPEN** | `GameEngine.gd` | 《说明书母本》第一章第 1.1/1.3 节<br/>第八章第 8.2 节与附录 A |
+| **BUG-021** | P1 | 永恒者4面骰开局随机剔除机制缺失，且木乃伊/吸血鬼诅咒缺失 | **OPEN** | `GameEngine.gd`<br/>`CurseFilter.gd` | 《说明书母本》第五章第 5.1 节<br/>第八章全 12 位永恒者诅咒 |
+| **BUG-022** | P2 | 专业模式河流奖励区未按母本替换为紫色1/5/9星星卡牌 | **OPEN** | `GameEngine.gd` | 《说明书母本》第十章第 10.1 节<br/>专业模式河流奖励替代规则 |
+| **BUG-023** | P2 | 单人魔像模式下次要魔像跨回合使用沟通圆片过牌被席位拦截 | **OPEN** | `TurnLifecycleManager.gd` | 《说明书母本》第十一章第 11.1 节<br/>魔像圆片随时免费过牌 |
+| **BUG-024** | P2 | 山脉与洞穴中稀有R牌极值破限规则缺失(山脉9/洞穴1右侧出R牌被拦截) | **OPEN** | `TerrainRule.gd` | 《说明书母本》第六章第 6.1.1 节<br/>R 牌极值破限特殊铁律 |
+| **BUG-025** | P0 | 界面总宽(2066px)突破1920px上限致两侧严重截断，地形角标与文字重叠，生命之河卡槽挤压爆框 | **OPEN** | `project.godot`<br/>`BoardView.tscn`<br/>`BoardView.gd`<br/>`RevivalAreaView.gd` | 《说明书母本》第四章 5大分区完整呈现<br/>附录 C 16:9 桌面自适应架构 |
 
 ---
 
@@ -460,6 +474,352 @@
   3. `CardAnimator.gd` 中 `animate_illegal_slot_reject` 彻底移除对 `position:x` 的篡改，采用纯色闪烁；
   4. `CardSlot.gd` 的 `set_card_view()` 放置卡牌时重置卡槽与卡牌 transform，确保卡槽内卡牌整齐居中嵌合；
   5. 在 `tests/unit/test_ui_flow.gd` 中新增 `test_card_drag_preview_centering_and_slot_position_invariance()` 回归用例并通过。
+
+---
+
+### BUG-012: 上层行(山脉)第4回封门奖励被私自偷换为黄5牌，缺失获得营地场地卡并替换中/下层行机制
+
+- **发现时间**: 2026-11-22
+- **严重级别**: P0 致命 (Blocker / Rule & Architecture)
+- **影响范围**: `scripts/core/engine/ActionResolver.gd` (第 251~267 行 `_grant_camp_bonus_card`)、`scripts/core/models/FieldState.gd`、`scenes/board/BoardView.gd`
+- **官方母本违规依据**: 《Official_Rulebook_Master_Transcription.md》第六章第 6.2 节与第九章第 9.1 节：
+  “上层行（山脉）第 4 次填满封门时：获得【营地场地牌】，打出者必须立即将其打入其他两行（中层洞窟或下层营地）之一，将其变为无升降序约束的营地！”
+- **当前异常现状**:
+  - 代码在 `ActionResolver.gd:251` 的 `_grant_camp_bonus_card` 中，私自生成了一张黄色、数值为 5 的普通数字牌塞入触发玩家牌库底！
+  - 核心战略武器被偷换为普通废牌，彻底剥夺了玩家攻克中层洞窟降序死局的合法手段。
+- **底层根因剖析 (RCA)**:
+  - 核心文件：`scripts/core/engine/ActionResolver.gd`
+  - 错误逻辑：未设计“场地替换状态机（Terrain Overwrite State Machine）”，用伪造普通手牌的粗暴方式掩盖机制缺失。
+- **给 Bugfixer 的外科手术式整改建议**:
+  1. 彻底废除 `_grant_camp_bonus_card` 伪造黄色 5 号牌的代码；
+  2. 在 `GameState` / `FieldState` 中增加 `row_terrain_overwrites` 或状态标识，支持记录某行被营地牌覆盖；
+  3. 新增 `ChooseTerrainOverwriteCommand` 命令及其对应的验证与解析管线；
+  4. 在 `BoardView.gd` 中弹出选择器供玩家选择覆盖中层行或下层行。
+- **验收标准与测试用例**:
+  - [ ] 验收条件 1：山脉行第 4 回封门时，系统挂起并等待玩家选择将中层行或下层行替换为营地；
+  - [ ] 验收条件 2：被替换的行其地形法则立即转变为营地法则（无单调性升降序限制，仅相邻花色互斥）；
+  - [ ] 验收条件 3（测试断言要求）：在 `tests/unit/` 新增断言，确认封印山脉行后触发场地覆盖流程，目标行地形变为 `camp`，玩家牌库中绝不出现伪造的黄色 5 号牌。
+
+---
+
+### BUG-013: 关卡A黄金星1与星2判定严重漏洞，未校验神座1~3与4~6物理槽位致虚假发星
+
+- **发现时间**: 2026-11-22
+- **严重级别**: P0 致命 (Blocker / Rule & Architecture)
+- **影响范围**: `scripts/core/rules/ObjectiveTracker.gd` (第 18~27 行)
+- **官方母本违规依据**: 《Official_Rulebook_Master_Transcription.md》第九章第 9.1 节与第 9.2 节：
+  “星 1 必须是复苏神座第 1、2、3 位全部供奉宝石；星 2 必须是复苏神座第 4、5、6 位全部供奉宝石。”
+- **当前异常现状**:
+  - `ObjectiveTracker.gd` 使用 `state.get_purified_eternals_count() >= 3` 与 `>= 6` 粗暴统计全场净化总数。
+  - 若玩家跳过前排神座供奉了神座 2、4、5 上的永恒者，系统居然直接颁发星 1！产生了严重虚假发星。
+- **底层根因剖析 (RCA)**:
+  - 核心文件：`scripts/core/rules/ObjectiveTracker.gd`
+  - 错误逻辑：将“神座物理拓扑区间”与“净化总数”混为一谈，脱离母本神殿 1~9 号物理槽位规则。
+- **给 Bugfixer 的外科手术式整改建议**:
+  1. 重构 `ObjectiveTracker.gd` 中的星 1 与星 2 判定方法；
+  2. 显式遍历 `state.revival_shrine` 的物理索引：
+     - 星 1：校验神座索引 `0, 1, 2` 是否全部存在且状态为 `PURIFIED`；
+     - 星 2：校验神座索引 `3, 4, 5` 是否全部存在且状态为 `PURIFIED`。
+- **验收标准与测试用例**:
+  - [ ] 验收条件 1：仅当神座第 1、2、3 号位的永恒者全部被供奉净化时，才激活星 1；
+  - [ ] 验收条件 2：神座第 1、2、4 号位被供奉时，严禁激活星 1；
+  - [ ] 验收条件 3（测试断言要求）：在 `tests/unit/test_official_rules.gd` 中新增跳位供奉断言，确认非连续 1~3 位不发星 1。
+
+---
+
+### BUG-014: 双色卡180°旋转机制被抹杀，PlayCardCommand无朝向且粗暴求交集判违规
+
+- **发现时间**: 2026-11-22
+- **严重级别**: P0 致命 (Blocker / Core Gameplay)
+- **影响范围**: `scripts/core/models/CardInstance.gd`、`scripts/core/commands/PlayCardCommand.gd`、`scripts/core/rules/PlacementValidator.gd` (第 96~107 行 `has_color_conflict`)、`scenes/cards/NumberCardView.gd`
+- **官方母本违规依据**: 《Official_Rulebook_Master_Transcription.md》第三章第 3 条与第六章第 6.1.1 节：
+  “双色卡可以 180° 旋转；打出时左半边颜色不得与左邻同色，右半边颜色不得与右邻同色。”
+- **当前异常现状**:
+  - `CardInstance` 与 `PlayCardCommand` 没有任何旋转朝向字段；
+  - `PlacementValidator.has_color_conflict` 直接求两张卡的所有颜色集合交集，只要双色卡包含左邻颜色（即使旋转后接触面颜色完全不同），也一律被系统误判违规拦截。
+- **底层根因剖析 (RCA)**:
+  - 核心文件：`PlacementValidator.gd`、`CardInstance.gd`、`PlayCardCommand.gd`
+  - 错误逻辑：用纯集合交集代替了几何物理边缘比对，抹杀了双色卡的核心旋转战术深度。
+- **给 Bugfixer 的外科手术式整改建议**:
+  1. 在 `CardInstance` 与 `PlayCardCommand` 中加入 `is_rotated: bool = false` 字段；
+  2. 重构 `PlacementValidator.has_color_conflict`：仅获取两张卡物理接触面的单侧边缘颜色进行比对；
+  3. UI 表现层在拖拽与落槽时正确传递与保存卡牌的旋转朝向。
+- **验收标准与测试用例**:
+  - [ ] 验收条件 1：双色卡通过 180° 旋转后，只要接触边缘颜色不冲突即可合法打入场地；
+  - [ ] 验收条件 2：红黄双色卡（红在左黄在右）放置在黄色卡牌右侧时合法打出；
+  - [ ] 验收条件 3（测试断言要求）：在 `tests/unit/` 中新增双色卡旋转合法性断言用例。
+
+---
+
+### BUG-015: 河流稀有卡(R牌)万能通配属性被篡改，被写死为固定双色卡
+
+- **发现时间**: 2026-11-22
+- **严重级别**: P0 致命 (Blocker / Rule Compliance)
+- **影响范围**: `scripts/core/engine/GameEngine.gd` (第 305~340 行 `_build_river_rare_deck`)、`scripts/core/rules/RuleEngine.gd`、`scripts/core/rules/TerrainRule.gd`
+- **官方母本违规依据**: 《Official_Rulebook_Master_Transcription.md》第一章第 1.2 节、第三章第 3.4 节与第六章第 6.1.1 节：
+  “河流稀有卡（R 牌）为四角标注‘R’的万能神灵鹿牌，具备五色全通配、1~9 全数字通配属性。”
+- **当前异常现状**:
+  - `GameEngine._build_river_rare_deck` 将 3 张 R 牌私自写死为“红蓝3”、“蓝黄5”、“红绿7”固定双色卡；
+  - 玩家摸到的是伪造的双色卡，无法通配颜色与数字，无法破解极端单调性死局。
+- **底层根因剖析 (RCA)**:
+  - 核心文件：`GameEngine.gd`
+  - 错误逻辑：为了规避通配解算的算法复杂度，直接将万能卡降级为普通双色卡。
+- **给 Bugfixer 的外科手术式整改建议**:
+  1. 还原 R 牌在 `CardDefinition` / `CardInstance` 中的万能卡标识（`is_rare_wild = true`）；
+  2. 在 `PlacementValidator.gd` 与 `TerrainRule.gd` 中加入万能通配判定：R 牌可匹配任意有效单调性数字与任意互斥颜色；
+  3. UI 层渲染出原汁原味的 R 牌神鹿标志与通配特效。
+- **验收标准与测试用例**:
+  - [ ] 验收条件 1：从河流摸取的 R 牌四角带有“R”标记，打出时可充当满足当前地形升降序与颜色规则的任意合法卡牌；
+  - [ ] 验收条件 2（测试断言要求）：断言 R 牌在任何升降序间隙均可合法打入。
+
+---
+
+### BUG-016: 宝石工坊配方8与多材料不支持多张R牌通配及双色卡次色指定
+
+- **发现时间**: 2026-11-22
+- **严重级别**: P0 致命 (Blocker / Rule Compliance)
+- **影响范围**: `scripts/core/rules/RuleEngine.gd` (第 213~265 行 `validate_craft_jewel`)
+- **官方母本违规依据**: 《Official_Rulebook_Master_Transcription.md》第六章第 6.3 节第 3 条：
+  “双色卡可指定单色；R 牌可作为任意颜色与数字，且允许同时使用多张 R 牌合成宝石（例如使用 R 牌替代 1/5/9 合成配方 8）。”
+- **当前异常现状**:
+  - `RuleEngine.gd` 在校验配方 3、4、6、7、8 时，生硬比对 `primary_color` 与 `get_effective_number()`；
+  - 玩家使用万能 R 牌尝试合成配方 8（奇迹合成 1/5/9）时被系统机械拒绝。
+- **底层根因剖析 (RCA)**:
+  - 核心文件：`RuleEngine.gd`
+  - 错误逻辑：配方判定器缺少对通配卡与双色卡的组合解算（Solver）。
+- **给 Bugfixer 的外科手术式整改建议**:
+  1. 重构 `RuleEngine.validate_craft_jewel`；
+  2. 实现回溯式配方求解器：将双色卡的双候选颜色与 R 牌的五色/1~9全数字展开组合遍历，只要存在一种合法映射即判定合成有效。
+- **验收标准与测试用例**:
+  - [ ] 验收条件 1：允许使用 1 张或多张 R 牌替代 1/5/9 合成配方 8 并获得黄金星 4；
+  - [ ] 验收条件 2（测试断言要求）：在 `tests/unit/test_dynamic_slots_and_workshop.gd` 中新增多 R 牌合成配方 8 测试用例。
+
+---
+
+### BUG-017: UI存在脱离法定行动的独立供奉后门，破坏手牌入河法定闭环
+
+- **发现时间**: 2026-11-22
+- **严重级别**: P1 严重 (Major / Game Flow)
+- **影响范围**: `scenes/board/RevivalAreaView.gd` (第 115~122 行)、`scripts/interaction/InputStateMachine.gd` (第 282~298 行)
+- **官方母本违规依据**: 《Official_Rulebook_Master_Transcription.md》第六章法定行动与第 6.3 节：
+  “每回合只能执行三大行动之一；合成宝石与供奉永恒者必须是一体化绑定的原子行动，严禁脱离手牌入河进行独立供奉。”
+- **当前异常现状**:
+  - `RevivalAreaView.gd` 提供了一个独立的“💎 供奉”按钮，允许玩家直接扣宝石解咒；
+  - 玩家可以绕过手牌入河的风险机制凭空解咒，打破了母本的闭环。
+- **底层根因剖析 (RCA)**:
+  - 核心文件：`RevivalAreaView.gd`、`InputStateMachine.gd`
+  - 错误逻辑：遗留的调试/临时按钮未清理，破坏了状态机三大行动互斥原则。
+- **给 Bugfixer 的外科手术式整改建议**:
+  1. 彻底移除 `RevivalAreaView.gd` 中的独立“💎 供奉”按钮；
+  2. 确保对永恒者的解咒必须且只能在 `CraftJewelCommand` 中作为献祭目标原子执行。
+- **验收标准与测试用例**:
+  - [ ] 验收条件 1：界面上不再存在独立的供奉解咒按钮；
+  - [ ] 验收条件 2：解咒只能通过点击左侧工坊选择材料合成宝石并指定神明完成。
+
+---
+
+### BUG-018: 第4回封门时插槽卡牌被违规清空进漩涡，破坏物理留存规定
+
+- **发现时间**: 2026-11-22
+- **严重级别**: P1 严重 (Major / Physical Tabletop Fidelity)
+- **影响范围**: `scripts/core/engine/resolvers/PlayResolver.gd` (第 50~51 行)
+- **官方母本违规依据**: 《Official_Rulebook_Master_Transcription.md》第六章第 6.2 节第 5 条与第九章第 9.1 节：
+  “第 4 回清空后永久关闭该行；为了表明该行已关闭，已打出的卡牌将【不被清空】，留在场地上以示石门封印。”
+- **当前异常现状**:
+  - `PlayResolver.gd` 在第 4 回完成时依然调用 `complete_and_clear_row` 把场上所有卡牌清空进漩涡弃牌堆，导致弃牌堆数量错误，破坏桌面实物展现。
+- **底层根因剖析 (RCA)**:
+  - 核心文件：`PlayResolver.gd`
+  - 错误逻辑：未区分前 3 回清行与第 4 回封门留存的分支逻辑。
+- **给 Bugfixer 的外科手术式整改建议**:
+  1. 在 `PlayResolver.gd` 中判定 `row_laps[row] == 4` 时，仅标记 `row_sealed = true`，不再调用清空卡牌逻辑；
+  2. 在 `BoardView.gd` 中对已封印行的卡槽与卡牌施加玄武岩石门封印材质与禁用交互。
+- **验收标准与测试用例**:
+  - [ ] 验收条件 1：第 4 回封门后，整行 6 张卡牌保持在插槽内，不再移入弃牌漩涡；
+  - [ ] 验收条件 2（测试断言要求）：断言第 4 回完成后弃牌堆数量不增加，该行卡牌依然存在于 `field_cards`。
+
+---
+
+### BUG-019: 进阶三大地形(山谷Valley/沙漠Desert/沼泽Swamp)完全缺失
+
+- **发现时间**: 2026-11-22
+- **严重级别**: P2 一般 (Minor / Feature Incomplete)
+- **影响范围**: `scripts/core/models/FieldState.gd`、`scripts/core/rules/TerrainRule.gd`
+- **官方母本违规依据**: 《Official_Rulebook_Master_Transcription.md》第七章（全 10 大地形规则）：
+  “进阶战役必须支持全 10 大地形，包括山谷（仅偶数）、沙漠（必须连续差1）、沼泽（顺时针且<=5）。”
+- **当前异常现状**:
+  - 代码中仅有 7 种地形定义，完全缺失山谷、沙漠、沼泽的地形常量与单调性校验规则。
+- **底层根因剖析 (RCA)**:
+  - 核心文件：`FieldState.gd`、`TerrainRule.gd`
+  - 错误逻辑：早期开发仅覆盖了 Stage A 基础地形，未补齐母本全量地形体系。
+- **给 Bugfixer 的外科手术式整改建议**:
+  1. 在 `FieldState.gd` 中补齐 `TERRAIN_VALLEY`、`TERRAIN_DESERT`、`TERRAIN_SWAMP` 常量；
+  2. 在 `TerrainRule.gd` 中补齐三种地形的单调性与数值区间校验。
+- **验收标准与测试用例**:
+  - [ ] 验收条件 1：支持山谷、沙漠、沼泽的完整规则判定；
+  - [ ] 验收条件 2（测试断言要求）：在单元测试中覆盖三大新地形的合法与非法放置断言。
+
+---
+
+### BUG-020: 永恒者专属8张牌库清单彻底伪造，且B/C组专属能力卡全量缺失降级
+
+- **发现时间**: 2026-11-22
+- **严重级别**: P1 严重 (Major / Content Fidelity)
+- **影响范围**: `scripts/core/engine/GameEngine.gd` (第 283~303 行)
+- **官方母本违规依据**: 《Official_Rulebook_Master_Transcription.md》第一章第 1.1/1.3 节、第八章第 8.2 节与附录 A：
+  “每位永恒者拥有考究的 8 张特定卡牌清单；幽灵、骷髅、女巫、美杜莎等 B/C 组神明均有专属能力卡牌。”
+- **当前异常现状**:
+  - `GameEngine.gd` 用 `((i - 1) % 9) + 1` 循环公式粗暴生成 1~8 数字牌，B/C 组能力牌被全数降级为普通数字牌。
+- **底层根因剖析 (RCA)**:
+  - 核心文件：`GameEngine.gd`
+  - 错误逻辑：未建立官方附录 A 真实卡牌数据字典，偷工减料采用公式生成。
+- **给 Bugfixer 的外科手术式整改建议**:
+  1. 依据母本附录 A 构建全 16 位永恒者专属牌库真实配置表（花色、数值、能力牌）；
+  2. 实现 B/C 组能力卡牌的定义、Command 与 Resolver。
+- **验收标准与测试用例**:
+  - [ ] 验收条件 1：永恒者复苏时注入的 8 张专属卡牌与官方母本附录 A 牌表 100% 一致；
+  - [ ] 验收条件 2（测试断言要求）：断言凤凰专属牌包含绿3、红6、褐6、红7、红8、红8、紫9与能力卡。
+
+---
+
+### BUG-021: 永恒者4面骰开局随机剔除机制缺失，且木乃伊/吸血鬼诅咒缺失
+
+- **发现时间**: 2026-11-22
+- **严重级别**: P1 严重 (Major / Content Fidelity)
+- **影响范围**: `scripts/core/engine/GameEngine.gd`、`scripts/core/rules/CurseFilter.gd`
+- **官方母本违规依据**: 《Official_Rulebook_Master_Transcription.md》第五章第 5.1 节与第八章全 12 位永恒者诅咒：
+  “每组 4 选 3，掷 4 面骰移除 1 位；木乃伊禁黄色与蓝黄双色，吸血鬼禁紫色。”
+- **当前异常现状**:
+  - `GameEngine.gd` 固定选用 9 位神明；`CurseFilter.gd` 缺少木乃伊与吸血鬼诅咒。
+- **底层根因剖析 (RCA)**:
+  - 核心文件：`GameEngine.gd`、`CurseFilter.gd`
+  - 错误逻辑：开局神明选择被写死，诅咒枚举不全。
+- **给 Bugfixer 的外科手术式整改建议**:
+  1. 引入 4 面骰随机剔除逻辑；
+  2. 在 `CurseFilter.gd` 中补齐木乃伊与吸血鬼诅咒分支。
+- **验收标准与测试用例**:
+  - [ ] 验收条件 1：开局每行从 4 位永恒者中随机剔除 1 位保留 3 位；
+  - [ ] 验收条件 2（测试断言要求）：木乃伊与吸血鬼诅咒过滤测试通过。
+
+---
+
+### BUG-022: 专业模式河流奖励区未按母本替换为紫色1/5/9星星卡牌
+
+- **发现时间**: 2026-11-22
+- **严重级别**: P2 一般 (Minor / Rule Compliance)
+- **影响范围**: `scripts/core/engine/GameEngine.gd` (第 237 行)
+- **官方母本违规依据**: 《Official_Rulebook_Master_Transcription.md》第十章第 10.1 节：
+  “专业模式下河流奖励区必须剔除 R 牌，替换为紫色 1/5/9 星星卡牌。”
+- **当前异常现状**:
+  - `GameEngine.gd` 无条件构建普通河流稀有牌堆，专业模式替换逻辑未生效。
+- **底层根因剖析 (RCA)**:
+  - 核心文件：`GameEngine.gd`
+  - 错误逻辑：遗漏了专业模式分支构建河流奖励牌堆的逻辑。
+- **给 Bugfixer 的外科手术式整改建议**:
+  1. 在 `GameEngine.gd` 中检测 `difficulty == Difficulty.EXPERT`；
+  2. 若为专业模式，构建由紫色 1、5、9 卡牌组成的河流奖励牌堆。
+- **验收标准与测试用例**:
+  - [ ] 验收条件 1：专业模式下河流满溢摸取的奖励牌为紫色 1/5/9 星星卡。
+
+---
+
+### BUG-023: 单人魔像模式下次要魔像跨回合使用沟通圆片过牌被席位拦截
+
+- **发现时间**: 2026-11-22
+- **严重级别**: P2 一般 (Minor / Game Flow)
+- **影响范围**: `scripts/core/engine/TurnLifecycleManager.gd` (第 43 行)
+- **官方母本违规依据**: 《Official_Rulebook_Master_Transcription.md》第十一章第 11.1 节：
+  “单人模式中魔像可以在任何时候（包括他人回合）使用圆片过牌，不计入三大行动。”
+- **当前异常现状**:
+  - `TurnLifecycleManager.gd` 硬检 `cmd.seat_id == state.current_seat_id`，非当前席位报 `ERR_WRONG_SEAT`。
+- **底层根因剖析 (RCA)**:
+  - 核心文件：`TurnLifecycleManager.gd`
+  - 错误逻辑：对即时免费技能（`UseInsightCommand`）施加了回合席位限制。
+- **给 Bugfixer 的外科手术式整改建议**:
+  1. 在 `TurnLifecycleManager.gd` 中对 `UseInsightCommand` 豁免当前席位检查。
+- **验收标准与测试用例**:
+  - [ ] 验收条件 1：单人模式中，次要魔像可在主要魔像回合消耗圆片抽牌。
+
+---
+
+### BUG-024: 山脉与洞穴中稀有R牌极值破限规则缺失(山脉9/洞穴1右侧出R牌被拦截)
+
+- **发现时间**: 2026-11-22
+- **严重级别**: P2 一般 (Minor / Rule Compliance)
+- **影响范围**: `scripts/core/rules/TerrainRule.gd`
+- **官方母本违规依据**: 《Official_Rulebook_Master_Transcription.md》第六章第 6.1.1 节：
+  “特殊铁律允许在山脉 9 右侧出任意数量 R 牌，在洞穴 1 右侧出任意数量 R 牌冲刺封门。”
+- **当前异常现状**:
+  - `TerrainRule.gd` 机械比对数值大小，在 9 或 1 右侧打出 R 牌直接被判违规。
+- **底层根因剖析 (RCA)**:
+  - 核心文件：`TerrainRule.gd`
+  - 错误逻辑：单调性校验缺少对 R 牌极值破限的特判豁免。
+- **给 Bugfixer 的外科手术式整改建议**:
+  1. 在 `TerrainRule.gd` 升降序判断中，增加对万能 R 牌在极值右侧的豁免分支。
+- **验收标准与测试用例**:
+  - [ ] 验收条件 1：山脉行数值为 9 的卡牌右侧可合法打入 R 牌；
+  - [ ] 验收条件 2：洞穴行数值为 1 的卡牌右侧可合法打入 R 牌。
+
+---
+
+### BUG-025: 界面总宽(2066px)突破1920px视口上限致两翼严重裁切溢出，地形角标与规则文字堆叠重叠，生命之河卡槽挤压爆框 (Screen Overflow & UI Overlap Collapse)
+
+- **发现时间**: 2026-11-22
+- **严重级别**: P0 致命 (Blocker / Visual & Layout Collapse)
+- **影响范围**: `project.godot` (display 设置)、`scenes/board/BoardView.tscn` (BodyHBox、Slots、RiverSection)、`scenes/board/BoardView.gd` (第 540~576 行 `_update_terrain_tag_display`)、`scenes/board/RevivalAreaView.tscn` / `.gd`
+- **官方母本违规依据**:
+  - 《Official_Rulebook_Master_Transcription.md》第四章《桌面实物桌布 5 大分区物理坐标与插槽明细》：
+    “桌布 5 大物理分区（A顶部复苏神殿、B左侧宝石工坊、C中央核心场域、D右侧任务目标与石门奖励、E底部生命之河与手牌）必须严格在同一视野内整齐完整展示，严禁发生任何边缘遮挡、屏幕裁切或信息溢出。”
+  - 附录 C《卡牌尺寸比例与 UI 表现层节点架构建议》：
+    “界面必须以 1920x1080 为基准等比缩放自适应任何屏幕尺寸，容器排版必须弹性自洽，严禁水平总宽击穿视口边界，严禁角标与主体文本重叠。”
+- **当前异常现状 (结合玩家实机截图 media_1795362943595_f6416504.png)**:
+  1. **左右两翼严重被裁切出屏幕外 (Screen Bleed & Clipping)**：
+     - 左侧：顶部标题被切断仅露“然之星】”、宝石工坊左侧切除仅剩“石工坊 (JEWEL WORKSHOP)”且配方按钮被切掉一半、底部生命之河标题被切仅剩“HE RIVER】”且第 1 个空槽被完全切到屏幕外；
+     - 右侧：多人传屏席位 `Player 2/3/4` 仅露出左半边字母“P”，右侧大半面板被挤飞到屏幕视口之外；右上角关卡目标区紧贴窗口右边缘；
+  2. **地形标签内部文字堆叠糊死 (Label Text Collision)**：
+     - 第三行【湖泊】（或带有规则详情的地形）中，`DeckBadge`（牌堆数量角标）直接叠压在第 3 行规则文字（`红➔蓝➔绿➔黄`）的正上方，黄色与青色字体完全重合糊作一团，彻底丧失可读性；
+  3. **石门封印奖励与永恒者卡牌生硬紧贴 (Seal Bonus Proximity Clutter)**：
+     - 第一行与第三行的“第4回石门: 0/4”文本紧挨在永恒者卡牌右边缘，视觉极度局促；
+  4. **生命之河与手牌区容器尺寸冲突**：
+     - `RiverSection` 写死 480px 宽，却塞入了 6 个每个 114px 的 CardSlot（实际需要 724px），造成子节点严重溢出并暴力推挤右侧的手牌区与多人席位。
+- **底层根因剖析 (RCA)**:
+  1. **缺失窗口等比缩放核心属性 (Missing Stretch Aspect Configuration)**：
+     - `project.godot` 的 `[display]` 仅配置了 `window/stretch/mode="canvas_items"`，**完全缺少 `window/stretch/aspect="keep"`**！
+     - 在非标准 1920x1080 窗口或 Windows 带有 125%/150% DPI 缩放时，引擎按 `ignore` 或无等比约束拉伸，视口两端直接溢出视界。
+  2. **水平容器最小尺寸累加突破视口物理上限 (Horizontal Layout Over-Budget)**：
+     - `BoardView.tscn` 中各容器设置了无弹性的硬编码 `custom_minimum_size`：
+       - `LeftJewelWorkshop`：280px
+       - `CenterFieldPanel`：因 Slots 设为 734px，加上 Tag (130px) + 3张永恒者 (362px) + 心心区 (50px) + 石门 (100px) + 内外 Margin/间距，单行高达 1448px；
+       - `RightObjectivePanel`：290px
+       - `RootMargin` 边距：28px
+       - **总宽度相加达 2066px！超出 1920px 物理上限 146px！** 导致 `BodyHBox` 无法自洽，直接撑爆窗口两端。
+  3. **绝对锚点覆盖与相对排版冲突导致文字重叠**：
+     - `Tag` 标签（Label）本身是普通文本控件，被动态赋值 3 行文字（标题+简述+详述）；而其子节点 `DeckBadge` 设置了绝对锚点 `anchors_preset = 12`（底部贴靠，`offset_top = -18.0`）。当父级 Label 文本达到 3 行时，第 3 行文字正好落在底部 18px 区域内，与子节点 `DeckBadge` 在同一坐标重叠渲染！
+  4. **生命之河容器硬编码尺寸严重失配**：
+     - `RiverSection` 设定 `custom_minimum_size = Vector2(480, 0)`，但其子节点 `RiverSlots` 动态生成 6 个 `CardSlot`（每个 114px 宽，间隔 8px，共 724px），导致容器本身溢出并强力推挤 `HandSection`，将最右侧的席位面板挤出视口。
+- **给 Bugfixer 的外科手术式整改建议**:
+  1. **配置引擎全局等比缩放规范**：
+     - 在 `project.godot` 的 `[display]` 分支中，显式追加：
+       ```ini
+       window/stretch/mode="canvas_items"
+       window/stretch/aspect="keep"
+       ```
+       确保无论在任何显示器分辨率或 DPI 缩放下，整个游戏画面严格保持 16:9 黑边保真等比缩放，严禁发生画面裁切出屏；
+  2. **全局压缩与弹性自适应重构 (Re-Budget to 1920px)**：
+     - 左侧工坊 `LeftJewelWorkshop`：`custom_minimum_size.x` 由 280px 压缩至 240px，配方网格紧凑化；
+     - 右侧目标区 `RightObjectivePanel`：`custom_minimum_size.x` 由 290px 压缩至 240px；
+     - 核心场域 `Slots` 容器：取消 734px 巨大硬编码，改为弹性 `size_flags_horizontal = SIZE_EXPAND_FILL`，或者精准设定为 `custom_minimum_size.x = 610`（正好满足 5/6 槽位与动态扩展）；
+     - 控制 `BodyHBox` 的三大部分宽度预算严格分配为：左 240px + 中 1360px + 右 240px = 1840px（预留 80px 弹性边距），彻底杜绝超宽溢出；
+  3. **重构地形标签层级消除文字重叠 (Fix Tag Hierarchy)**：
+     - 将 `Tag` 从单体 Label 重构为 `VBoxContainer`（或将 `DeckBadge` 作为流式垂直子项放置，而非绝对锚点贴底）；
+     - 或者在 `_update_terrain_tag_display` 中，当 `badge.visible == true` 时，主 Label 仅显示前 2 行，第 3 行细节通过 Tooltip 浮窗显示，彻底消除绝对位置重叠；
+  4. **调整生命之河容器宽度与右侧席位布局**：
+     - 将 `RiverSection` 的 `custom_minimum_size.x` 修正为满足 6 卡槽的弹性尺寸（约 680~700px），或微调卡槽尺寸；
+     - 手牌区与席位区采用弹性比例分配，确保 `Player 2/3/4` 席位面板完全处于安全视野内。
+- **验收标准与测试用例**:
+  - [ ] 验收条件 1：在 1920x1080、1600x900、1366x768 等任意分辨率下运行，画面两侧（关卡标题、宝石工坊、生命之河、多人席位面板）完整可见，边缘无任何裁切溢出；
+  - [ ] 验收条件 2：第三行湖泊（及所有动态地形）的规则文字与牌堆数量角标完全分层，不再发生字体重叠糊死现象；
+  - [ ] 验收条件 3：第一行与第三行石门奖励文本与永恒者卡牌保持清晰间隙，排版舒展整洁；
+  - [ ] 验收条件 4（测试断言要求）：在 `tests/unit/test_ui_flow.gd` 中新增用例 `test_board_view_layout_bounds_and_no_overflow()`，断言 `BoardView` 内 `BodyHBox` 与 `BottomArea` 中所有可见子节点的右边界 `global_position.x + size.x <= 1920.0`，全屏无任何超出。
 
 ---
 

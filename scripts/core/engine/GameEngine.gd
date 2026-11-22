@@ -56,8 +56,10 @@ func initialize_stage_a(
 		var p_tokens: int = int(s_cfg.get("insight_tokens", 0))
 		state.players.append(PlayerState.new(p_seat, p_name, p_hand_limit, p_tokens))
 
-	# 4. 初始化场域
+	# 4. 初始化场域 (标准模式下层行混洗 4 张进阶场地牌堆)
 	state.field = FieldState.new()
+	if config.dynamic_terrain_bottom:
+		state.field.setup_standard_mode_terrains(state.rng)
 
 	# 5. 构建 Stage A 9 位永恒者阵容与待复苏牌叠
 	_init_stage_a_eternals(state)
@@ -303,36 +305,36 @@ func _build_all_eternal_decks(p_state: GameState) -> void:
 func _build_river_rare_deck(p_state: GameState) -> void:
 	p_state.river_rare_deck.clear()
 
-	# R 牌 1: 红蓝双色 3
+	# R 牌 1: 官方万能神灵鹿卡 1 (BUG-015: 还原五色与 1~9 全数字通配属性)
 	var r1_def: CardDefinition = CardDefinition.new()
-	r1_def.card_id = &"RARE_DUAL_RED_BLUE_3"
-	r1_def.card_type = CardDefinition.CardType.DUAL_COLOR
-	r1_def.number_value = 3
-	r1_def.primary_color = CardDefinition.CardColor.RED
-	r1_def.secondary_color = CardDefinition.CardColor.BLUE
+	r1_def.card_id = &"RARE_WILD_DEER_1"
+	r1_def.card_type = CardDefinition.CardType.RARE
 	r1_def.rarity = CardDefinition.Rarity.RARE
+	r1_def.number_value = 0
+	r1_def.primary_color = CardDefinition.CardColor.NONE
+	r1_def.secondary_color = CardDefinition.CardColor.NONE
 	var inst_r1: CardInstance = p_state.create_card_instance(r1_def, -1)
 	CardZones.move_card(p_state, inst_r1.instance_id, CardInstance.Zone.ETERNAL_POOL, {"is_rare_deck": true})
 
-	# R 牌 2: 蓝黄双色 5
+	# R 牌 2: 官方万能神灵鹿卡 2
 	var r2_def: CardDefinition = CardDefinition.new()
-	r2_def.card_id = &"RARE_DUAL_BLUE_YELLOW_5"
-	r2_def.card_type = CardDefinition.CardType.DUAL_COLOR
-	r2_def.number_value = 5
-	r2_def.primary_color = CardDefinition.CardColor.BLUE
-	r2_def.secondary_color = CardDefinition.CardColor.YELLOW
+	r2_def.card_id = &"RARE_WILD_DEER_2"
+	r2_def.card_type = CardDefinition.CardType.RARE
 	r2_def.rarity = CardDefinition.Rarity.RARE
+	r2_def.number_value = 0
+	r2_def.primary_color = CardDefinition.CardColor.NONE
+	r2_def.secondary_color = CardDefinition.CardColor.NONE
 	var inst_r2: CardInstance = p_state.create_card_instance(r2_def, -1)
 	CardZones.move_card(p_state, inst_r2.instance_id, CardInstance.Zone.ETERNAL_POOL, {"is_rare_deck": true})
 
-	# R 牌 3: 红绿双色 7
+	# R 牌 3: 官方万能神灵鹿卡 3
 	var r3_def: CardDefinition = CardDefinition.new()
-	r3_def.card_id = &"RARE_DUAL_RED_GREEN_7"
-	r3_def.card_type = CardDefinition.CardType.DUAL_COLOR
-	r3_def.number_value = 7
-	r3_def.primary_color = CardDefinition.CardColor.RED
-	r3_def.secondary_color = CardDefinition.CardColor.GREEN
+	r3_def.card_id = &"RARE_WILD_DEER_3"
+	r3_def.card_type = CardDefinition.CardType.RARE
 	r3_def.rarity = CardDefinition.Rarity.RARE
+	r3_def.number_value = 0
+	r3_def.primary_color = CardDefinition.CardColor.NONE
+	r3_def.secondary_color = CardDefinition.CardColor.NONE
 	var inst_r3: CardInstance = p_state.create_card_instance(r3_def, -1)
 	CardZones.move_card(p_state, inst_r3.instance_id, CardInstance.Zone.ETERNAL_POOL, {"is_rare_deck": true})
 

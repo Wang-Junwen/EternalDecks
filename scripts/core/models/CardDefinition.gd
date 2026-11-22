@@ -55,3 +55,7 @@ func is_blue_yellow_dual() -> bool:
 # 检查是否为稀有卡 (R 牌)
 func is_rare() -> bool:
 	return card_type == CardType.RARE or rarity == Rarity.RARE
+
+# 检查是否为万能稀有神鹿卡 (R 牌万能通配)
+func is_rare_wild() -> bool:
+	return is_rare() or card_id.begins_with("RARE_")

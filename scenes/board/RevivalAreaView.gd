@@ -171,15 +171,8 @@ func refresh_view() -> void:
 					name_lbl.add_theme_color_override("font_color", Color(0.95, 0.35, 0.35))
 					curse_lbl.text = et.curse_description
 					curse_lbl.add_theme_color_override("font_color", Color(0.85, 0.75, 0.6))
-					appease_btn.visible = true
-					appease_btn.disabled = (st.resources.jewel_count <= 0)
-					
-					# 绑定供奉安抚点击
-					for conn in appease_btn.pressed.get_connections():
-						appease_btn.pressed.disconnect(conn.callable)
-					appease_btn.pressed.connect(func():
-						curse_appease_requested.emit(et_id)
-					)
+					# 官方母本闭环 (BUG-017): 彻底移除独立扣宝石供奉按钮，解咒必须且只能在制作宝石行动中一体化献祭执行
+					appease_btn.visible = false
 					
 					var sb := StyleBoxFlat.new()
 					sb.bg_color = Color(0.18, 0.10, 0.10, 0.95)

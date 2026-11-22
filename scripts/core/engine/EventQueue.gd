@@ -5,6 +5,7 @@ extends RefCounted
 enum EventType {
 	ROW_COMPLETED,            # 行被填满 4 张牌并清空 (第 4 回封印判定)
 	REVIVAL_CHOICE_REQUESTED, # 等待玩家选择该行待复苏永恒者
+	TERRAIN_CHANGED,          # 场地地形动态轮替翻牌
 	RIVER_CHECK,              # 河流卡牌数检测 (>= 5 张触发抽 R 牌/判负并清空)
 	STAGE_ABILITY_CHECK,      # A 组能力牌集结检测 (打入关卡板块区，满 3 张激活星 6)
 	RECIPE_8_ACHIEVED,        # 1・5・9 奇迹合成达成 (激活星 4)
@@ -47,6 +48,14 @@ func push_revival_choice_requested(row_index: int, candidate_ids: Array[StringNa
 	push_event(CascadeEvent.new(EventType.REVIVAL_CHOICE_REQUESTED, {
 		"row_index": row_index,
 		"candidate_ids": candidate_ids
+	}))
+
+func push_terrain_changed(row_index: int, new_terrain: StringName, old_terrain: StringName, remaining_count: int) -> void:
+	push_event(CascadeEvent.new(EventType.TERRAIN_CHANGED, {
+		"row_index": row_index,
+		"new_terrain": new_terrain,
+		"old_terrain": old_terrain,
+		"remaining_count": remaining_count
 	}))
 
 func push_river_check(triggering_seat_id: int) -> void:

@@ -207,61 +207,97 @@ static func validate_craft_jewel(
 			if cards.size() != 3:
 				return ValidationResult.failure(&"ERR_RECIPE_MISMATCH", "配方 2 需要恰好 3 张手牌")
 
-		RECIPE_3: # 3 同色牌
+		RECIPE_3: # 3 同色牌 (支持 R 牌与双色卡)
 			if cards.size() != 3:
 				return ValidationResult.failure(&"ERR_RECIPE_MISMATCH", "配方 3 需要恰好 3 张手牌")
-			var c0: CardDefinition.CardColor = cards[0].definition.primary_color
-			var c1: CardDefinition.CardColor = cards[1].definition.primary_color
-			var c2: CardDefinition.CardColor = cards[2].definition.primary_color
-			if c0 == CardDefinition.CardColor.NONE or c0 != c1 or c1 != c2:
-				return ValidationResult.failure(&"ERR_RECIPE_MISMATCH", "配方 3 要求 3 张卡牌的主颜色完全相同")
+			var c0_list = _get_recipe_candidate_colors(cards[0])
+			var c1_list = _get_recipe_candidate_colors(cards[1])
+			var c2_list = _get_recipe_candidate_colors(cards[2])
+			var match_found: bool = false
+			for col in c0_list:
+				if c1_list.has(col) and c2_list.has(col):
+					match_found = true
+					break
+			if not match_found:
+				return ValidationResult.failure(&"ERR_RECIPE_MISMATCH", "配方 3 要求 3 张卡牌能够匹配同一种颜色")
 
-		RECIPE_4: # 3 不同色牌
+		RECIPE_4: # 3 不同色牌 (支持 R 牌与双色卡)
 			if cards.size() != 3:
 				return ValidationResult.failure(&"ERR_RECIPE_MISMATCH", "配方 4 需要恰好 3 张手牌")
-			var c0: CardDefinition.CardColor = cards[0].definition.primary_color
-			var c1: CardDefinition.CardColor = cards[1].definition.primary_color
-			var c2: CardDefinition.CardColor = cards[2].definition.primary_color
-			if c0 == CardDefinition.CardColor.NONE or c1 == CardDefinition.CardColor.NONE or c2 == CardDefinition.CardColor.NONE:
-				return ValidationResult.failure(&"ERR_RECIPE_MISMATCH", "配方 4 卡牌必须具备明确主颜色")
-			if c0 == c1 or c1 == c2 or c0 == c2:
-				return ValidationResult.failure(&"ERR_RECIPE_MISMATCH", "配方 4 要求 3 张卡牌的主颜色两两不同")
+			var c0_list = _get_recipe_candidate_colors(cards[0])
+			var c1_list = _get_recipe_candidate_colors(cards[1])
+			var c2_list = _get_recipe_candidate_colors(cards[2])
+			var match_found: bool = false
+			for col0 in c0_list:
+				for col1 in c1_list:
+					if col1 == col0:
+						continue
+					for col2 in c2_list:
+						if col2 != col0 and col2 != col1:
+							match_found = true
+							break
+					if match_found:
+						break
+				if match_found:
+					break
+			if not match_found:
+				return ValidationResult.failure(&"ERR_RECIPE_MISMATCH", "配方 4 要求 3 张卡牌的颜色两两不同")
 
-		RECIPE_5: # 数字为 1 或 9 (1 张)
+		RECIPE_5: # 数字为 1 或 9 (1 张，R 牌万能匹配)
 			if cards.size() != 1:
 				return ValidationResult.failure(&"ERR_RECIPE_MISMATCH", "配方 5 需要恰好 1 张手牌")
-			var n: int = cards[0].get_effective_number()
-			if n != 1 and n != 9:
-				return ValidationResult.failure(&"ERR_RECIPE_MISMATCH", "配方 5 要求卡牌数值为 1 或 9")
+			if not cards[0].is_rare_wild():
+				var n: int = cards[0].get_effective_number()
+				if n != 1 and n != 9:
+					return ValidationResult.failure(&"ERR_RECIPE_MISMATCH", "配方 5 要求卡牌数值为 1 或 9")
 
-		RECIPE_6: # 2 同数字牌
+		RECIPE_6: # 2 同数字牌 (支持 R 牌)
 			if cards.size() != 2:
 				return ValidationResult.failure(&"ERR_RECIPE_MISMATCH", "配方 6 需要恰好 2 张手牌")
-			var n0: int = cards[0].get_effective_number()
-			var n1: int = cards[1].get_effective_number()
-			if n0 <= 0 or n0 != n1:
+			var wild_count_6: int = 0
+			var normal_nums_6: Array[int] = []
+			for c in cards:
+				if c.is_rare_wild():
+					wild_count_6 += 1
+				else:
+					normal_nums_6.append(c.get_effective_number())
+			if wild_count_6 == 0 and normal_nums_6[0] != normal_nums_6[1]:
 				return ValidationResult.failure(&"ERR_RECIPE_MISMATCH", "配方 6 要求 2 张卡牌的数值必须相同")
 
-		RECIPE_7: # 3 同数字牌
+		RECIPE_7: # 3 同数字牌 (支持 R 牌)
 			if cards.size() != 3:
 				return ValidationResult.failure(&"ERR_RECIPE_MISMATCH", "配方 7 需要恰好 3 张手牌")
-			var n0: int = cards[0].get_effective_number()
-			var n1: int = cards[1].get_effective_number()
-			var n2: int = cards[2].get_effective_number()
-			if n0 <= 0 or n0 != n1 or n1 != n2:
-				return ValidationResult.failure(&"ERR_RECIPE_MISMATCH", "配方 7 要求 3 张卡牌的数值必须完全相同")
+			var wild_count_7: int = 0
+			var normal_nums_7: Array[int] = []
+			for c in cards:
+				if c.is_rare_wild():
+					wild_count_7 += 1
+				else:
+					normal_nums_7.append(c.get_effective_number())
+			if normal_nums_7.size() >= 2:
+				var base_num: int = normal_nums_7[0]
+				for num in normal_nums_7:
+					if num != base_num:
+						return ValidationResult.failure(&"ERR_RECIPE_MISMATCH", "配方 7 要求 3 张卡牌的数值必须完全相同")
 
-		RECIPE_8: # 1・5・9 牌 (达成同时得星 4)
+		RECIPE_8: # 1・5・9 牌 (达成同时得星 4，支持 R 牌万能通配)
 			if cards.size() != 3:
 				return ValidationResult.failure(&"ERR_RECIPE_MISMATCH", "配方 8 需要恰好 3 张手牌")
-			var nums: Array[int] = [
-				cards[0].get_effective_number(),
-				cards[1].get_effective_number(),
-				cards[2].get_effective_number()
-			]
-			nums.sort()
-			if nums[0] != 1 or nums[1] != 5 or nums[2] != 9:
-				return ValidationResult.failure(&"ERR_RECIPE_MISMATCH", "配方 8 要求卡牌数值恰好为 1、5、9")
+			var needed: Array[int] = [1, 5, 9]
+			var wild_count_8: int = 0
+			var mismatch_8: bool = false
+			for c in cards:
+				if c.is_rare_wild():
+					wild_count_8 += 1
+				else:
+					var n: int = c.get_effective_number()
+					if needed.has(n):
+						needed.erase(n)
+					else:
+						mismatch_8 = true
+						break
+			if mismatch_8 or needed.size() != wild_count_8:
+				return ValidationResult.failure(&"ERR_RECIPE_MISMATCH", "配方 8 要求卡牌数值恰好为 1、5、9 (允许 R 牌万能替代)")
 
 		_:
 			return ValidationResult.failure(&"ERR_UNKNOWN_RECIPE", "未知的宝石配方")
@@ -429,3 +465,27 @@ static func get_legal_actions(state: GameState, seat_id: int) -> Array[GameComma
 		legal_actions.append(UseInsightCommand.new(seat_id))
 
 	return legal_actions
+
+# 获取卡牌在配方合成中所有可用候选颜色 (支持 R 牌五色通配与双色卡双候选)
+static func _get_recipe_candidate_colors(card: CardInstance) -> Array[CardDefinition.CardColor]:
+	if card == null or card.definition == null:
+		return []
+	if card.is_rare_wild():
+		return [
+			CardDefinition.CardColor.RED,
+			CardDefinition.CardColor.BLUE,
+			CardDefinition.CardColor.GREEN,
+			CardDefinition.CardColor.YELLOW,
+			CardDefinition.CardColor.PURPLE
+		]
+	var res: Array[CardDefinition.CardColor] = []
+	if card.definition.primary_color != CardDefinition.CardColor.NONE:
+		res.append(card.definition.primary_color)
+	if card.definition.secondary_color != CardDefinition.CardColor.NONE and not res.has(card.definition.secondary_color):
+		res.append(card.definition.secondary_color)
+	for mod in card.modifiers:
+		if mod.modifier_type == CardModifier.ModifierType.ADD_COLOR:
+			var col: CardDefinition.CardColor = mod.int_param as CardDefinition.CardColor
+			if not res.has(col):
+				res.append(col)
+	return res

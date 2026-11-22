@@ -177,3 +177,52 @@ static func animate_seal_door_slam(
 	if on_finished.is_valid():
 		tween.tween_interval(0.18)
 		tween.tween_callback(on_finished)
+
+# 10. 地形卡翻牌动效与规则高亮 (Terrain Card Flip & Rule Highlight)
+static func animate_terrain_card_flip(
+	card_node: Control,
+	tree: SceneTree,
+	on_halfway: Callable = Callable(),
+	on_finished: Callable = Callable()
+) -> void:
+	if card_node == null or tree == null:
+		if on_halfway.is_valid():
+			on_halfway.call()
+		if on_finished.is_valid():
+			on_finished.call()
+		return
+		
+	card_node.pivot_offset = card_node.size * 0.5
+	var tween: Tween = tree.create_tween().set_parallel(false)
+	
+	# 阶段 1：向内沿 X 轴挤压至 0 (正面扣下翻牌)
+	var t1 := tween.tween_property(card_node, "scale:x", 0.0, 0.16)
+	t1.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween.parallel().tween_property(card_node, "scale:y", 1.05, 0.16)
+	
+	# 中间瞬时：执行换牌数据更新 (新卡名称/描述/剩余牌堆)
+	tween.tween_callback(func():
+		if on_halfway.is_valid():
+			on_halfway.call()
+	)
+	
+	# 阶段 2：展开回 1.0 (新地形翻开，带弹性阻尼)
+	var t2 := tween.tween_property(card_node, "scale:x", 1.0, 0.22)
+	t2.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.parallel().tween_property(card_node, "scale:y", 1.0, 0.22)
+	
+	# 阶段 3：规则高亮微光闪烁 (Highlight Flash)
+	tween.tween_callback(func():
+		animate_terrain_highlight(card_node, tree)
+		if on_finished.is_valid():
+			on_finished.call()
+	)
+
+# 地形规则高亮微光反馈动效
+static func animate_terrain_highlight(card_node: Control, tree: SceneTree) -> void:
+	if card_node == null or tree == null:
+		return
+	var highlight_tween: Tween = tree.create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	card_node.modulate = Color(1.4, 1.3, 0.8, 1.0) # 亮金高光
+	highlight_tween.tween_property(card_node, "modulate", Color(1.0, 1.0, 1.0, 1.0), 0.45)
+
