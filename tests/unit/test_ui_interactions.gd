@@ -13,6 +13,7 @@ func run_tests() -> void:
 	await test_stage_card_unlocked_and_locked_presentation()
 	await test_turn_handover_overlay_flow()
 	await test_pause_dialog_signals()
+	await test_drag_and_drop_flow_without_cancelling()
 
 func _mount_scene(node: Node) -> Node:
 	var tree := Engine.get_main_loop() as SceneTree
@@ -197,3 +198,58 @@ func test_pause_dialog_signals() -> void:
 	assert_false(pause_dlg.visible, "返回选关后菜单应自动隐藏")
 	
 	await _unmount_and_free(pause_dlg)
+
+# 7. 测试 BUG-006: 拖拽出牌全流程与防自我冲刷取消
+func test_drag_and_drop_flow_without_cancelling() -> void:
+	print("  >>> 子测试: 【BUG-006】卡牌拖拽落位判定与状态机防自我冲刷")
+	var engine := GameEngine.new()
+	engine.initialize_stage_a(42)
+	var board: BoardView = load("res://scenes/board/BoardView.tscn").instantiate()
+	await _mount_scene(board)
+	board.setup(engine)
+
+	var p0 := engine.get_state().get_player(0)
+	assert_true(p0.get_hand_size() > 0, "玩家 0 应拥有手牌")
+	var card_id := p0.hand[0]
+
+	# 从 board.hand_card_nodes 中获取当前席位的手牌视图
+	var target_card_view: NumberCardView = board.hand_card_nodes.get(card_id) as NumberCardView
+	assert_not_null(target_card_view, "手牌容器中必须能找到卡牌视图")
+
+	# 1. 模拟鼠标在卡牌上按下触发 _on_gui_input
+	var press_event := InputEventMouseButton.new()
+	press_event.button_index = MOUSE_BUTTON_LEFT
+	press_event.pressed = true
+	target_card_view._on_gui_input(press_event)
+
+	assert_equal(board.state_machine.current_state, InputStateMachine.State.PLAY_MODE, "点击手牌后状态机应进入 PLAY_MODE")
+	assert_equal(board.state_machine.selected_hand_card_id, card_id, "选中手牌 ID 应匹配")
+
+	# 2. 模拟发起拖拽，调用 _get_drag_data()
+	var drag_data = target_card_view._get_drag_data(Vector2.ZERO)
+	assert_not_null(drag_data, "拖拽数据不应为空")
+	
+	# BUG-006 核心断言：拖拽启动后，状态机绝不可被第 2 次点击冲刷回 IDLE，必须严格保持 PLAY_MODE！
+	assert_equal(board.state_machine.current_state, InputStateMachine.State.PLAY_MODE, "BUG-006: 发起拖拽后状态机必须严格维持在 PLAY_MODE")
+	assert_equal(board.state_machine.selected_hand_card_id, card_id, "BUG-006: 选中手牌必须保持有效")
+
+	# 3. 寻找一个合法槽位，验证 _can_drop_data 为 true
+	var found_legal_slot: CardSlot = null
+	for r in range(FieldState.ROWS_COUNT):
+		for slot in board.field_slot_nodes[r]:
+			if slot.is_legal:
+				found_legal_slot = slot
+				break
+		if found_legal_slot != null:
+			break
+			
+	assert_not_null(found_legal_slot, "在 PLAY_MODE 下必须存在至少一个高亮合法槽位")
+	assert_true(found_legal_slot._can_drop_data(Vector2.ZERO, drag_data), "BUG-006: 合法槽位的 _can_drop_data 必须返回 true，允许吸附")
+
+	# 4. 模拟在合法槽位上释放落位
+	var slot_clicked_fired := [false]
+	found_legal_slot.slot_clicked.connect(func(_r, _s, _is_r): slot_clicked_fired[0] = true)
+	found_legal_slot._drop_data(Vector2.ZERO, drag_data)
+	assert_true(slot_clicked_fired[0], "BUG-006: 松手后必须成功触发 slot_clicked 信号完成出牌")
+
+	await _unmount_and_free(board)

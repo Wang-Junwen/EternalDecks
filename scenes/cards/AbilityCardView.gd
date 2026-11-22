@@ -69,7 +69,8 @@ func _get_drag_data(_at_position: Vector2) -> Variant:
 	if not is_interactive:
 		return null
 		
-	card_clicked.emit(self)
+	if not is_selected:
+		card_clicked.emit(self)
 	
 	var preview := Control.new()
 	preview.custom_minimum_size = size
@@ -93,8 +94,12 @@ func _get_drag_data(_at_position: Vector2) -> Variant:
 	preview.add_child(title_lbl)
 	
 	preview.modulate.a = 0.85
-	set_drag_preview(preview)
+	# BUG-011: 使用透明无尺寸根容器包裹 preview，消除 Godot 4 引擎每帧将根节点位置覆盖归零的问题
+	var drag_root := Control.new()
+	drag_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	drag_root.add_child(preview)
 	preview.position = -size * 0.5
+	set_drag_preview(drag_root)
 	
 	return {
 		"type": "card",

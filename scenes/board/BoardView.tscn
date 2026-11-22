@@ -250,7 +250,7 @@ layout_mode = 2
 size_flags_vertical = 3
 mouse_filter = 1
 theme_override_constants/separation = 12
-alignment = 1
+alignment = 0
 
 [node name="Tag" type="Label" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row0"]
 custom_minimum_size = Vector2(130, 0)
@@ -263,12 +263,18 @@ text = "▲【山脉】
 vertical_alignment = 1
 
 [node name="Slots" type="HBoxContainer" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row0"]
+custom_minimum_size = Vector2(734, 0)
+layout_mode = 2
+mouse_filter = 1
+theme_override_constants/separation = 10
+
+[node name="Eternals0" type="HBoxContainer" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row0"]
 layout_mode = 2
 mouse_filter = 1
 theme_override_constants/separation = 10
 
 [node name="SealBonus0" type="Label" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row0"]
-custom_minimum_size = Vector2(110, 0)
+custom_minimum_size = Vector2(100, 0)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.7, 0.75, 0.85, 1)
 theme_override_font_sizes/font_size = 11
@@ -281,7 +287,7 @@ layout_mode = 2
 size_flags_vertical = 3
 mouse_filter = 1
 theme_override_constants/separation = 12
-alignment = 1
+alignment = 0
 
 [node name="Tag" type="Label" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row1"]
 custom_minimum_size = Vector2(130, 0)
@@ -294,6 +300,12 @@ text = "▼【洞窟】
 vertical_alignment = 1
 
 [node name="Slots" type="HBoxContainer" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row1"]
+custom_minimum_size = Vector2(734, 0)
+layout_mode = 2
+mouse_filter = 1
+theme_override_constants/separation = 10
+
+[node name="Eternals1" type="HBoxContainer" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row1"]
 layout_mode = 2
 mouse_filter = 1
 theme_override_constants/separation = 10
@@ -308,13 +320,13 @@ theme_override_colors/font_color = Color(0.95, 0.4, 0.4, 1)
 theme_override_font_sizes/font_size = 11
 text = "心心 3/3"
 
-[node name="HeartBox" type="HBoxContainer" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row1/HeartTraySection"]
+[node name="HeartBox" type="VBoxContainer" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row1/HeartTraySection"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 4
 
 [node name="SealBonus1" type="Label" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row1"]
-custom_minimum_size = Vector2(110, 0)
+custom_minimum_size = Vector2(100, 0)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.7, 0.75, 0.85, 1)
 theme_override_font_sizes/font_size = 11
@@ -327,7 +339,7 @@ layout_mode = 2
 size_flags_vertical = 3
 mouse_filter = 1
 theme_override_constants/separation = 12
-alignment = 1
+alignment = 0
 
 [node name="Tag" type="Label" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row2"]
 custom_minimum_size = Vector2(130, 0)
@@ -340,12 +352,18 @@ text = "≠【营地】
 vertical_alignment = 1
 
 [node name="Slots" type="HBoxContainer" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row2"]
+custom_minimum_size = Vector2(734, 0)
+layout_mode = 2
+mouse_filter = 1
+theme_override_constants/separation = 10
+
+[node name="Eternals2" type="HBoxContainer" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row2"]
 layout_mode = 2
 mouse_filter = 1
 theme_override_constants/separation = 10
 
 [node name="SealBonus2" type="Label" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row2"]
-custom_minimum_size = Vector2(110, 0)
+custom_minimum_size = Vector2(100, 0)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.95, 0.82, 0.45, 1)
 theme_override_font_sizes/font_size = 11

@@ -4,7 +4,8 @@ extends GameCommand
 
 var recipe_id: StringName = &""
 var ingredient_card_ids: Array[int] = []
-var target_shrine_slot: int = -1 # 指定供奉的神座索引 (0~8)；若为 -1 则采用默认消歧规则：从左至右首个未供奉神明
+var target_shrine_slot: int = -1 # 指定供奉的神座索引 (0~8)；必须显式指定，严禁暗箱自动代选 (BUG-010)
+var chosen_eternal_id: StringName = &"" # 指定供奉的永恒者 ID (可选，与 target_shrine_slot 二者指定其一即可)
 
 func _init(
 	p_seat: int = -1,
@@ -18,5 +19,8 @@ func _init(
 	ingredient_card_ids = p_ingredients.duplicate()
 	if p_target_slot is int:
 		target_shrine_slot = p_target_slot
+	elif p_target_slot is StringName or p_target_slot is String:
+		chosen_eternal_id = StringName(p_target_slot)
+		target_shrine_slot = -1
 	else:
 		target_shrine_slot = -1

@@ -4,6 +4,9 @@ extends Node
 ## 《永恒牌》全局场景路由与战役持久化调度器 (Scene & Campaign Router)
 ## 遵循 DOC-DESIGN-2026-STAGEA-FLOW-V1 定本
 
+const CampaignProgress = preload("res://scripts/core/models/CampaignProgress.gd")
+const StageRunConfig = preload("res://scripts/core/models/StageRunConfig.gd")
+
 enum GameMode {
 	SOLO_GOLEM,     ## 单人魔像模式 (Rise of the Golems)
 	PASS_AND_PLAY   ## 本地多人同机轮换 (Pass-and-Play)
@@ -42,6 +45,12 @@ const STAGE_CONFIGS: Dictionary = {
 	}
 }
 
+# 全量 6 大关卡元数据引用 (对齐 CampaignProgress.STAGE_METADATA 与 Stage A~F)
+const ALL_STAGE_CONFIGS: Dictionary = CampaignProgress.STAGE_METADATA
+
+# 战役进度轻量模型
+var campaign_progress: CampaignProgress = null
+
 # 当前对局上下文
 var current_mode: GameMode = GameMode.SOLO_GOLEM
 var current_stage_id: String = "STAGE_A"
@@ -59,14 +68,17 @@ signal stage_unlocked(stage_id: String)
 signal mode_changed(new_mode: GameMode)
 
 func _init() -> void:
+	campaign_progress = CampaignProgress.new()
 	load_save_data()
 
 ## 重置存档数据为初始状态
 func reset_save_data() -> void:
+	campaign_progress = CampaignProgress.create_default()
 	save_data = {
-		"unlocked_stages": ["STAGE_A"],
+		"unlocked_stages": campaign_progress.unlocked_stages.duplicate(),
 		"stage_stars": {},
 		"best_turns": {},
+		"stage_records": campaign_progress.stage_records.duplicate(true),
 		"audio_volume": 0.8
 	}
 	save_progress()
@@ -80,21 +92,25 @@ func load_save_data() -> void:
 			var json = JSON.new()
 			if json.parse(content) == OK and typeof(json.data) == TYPE_DICTIONARY:
 				save_data = json.data
-				if not save_data.has("unlocked_stages"):
-					save_data["unlocked_stages"] = ["STAGE_A"]
-				if not "STAGE_A" in save_data["unlocked_stages"]:
-					save_data["unlocked_stages"].append("STAGE_A")
+				campaign_progress = CampaignProgress.from_dict(save_data)
+				# 双向对齐保证兼容性
+				save_data["unlocked_stages"] = campaign_progress.unlocked_stages.duplicate()
 				return
 	# 默认初始化
+	campaign_progress = CampaignProgress.create_default()
 	save_data = {
-		"unlocked_stages": ["STAGE_A"],
+		"unlocked_stages": campaign_progress.unlocked_stages.duplicate(),
 		"stage_stars": {},
 		"best_turns": {},
+		"stage_records": campaign_progress.stage_records.duplicate(true),
 		"audio_volume": 0.8
 	}
 
 ## 保存存档
 func save_progress() -> void:
+	if campaign_progress != null:
+		save_data["unlocked_stages"] = campaign_progress.unlocked_stages.duplicate()
+		save_data["stage_records"] = campaign_progress.stage_records.duplicate(true)
 	var file = FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if file:
 		var json_string = JSON.stringify(save_data, "\t")
@@ -104,35 +120,33 @@ func save_progress() -> void:
 func is_stage_unlocked(stage_id: String) -> bool:
 	if STAGE_CONFIGS.has(stage_id) and STAGE_CONFIGS[stage_id].get("unlocked_by_default", false):
 		return true
+	if campaign_progress != null:
+		return campaign_progress.is_stage_unlocked(stage_id)
 	var list: Array = save_data.get("unlocked_stages", ["STAGE_A"])
 	return stage_id in list
 
 ## 关卡结算与解锁流转
-func record_stage_victory(stage_id: String, stars: int, turns: int) -> void:
-	# 更新星级与最佳回合
+func record_stage_victory(stage_id: String, stars: int, turns: int, difficulty: Variant = StageRunConfig.Difficulty.NOVICE) -> void:
+	# 更新 CampaignProgress
+	var norm_id = CampaignProgress.normalize_stage_id(stage_id)
+	if campaign_progress == null:
+		campaign_progress = CampaignProgress.create_default()
+
+	var result = campaign_progress.record_stage_victory(norm_id, difficulty, stars, turns)
+
+	# 同步回写 save_data 旧字段以保证旧测试与 UI 兼容
 	if not save_data.has("stage_stars"):
 		save_data["stage_stars"] = {}
 	if not save_data.has("best_turns"):
 		save_data["best_turns"] = {}
 	
-	var old_stars: int = save_data["stage_stars"].get(stage_id, 0)
-	if stars > old_stars:
-		save_data["stage_stars"][stage_id] = stars
-		
-	var old_best: int = save_data["best_turns"].get(stage_id, 9999)
-	if turns < old_best:
-		save_data["best_turns"][stage_id] = turns
+	save_data["stage_stars"][norm_id] = campaign_progress.get_mastery_stars(norm_id)
+	save_data["best_turns"][norm_id] = campaign_progress.get_best_turns(norm_id)
+	save_data["unlocked_stages"] = campaign_progress.unlocked_stages.duplicate()
+	save_data["stage_records"] = campaign_progress.stage_records.duplicate(true)
 
-	# 顺序解锁下一关
-	var stage_order = ["STAGE_A", "STAGE_B", "STAGE_C", "STAGE_D"]
-	var idx = stage_order.find(stage_id)
-	if idx != -1 and idx + 1 < stage_order.size():
-		var next_stage = stage_order[idx + 1]
-		var unlocked: Array = save_data.get("unlocked_stages", [])
-		if not next_stage in unlocked:
-			unlocked.append(next_stage)
-			save_data["unlocked_stages"] = unlocked
-			stage_unlocked.emit(next_stage)
+	if result.get("newly_unlocked", "") != "":
+		stage_unlocked.emit(result["newly_unlocked"])
 
 	save_progress()
 

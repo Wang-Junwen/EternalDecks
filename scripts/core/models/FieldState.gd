@@ -18,6 +18,9 @@ var grid: Array = []
 # 各行已完成并清空的圈数 (Laps completed: 0~4)
 var row_laps: Array[int] = [0, 0, 0]
 
+# 各行当前的可用卡槽容量 (4 -> 5 -> 6 格，由复苏事件正式扩展)
+var row_capacities: Array[int] = [MIN_SLOTS_PER_ROW, MIN_SLOTS_PER_ROW, MIN_SLOTS_PER_ROW]
+
 # 各行是否已被玄武岩石门永久封印锁死
 var row_sealed: Array[bool] = [false, false, false]
 
@@ -33,17 +36,19 @@ func reset() -> void:
 			row_slots.append(-1)
 		grid.append(row_slots)
 	row_laps = [0, 0, 0]
+	row_capacities = [MIN_SLOTS_PER_ROW, MIN_SLOTS_PER_ROW, MIN_SLOTS_PER_ROW]
 	row_sealed = [false, false, false]
 
-# 获取指定行当前圈数所对应的动态卡槽容量 (4 ➔ 5 ➔ 6 格)
-# 第 1 回 (laps == 0): 4 格
-# 第 2 回 (laps == 1): 5 格
-# 第 3 回 (laps == 2): 6 格
-# 第 4 回 (laps == 3): 6 格 (冲刺第 4 回封门奖励)
+# 获取指定行当前卡槽容量 (4 ➔ 5 ➔ 6 格)
 func get_row_capacity(row: int) -> int:
 	if row < 0 or row >= ROWS_COUNT:
 		return MIN_SLOTS_PER_ROW
-	return clampi(MIN_SLOTS_PER_ROW + row_laps[row], MIN_SLOTS_PER_ROW, MAX_SLOTS_PER_ROW)
+	return row_capacities[row]
+
+# 该行左侧可用卡槽正式扩展 +1 (最大到 MAX_SLOTS_PER_ROW 6)
+func expand_row_capacity(row: int) -> void:
+	if row >= 0 and row < ROWS_COUNT:
+		row_capacities[row] = clampi(row_capacities[row] + 1, MIN_SLOTS_PER_ROW, MAX_SLOTS_PER_ROW)
 
 # 检查指定插槽序号是否为该行当前的复苏清行触发末槽 (即 slot == capacity - 1)
 func is_row_trigger_slot(row: int, slot: int) -> bool:
@@ -142,6 +147,7 @@ func serialize() -> Dictionary:
 	return {
 		"grid": rows_data,
 		"row_laps": row_laps.duplicate(),
+		"row_capacities": row_capacities.duplicate(),
 		"row_sealed": row_sealed.duplicate()
 	}
 
@@ -157,6 +163,14 @@ func deserialize(data: Dictionary) -> void:
 	row_laps.clear()
 	for l in data.get("row_laps", [0, 0, 0]):
 		row_laps.append(int(l))
+
+	row_capacities.clear()
+	if data.has("row_capacities"):
+		for c in data.get("row_capacities", []):
+			row_capacities.append(int(c))
+	else:
+		for r in range(ROWS_COUNT):
+			row_capacities.append(clampi(MIN_SLOTS_PER_ROW + row_laps[r], MIN_SLOTS_PER_ROW, MAX_SLOTS_PER_ROW))
 
 	row_sealed.clear()
 	for s in data.get("row_sealed", [false, false, false]):

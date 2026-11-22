@@ -7,10 +7,24 @@ enum GameMode {
 	PASS_AND_PLAY  # 本地多人合作模式 (同机传屏: 各 3 手牌，回合交接遮罩屏)
 }
 
+enum Phase {
+	NORMAL,                  # 正常回合行动阶段
+	AWAITING_REVIVAL_CHOICE  # 挂起态：等待打出末张卡牌的玩家自由选择复苏神明
+}
+
 # 元数据与生命周期
 var stage_id: StringName = &"STAGE_A_NATURE_STAR"
 var game_mode: GameMode = GameMode.SOLO_GOLEMS
+var phase: Phase = Phase.NORMAL
+var pending_revival_row: int = -1
+var pending_revival_candidates: Array[StringName] = []
+var pending_revival_seat: int = -1
 var run_config: StageRunConfig = null # 当前对局运行上下文配置
+var difficulty: StageRunConfig.Difficulty:
+	get:
+		if run_config != null:
+			return run_config.difficulty
+		return StageRunConfig.Difficulty.NOVICE
 var turn_count: int = 1
 var current_seat_id: int = 0
 var is_game_over: bool = false
@@ -90,6 +104,10 @@ func _init() -> void:
 	stage_a_abilities_played = []
 	turn_count = 1
 	current_seat_id = 0
+	phase = Phase.NORMAL
+	pending_revival_row = -1
+	pending_revival_candidates = []
+	pending_revival_seat = -1
 	is_game_over = false
 	is_victory = false
 	game_over_reason = ""
@@ -337,6 +355,10 @@ func serialize() -> Dictionary:
 	return {
 		"stage_id": String(stage_id),
 		"game_mode": int(game_mode),
+		"phase": int(phase),
+		"pending_revival_row": pending_revival_row,
+		"pending_revival_candidates": pending_revival_candidates.map(func(c): return String(c)),
+		"pending_revival_seat": pending_revival_seat,
 		"turn_count": turn_count,
 		"current_seat_id": current_seat_id,
 		"is_game_over": is_game_over,
@@ -364,6 +386,12 @@ func serialize() -> Dictionary:
 func deserialize(data: Dictionary) -> void:
 	stage_id = StringName(data.get("stage_id", "STAGE_A_NATURE_STAR"))
 	game_mode = data.get("game_mode", GameMode.SOLO_GOLEMS) as GameMode
+	phase = data.get("phase", Phase.NORMAL) as Phase
+	pending_revival_row = int(data.get("pending_revival_row", -1))
+	pending_revival_seat = int(data.get("pending_revival_seat", -1))
+	pending_revival_candidates.clear()
+	for c_str in data.get("pending_revival_candidates", []):
+		pending_revival_candidates.append(StringName(c_str))
 	turn_count = data.get("turn_count", 1)
 	current_seat_id = data.get("current_seat_id", 0)
 	is_game_over = data.get("is_game_over", false)

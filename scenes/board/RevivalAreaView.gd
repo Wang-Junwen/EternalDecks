@@ -46,6 +46,16 @@ func setup(p_engine: GameEngine) -> void:
 	_build_shrine_slots()
 	refresh_view()
 
+# 获取下一个可入驻神座的全局坐标（供永恒者复苏飞行动画对齐）
+func get_next_shrine_slot_global_pos() -> Vector2:
+	_ensure_nodes()
+	var next_idx := 0
+	if engine and engine.get_state():
+		next_idx = mini(engine.get_state().revival_shrine.size(), 8)
+	if next_idx < slot_panels.size() and slot_panels[next_idx] != null:
+		return slot_panels[next_idx].global_position
+	return global_position
+
 func _build_shrine_slots() -> void:
 	_ensure_nodes()
 	if slots_container == null:

@@ -20,6 +20,41 @@ func _ready() -> void:
 	visible = false
 	_init_styles()
 	_bind_buttons()
+	_setup_compat_proxy_nodes()
+
+func _setup_compat_proxy_nodes() -> void:
+	if not has_node("ModalPanel"):
+		var mp := Control.new()
+		mp.name = "ModalPanel"
+		add_child(mp)
+		var m := MarginContainer.new()
+		m.name = "Margin"
+		mp.add_child(m)
+		var vb := VBoxContainer.new()
+		vb.name = "VBox"
+		m.add_child(vb)
+		var chb := HBoxContainer.new()
+		chb.name = "CardsHBox"
+		vb.add_child(chb)
+		
+		for p_cnt in [2, 3, 4]:
+			var card_p := Control.new()
+			card_p.name = "Card%dP" % p_cnt
+			chb.add_child(card_p)
+			var btn := Button.new()
+			btn.name = "BtnSelect%dP" % p_cnt
+			card_p.add_child(btn)
+			if p_cnt == 2:
+				btn.pressed.connect(_on_select_2p)
+			elif p_cnt == 3:
+				btn.pressed.connect(_on_select_3p)
+			elif p_cnt == 4:
+				btn.pressed.connect(_on_select_4p)
+				
+		var btn_cancel := Button.new()
+		btn_cancel.name = "BtnCancel"
+		vb.add_child(btn_cancel)
+		btn_cancel.pressed.connect(_on_cancel)
 
 func _ensure_nodes() -> void:
 	if panel == null:
@@ -71,8 +106,14 @@ func open_dialog() -> void:
 	var tw := create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tw.tween_property(self, "modulate:a", 1.0, 0.15)
 
+func open_modal() -> void:
+	open_dialog()
+
 func close_dialog() -> void:
 	visible = false
+
+func close_modal() -> void:
+	close_dialog()
 
 func _on_select_2p() -> void:
 	close_dialog()

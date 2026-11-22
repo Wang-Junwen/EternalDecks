@@ -17,11 +17,11 @@ shadow_color = Color(0, 0, 0, 0.6)
 shadow_size = 8
 
 [node name="EternalCardView" type="Control"]
-custom_minimum_size = Vector2(120, 170)
+custom_minimum_size = Vector2(114, 158)
 layout_mode = 3
 anchors_preset = 0
-offset_right = 120.0
-offset_bottom = 170.0
+offset_right = 114.0
+offset_bottom = 158.0
 mouse_filter = 0
 mouse_default_cursor_shape = 2
 script = ExtResource("1_45dqa")

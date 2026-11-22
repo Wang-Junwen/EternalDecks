@@ -2,6 +2,8 @@
 class_name TurnLifecycleManager
 extends RefCounted
 
+const ChooseRevivalEternalCommand = preload("res://scripts/core/commands/ChooseRevivalEternalCommand.gd")
+
 var state: GameState
 var events_hub: GameEvents
 
@@ -34,6 +36,10 @@ func execute_action(cmd: GameCommand) -> ValidationResult:
 	if state.is_game_over:
 		return ValidationResult.failure(&"ERR_GAME_OVER", "游戏已经结束: %s" % state.game_over_reason)
 
+	# 若为复苏选择命令且未显式指定席位，默认匹配挂起触发席位或当前席位
+	if cmd is ChooseRevivalEternalCommand and cmd.seat_id < 0:
+		cmd.seat_id = state.pending_revival_seat if state.pending_revival_seat >= 0 else state.current_seat_id
+
 	if cmd.seat_id != state.current_seat_id:
 		return ValidationResult.failure(&"ERR_WRONG_SEAT", "非当前行动席位提交的命令")
 
@@ -54,6 +60,10 @@ func execute_action(cmd: GameCommand) -> ValidationResult:
 
 	# 若为免费行动 (如使用沟通圆片)，不结束当前回合，不推进席位
 	if cmd is UseInsightCommand:
+		return res
+
+	# 若状态机进入等待玩家选择复苏挂起态，暂停后续手牌补足与席位轮转，等待玩家提交 ChooseRevivalEternalCommand
+	if state.phase == GameState.Phase.AWAITING_REVIVAL_CHOICE:
 		return res
 
 	# 步骤 5: 补足手牌至当前席位专属上限 (魔像 A 补至 3, 魔像 B/C 补至 2; 多人模式补至 3)

@@ -12,16 +12,19 @@ var destination: DestinationType = DestinationType.FIELD
 var card_instance_id: int = 0
 var field_row: int = -1
 var field_slot: int = -1
+var chosen_eternal_id: StringName = &""
 
 func _init(
 	p_seat: int = -1,
 	p_card_id: int = 0,
 	p_dest: DestinationType = DestinationType.FIELD,
 	p_row: int = -1,
-	p_slot: int = -1
+	p_slot: int = -1,
+	p_chosen_eternal: StringName = &""
 ) -> void:
 	super._init(ActionType.PLAY_CARD, p_seat)
 	card_instance_id = p_card_id
 	destination = p_dest
 	field_row = p_row
 	field_slot = p_slot
+	chosen_eternal_id = p_chosen_eternal

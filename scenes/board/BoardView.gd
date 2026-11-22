@@ -21,6 +21,12 @@ var pause_dialog: PauseDialog
 # -------------------------------------------------------------
 # 控件引用 (严格对齐 BoardView.tscn 5 大分区节点树)
 # -------------------------------------------------------------
+# 5 大分区兼容别名 (OPT-010 / 测试兼容)
+@onready var jewel_workshop = $RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop
+@onready var field_board_area = $RootMargin/MainVBox/BodyHBox/CenterFieldPanel
+@onready var stage_column_area = $RootMargin/MainVBox/BodyHBox/RightObjectivePanel
+@onready var river_container = $RootMargin/MainVBox/BottomArea/Margin/HBox/RiverSection
+
 # 1. 顶部复苏神座区 (A 分区)
 @onready var stage_title_label: Label = $RootMargin/MainVBox/TopSection/TopBar/StageTitleLabel
 @onready var turn_label: Label = $RootMargin/MainVBox/TopSection/TopBar/TurnLabel
@@ -41,12 +47,15 @@ var recipe_buttons: Dictionary = {} # recipe_id -> Button
 
 # 3. 中央三行场地与封印石门 (C 分区)
 @onready var row_mountain_slots: HBoxContainer = $RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row0/Slots
+@onready var row_mountain_eternals: HBoxContainer = $RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row0/Eternals0
 @onready var seal_bonus_0: Label = $RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row0/SealBonus0
 @onready var row_cave_slots: HBoxContainer = $RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row1/Slots
+@onready var row_cave_eternals: HBoxContainer = $RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row1/Eternals1
 @onready var heart_count_label: Label = $RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row1/HeartTraySection/HeartLabel
-@onready var heart_tray: HBoxContainer = $RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row1/HeartTraySection/HeartBox
+@onready var heart_tray: BoxContainer = $RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row1/HeartTraySection/HeartBox
 @onready var seal_bonus_1: Label = $RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row1/SealBonus1
 @onready var row_camp_slots: HBoxContainer = $RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row2/Slots
+@onready var row_camp_eternals: HBoxContainer = $RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row2/Eternals2
 @onready var seal_bonus_2: Label = $RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row2/SealBonus2
 
 # 4. 右侧关卡与星级区 (D 分区)
@@ -75,12 +84,17 @@ var recipe_buttons: Dictionary = {} # recipe_id -> Button
 # 缓存与数据结构
 var field_slot_nodes: Array = [] # Array[Array[CardSlot]] (3x4)
 var river_slot_nodes: Array[CardSlot] = []
-var eternal_view_nodes: Dictionary = {} # et_id -> EternalCardView (降级备用)
+var row_eternal_nodes: Array[Array] = [[], [], []] # Array[Array[EternalCardView]] 实体卡牌按行分组维护
+var eternal_view_nodes: Dictionary = {} # et_id -> EternalCardView
 var seat_panel_nodes: Dictionary = {} # seat_id -> PlayerSeatPanel
 var hand_card_nodes: Dictionary = {} # card_id -> Control
 var heart_token_nodes: Array[ResourceToken] = []
 var jewel_token_nodes: Array[ResourceToken] = []
 var star_token_nodes: Array[ResourceToken] = []
+
+# 复苏待选交互状态
+var pending_revival_row: int = -1
+var pending_revival_candidates: Array[StringName] = []
 
 func _ready() -> void:
 	if engine != null and field_slot_nodes.is_empty():
@@ -116,6 +130,8 @@ func _do_setup() -> void:
 		ev.eternal_awakened.connect(_on_eternal_state_changed)
 	if not ev.eternal_curse_appeased.is_connected(_on_curse_appeased_event):
 		ev.eternal_curse_appeased.connect(_on_curse_appeased_event)
+	if not ev.eternal_revival_choice_requested.is_connected(_on_eternal_revival_choice_requested):
+		ev.eternal_revival_choice_requested.connect(_on_eternal_revival_choice_requested)
 	
 	_build_board_static_structure()
 	refresh_all()
@@ -230,7 +246,17 @@ func _bind_actions() -> void:
 
 func _on_curse_appease_requested(et_id: StringName) -> void:
 	if state_machine:
-		state_machine.request_appease_curse(et_id)
+		if state_machine.current_state == InputStateMachine.State.CRAFT_MODE:
+			var shrine_idx := -1
+			var st := engine.get_state() if engine else null
+			if st:
+				for idx in range(st.revival_shrine.size()):
+					if st.revival_shrine[idx] == et_id:
+						shrine_idx = idx
+						break
+			state_machine.select_craft_target_eternal(shrine_idx, et_id)
+		else:
+			state_machine.request_appease_curse(et_id)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
@@ -267,15 +293,21 @@ func _build_board_static_structure() -> void:
 				ev.appease_requested.connect(func(eid): state_machine.request_appease_curse(eid))
 				eternal_view_nodes[et_id] = ev
 			
-	# 2. 核心场域 3 行动态阶梯插槽 (C 分区: 4 ➔ 5 ➔ 6 格动态变长)
+	# 2. 核心场域 3 行动态阶梯插槽与实体永恒者牌 (C 分区: 4 ➔ 5 ➔ 6 格动态变长，右侧常驻 3 ➔ 2 ➔ 1 实体牌)
 	var row_boxes := [row_mountain_slots, row_cave_slots, row_camp_slots]
+	var row_boxes_eternals := [row_mountain_eternals, row_cave_eternals, row_camp_eternals]
+	row_eternal_nodes = [[], [], []]
+	
 	for r in range(3):
 		var row_array: Array[CardSlot] = []
 		var target_box: HBoxContainer = row_boxes[r]
 		if target_box:
+			target_box.custom_minimum_size.x = 734 # 统一固定列宽，确保右侧永恒者容器严格垂直对齐 (BUG-009)
 			for child in target_box.get_children():
 				child.queue_free()
-			var init_cap: int = st.field.get_row_capacity(r) if (st and st.field) else FieldState.MIN_SLOTS_PER_ROW
+			var init_cap: int = FieldState.MIN_SLOTS_PER_ROW
+			if st and st.field:
+				init_cap = maxi(st.field.get_row_capacity(r), clampi(FieldState.MIN_SLOTS_PER_ROW + st.field.get_row_laps(r), FieldState.MIN_SLOTS_PER_ROW, FieldState.MAX_SLOTS_PER_ROW))
 			for s in range(init_cap):
 				var slot: CardSlot = PREFAB_CARD_SLOT.instantiate()
 				target_box.add_child(slot)
@@ -283,6 +315,22 @@ func _build_board_static_structure() -> void:
 				slot.slot_clicked.connect(_on_slot_clicked)
 				row_array.append(slot)
 		field_slot_nodes.append(row_array)
+		
+		# 构建该行右侧实体永恒者牌
+		var target_et_box: HBoxContainer = row_boxes_eternals[r]
+		if target_et_box:
+			for child in target_et_box.get_children():
+				child.queue_free()
+			if st and r < st.row_eternal_stacks.size():
+				for et_id in st.row_eternal_stacks[r]:
+					var et_state: EternalState = st.get_eternal(et_id)
+					var ev: EternalCardView = PREFAB_ETERNAL_CARD.instantiate()
+					target_et_box.add_child(ev)
+					ev.setup_from_state(et_state)
+					var bound_r := r
+					ev.eternal_clicked.connect(func(card_view): _on_eternal_card_clicked(bound_r, card_view))
+					row_eternal_nodes[r].append(ev)
+					eternal_view_nodes[et_id] = ev
 		
 	# 3. 生命之河 6 插槽 (E 分区)
 	if river_slots_container:
@@ -333,6 +381,11 @@ func refresh_all() -> void:
 	
 	# 顶部信息
 	turn_label.text = "回合 %d  |  当前席位: 【%s】" % [st.turn_count, st.get_current_player().seat_name]
+	if stage_title_label:
+		var diff_str := ""
+		if st.run_config != null:
+			diff_str = " (%s)" % StageRunConfig.get_difficulty_display_name(st.run_config.difficulty)
+		stage_title_label.text = "【STAGE A - 自然之星】" + diff_str
 	
 	# 刷新星星
 	var stars_collected := st.resources.star_count
@@ -354,20 +407,28 @@ func refresh_all() -> void:
 
 func _refresh_eternals() -> void:
 	var st := engine.get_state()
-	if revival_area:
+	if revival_area and is_instance_valid(revival_area):
 		revival_area.refresh_view()
 	for et_id in st.eternals:
 		var et: EternalState = st.eternals[et_id]
 		if eternal_view_nodes.has(et_id):
-			var ev: EternalCardView = eternal_view_nodes[et_id]
-			ev.setup_from_state(et)
+			var node = eternal_view_nodes[et_id]
+			if is_instance_valid(node) and not node.is_queued_for_deletion():
+				var ev: EternalCardView = node
+				ev.setup_from_state(et)
+			else:
+				eternal_view_nodes.erase(et_id)
 
 func _refresh_field() -> void:
 	var st := engine.get_state()
 	var row_boxes := [row_mountain_slots, row_cave_slots, row_camp_slots]
 
 	for r in range(FieldState.ROWS_COUNT):
-		var cap: int = st.field.get_row_capacity(r)
+		var laps: int = st.field.get_row_laps(r)
+		var cap: int = maxi(st.field.get_row_capacity(r), clampi(FieldState.MIN_SLOTS_PER_ROW + laps, FieldState.MIN_SLOTS_PER_ROW, FieldState.MAX_SLOTS_PER_ROW))
+		# BUG-008: 挂起选择复苏永恒者态下，有效卡槽严格锁定为复苏前容量，严禁提前生成第5个卡槽
+		if st.phase == GameState.Phase.AWAITING_REVIVAL_CHOICE and r == st.pending_revival_row:
+			cap = FieldState.MIN_SLOTS_PER_ROW + laps
 		var is_sealed: bool = st.field.is_row_sealed(r)
 		var target_box: HBoxContainer = row_boxes[r] if r < row_boxes.size() else null
 
@@ -400,23 +461,134 @@ func _refresh_field() -> void:
 					var cv := _create_card_view(card)
 					slot_node.set_card_view(cv)
 
-	# 刷新右侧石门封印圈数、未复苏永恒者靠右对齐与奖励展示
+	# 刷新右侧石门封印圈数纯净展示（彻底剔除 Label 文本伪造永恒者代码）
 	var laps_0: int = st.field.row_laps[0] if st.field.row_laps.size() > 0 else 0
 	var laps_1: int = st.field.row_laps[1] if st.field.row_laps.size() > 1 else 0
 	var laps_2: int = st.field.row_laps[2] if st.field.row_laps.size() > 2 else 0
-	var cap_0: int = st.field.get_row_capacity(0)
-	var cap_1: int = st.field.get_row_capacity(1)
-	var cap_2: int = st.field.get_row_capacity(2)
-	var rem_0: int = st.row_eternal_stacks[0].size() if st.row_eternal_stacks.size() > 0 else 0
-	var rem_1: int = st.row_eternal_stacks[1].size() if st.row_eternal_stacks.size() > 1 else 0
-	var rem_2: int = st.row_eternal_stacks[2].size() if st.row_eternal_stacks.size() > 2 else 0
 
 	if seal_bonus_0:
-		seal_bonus_0.text = "【山脉】%d格槽位 | 圈数: %d/4\n永恒者向右靠齐: %d位 | 奖: 营地卡" % [cap_0, laps_0, rem_0]
+		seal_bonus_0.text = "第4回石门: %d/4\n奖励: 营地卡" % laps_0
 	if seal_bonus_1:
-		seal_bonus_1.text = "【洞窟】%d格槽位 | 圈数: %d/4\n永恒者向右靠齐: %d位 | 奖: 恢复心心" % [cap_1, laps_1, rem_1]
+		seal_bonus_1.text = "第4回石门: %d/4\n奖励: 恢复心心" % laps_1
 	if seal_bonus_2:
-		seal_bonus_2.text = "【营地】%d格槽位 | 圈数: %d/4\n永恒者向右靠齐: %d位 | 奖: ★黄金星5" % [cap_2, laps_2, rem_2]
+		seal_bonus_2.text = "第4回石门: %d/4\n奖励: ★黄金星5" % laps_2
+
+	# 刷新三行中央右侧真实实体永恒者牌（靠右对齐与动态更新）
+	var row_boxes_eternals := [row_mountain_eternals, row_cave_eternals, row_camp_eternals]
+	for r in range(FieldState.ROWS_COUNT):
+		var target_et_box: HBoxContainer = row_boxes_eternals[r] if r < row_boxes_eternals.size() else null
+		if target_et_box == null:
+			continue
+		var stack_ids: Array = st.row_eternal_stacks[r] if r < st.row_eternal_stacks.size() else []
+		
+		# 检查当前行挂载的永恒者实体视图
+		var current_views: Array = row_eternal_nodes[r] if r < row_eternal_nodes.size() else []
+		var existing_ids: Array[StringName] = []
+		for view in current_views:
+			if is_instance_valid(view):
+				existing_ids.append(view.eternal_id)
+				
+		if existing_ids != stack_ids:
+			for child in target_et_box.get_children():
+				if child is EternalCardView:
+					eternal_view_nodes.erase(child.eternal_id)
+				child.queue_free()
+			current_views.clear()
+			for et_id in stack_ids:
+				var et_state: EternalState = st.get_eternal(et_id)
+				var ev: EternalCardView = PREFAB_ETERNAL_CARD.instantiate()
+				target_et_box.add_child(ev)
+				ev.setup_from_state(et_state)
+				var bound_r := r
+				ev.eternal_clicked.connect(func(card_view): _on_eternal_card_clicked(bound_r, card_view))
+				current_views.append(ev)
+				eternal_view_nodes[et_id] = ev
+		else:
+			for view in current_views:
+				if is_instance_valid(view):
+					var et_state: EternalState = st.get_eternal(view.eternal_id)
+					view.setup_from_state(et_state)
+
+# 监听引擎派发的永恒者自由复苏请求事件
+func _on_eternal_revival_choice_requested(row_index: int, candidate_ids: Array[StringName]) -> void:
+	pending_revival_row = row_index
+	pending_revival_candidates = candidate_ids.duplicate()
+	
+	# 该行候选实体牌泛出金色高亮流光
+	if row_index >= 0 and row_index < row_eternal_nodes.size():
+		for ev in row_eternal_nodes[row_index]:
+			if is_instance_valid(ev) and ev.eternal_id in pending_revival_candidates:
+				ev.set_revival_candidate(true)
+				
+	_on_feedback_updated("✦ 【场地填满复苏】请点击选择你要复苏的一位永恒者！", true)
+
+# 处理玩家点击实体永恒者牌事件
+func _on_eternal_card_clicked(row_index: int, card_view: EternalCardView) -> void:
+	if card_view == null or not is_instance_valid(card_view):
+		return
+		
+	# 若正处于挂起的复苏待选状态
+	if pending_revival_row == row_index and card_view.eternal_id in pending_revival_candidates:
+		var chosen_id: StringName = card_view.eternal_id
+		
+		# 关闭该行所有实体牌的金色流光
+		if pending_revival_row >= 0 and pending_revival_row < row_eternal_nodes.size():
+			for ev in row_eternal_nodes[pending_revival_row]:
+				if is_instance_valid(ev):
+					ev.set_revival_candidate(false)
+					
+		# 播放飞向顶部复苏神座的动画，动画完成后发送 ChooseRevivalEternalCommand
+		_animate_eternal_revival_flight(card_view, func():
+			var cmd := ChooseRevivalEternalCommand.new(pending_revival_row, chosen_id)
+			var res := engine.execute_command(cmd)
+			pending_revival_row = -1
+			pending_revival_candidates.clear()
+			if res.is_valid:
+				_on_feedback_updated("✦ 永恒者【%s】已成功复苏升入神座！诅咒降临，可用卡槽扩展！" % card_view.eternal_name, false)
+				refresh_all()
+			else:
+				_on_feedback_updated("复苏选择失败: %s" % res.error_message, true)
+				refresh_all()
+		)
+		return
+		
+	# 非待选状态点击查看卡牌与诅咒信息
+	_on_feedback_updated("永恒者【%s】: %s (专属牌 %d 张)" % [card_view.eternal_name, card_view.curse_desc, card_view.remaining_deck_count], false)
+
+# 永恒者实体牌飞向顶部复苏神座动画
+func _animate_eternal_revival_flight(card_view: EternalCardView, on_complete: Callable) -> void:
+	if not is_inside_tree() or revival_area == null:
+		if on_complete.is_valid():
+			on_complete.call()
+		return
+		
+	var start_pos := card_view.global_position
+	var target_pos := revival_area.get_next_shrine_slot_global_pos()
+	
+	# 创建飞行代理卡牌以保持视效流畅无卡顿
+	var flying_card: EternalCardView = PREFAB_ETERNAL_CARD.instantiate()
+	add_child(flying_card)
+	flying_card.global_position = start_pos
+	flying_card.size = card_view.size
+	flying_card.custom_minimum_size = card_view.custom_minimum_size
+	flying_card.z_index = 100
+	flying_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if engine and engine.get_state():
+		flying_card.setup_from_state(engine.get_state().get_eternal(card_view.eternal_id))
+		
+	card_view.modulate.a = 0.0 # 隐藏原地卡牌
+	
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(flying_card, "global_position", target_pos, 0.42).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(flying_card, "scale", Vector2(1.15, 1.15), 0.21).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.chain().tween_property(flying_card, "scale", Vector2(1.0, 1.0), 0.21).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	
+	tw.finished.connect(func():
+		if is_instance_valid(flying_card):
+			flying_card.queue_free()
+		if on_complete.is_valid():
+			on_complete.call()
+	)
 
 func _refresh_river() -> void:
 	var st := engine.get_state()
@@ -605,7 +777,7 @@ func _refresh_resources() -> void:
 	if heart_count_label:
 		heart_count_label.text = "心心 %d/%d (已翻面 %d)" % [res.available_hearts, res.max_hearts, res.spent_hearts]
 	
-	# 宝石工坊托盘与网格
+	# 宝石工坊托盘与网格 (BUG-010: 8大配方各具1颗宝石代币，即造即献)
 	if jewel_grid:
 		if jewel_token_nodes.size() != res.max_jewels:
 			for child in jewel_grid.get_children():
@@ -623,27 +795,28 @@ func _refresh_resources() -> void:
 				tok.flip_to(has_jewel, false)
 				
 	if jewel_count_label:
-		jewel_count_label.text = "工坊储备: %d/%d 宝石" % [res.jewel_count, res.max_jewels]
+		jewel_count_label.text = "宝石工坊: %d/%d 宝石 (即造即献)" % [res.jewel_count, res.max_jewels]
 
 	# 刷新 2x4 宝石工坊 8 大配方单次消耗状态
 	_refresh_workshop_recipes()
 
-# 刷新 2x4 宝石工坊 8 大配方独立单次消耗状态 (OPT-001)
+# 刷新 2x4 宝石工坊 8 大配方独立单次消耗状态 (OPT-001 & BUG-010)
 func _refresh_workshop_recipes() -> void:
 	if engine == null or engine.get_state() == null:
 		return
 	var st := engine.get_state()
 	var res := st.resources
+	var has_unpurified := st.has_unpurified_eternal()
 	for r_id in RuleEngine.ALL_RECIPES:
 		var btn: Button = recipe_buttons.get(r_id, null)
 		if btn:
 			var is_used: bool = st.is_recipe_used(r_id)
 			if is_used:
 				btn.disabled = true
-				btn.modulate = Color(0.5, 0.5, 0.5, 0.55)
+				btn.modulate = Color(0.4, 0.4, 0.4, 0.5)
 			else:
-				btn.disabled = (res.jewel_count <= 0)
-				btn.modulate = Color.WHITE
+				btn.disabled = not has_unpurified
+				btn.modulate = Color.WHITE if has_unpurified else Color(0.7, 0.7, 0.7, 0.7)
 
 func _highlight_active_recipe(active_recipe_id: StringName) -> void:
 	for r_id in recipe_buttons:
@@ -761,6 +934,14 @@ func _on_river_cleared() -> void:
 	refresh_all()
 
 func _ensure_nodes() -> void:
+	if jewel_workshop == null:
+		jewel_workshop = get_node_or_null("RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop")
+	if field_board_area == null:
+		field_board_area = get_node_or_null("RootMargin/MainVBox/BodyHBox/CenterFieldPanel")
+	if stage_column_area == null:
+		stage_column_area = get_node_or_null("RootMargin/MainVBox/BodyHBox/RightObjectivePanel")
+	if river_container == null:
+		river_container = get_node_or_null("RootMargin/MainVBox/BottomArea/Margin/HBox/RiverSection")
 	if revival_area == null:
 		revival_area = get_node_or_null("RootMargin/MainVBox/TopSection/RevivalAreaView") as RevivalAreaView
 	if stage_title_label == null:
@@ -813,18 +994,24 @@ func _ensure_nodes() -> void:
 
 	if row_mountain_slots == null:
 		row_mountain_slots = get_node_or_null("RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row0/Slots") as HBoxContainer
+	if row_mountain_eternals == null:
+		row_mountain_eternals = get_node_or_null("RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row0/Eternals0") as HBoxContainer
 	if seal_bonus_0 == null:
 		seal_bonus_0 = get_node_or_null("RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row0/SealBonus0") as Label
 	if row_cave_slots == null:
 		row_cave_slots = get_node_or_null("RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row1/Slots") as HBoxContainer
+	if row_cave_eternals == null:
+		row_cave_eternals = get_node_or_null("RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row1/Eternals1") as HBoxContainer
 	if heart_count_label == null:
 		heart_count_label = get_node_or_null("RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row1/HeartTraySection/HeartLabel") as Label
 	if heart_tray == null:
-		heart_tray = get_node_or_null("RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row1/HeartTraySection/HeartBox") as HBoxContainer
+		heart_tray = get_node_or_null("RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row1/HeartTraySection/HeartBox") as BoxContainer
 	if seal_bonus_1 == null:
 		seal_bonus_1 = get_node_or_null("RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row1/SealBonus1") as Label
 	if row_camp_slots == null:
 		row_camp_slots = get_node_or_null("RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row2/Slots") as HBoxContainer
+	if row_camp_eternals == null:
+		row_camp_eternals = get_node_or_null("RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row2/Eternals2") as HBoxContainer
 	if seal_bonus_2 == null:
 		seal_bonus_2 = get_node_or_null("RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row2/SealBonus2") as Label
 

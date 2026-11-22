@@ -63,8 +63,9 @@ func _get_drag_data(_at_position: Vector2) -> Variant:
 	if not is_interactive or is_rotating:
 		return null
 		
-	# 点击激活状态机进入出牌/选中态
-	card_clicked.emit(self)
+	# 点击激活状态机进入出牌/选中态（若尚未选中才激活，严防重复发射导致反选取消，BUG-006）
+	if not is_selected:
+		card_clicked.emit(self)
 	
 	# 创建轻量化半透明卡牌预览虚影
 	var preview := Control.new()
@@ -89,8 +90,12 @@ func _get_drag_data(_at_position: Vector2) -> Variant:
 	preview.add_child(center_lbl)
 	
 	preview.modulate.a = 0.85
-	set_drag_preview(preview)
+	# BUG-011: 使用透明无尺寸根容器包裹 preview，消除 Godot 4 引擎每帧将根节点位置覆盖归零的问题
+	var drag_root := Control.new()
+	drag_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	drag_root.add_child(preview)
 	preview.position = -size * 0.5
+	set_drag_preview(drag_root)
 	
 	return {
 		"type": "card",

@@ -1,6 +1,8 @@
 # 永恒者唤醒与诅咒安抚测试套件 (覆盖官方说明书母本 9 神诅咒条目、解咒供奉与集星规则)
 extends "res://tests/framework/test_case.gd"
 
+const ChooseRevivalEternalCommand = preload("res://scripts/core/commands/ChooseRevivalEternalCommand.gd")
+
 func _init() -> void:
 	super("Task 3.2 永恒者唤醒与诅咒安抚测试")
 
@@ -57,6 +59,11 @@ func test_row_fill_awakens_eternal_and_grants_cards() -> void:
 	var cmd = PlayCardCommand.new(active_seat, c3.instance_id, PlayCardCommand.DestinationType.FIELD, 0, 3)
 	var res = engine.execute_command(cmd)
 	assert_true(res.is_valid, "放置第 4 张牌完成山脉行应成功: %s" % res.error_message)
+
+	# 官方复苏选择：提交选择复苏凤凰
+	var choose_cmd = ChooseRevivalEternalCommand.new(0, &"ET_PHOENIX", active_seat)
+	var choose_res = engine.execute_command(choose_cmd)
+	assert_true(choose_res.is_valid, "选择复苏凤凰应成功: %s" % choose_res.error_message)
 
 	# 验证凤凰永恒者被复苏入驻神殿
 	assert_equal(phoenix.status, EternalState.Status.REVIVED, "填满行后凤凰状态应变为 REVIVED")

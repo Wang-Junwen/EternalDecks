@@ -11,7 +11,24 @@ static func resolve(
 	if cmd == null:
 		return false
 
-	# 1. 材料卡牌全部平滑移入生命之河
+	# 0. 确认 8 个配方使用状态锁定 (每种配方限用 1 次)
+	if state.is_recipe_used(cmd.recipe_id):
+		return false
+
+	# 1. 寻找供奉目标永恒者 (BUG-010: 彻底杜绝暗箱操作，必须由玩家明确指定供奉神座或永恒者，严禁自动代选)
+	var target_et_id: StringName = &""
+	if cmd.target_shrine_slot >= 0 and cmd.target_shrine_slot < state.revival_shrine.size():
+		target_et_id = state.revival_shrine[cmd.target_shrine_slot]
+	elif cmd.chosen_eternal_id != &"":
+		target_et_id = cmd.chosen_eternal_id
+	else:
+		return false
+
+	var target_et: EternalState = state.get_eternal(target_et_id)
+	if target_et == null or target_et.status != EternalState.Status.REVIVED:
+		return false
+
+	# 2. 材料卡牌全部平滑移入生命之河
 	var move_ok: bool = CardZones.move_cards(
 		state,
 		cmd.ingredient_card_ids,
@@ -20,25 +37,16 @@ static func resolve(
 	if not move_ok:
 		return false
 
-	# 2. 扣除工坊储备宝石 1 颗
+	# 3. 扣除工坊储备宝石 1 颗
 	state.resources.spend_jewel(1)
 
-	# 3. 记录该配方本局已被使用 (每种配方限用 1 次)
+	# 4. 记录该配方本局已被使用 (每种配方限用 1 次)
 	state.used_recipes.append(cmd.recipe_id)
 
-	# 4. 寻找供奉目标永恒者 (消歧机制: 指定神座优先，否则从左至右自动锁定首个未解咒神明)
-	var target_et_id: StringName = &""
-	if cmd.target_shrine_slot >= 0 and cmd.target_shrine_slot < state.revival_shrine.size():
-		target_et_id = state.revival_shrine[cmd.target_shrine_slot]
-	else:
-		target_et_id = state.get_first_unpurified_eternal_id()
-
-	if target_et_id != &"":
-		var target_et: EternalState = state.get_eternal(target_et_id)
-		if target_et and target_et.status == EternalState.Status.REVIVED:
-			target_et.purify()
-			if event_queue:
-				event_queue.push_curse_appeased(target_et_id)
+	# 5. 执行神明净化解咒
+	target_et.purify()
+	if event_queue:
+		event_queue.push_curse_appeased(target_et_id)
 
 	# 5. 若为配方 8 (1・5・9 奇迹合成)，触发获得黄金星 4
 	if cmd.recipe_id == RuleEngine.RECIPE_8:

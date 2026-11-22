@@ -13,6 +13,11 @@ func run_tests() -> void:
 	await test_ui_appease_curse_flow()
 	await test_ui_game_over_dialog()
 	await test_ui_opt001_opt002_heart_token_and_recipe_feedback()
+	await test_bug_005_eternal_freed_instance_refresh_safety()
+	await test_field_rows_vertical_alignment()
+	await test_revival_awaiting_slots_and_eternals_alignment()
+	await test_card_slot_aspect_ratio_and_eternals_grid_alignment()
+	await test_card_drag_preview_centering_and_slot_position_invariance()
 
 func _mount_scene(node: Node) -> Node:
 	var tree := Engine.get_main_loop() as SceneTree
@@ -266,4 +271,183 @@ func test_ui_opt001_opt002_heart_token_and_recipe_feedback() -> void:
 	assert_true(board.heart_token_nodes[res.max_hearts - 1].is_active == false, "消耗 1 颗后末尾心心代币应处于反面已翻面态")
 	assert_true(board.heart_count_label.text.contains("已翻面 1"), "心心计数标签应展示已翻面数量")
 	
+	await _unmount_and_free(board)
+
+## BUG-005: 验证 BoardView 在永恒者卡牌节点被 queue_free 后刷新不会发生 Trying to assign invalid previously freed instance 崩溃
+func test_bug_005_eternal_freed_instance_refresh_safety() -> void:
+	print("\n>>> 开始测试: 【BUG-005】BoardView 已释放永恒者视图刷新防御与野指针清除")
+	var engine := GameEngine.new()
+	engine.initialize_stage_a(42)
+	var board: BoardView = load("res://scenes/board/BoardView.tscn").instantiate()
+	await _mount_scene(board)
+	board.setup(engine)
+
+	# 1. 确认初始状态下存在永恒者视图映射
+	assert_true(board.eternal_view_nodes.has(&"ET_PHOENIX"), "初始应缓存凤凰视图引用")
+	var phoenix_view = board.eternal_view_nodes[&"ET_PHOENIX"]
+	assert_true(is_instance_valid(phoenix_view), "初始凤凰视图节点应有效")
+
+	# 2. 模拟永恒者复苏离开当前行（从待复苏栈移除），并释放旧节点，产生野指针
+	engine.get_state().row_eternal_stacks[0].erase(&"ET_PHOENIX")
+	phoenix_view.queue_free()
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree != null:
+		await tree.process_frame
+
+	# 3. 执行 refresh_all()，验证不会抛出 Trying to assign invalid previously freed instance，并自动清除死引用
+	board.refresh_all()
+	assert_false(board.eternal_view_nodes.has(&"ET_PHOENIX"), "BUG-005 修复后，离开当前行的永恒者死引用必须自动从缓存中清除")
+
+	await _unmount_and_free(board)
+
+## BUG-007: 验证核心场域三排卡槽垂直对齐与心心托盘垂直布局
+func test_field_rows_vertical_alignment() -> void:
+	print("\n>>> 开始测试: 【BUG-007】核心场域三排卡槽垂直对齐与心心托盘排布")
+	var engine := GameEngine.new()
+	engine.initialize_stage_a(42)
+	var board: BoardView = load("res://scenes/board/BoardView.tscn").instantiate()
+	await _mount_scene(board)
+	board.setup(engine)
+
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree != null:
+		await tree.process_frame
+		await tree.process_frame
+
+	# 1. 验证 HeartBox 为垂直排列
+	assert_true(board.heart_tray is VBoxContainer, "BUG-007: HeartBox 必须为 VBoxContainer 垂直排布")
+
+	# 2. 验证三排卡槽的首个卡槽 X 轴位置对齐 (1 像素公差内)
+	var slot0: CardSlot = board.field_slot_nodes[0][0]
+	var slot1: CardSlot = board.field_slot_nodes[1][0]
+	var slot2: CardSlot = board.field_slot_nodes[2][0]
+
+	var x0 := slot0.global_position.x
+	var x1 := slot1.global_position.x
+	var x2 := slot2.global_position.x
+
+	assert_true(absf(x0 - x1) <= 1.0, "BUG-007: Row0 与 Row1 卡槽首列 X 坐标必须垂直对齐 (差异: %f)" % absf(x0 - x1))
+	assert_true(absf(x1 - x2) <= 1.0, "BUG-007: Row1 与 Row2 卡槽首列 X 坐标必须垂直对齐 (差异: %f)" % absf(x1 - x2))
+	assert_true(absf(x0 - x2) <= 1.0, "BUG-007: Row0 与 Row2 卡槽首列 X 坐标必须垂直对齐 (差异: %f)" % absf(x0 - x2))
+
+	await _unmount_and_free(board)
+
+## BUG-008: 挂起选择复苏永恒者态下，有效卡槽严格锁定为复苏前容量，严禁提前生成第5个卡槽
+func test_revival_awaiting_slots_and_eternals_alignment() -> void:
+	print("\n>>> 开始测试: 【BUG-008】复苏挂起时卡槽容量不提前上浮与永恒者对齐保持")
+	var engine := GameEngine.new()
+	engine.initialize_stage_a(42)
+	var board: BoardView = load("res://scenes/board/BoardView.tscn").instantiate()
+	await _mount_scene(board)
+	board.setup(engine)
+
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree != null:
+		await tree.process_frame
+		await tree.process_frame
+
+	var state := engine.get_state()
+	# 模拟进入复苏选择挂起态 (例如山脉行打满 4 张牌)
+	state.phase = GameState.Phase.AWAITING_REVIVAL_CHOICE
+	state.pending_revival_row = 0
+	state.pending_revival_candidates = [&"ET_PHOENIX", &"ET_MERMAID", &"ET_KING"]
+	board.refresh_all()
+
+	if tree != null:
+		await tree.process_frame
+
+	# 1. 验证山脉行卡槽严格保持为 4 个，绝不可提前扩容至 5 个
+	assert_equal(board.field_slot_nodes[0].size(), 4, "BUG-008: 挂起态山脉行必须严格保持 4 个卡槽")
+
+	# 2. 验证新建/已有槽位占位引导文本均为统一的“空槽”
+	for s_idx in range(board.field_slot_nodes[0].size()):
+		var slot: CardSlot = board.field_slot_nodes[0][s_idx]
+		var lbl: Label = slot.find_child("GuideLabel", true, false) as Label
+		if lbl:
+			assert_equal(lbl.text, "空槽", "BUG-008: 插槽引导文本必须统一定义为'空槽'")
+
+	await _unmount_and_free(board)
+
+## BUG-009: 验证卡槽尺寸比例(不拉伸畸变)与扩容后三行永恒者容器严格垂直对齐
+func test_card_slot_aspect_ratio_and_eternals_grid_alignment() -> void:
+	print("\n>>> 开始测试: 【BUG-009】卡槽欧式比例与扩容后三行永恒者严格垂直对齐")
+	var engine := GameEngine.new()
+	engine.initialize_stage_a(42)
+	var board: BoardView = load("res://scenes/board/BoardView.tscn").instantiate()
+	await _mount_scene(board)
+	board.setup(engine)
+
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree != null:
+		await tree.process_frame
+		await tree.process_frame
+
+	# 1. 验证 CardSlot 尺寸高度受到约束，不被父级拉长到 187px
+	var slot0: CardSlot = board.field_slot_nodes[0][0]
+	assert_true(slot0.size.y <= 162.0, "BUG-009: 卡槽高度必须严格受限 (<= 162px，当前: %f)" % slot0.size.y)
+	assert_true(slot0.size.x >= 112.0 and slot0.size.x <= 118.0, "BUG-009: 卡槽宽度必须符合欧式标准")
+
+	# 2. 模拟山脉行扩容为 5 个槽位，洞窟/营地仍为 4 个槽位
+	var state := engine.get_state()
+	state.field.row_laps[0] = 1
+	state.field.expand_row_capacity(0)
+	board.refresh_all()
+
+	if tree != null:
+		await tree.process_frame
+		await tree.process_frame
+
+	# 3. 验证三行永恒者容器的全局 X 坐标严格垂直对齐 (1 像素公差内)
+	var et_box0: HBoxContainer = board.row_mountain_eternals
+	var et_box1: HBoxContainer = board.row_cave_eternals
+	var et_box2: HBoxContainer = board.row_camp_eternals
+
+	var ex0 := et_box0.global_position.x
+	var ex1 := et_box1.global_position.x
+	var ex2 := et_box2.global_position.x
+
+	assert_true(absf(ex0 - ex1) <= 1.0, "BUG-009: 行扩容后山脉与洞窟永恒者必须垂直对齐 (差异: %f)" % absf(ex0 - ex1))
+	assert_true(absf(ex1 - ex2) <= 1.0, "BUG-009: 行扩容后洞窟与营地永恒者必须垂直对齐 (差异: %f)" % absf(ex1 - ex2))
+
+	await _unmount_and_free(board)
+
+## BUG-011: 验证卡牌拖拽抓取点居中与 _can_drop_data 纯查询零副作用(卡槽绝不被位移撞飞)
+func test_card_drag_preview_centering_and_slot_position_invariance() -> void:
+	print("\n>>> 开始测试: 【BUG-011】拖拽抓取点居中与卡槽无位移破坏")
+	var engine := GameEngine.new()
+	engine.initialize_stage_a(42)
+	var board: BoardView = load("res://scenes/board/BoardView.tscn").instantiate()
+	await _mount_scene(board)
+	board.setup(engine)
+
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree != null:
+		await tree.process_frame
+		await tree.process_frame
+
+	var state := engine.get_state()
+	var player := state.get_current_player()
+	assert_true(player.hand.size() > 0, "当前玩家应有手牌")
+	var card_id: int = player.hand[0]
+	var card_view: Control = board.hand_card_nodes.get(card_id, null)
+	assert_true(card_view != null, "手牌视图必须存在")
+
+	# 1. 验证卡牌拖拽数据与 preview 挂载结构 (必须包含透明根容器与居中子节点)
+	var drag_data = card_view._get_drag_data(Vector2(20, 20))
+	assert_true(drag_data is Dictionary, "拖拽数据必须为有效 Dictionary")
+	assert_equal(drag_data.get("type", ""), "card", "拖拽数据类型必须为 card")
+
+	# 2. 模拟高频 60 次悬停非合法槽位调用 _can_drop_data，断言其位置保持绝对恒定
+	var slot0: CardSlot = board.field_slot_nodes[0][0]
+	slot0.set_legal(false)
+	var initial_pos: Vector2 = slot0.position
+	var initial_global_pos: Vector2 = slot0.global_position
+
+	for i in range(60):
+		var can_drop = slot0._can_drop_data(Vector2(10, 10), drag_data)
+		assert_false(can_drop, "非法槽位必须返回 false")
+
+	assert_equal(slot0.position, initial_pos, "BUG-011: 多次 _can_drop_data 后 CardSlot 局部坐标必须绝对恒定")
+	assert_equal(slot0.global_position, initial_global_pos, "BUG-011: 多次 _can_drop_data 后 CardSlot 全局坐标必须绝对恒定，绝不被撞飞！")
+
 	await _unmount_and_free(board)

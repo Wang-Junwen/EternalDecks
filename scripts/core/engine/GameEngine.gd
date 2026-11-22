@@ -38,8 +38,13 @@ func initialize_stage_a(
 	state.run_config = config
 	state.game_mode = GameState.GameMode.SOLO_GOLEMS if config.game_mode == StageRunConfig.GameMode.SOLO_GOLEMS else GameState.GameMode.PASS_AND_PLAY
 
-	# 2. 官方资源初始化 (心心 3 颗可用，宝石工坊依据人数差异化配置 6 或 8 颗，目标 4 颗黄金星)
-	state.resources = GameResources.new(3, config.total_jewels_in_bank, 0)
+	# 2. 官方资源初始化 (心心依据难度梯度配置 2 或 3 颗，宝石工坊依据人数差异化配置 6 或 8 颗，目标 4 颗黄金星)
+	state.resources = GameResources.new(
+		config.initial_hearts,
+		config.total_jewels_in_bank,
+		0,
+		config.max_hearts
+	)
 	state.resources.target_stars = config.target_stars
 
 	# 3. 初始化席位 (单人模式 3 魔像 / 多人模式 2~4 位玩家)
@@ -122,10 +127,13 @@ func _resolve_run_config(config_or_mode: Variant) -> StageRunConfig:
 	elif config_or_mode is Dictionary:
 		var mode_type: int = config_or_mode.get("mode", 0)
 		var p_count: int = config_or_mode.get("player_count", 3)
+		var diff = config_or_mode.get("difficulty", StageRunConfig.Difficulty.NOVICE)
+		var diff_enum = StageRunConfig.parse_difficulty(diff)
+		var s_id: StringName = StringName(config_or_mode.get("stage_id", "STAGE_A_NATURE_STAR"))
 		if mode_type == 1:
-			return StageRunConfig.create_multiplayer(p_count)
+			return StageRunConfig.create_multiplayer(p_count, s_id, diff_enum)
 		else:
-			return StageRunConfig.create_solo_golems()
+			return StageRunConfig.create_solo_golems(s_id, diff_enum)
 	else:
 		return StageRunConfig.create_solo_golems()
 

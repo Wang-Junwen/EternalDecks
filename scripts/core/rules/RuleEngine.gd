@@ -2,6 +2,8 @@
 class_name RuleEngine
 extends RefCounted
 
+const ChooseRevivalEternalCommand = preload("res://scripts/core/commands/ChooseRevivalEternalCommand.gd")
+
 # 官方 8 大宝石配方常量 (每配方整局限用 1 次)
 const RECIPE_1: StringName = &"RECIPE_1" # 任意 2 手牌
 const RECIPE_2: StringName = &"RECIPE_2" # 任意 3 手牌
@@ -38,7 +40,8 @@ static func validate_command(state: GameState, cmd: GameCommand) -> ValidationRe
 
 	elif cmd is CraftJewelCommand:
 		var craft_cmd: CraftJewelCommand = cmd as CraftJewelCommand
-		return validate_craft_jewel(state, craft_cmd.seat_id, craft_cmd.recipe_id, craft_cmd.ingredient_card_ids, craft_cmd.target_shrine_slot)
+		var target_param: Variant = craft_cmd.target_shrine_slot if craft_cmd.target_shrine_slot >= 0 else craft_cmd.chosen_eternal_id
+		return validate_craft_jewel(state, craft_cmd.seat_id, craft_cmd.recipe_id, craft_cmd.ingredient_card_ids, target_param)
 
 	elif cmd is GiveCardCommand:
 		var give_cmd: GiveCardCommand = cmd as GiveCardCommand
@@ -47,7 +50,46 @@ static func validate_command(state: GameState, cmd: GameCommand) -> ValidationRe
 	elif cmd is UseInsightCommand:
 		return validate_use_insight(state, cmd.seat_id)
 
+	elif cmd is ChooseRevivalEternalCommand:
+		var choose_cmd: ChooseRevivalEternalCommand = cmd as ChooseRevivalEternalCommand
+		return validate_choose_revival(state, choose_cmd)
+
 	return ValidationResult.failure(&"ERR_UNKNOWN_COMMAND_TYPE", "未知的命令类型")
+
+# 校验玩家自由选择复苏永恒者命令 (严格落实官方规则第 11.jpg：打出末张卡牌的玩家自由指定待复苏神明)
+static func validate_choose_revival(
+	state: GameState,
+	cmd: ChooseRevivalEternalCommand
+) -> ValidationResult:
+	if cmd == null:
+		return ValidationResult.failure(&"ERR_INVALID_CMD", "选择复苏命令为空")
+
+	# 1. 状态机必须处于等待复苏选择挂起态
+	if state.phase != GameState.Phase.AWAITING_REVIVAL_CHOICE:
+		return ValidationResult.failure(&"ERR_NOT_IN_REVIVAL_PHASE", "当前非等待复苏选择阶段")
+
+	# 2. 校验行索引
+	if cmd.row_index != state.pending_revival_row:
+		return ValidationResult.failure(
+			&"ERR_ROW_MISMATCH",
+			"复苏行不匹配: 期望第 %d 行, 实际提交第 %d 行" % [state.pending_revival_row, cmd.row_index]
+		)
+
+	# 3. 校验席位 (若指定了 seat_id >= 0，必须与 pending_revival_seat 匹配)
+	if cmd.seat_id >= 0 and state.pending_revival_seat >= 0 and cmd.seat_id != state.pending_revival_seat:
+		return ValidationResult.failure(
+			&"ERR_WRONG_SEAT",
+			"非触发清行的玩家无法执行复苏选择: 期望席位 %d, 实际提交席位 %d" % [state.pending_revival_seat, cmd.seat_id]
+		)
+
+	# 4. 校验 chosen_et_id 必须属于当前行待复苏候选列表
+	if not state.pending_revival_candidates.has(cmd.chosen_et_id):
+		return ValidationResult.failure(
+			&"ERR_INVALID_ETERNAL_CHOICE",
+			"选中的永恒者 %s 不属于当前行待复苏候选列表: %s" % [String(cmd.chosen_et_id), str(state.pending_revival_candidates)]
+		)
+
+	return ValidationResult.success()
 
 # 1. 校验向场域打出卡牌
 static func validate_play_field(
@@ -141,19 +183,6 @@ static func validate_craft_jewel(
 			"无法继续合成新宝石"
 		)
 
-	# 检查指定供奉神座的合法性
-	var target_shrine_slot: int = -1
-	if target_shrine_slot_or_curse is int:
-		target_shrine_slot = target_shrine_slot_or_curse
-
-	if target_shrine_slot >= 0:
-		if target_shrine_slot >= state.revival_shrine.size():
-			return ValidationResult.failure(&"ERR_INVALID_SHRINE_TARGET", "目标神座尚未有永恒者入驻")
-		var target_et_id: StringName = state.revival_shrine[target_shrine_slot]
-		var target_et: EternalState = state.get_eternal(target_et_id)
-		if target_et == null or target_et.status != EternalState.Status.REVIVED:
-			return ValidationResult.failure(&"ERR_ALREADY_PURIFIED", "目标神座上的永恒者诅咒已被覆盖净化")
-
 	# 检查材料卡牌是否均在手牌中，且材料无重复
 	var seen: Dictionary = {}
 	for id in ingredient_card_ids:
@@ -237,6 +266,43 @@ static func validate_craft_jewel(
 		_:
 			return ValidationResult.failure(&"ERR_UNKNOWN_RECIPE", "未知的宝石配方")
 
+	# 检查指定供奉神座的合法性 (BUG-010: 彻底杜绝暗箱操作，必须由玩家明确指定供奉目标，严禁任何自动代选)
+	var target_shrine_slot: int = -1
+	if target_shrine_slot_or_curse is int:
+		target_shrine_slot = target_shrine_slot_or_curse
+	elif target_shrine_slot_or_curse is StringName or target_shrine_slot_or_curse is String:
+		var target_name := StringName(target_shrine_slot_or_curse)
+		for i in range(state.revival_shrine.size()):
+			if state.revival_shrine[i] == target_name:
+				target_shrine_slot = i
+				break
+
+	# 统计神殿中所有处于 REVIVED 态尚未解咒的神座索引
+	var unpurified_slots: Array[int] = []
+	for i in range(state.revival_shrine.size()):
+		var et_id: StringName = state.revival_shrine[i]
+		var et: EternalState = state.get_eternal(et_id)
+		if et and et.status == EternalState.Status.REVIVED:
+			unpurified_slots.append(i)
+
+	if target_shrine_slot < 0:
+		if unpurified_slots.size() > 1:
+			return ValidationResult.failure(
+				&"ERR_AMBIGUOUS_SHRINE_TARGET",
+				"神殿中存在多位未解咒永恒者，必须由玩家明确指定供奉目标神座索引，杜绝默认替代"
+			)
+		return ValidationResult.failure(
+			&"ERR_MANDATORY_SHRINE_TARGET",
+			"制作宝石必须由玩家显式指定供奉解咒的目标永恒者，严禁自动代选"
+		)
+
+	if target_shrine_slot >= state.revival_shrine.size():
+		return ValidationResult.failure(&"ERR_INVALID_SHRINE_TARGET", "目标神座尚未有永恒者入驻")
+	var target_et_id: StringName = state.revival_shrine[target_shrine_slot]
+	var target_et: EternalState = state.get_eternal(target_et_id)
+	if target_et == null or target_et.status != EternalState.Status.REVIVED:
+		return ValidationResult.failure(&"ERR_ALREADY_PURIFIED", "目标神座上的永恒者诅咒已被覆盖净化")
+
 	return ValidationResult.success()
 
 # 5. 校验传递卡牌行动
@@ -276,6 +342,14 @@ static func validate_use_insight(state: GameState, seat_id: int) -> ValidationRe
 # 7. 生成当前席位的所有合法行动 (用于 UI 高亮及即刻判负裁定)
 static func get_legal_actions(state: GameState, seat_id: int) -> Array[GameCommand]:
 	var legal_actions: Array[GameCommand] = []
+
+	# 若当前处于等待复苏神明选择挂起态，唯一合法的行动为 ChooseRevivalEternalCommand
+	if state.phase == GameState.Phase.AWAITING_REVIVAL_CHOICE:
+		if state.pending_revival_seat < 0 or state.pending_revival_seat == seat_id:
+			for et_id in state.pending_revival_candidates:
+				legal_actions.append(ChooseRevivalEternalCommand.new(state.pending_revival_row, et_id, seat_id))
+		return legal_actions
+
 	var player: PlayerState = state.get_player(seat_id)
 	if player == null or player.hand.is_empty():
 		return legal_actions
@@ -308,32 +382,39 @@ static func get_legal_actions(state: GameState, seat_id: int) -> Array[GameComma
 
 	# --- 4. 枚举合成宝石行动 (若神殿有未解咒神明且有未用配方) ---
 	if state.has_unpurified_eternal() and state.resources.jewel_count > 0:
+		var target_slots: Array[int] = []
+		for i in range(state.revival_shrine.size()):
+			var et: EternalState = state.get_eternal(state.revival_shrine[i])
+			if et and et.status == EternalState.Status.REVIVED:
+				target_slots.append(i)
+
 		for recipe_id in ALL_RECIPES:
 			if state.used_recipes.has(recipe_id):
 				continue
 
-			# 根据配方需求数量枚举手牌组合
-			match recipe_id:
-				RECIPE_5: # 1 张牌 (1 或 9)
-					for i in range(hand_size):
-						var ing: Array[int] = [hand_cards[i]]
-						if validate_craft_jewel(state, seat_id, recipe_id, ing).is_valid:
-							legal_actions.append(CraftJewelCommand.new(seat_id, recipe_id, ing, -1))
-				RECIPE_1, RECIPE_6: # 2 张牌
-					if hand_size >= 2:
+			# 根据配方需求数量枚举手牌组合并绑定目标神座
+			for t_slot in target_slots:
+				match recipe_id:
+					RECIPE_5: # 1 张牌 (1 或 9)
 						for i in range(hand_size):
-							for j in range(i + 1, hand_size):
-								var ing: Array[int] = [hand_cards[i], hand_cards[j]]
-								if validate_craft_jewel(state, seat_id, recipe_id, ing).is_valid:
-									legal_actions.append(CraftJewelCommand.new(seat_id, recipe_id, ing, -1))
-				RECIPE_2, RECIPE_3, RECIPE_4, RECIPE_7, RECIPE_8: # 3 张牌
-					if hand_size >= 3:
-						for i in range(hand_size):
-							for j in range(i + 1, hand_size):
-								for k in range(j + 1, hand_size):
-									var ing: Array[int] = [hand_cards[i], hand_cards[j], hand_cards[k]]
-									if validate_craft_jewel(state, seat_id, recipe_id, ing).is_valid:
-										legal_actions.append(CraftJewelCommand.new(seat_id, recipe_id, ing, -1))
+							var ing: Array[int] = [hand_cards[i]]
+							if validate_craft_jewel(state, seat_id, recipe_id, ing, t_slot).is_valid:
+								legal_actions.append(CraftJewelCommand.new(seat_id, recipe_id, ing, t_slot))
+					RECIPE_1, RECIPE_6: # 2 张牌
+						if hand_size >= 2:
+							for i in range(hand_size):
+								for j in range(i + 1, hand_size):
+									var ing: Array[int] = [hand_cards[i], hand_cards[j]]
+									if validate_craft_jewel(state, seat_id, recipe_id, ing, t_slot).is_valid:
+										legal_actions.append(CraftJewelCommand.new(seat_id, recipe_id, ing, t_slot))
+					RECIPE_2, RECIPE_3, RECIPE_4, RECIPE_7, RECIPE_8: # 3 张牌
+						if hand_size >= 3:
+							for i in range(hand_size):
+								for j in range(i + 1, hand_size):
+									for k in range(j + 1, hand_size):
+										var ing: Array[int] = [hand_cards[i], hand_cards[j], hand_cards[k]]
+										if validate_craft_jewel(state, seat_id, recipe_id, ing, t_slot).is_valid:
+											legal_actions.append(CraftJewelCommand.new(seat_id, recipe_id, ing, t_slot))
 
 	# --- 5. 枚举传牌行动 ---
 	if state.resources.can_spend_heart(1):

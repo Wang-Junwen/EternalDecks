@@ -6,7 +6,8 @@ enum ActionType {
 	PLAY_CARD,
 	CRAFT_JEWEL,
 	GIVE_CARD,
-	USE_INSIGHT
+	USE_INSIGHT,
+	CHOOSE_REVIVAL_ETERNAL
 }
 
 var action_type: ActionType

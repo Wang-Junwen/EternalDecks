@@ -48,7 +48,7 @@ func test_craft_jewel_recipe_basic_2() -> void:
 	var jewels_before = state.resources.jewel_count
 	var phoenix = state.get_eternal(&"ET_PHOENIX")
 
-	var cmd = CraftJewelCommand.new(active_seat, RuleEngine.RECIPE_BASIC_2, [c1, c2])
+	var cmd = CraftJewelCommand.new(active_seat, RuleEngine.RECIPE_BASIC_2, [c1, c2], 0)
 	var res = engine.execute_command(cmd)
 	assert_true(res.is_valid, "R-014: 执行基础配方 1 应成功: %s" % res.error_message)
 
@@ -89,7 +89,8 @@ func test_craft_jewel_recipe_color_3() -> void:
 	var cmd = CraftJewelCommand.new(
 		active_seat,
 		RuleEngine.RECIPE_COLOR_3,
-		[c_red.instance_id, c_blue.instance_id, c_green.instance_id]
+		[c_red.instance_id, c_blue.instance_id, c_green.instance_id],
+		0
 	)
 	var res = engine.execute_command(cmd)
 	assert_true(res.is_valid, "R-014: 执行三色配方 4 应成功: %s" % res.error_message)
@@ -121,7 +122,8 @@ func test_craft_jewel_recipe_8_star_4() -> void:
 	var cmd = CraftJewelCommand.new(
 		active_seat,
 		RuleEngine.RECIPE_8,
-		[c1.instance_id, c5.instance_id, c9.instance_id]
+		[c1.instance_id, c5.instance_id, c9.instance_id],
+		0
 	)
 	var res = engine.execute_command(cmd)
 	assert_true(res.is_valid, "配方 8 执行应成功: %s" % res.error_message)

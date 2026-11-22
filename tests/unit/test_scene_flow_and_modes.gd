@@ -16,6 +16,7 @@ func run_tests() -> void:
 	test_pass_and_play_handover_flow()
 	test_ui_dialogs_instantiation()
 	await test_main_e2e_real_scene_tree_flow()
+	await test_bug_004_player_count_and_differentiated_setup()
 
 func test_scene_router_save_and_unlock() -> void:
 	print("  >>> 子测试: SceneRouter 存档与战役关卡解锁")
@@ -210,7 +211,7 @@ func test_main_e2e_real_scene_tree_flow() -> void:
 	assert_not_null(stage_select_screen, "点击单人模式后必须成功流转至 StageSelectScreen")
 	var stage_container: HBoxContainer = stage_select_screen.stage_container
 	assert_not_null(stage_container, "StageSelectScreen 必须存在 stage_container")
-	assert_equal(stage_container.get_child_count(), 4, "战役大地图必须成功渲染 4 张关卡卡片 (彻底排除 theme_override 运行时崩溃)")
+	assert_equal(stage_container.get_child_count(), 6, "战役大地图必须成功渲染 6 张关卡卡片 (Stage A~F 全景展台)")
 	
 	# 4. 模拟点击选关界面出征按钮，验证完整载入对局 BoardView
 	var start_btn: Button = stage_select_screen.start_btn
@@ -230,4 +231,78 @@ func test_main_e2e_real_scene_tree_flow() -> void:
 	# 清理节点，防止内存泄露
 	main_node.queue_free()
 	await tree.process_frame
+
+## BUG-004: 多人模式人数选择 (2~4人) 与差异化开局配置专项测试
+func test_bug_004_player_count_and_differentiated_setup() -> void:
+	print("  >>> 子测试: 【BUG-004】模式分流、人数选择 (2~4人) 与官方差异化开局配置")
+
+	# 1. 验证 2 人局配置与 7 张牌库算法
+	var cfg_2p = StageRunConfig.create_multiplayer(2)
+	assert_equal(cfg_2p.player_count, 2, "2 人局席位数必须为 2")
+	assert_equal(cfg_2p.starting_deck_size, 7, "2 人局起始牌库深度应为 7 张")
+	assert_equal(cfg_2p.total_jewels_in_bank, 8, "2 人局采用 4 人宝石板块 (8 颗宝石)")
+	var engine_2p = GameEngine.new()
+	var st_2p = engine_2p.initialize_stage_a(cfg_2p, 42)
+	assert_equal(st_2p.players.size(), 2, "引擎必须初始化 2 位玩家")
+	for p in st_2p.players:
+		var total_cards = p.get_hand_size() + p.get_deck_size()
+		assert_equal(total_cards, 7, "2 人局每位玩家持牌总数应严格为 7 张 (主色 5 + 副色 2)")
+		assert_equal(p.get_hand_size(), 3, "2 人局起手手牌应为 3 张")
+		assert_equal(p.get_deck_size(), 4, "2 人局牌库应剩余 4 张")
+	assert_equal(st_2p.resources.jewel_count, 8, "2 人局工坊宝石储备应为 8 颗")
+
+	# 2. 验证 3 人局配置与 6 颗宝石配置
+	var cfg_3p = StageRunConfig.create_multiplayer(3)
+	assert_equal(cfg_3p.player_count, 3, "3 人局席位数必须为 3")
+	assert_equal(cfg_3p.starting_deck_size, 5, "3 人局起始牌库深度应为 5 张")
+	assert_equal(cfg_3p.total_jewels_in_bank, 6, "3 人局采用 3 人宝石板块 (6 颗宝石防枯竭)")
+	var engine_3p = GameEngine.new()
+	var st_3p = engine_3p.initialize_stage_a(cfg_3p, 42)
+	assert_equal(st_3p.players.size(), 3, "引擎必须初始化 3 位玩家")
+	for p in st_3p.players:
+		var total_cards = p.get_hand_size() + p.get_deck_size()
+		assert_equal(total_cards, 5, "3 人局每位玩家持牌总数应为 5 张")
+	assert_equal(st_3p.resources.jewel_count, 6, "3 人局工坊宝石储备应为 6 颗")
+
+	# 3. 验证 4 人局配置与 4 颜色全开
+	var cfg_4p = StageRunConfig.create_multiplayer(4)
+	assert_equal(cfg_4p.player_count, 4, "4 人局席位数必须为 4")
+	assert_equal(cfg_4p.starting_deck_size, 5, "4 人局起始牌库深度应为 5 张")
+	assert_equal(cfg_4p.total_jewels_in_bank, 8, "4 人局工坊宝石储备应为 8 颗")
+	var engine_4p = GameEngine.new()
+	var st_4p = engine_4p.initialize_stage_a(cfg_4p, 42)
+	assert_equal(st_4p.players.size(), 4, "引擎必须初始化 4 位玩家")
+
+	# 4. 验证 TitleScreen 点击【本地多人】弹出 PlayerCountModal 弹窗
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree != null and tree.root != null:
+		var title_scene: TitleScreen = load("res://scenes/title/TitleScreen.tscn").instantiate()
+		tree.root.add_child(title_scene)
+		await tree.process_frame
+
+		var passplay_btn: Button = title_scene.get_node_or_null("VBoxContainer/PassPlayButton") as Button
+		assert_not_null(passplay_btn, "TitleScreen 必须存在 PassPlayButton")
+		
+		# 模拟点击本地多人
+		passplay_btn.pressed.emit()
+		await tree.process_frame
+		
+		var modal = title_scene.player_count_modal
+		assert_not_null(modal, "点击本地多人后必须创建 PlayerCountModal")
+		assert_true(modal.visible, "PlayerCountModal 弹窗必须处于可见展示态")
+
+		# 模拟选择 2 人局
+		var received_configs: Array[StageRunConfig] = []
+		title_scene.run_config_selected.connect(func(cfg): received_configs.append(cfg))
+		modal._on_select_2p()
+		await tree.process_frame
+
+		assert_false(modal.visible, "选择人数后弹窗应自动关闭")
+		assert_equal(received_configs.size(), 1, "必须发射 1 次 run_config_selected 信号")
+		assert_equal(received_configs[0].player_count, 2, "发射的配置应包含 2 人玩家配置")
+		assert_equal(received_configs[0].starting_deck_size, 7, "发射的配置应指定 7 张牌库")
+
+		tree.root.remove_child(title_scene)
+		title_scene.free()
+		await tree.process_frame
 

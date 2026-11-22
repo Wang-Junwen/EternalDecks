@@ -20,6 +20,7 @@ var is_drag_hovered: bool = false
 func _ready() -> void:
 	custom_minimum_size = ThemeStyles.CARD_SIZE_SLOT
 	size = ThemeStyles.CARD_SIZE_SLOT
+	size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	pivot_offset = size * 0.5
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	
@@ -47,11 +48,7 @@ func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
 		return false
 	if is_occupied():
 		return false
-	if not is_legal:
-		# 悬停非法槽位时触发拒斥震颤反馈
-		CardAnimator.animate_illegal_slot_reject(self, get_tree())
-		return false
-	return true
+	return is_legal
 
 func _drop_data(_at_position: Vector2, data: Variant) -> void:
 	if _can_drop_data(_at_position, data):
@@ -74,9 +71,11 @@ func set_card_view(card_view: Control) -> void:
 	if card_view != null and card_holder != null:
 		current_card_view = card_view
 		card_holder.add_child(card_view)
-		card_view.position = Vector2.ZERO
+		card_view.scale = Vector2.ONE
+		card_view.rotation = 0.0
 		if card_view.has_method("set_interactive"):
 			card_view.is_interactive = false
+		scale = Vector2.ONE
 		# 落入槽位瞬间播放微撞击反馈动画
 		CardAnimator.animate_card_snap_to_slot(card_view, self, get_tree())
 	_update_style()
@@ -102,14 +101,8 @@ func _update_guide_text() -> void:
 		return
 	if is_river:
 		guide_label.text = "河 #%d" % (slot_index + 1)
-	elif row_index == 0:
-		guide_label.text = "山 ▲%d" % (slot_index + 1)
-	elif row_index == 1:
-		guide_label.text = "洞 ▼%d" % (slot_index + 1)
-	elif row_index == 2:
-		guide_label.text = "营 ≠%d" % (slot_index + 1)
 	else:
-		guide_label.text = ""
+		guide_label.text = "空槽"
 
 func _update_style() -> void:
 	if not is_inside_tree() or bg_panel == null:

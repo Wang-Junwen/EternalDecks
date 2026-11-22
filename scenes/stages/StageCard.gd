@@ -12,6 +12,7 @@ signal stage_clicked(stage_id: String)
 @export var is_unlocked: bool = true
 @export var best_stars: int = 0
 @export var best_turns: int = 0
+@export var prerequisite_stage: String = ""
 
 var is_hovered: bool = false
 var hover_tween: Tween
@@ -35,10 +36,28 @@ func _ready() -> void:
 	mouse_exited.connect(_on_mouse_exited)
 	gui_input.connect(_on_gui_input)
 	if action_button:
-		action_button.pressed.connect(func(): stage_clicked.emit(stage_id))
+		action_button.pressed.connect(_on_action_button_pressed)
 		ThemeStyles.apply_button_theme(action_button)
 		
 	_update_view()
+
+func _ensure_nodes() -> void:
+	if bg_panel == null:
+		bg_panel = get_node_or_null("BgPanel") as Panel
+	if id_label == null:
+		id_label = get_node_or_null("Margin/VBox/IdLabel") as Label
+	if title_label == null:
+		title_label = get_node_or_null("Margin/VBox/TitleLabel") as Label
+	if subtitle_label == null:
+		subtitle_label = get_node_or_null("Margin/VBox/SubtitleLabel") as Label
+	if status_label == null:
+		status_label = get_node_or_null("Margin/VBox/StatusLabel") as Label
+	if difficulty_label == null:
+		difficulty_label = get_node_or_null("Margin/VBox/DifficultyLabel") as Label
+	if stats_label == null:
+		stats_label = get_node_or_null("Margin/VBox/StatsLabel") as Label
+	if action_button == null:
+		action_button = get_node_or_null("Margin/VBox/ActionButton") as Button
 
 func setup(
 	p_id: String,
@@ -48,7 +67,8 @@ func setup(
 	p_target_stars: int,
 	p_unlocked: bool,
 	p_stars: int = 0,
-	p_turns: int = 0
+	p_turns: int = 0,
+	p_prereq: String = ""
 ) -> void:
 	stage_id = p_id
 	stage_title = p_title
@@ -58,34 +78,47 @@ func setup(
 	is_unlocked = p_unlocked
 	best_stars = p_stars
 	best_turns = p_turns
+	prerequisite_stage = p_prereq
+	_ensure_nodes()
 	_update_view()
 
 func _update_view() -> void:
-	if not is_inside_tree() or bg_panel == null:
+	_ensure_nodes()
+	if bg_panel == null:
 		return
 		
-	id_label.text = stage_id
-	title_label.text = stage_title
-	subtitle_label.text = stage_subtitle
-	difficulty_label.text = "难度: " + "★".repeat(difficulty) + "☆".repeat(5 - difficulty)
+	if id_label:
+		id_label.text = stage_id
+	if title_label:
+		title_label.text = stage_title
+	if subtitle_label:
+		subtitle_label.text = stage_subtitle
+	if difficulty_label:
+		difficulty_label.text = "难度: " + "★".repeat(difficulty) + "☆".repeat(max(0, 5 - difficulty))
 	
-	if is_unlocked:
-		status_label.text = "【已开放】"
-		status_label.add_theme_color_override("font_color", Color(0.2, 0.9, 0.5))
-		if best_stars > 0:
-			stats_label.text = "最佳星级: %s\n最佳回合: %d" % ["⭐".repeat(best_stars), best_turns]
+	if status_label:
+		if is_unlocked:
+			status_label.text = "【已开放】"
+			status_label.add_theme_color_override("font_color", Color(0.2, 0.9, 0.5))
 		else:
-			stats_label.text = "目标: 夺取 %d 颗黄金星星\n尚未通关" % target_stars
-		stats_label.add_theme_color_override("font_color", Color(0.85, 0.85, 0.9))
-		action_button.disabled = false
-		action_button.text = "选择关卡"
-	else:
-		status_label.text = "【暗金锁链封印】"
-		status_label.add_theme_color_override("font_color", Color(0.85, 0.35, 0.35))
-		stats_label.text = "解锁条件:\n通关前置关卡"
-		stats_label.add_theme_color_override("font_color", Color(0.6, 0.6, 0.65))
-		action_button.disabled = true
-		action_button.text = "🔒 尚未解锁"
+			status_label.text = "【暗金锁链封印】"
+			status_label.add_theme_color_override("font_color", Color(0.85, 0.35, 0.35))
+			
+	if stats_label:
+		if is_unlocked:
+			if best_stars > 0:
+				stats_label.text = "最佳星级: %s\n最佳回合: %d" % ["⭐".repeat(best_stars), best_turns]
+			else:
+				stats_label.text = "目标: 夺取 %d 颗黄金星星\n尚未通关" % target_stars
+			stats_label.add_theme_color_override("font_color", Color(0.85, 0.85, 0.9))
+		else:
+			var prereq_hint = "需通关 %s 解锁" % prerequisite_stage if prerequisite_stage != "" else "通关前置关卡"
+			stats_label.text = "解锁条件:\n" + prereq_hint
+			stats_label.add_theme_color_override("font_color", Color(0.6, 0.6, 0.65))
+			
+	if action_button:
+		action_button.disabled = not is_unlocked
+		action_button.text = "选择关卡" if is_unlocked else "🔒 尚未解锁"
 		
 	_update_style()
 	queue_redraw()
@@ -109,6 +142,15 @@ func _update_style() -> void:
 		sb.shadow_size = 4
 		
 	bg_panel.add_theme_stylebox_override("panel", sb)
+
+func play_shake() -> void:
+	var tw := create_tween()
+	var orig_x = position.x
+	tw.tween_property(self, "position:x", orig_x - 6.0, 0.04)
+	tw.tween_property(self, "position:x", orig_x + 6.0, 0.04)
+	tw.tween_property(self, "position:x", orig_x - 4.0, 0.04)
+	tw.tween_property(self, "position:x", orig_x + 4.0, 0.04)
+	tw.tween_property(self, "position:x", orig_x, 0.04)
 
 func _draw() -> void:
 	# 若未解锁，纯代码自绘双交叉暗金粗锁链与中央八角形几何挂锁 (OPT-008)
@@ -170,10 +212,15 @@ func _on_mouse_exited() -> void:
 		hover_tween = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		hover_tween.tween_property(self, "position:y", 0.0, 0.15)
 
+func _on_action_button_pressed() -> void:
+	if is_unlocked:
+		stage_clicked.emit(stage_id)
+	else:
+		play_shake()
+
 func _on_gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
-			# 点击弹性缩放 0.98x
 			var tw := create_tween().set_trans(Tween.TRANS_SINE)
 			tw.tween_property(self, "scale", Vector2(0.98, 0.98), 0.06)
 		else:
@@ -181,3 +228,5 @@ func _on_gui_input(event: InputEvent) -> void:
 			tw.tween_property(self, "scale", Vector2.ONE, 0.1)
 			if is_unlocked:
 				stage_clicked.emit(stage_id)
+			else:
+				play_shake()

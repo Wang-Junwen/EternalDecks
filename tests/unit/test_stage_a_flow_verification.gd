@@ -229,7 +229,7 @@ func test_scene_real_tree_mount_and_lifecycle_no_false_positive() -> void:
 	
 	var stage_container: HBoxContainer = select_scene.stage_container
 	assert_not_null(stage_container, "StageSelectScreen 必须存在 stage_container")
-	assert_equal(stage_container.get_child_count(), 4, "必须动态实例化并渲染 4 张战役关卡卡片 (无 theme_override 运行时崩溃)")
+	assert_equal(stage_container.get_child_count(), 6, "必须动态实例化并渲染 6 张战役关卡卡片 (Stage A~F 全景展台)")
 	
 	await _unmount_and_free(select_scene)
 	

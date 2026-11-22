@@ -95,19 +95,16 @@ static func wobble_card(node: Control, tree: SceneTree, max_angle: float = 6.0) 
 	tween.tween_property(node, "rotation_degrees", max_angle * 0.3, 0.05)
 	tween.tween_property(node, "rotation_degrees", 0.0, 0.05)
 
-# 5. 非法槽位拒斥暗红闪烁与微震颤 (Illegal Slot Reject)
+# 5. 非法槽位拒斥暗红闪烁反馈 (BUG-011: 绝不修改 position，严防破坏容器排版)
 static func animate_illegal_slot_reject(slot_node: Control, tree: SceneTree) -> void:
 	if slot_node == null or tree == null:
 		return
-	var orig_pos := slot_node.position
-	slot_node.modulate = Color(1.3, 0.5, 0.5, 1.0)
+	var bg = slot_node.get_node_or_null("BgPanel") as Control
+	var target = bg if bg != null else slot_node
+	target.modulate = Color(1.3, 0.5, 0.5, 1.0)
 	
 	var tween: Tween = tree.create_tween().set_trans(Tween.TRANS_SINE)
-	tween.tween_property(slot_node, "position:x", orig_pos.x - 4.0, 0.04)
-	tween.tween_property(slot_node, "position:x", orig_pos.x + 4.0, 0.04)
-	tween.tween_property(slot_node, "position:x", orig_pos.x - 2.0, 0.04)
-	tween.tween_property(slot_node, "position:x", orig_pos.x, 0.04)
-	tween.tween_property(slot_node, "modulate", Color(1.0, 1.0, 1.0, 1.0), 0.15)
+	tween.tween_property(target, "modulate", Color(1.0, 1.0, 1.0, 1.0), 0.18)
 
 # 6. 河流满溢清空淡出下沉动画
 static func animate_river_clear(

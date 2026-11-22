@@ -3,11 +3,12 @@ class_name EventQueue
 extends RefCounted
 
 enum EventType {
-	ROW_COMPLETED,        # 行被填满 4 张牌并清空 (触发永恒者复苏、8 张专属牌洗入牌库底、第 4 回封印判定)
-	RIVER_CHECK,          # 河流卡牌数检测 (>= 5 张触发抽 R 牌/判负并清空)
-	STAGE_ABILITY_CHECK,  # A 组能力牌集结检测 (打入关卡板块区，满 3 张激活星 6)
-	RECIPE_8_ACHIEVED,    # 1・5・9 奇迹合成达成 (激活星 4)
-	CURSE_APPEASED        # 永恒者诅咒被宝石供奉净化
+	ROW_COMPLETED,            # 行被填满 4 张牌并清空 (第 4 回封印判定)
+	REVIVAL_CHOICE_REQUESTED, # 等待玩家选择该行待复苏永恒者
+	RIVER_CHECK,              # 河流卡牌数检测 (>= 5 张触发抽 R 牌/判负并清空)
+	STAGE_ABILITY_CHECK,      # A 组能力牌集结检测 (打入关卡板块区，满 3 张激活星 6)
+	RECIPE_8_ACHIEVED,        # 1・5・9 奇迹合成达成 (激活星 4)
+	CURSE_APPEASED            # 永恒者诅咒被宝石供奉净化
 }
 
 class CascadeEvent extends RefCounted:
@@ -24,11 +25,11 @@ var _queue: Array[CascadeEvent] = []
 func push_event(event: CascadeEvent) -> void:
 	if event == null:
 		return
-	if event.event_type == EventType.ROW_COMPLETED:
+	if event.event_type == EventType.ROW_COMPLETED or event.event_type == EventType.REVIVAL_CHOICE_REQUESTED:
 		# 行清空复苏优先处理
 		var insert_idx: int = 0
 		for i in range(_queue.size()):
-			if _queue[i].event_type == EventType.ROW_COMPLETED:
+			if _queue[i].event_type == EventType.ROW_COMPLETED or _queue[i].event_type == EventType.REVIVAL_CHOICE_REQUESTED:
 				insert_idx = i + 1
 			else:
 				break
@@ -40,6 +41,12 @@ func push_row_completed(row_index: int, seat_id: int) -> void:
 	push_event(CascadeEvent.new(EventType.ROW_COMPLETED, {
 		"row_index": row_index,
 		"seat_id": seat_id
+	}))
+
+func push_revival_choice_requested(row_index: int, candidate_ids: Array[StringName]) -> void:
+	push_event(CascadeEvent.new(EventType.REVIVAL_CHOICE_REQUESTED, {
+		"row_index": row_index,
+		"candidate_ids": candidate_ids
 	}))
 
 func push_river_check(triggering_seat_id: int) -> void:

@@ -21,7 +21,12 @@ var current_state: State = State.IDLE
 var selected_hand_card_id: int = -1
 var selected_craft_cards: Array[int] = []
 var selected_craft_recipe: StringName = RuleEngine.RECIPE_BASIC_2
+var selected_recipe: StringName:
+	get: return selected_craft_recipe
+	set(val): selected_craft_recipe = val
 var selected_appease_curse: StringName = &""
+var selected_craft_shrine_slot: int = -1
+var selected_craft_eternal_id: StringName = &""
 var selected_give_target_seat: int = -1
 var selected_give_extra_card: int = -1
 
@@ -38,6 +43,8 @@ func cancel_to_idle() -> void:
 	selected_hand_card_id = -1
 	selected_craft_cards.clear()
 	selected_appease_curse = &""
+	selected_craft_shrine_slot = -1
+	selected_craft_eternal_id = &""
 	selected_give_target_seat = -1
 	selected_give_extra_card = -1
 	
@@ -125,24 +132,48 @@ func on_slot_clicked(row: int, slot: int, is_river: bool) -> void:
 			err_msg += " (" + res.hint_message + ")"
 		feedback_updated.emit("出牌失败: " + err_msg, true)
 
-# 玩家点击了切换到“制作宝石”模式
+# 玩家点击了切换到“制作宝石”模式 (BUG-010: 支持自由切换配方与点选解咒神明)
 func start_craft_mode(recipe: StringName = RuleEngine.RECIPE_BASIC_2) -> void:
 	if engine == null:
 		return
 	var st := engine.get_state()
 	if st.is_game_over:
 		return
-		
+
 	current_state = State.CRAFT_MODE
 	selected_hand_card_id = -1
 	selected_craft_cards.clear()
 	selected_craft_recipe = recipe
 	selected_appease_curse = &""
+	selected_craft_shrine_slot = -1
+	selected_craft_eternal_id = &""
+
+	# 若神殿中恰好仅有 1 位神明，UI 界面自动高亮预选该神座，方便玩家操作
+	if st and st.revival_shrine.size() == 1:
+		selected_craft_shrine_slot = 0
+		selected_craft_eternal_id = st.revival_shrine[0]
+		selected_appease_curse = selected_craft_eternal_id
 	
 	highlight_slots_requested.emit([])
 	state_changed.emit(current_state, {
 		"selected_cards": selected_craft_cards,
 		"recipe": selected_craft_recipe,
+		"appease": selected_appease_curse,
+		"target_slot": selected_craft_shrine_slot,
+		"target_eternal": selected_craft_eternal_id
+	})
+	_update_craft_mode_feedback()
+
+# 玩家在制宝模式下显式选择/点击供奉解咒目标神座 (BUG-010: 自由指定解咒神明)
+func select_craft_target_eternal(slot_index: int, eternal_id: StringName) -> void:
+	selected_craft_shrine_slot = slot_index
+	selected_craft_eternal_id = eternal_id
+	selected_appease_curse = eternal_id
+	state_changed.emit(current_state, {
+		"selected_cards": selected_craft_cards,
+		"recipe": selected_craft_recipe,
+		"target_slot": selected_craft_shrine_slot,
+		"target_eternal": selected_craft_eternal_id,
 		"appease": selected_appease_curse
 	})
 	_update_craft_mode_feedback()
@@ -154,6 +185,8 @@ func set_craft_parameters(recipe: StringName, appease_curse: StringName = &"") -
 	state_changed.emit(current_state, {
 		"selected_cards": selected_craft_cards,
 		"recipe": selected_craft_recipe,
+		"target_slot": selected_craft_shrine_slot,
+		"target_eternal": selected_craft_eternal_id,
 		"appease": selected_appease_curse
 	})
 	_update_craft_mode_feedback()
@@ -163,11 +196,23 @@ func confirm_craft_jewel() -> void:
 	if current_state != State.CRAFT_MODE or engine == null:
 		return
 	var st := engine.get_state()
+	
+	var target_param: Variant = -1
+	if selected_craft_shrine_slot >= 0:
+		target_param = selected_craft_shrine_slot
+	elif selected_craft_eternal_id != &"":
+		target_param = selected_craft_eternal_id
+	elif st and st.revival_shrine.size() == 1:
+		target_param = 0
+	else:
+		feedback_updated.emit("合成失败: 请先在顶部神殿中点击选择要解除诅咒的永恒者！", true)
+		return
+		
 	var cmd := CraftJewelCommand.new(
 		st.current_seat_id,
 		selected_craft_recipe,
 		selected_craft_cards,
-		selected_appease_curse
+		target_param
 	)
 	var res := engine.execute_command(cmd)
 	action_executed.emit(cmd, res)
@@ -339,13 +384,19 @@ func _update_craft_mode_feedback() -> void:
 	}
 	var r_name: String = recipe_names.get(selected_craft_recipe, String(selected_craft_recipe))
 	
+	var target_hint := ""
+	if selected_craft_shrine_slot < 0 and selected_craft_eternal_id == &"":
+		target_hint = "【待指定解咒目标：请点击顶部神殿中未解咒的神明】"
+	else:
+		target_hint = "【已指定解咒目标: %s】" % (selected_craft_eternal_id if selected_craft_eternal_id != &"" else ("神座 %d" % selected_craft_shrine_slot))
+
 	if current < needed:
 		var extra_hint := ""
 		if selected_craft_recipe == RuleEngine.RECIPE_8:
 			extra_hint = "（合成可同时获得 1 宝石与 ★黄金星 4）"
-		feedback_updated.emit("【%s】需选定 %d 张素材手牌打入河流%s（已选 %d/%d）。" % [r_name, needed, extra_hint, current, needed], false)
+		feedback_updated.emit("【%s】需选定 %d 张素材手牌打入河流%s（已选 %d/%d）。%s" % [r_name, needed, extra_hint, current, needed, target_hint], false)
 	else:
-		feedback_updated.emit("【%s】素材已就绪（%d/%d），点击下方【确认合成】打入河流并制宝。" % [r_name, current, needed], false)
+		feedback_updated.emit("【%s】素材已就绪（%d/%d）。%s 点击下方【确认合成】打入河流并制宝。" % [r_name, current, needed, target_hint], false)
 
 # 获取指定配方所需的卡牌数量
 static func get_recipe_required_card_count(recipe_id: StringName) -> int:

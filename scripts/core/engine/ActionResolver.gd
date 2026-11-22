@@ -2,6 +2,8 @@
 class_name ActionResolver
 extends RefCounted
 
+const ChooseRevivalEternalCommand = preload("res://scripts/core/commands/ChooseRevivalEternalCommand.gd")
+
 # 调度执行命令并处理所有级联连锁反应
 static func execute_command_transactional(
 	state: GameState,
@@ -29,6 +31,8 @@ static func execute_command_transactional(
 		resolve_ok = GiveResolver.resolve(state, cmd as GiveCardCommand, event_queue)
 	elif cmd is UseInsightCommand:
 		resolve_ok = InsightResolver.resolve(state, cmd as UseInsightCommand, event_queue)
+	elif cmd is ChooseRevivalEternalCommand:
+		resolve_ok = _resolve_choose_revival(state, cmd as ChooseRevivalEternalCommand, events_hub, event_queue)
 
 	if not resolve_ok:
 		tx.rollback()
@@ -78,6 +82,12 @@ static func _process_cascade_events(
 				var seat_id: int = event.params.get("seat_id", -1)
 				_handle_row_completed(state, row, seat_id, events_hub)
 
+			EventQueue.EventType.REVIVAL_CHOICE_REQUESTED:
+				var row: int = event.params.get("row_index", -1)
+				var candidates: Array[StringName] = event.params.get("candidate_ids", [])
+				if events_hub:
+					events_hub.eternal_revival_choice_requested.emit(row, candidates)
+
 			EventQueue.EventType.RIVER_CHECK:
 				var seat_id: int = event.params.get("seat_id", -1)
 				_handle_river_check(state, seat_id, events_hub)
@@ -100,7 +110,78 @@ static func _process_cascade_events(
 
 	return true
 
-# 处理行填满：清空行、复苏永恒者、8 张专属牌洗入牌库底、第 4 回封门奖励
+# 官方原子复苏永恒者：神明入驻神座、专属 8 张卡牌垫入牌库底（严禁混洗！）、剩余神明向右靠齐、可用卡槽容量 +1
+static func perform_eternal_revival(
+	state: GameState,
+	row_index: int,
+	chosen_et_id: StringName,
+	triggering_seat: int,
+	events_hub: GameEvents = null
+) -> bool:
+	if row_index < 0 or row_index >= 3:
+		return false
+
+	var stack: Array = state.row_eternal_stacks[row_index]
+	if not stack.has(chosen_et_id):
+		return false
+
+	# 0. 官方母本清行：清空该行所有卡牌移入弃牌旋涡 (Vortex)，圈数 +1 (BUG-008: 决策完成时正式清行)
+	var cleared_cards: Array[int] = state.field.complete_and_clear_row(row_index)
+	CardZones.move_cards(state, cleared_cards, CardInstance.Zone.VORTEX)
+
+	# 1. 从待复苏队列中移除被选中的永恒者 (剩余永恒者保持顺序并在物理上整体向右靠齐)
+	stack.erase(chosen_et_id)
+
+	# 2. 永恒者入驻神殿神座
+	var et: EternalState = state.get_eternal(chosen_et_id)
+	if et:
+		var shrine_slot: int = state.revival_shrine.size()
+		state.revival_shrine.append(chosen_et_id)
+		et.revive_into_shrine(shrine_slot)
+
+		if events_hub:
+			events_hub.eternal_awakened.emit(chosen_et_id, row_index)
+			events_hub.eternal_curse_activated.emit(chosen_et_id, chosen_et_id)
+
+		# 3. 将 8 张专属卡牌正面朝下直接垫入触发席位牌库底 (严格对齐官方规则第 11.jpg：绝不混洗！)
+		var exclusive_cards: Array[int] = et.exclusive_deck.duplicate()
+		for card_id in exclusive_cards:
+			CardZones.move_card(
+				state,
+				card_id,
+				CardInstance.Zone.PLAYER_DECK,
+				{"seat_id": triggering_seat, "at_bottom": true}
+			)
+		et.exclusive_deck.clear()
+
+	# 4. 该行左侧可用卡槽正式扩展 +1 (通过 FieldState.row_capacities 记录，最大 6 格)
+	state.field.expand_row_capacity(row_index)
+
+	# 5. 恢复状态机为正常阶段
+	state.phase = GameState.Phase.NORMAL
+	state.pending_revival_row = -1
+	state.pending_revival_candidates.clear()
+	state.pending_revival_seat = -1
+
+	return true
+
+# 解析玩家选择复苏永恒者命令
+static func _resolve_choose_revival(
+	state: GameState,
+	cmd: ChooseRevivalEternalCommand,
+	events_hub: GameEvents,
+	event_queue: EventQueue
+) -> bool:
+	if cmd == null:
+		return false
+
+	var seat: int = cmd.seat_id
+	if seat < 0:
+		seat = state.pending_revival_seat if state.pending_revival_seat >= 0 else state.current_seat_id
+
+	return perform_eternal_revival(state, cmd.row_index, cmd.chosen_et_id, seat, events_hub)
+
+# 处理第 4 回封门时序 (C-03)
 static func _handle_row_completed(
 	state: GameState,
 	row_index: int,
@@ -110,38 +191,7 @@ static func _handle_row_completed(
 	if events_hub:
 		events_hub.row_completed.emit(row_index, triggering_seat)
 
-	# 1. 永恒者复苏入驻神殿：从该行待复苏牌叠中按序取出首位神明
-	if row_index >= 0 and row_index < 3:
-		var stack: Array = state.row_eternal_stacks[row_index]
-		if not stack.is_empty():
-			var et_id: StringName = stack.pop_front()
-			var et: EternalState = state.get_eternal(et_id)
-			if et:
-				var shrine_slot: int = state.revival_shrine.size()
-				state.revival_shrine.append(et_id)
-				et.revive_into_shrine(shrine_slot)
-
-				if events_hub:
-					events_hub.eternal_awakened.emit(et_id, row_index)
-					events_hub.eternal_curse_activated.emit(et_id, et_id)
-
-				# 将 8 张专属卡牌原子化移入触发席位的牌库底
-				var exclusive_cards: Array[int] = et.exclusive_deck.duplicate()
-				for card_id in exclusive_cards:
-					CardZones.move_card(
-						state,
-						card_id,
-						CardInstance.Zone.PLAYER_DECK,
-						{"seat_id": triggering_seat, "at_bottom": true}
-					)
-				et.exclusive_deck.clear()
-
-				# 洗牌触发席位的牌库
-				var player: PlayerState = state.get_player(triggering_seat)
-				if player and not player.draw_pile.is_empty():
-					_shuffle_array(player.draw_pile, state.rng)
-
-	# 2. 检查第 4 回封门时序 (C-03)
+	# 检查第 4 回封门时序 (C-03)
 	var current_laps: int = state.field.get_row_laps(row_index)
 	if current_laps >= FieldState.MAX_LAPS_BEFORE_SEAL and not state.field.is_row_sealed(row_index):
 		state.field.seal_row(row_index)

@@ -26,10 +26,10 @@ var stars: int:
 		return star_count
 var target_stars: int = 4       # 通关所需目标星星数 (4 颗)
 
-func _init(p_hearts: int = 3, p_jewels: int = 8, p_stars: int = 0) -> void:
+func _init(p_hearts: int = 3, p_jewels: int = 8, p_stars: int = 0, p_max_hearts: int = -1) -> void:
 	available_hearts = p_hearts
 	spent_hearts = 0
-	max_hearts = 3
+	max_hearts = p_hearts if p_max_hearts < 0 else p_max_hearts
 	jewel_count = p_jewels
 	max_jewels = 8
 	star_count = p_stars

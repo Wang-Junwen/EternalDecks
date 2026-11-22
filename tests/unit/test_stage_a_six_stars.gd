@@ -23,16 +23,16 @@ func test_gem_auto_disambiguation_purify() -> void:
 		state.revival_shrine.append(&"ET_PHOENIX")
 	assert_true(phoenix.is_curse_active(), "凤凰诅咒初始应处于激活状态")
 	
-	# 魔像 0 合成宝石，不指定 target_shrine_slot (默认 -1 自动消歧)
+	# 魔像 0 合成宝石，明确指定 target_shrine_slot 为 0 (神座 0 凤凰)
 	var player0 = state.get_player(0)
 	var ing1 = player0.hand[0]
 	var ing2 = player0.hand[1]
 	
-	var cmd = CraftJewelCommand.new(0, RuleEngine.RECIPE_BASIC_2, [ing1, ing2], -1)
+	var cmd = CraftJewelCommand.new(0, RuleEngine.RECIPE_BASIC_2, [ing1, ing2], 0)
 	var res = engine.turn_manager.execute_action(cmd)
 	
-	assert_true(res.is_valid, "未指定供奉目标时合成宝石应自动通过校验并执行")
-	assert_false(phoenix.is_curse_active(), "凤凰的诅咒应被自动消歧机制供奉并解咒")
+	assert_true(res.is_valid, "指定供奉神座0时合成宝石应成功通过校验并执行")
+	assert_false(phoenix.is_curse_active(), "凤凰的诅咒应被宝石供奉解咒")
 	assert_equal(phoenix.status, EternalState.Status.PURIFIED, "凤凰状态应变为 PURIFIED")
 
 func test_recipe_1_5_9_star_reward() -> void:
@@ -74,7 +74,7 @@ func test_recipe_1_5_9_star_reward() -> void:
 	var c9 = state.create_card_instance(def9, 0)
 	CardZones.move_card(state, c9.instance_id, CardInstance.Zone.PLAYER_HAND, {"seat_id": 0})
 
-	var cmd = CraftJewelCommand.new(0, RuleEngine.RECIPE_8, [c1.instance_id, c5.instance_id, c9.instance_id], -1)
+	var cmd = CraftJewelCommand.new(0, RuleEngine.RECIPE_8, [c1.instance_id, c5.instance_id, c9.instance_id], 0)
 	var res = engine.execute_command(cmd)
 	assert_true(res.is_valid, "配方 8 执行命令应成功通过: %s" % res.error_message)
 	assert_equal(state.resources.star_count, initial_stars + 1, "执行 1/5/9 合成后必须额外奖励 1 颗黄金星星")

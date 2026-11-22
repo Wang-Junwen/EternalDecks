@@ -1,5 +1,7 @@
 extends SceneTree
 
+const ChooseRevivalEternalCommand = preload("res://scripts/core/commands/ChooseRevivalEternalCommand.gd")
+
 func _init() -> void:
 	print("==================================================")
 	print("【底层规则引擎架构】官方母本与 Stage A 规则全景测试")
@@ -63,6 +65,12 @@ func _init() -> void:
 	var cmd_play_4 = PlayCardCommand.new(active_seat, c5.instance_id, PlayCardCommand.DestinationType.FIELD, 0, 3)
 	res = engine.execute_command(cmd_play_4)
 	assert(res.is_valid, "放置第 4 张牌应成功: %s" % res.error_message)
+	assert(state.phase == GameState.Phase.AWAITING_REVIVAL_CHOICE, "第 4 张牌打入后状态机必须挂起等待玩家选择复苏神明！")
+	
+	# 玩家决策：自由选择复苏凤凰
+	var choose_cmd = ChooseRevivalEternalCommand.new(0, &"ET_PHOENIX", active_seat)
+	var choose_res = engine.execute_command(choose_cmd)
+	assert(choose_res.is_valid, "选择复苏凤凰应成功: %s" % choose_res.error_message)
 	
 	# 验证清空：山脉行应被全部清空 (4 个槽位均为 -1)
 	assert(state.field.get_first_empty_slot(0) == 0, "第 4 张牌打入后该行必须立即清空！")
@@ -102,7 +110,7 @@ func _init() -> void:
 	CardZones.move_card(state, mat1.instance_id, CardInstance.Zone.PLAYER_HAND, {"seat_id": active_seat})
 	CardZones.move_card(state, mat2.instance_id, CardInstance.Zone.PLAYER_HAND, {"seat_id": active_seat})
 	
-	var cmd_craft = CraftJewelCommand.new(active_seat, RuleEngine.RECIPE_1, [mat1.instance_id, mat2.instance_id], -1)
+	var cmd_craft = CraftJewelCommand.new(active_seat, RuleEngine.RECIPE_1, [mat1.instance_id, mat2.instance_id], 0)
 	res = engine.execute_command(cmd_craft)
 	assert(res.is_valid, "配方 1 合成应成功: %s" % res.error_message)
 	assert(state.resources.jewel_count == 5, "工坊宝石储备应减少 1 颗 (6 -> 5)")
@@ -158,7 +166,7 @@ func _init() -> void:
 	CardZones.move_card(state, card5.instance_id, CardInstance.Zone.PLAYER_HAND, {"seat_id": active_seat})
 	CardZones.move_card(state, card9.instance_id, CardInstance.Zone.PLAYER_HAND, {"seat_id": active_seat})
 	
-	var cmd_recipe_8 = CraftJewelCommand.new(active_seat, RuleEngine.RECIPE_8, [card1.instance_id, card5.instance_id, card9.instance_id], -1)
+	var cmd_recipe_8 = CraftJewelCommand.new(active_seat, RuleEngine.RECIPE_8, [card1.instance_id, card5.instance_id, card9.instance_id], 1)
 	res = engine.execute_command(cmd_recipe_8)
 	assert(res.is_valid, "配方 8 合成应成功: %s" % res.error_message)
 	assert(state.resources.is_star_achieved(ObjectiveTracker.STAR_INDEX_4), "黄金星 4 必须成功激活！")

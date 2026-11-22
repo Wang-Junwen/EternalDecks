@@ -60,9 +60,16 @@ func show_stage_select_screen() -> void:
 	_clear_screens()
 	stage_select_screen = PREFAB_STAGE_SELECT.instantiate()
 	stage_select_screen.router = router
+	if current_run_config != null:
+		stage_select_screen.set_run_config(current_run_config)
 	add_child(stage_select_screen)
 	stage_select_screen.stage_started.connect(_on_stage_started)
+	stage_select_screen.embark_requested.connect(_on_embark_requested)
 	stage_select_screen.returned_to_title.connect(show_title_screen)
+
+func _on_embark_requested(config: StageRunConfig) -> void:
+	current_run_config = config
+	start_gameplay(String(config.stage_id))
 
 ## 开启对局
 func _on_stage_started(stage_id: String) -> void:
