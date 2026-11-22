@@ -1,9 +1,25 @@
-# 组合式规则校验与合法行动决策引擎 (继承 RefCounted，无 UI 依赖)
+# 组合式规则校验与合法行动决策引擎 (继承 RefCounted，无 UI 依赖，严格对齐官方说明书母本)
 class_name RuleEngine
 extends RefCounted
 
-const RECIPE_BASIC_2: StringName = &"RECIPE_BASIC_2"
-const RECIPE_COLOR_3: StringName = &"RECIPE_COLOR_3"
+# 官方 8 大宝石配方常量 (每配方整局限用 1 次)
+const RECIPE_1: StringName = &"RECIPE_1" # 任意 2 手牌
+const RECIPE_2: StringName = &"RECIPE_2" # 任意 3 手牌
+const RECIPE_3: StringName = &"RECIPE_3" # 3 同色牌
+const RECIPE_4: StringName = &"RECIPE_4" # 3 不同色牌
+const RECIPE_5: StringName = &"RECIPE_5" # 数字为 1 或 9 (1 张)
+const RECIPE_6: StringName = &"RECIPE_6" # 2 同数字牌
+const RECIPE_7: StringName = &"RECIPE_7" # 3 同数字牌
+const RECIPE_8: StringName = &"RECIPE_8" # 1・5・9 牌 (达成额外得星 4)
+
+const ALL_RECIPES: Array[StringName] = [
+	RECIPE_1, RECIPE_2, RECIPE_3, RECIPE_4,
+	RECIPE_5, RECIPE_6, RECIPE_7, RECIPE_8
+]
+
+# 兼容别名
+const RECIPE_BASIC_2: StringName = RECIPE_1
+const RECIPE_COLOR_3: StringName = RECIPE_4
 
 # 统一预校验任意 GameCommand
 static func validate_command(state: GameState, cmd: GameCommand) -> ValidationResult:
@@ -12,18 +28,24 @@ static func validate_command(state: GameState, cmd: GameCommand) -> ValidationRe
 
 	if cmd is PlayCardCommand:
 		var play_cmd: PlayCardCommand = cmd as PlayCardCommand
-		if play_cmd.destination == PlayCardCommand.DestinationType.FIELD:
-			return validate_play_field(state, play_cmd.seat_id, play_cmd.card_instance_id, play_cmd.field_row, play_cmd.field_slot)
-		else:
-			return validate_play_river(state, play_cmd.seat_id, play_cmd.card_instance_id)
+		match play_cmd.destination:
+			PlayCardCommand.DestinationType.FIELD:
+				return validate_play_field(state, play_cmd.seat_id, play_cmd.card_instance_id, play_cmd.field_row, play_cmd.field_slot)
+			PlayCardCommand.DestinationType.RIVER:
+				return validate_play_river(state, play_cmd.seat_id, play_cmd.card_instance_id)
+			PlayCardCommand.DestinationType.STAGE_ZONE:
+				return validate_play_stage_zone(state, play_cmd.seat_id, play_cmd.card_instance_id)
 
 	elif cmd is CraftJewelCommand:
 		var craft_cmd: CraftJewelCommand = cmd as CraftJewelCommand
-		return validate_craft_jewel(state, craft_cmd.seat_id, craft_cmd.recipe_id, craft_cmd.ingredient_card_ids, craft_cmd.target_curse_to_appease)
+		return validate_craft_jewel(state, craft_cmd.seat_id, craft_cmd.recipe_id, craft_cmd.ingredient_card_ids, craft_cmd.target_shrine_slot)
 
 	elif cmd is GiveCardCommand:
 		var give_cmd: GiveCardCommand = cmd as GiveCardCommand
-		return validate_give_card(state, give_cmd.from_seat_id, give_cmd.to_seat_id, give_cmd.card_instance_id, give_cmd.extra_discard_card_id)
+		return validate_give_card(state, give_cmd.from_seat_id, give_cmd.to_seat_id, give_cmd.card_instance_id)
+
+	elif cmd is UseInsightCommand:
+		return validate_use_insight(state, cmd.seat_id)
 
 	return ValidationResult.failure(&"ERR_UNKNOWN_COMMAND_TYPE", "未知的命令类型")
 
@@ -56,17 +78,81 @@ static func validate_play_river(
 
 	return ValidationResult.success()
 
-# 3. 校验合成宝石行动
+# 3. 校验将 A 组能力牌打入关卡板块区 (集齐 3 张得星 6)
+static func validate_play_stage_zone(
+	state: GameState,
+	seat_id: int,
+	card_instance_id: int
+) -> ValidationResult:
+	var player: PlayerState = state.get_player(seat_id)
+	if player == null:
+		return ValidationResult.failure(&"ERR_INVALID_SEAT", "魔像席位无效: %d" % seat_id)
+
+	if not player.has_card_in_hand(card_instance_id):
+		return ValidationResult.failure(&"ERR_CARD_NOT_IN_HAND", "所选卡牌不在手牌中")
+
+	var inst: CardInstance = state.get_card(card_instance_id)
+	if inst == null or inst.definition == null:
+		return ValidationResult.failure(&"ERR_INVALID_CARD", "卡牌不存在")
+
+	# 必须是 A 组能力卡牌
+	if inst.definition.eternal_group != &"A" or inst.definition.card_type != CardDefinition.CardType.ABILITY:
+		return ValidationResult.failure(
+			&"ERR_NOT_STAGE_A_ABILITY",
+			"该卡牌不是 A 组专属能力牌，无法打入关卡板块区",
+			"仅凤凰、美人鱼、国王专属能力牌可打入关卡区集星"
+		)
+
+	return ValidationResult.success()
+
+# 4. 校验合成宝石行动 (含官方 8 大配方及 C-02 供奉前置硬约束)
 static func validate_craft_jewel(
 	state: GameState,
 	seat_id: int,
 	recipe_id: StringName,
 	ingredient_card_ids: Array[int],
-	target_curse_to_appease: StringName = &""
+	target_shrine_slot_or_curse: Variant = -1
 ) -> ValidationResult:
 	var player: PlayerState = state.get_player(seat_id)
 	if player == null:
 		return ValidationResult.failure(&"ERR_INVALID_SEAT", "魔像席位无效: %d" % seat_id)
+
+	# 1. 配方整局限用 1 次检查
+	if state.used_recipes.has(recipe_id):
+		return ValidationResult.failure(
+			&"ERR_RECIPE_ALREADY_USED",
+			"该宝石配方本局已使用过，无法重复合成",
+			"8 大配方每种限用 1 次，请选用其他可用配方"
+		)
+
+	# 2. 前置硬约束 C-02: 神殿中必须存在至少 1 位未解咒供奉的永恒者
+	if not state.has_unpurified_eternal():
+		return ValidationResult.failure(
+			&"ERR_NO_UNPURIFIED_ETERNAL",
+			"神殿中无任何未供奉的复苏神明，工坊所有配方暂时锁定",
+			"必须先复苏永恒者入驻神殿，方可使用宝石供奉"
+		)
+
+	# 工坊储备宝石池检查 (必须 > 0)
+	if state.resources.jewel_count <= 0:
+		return ValidationResult.failure(
+			&"ERR_NO_JEWELS_LEFT",
+			"工坊 8 颗宝石储备已全部耗尽",
+			"无法继续合成新宝石"
+		)
+
+	# 检查指定供奉神座的合法性
+	var target_shrine_slot: int = -1
+	if target_shrine_slot_or_curse is int:
+		target_shrine_slot = target_shrine_slot_or_curse
+
+	if target_shrine_slot >= 0:
+		if target_shrine_slot >= state.revival_shrine.size():
+			return ValidationResult.failure(&"ERR_INVALID_SHRINE_TARGET", "目标神座尚未有永恒者入驻")
+		var target_et_id: StringName = state.revival_shrine[target_shrine_slot]
+		var target_et: EternalState = state.get_eternal(target_et_id)
+		if target_et == null or target_et.status != EternalState.Status.REVIVED:
+			return ValidationResult.failure(&"ERR_ALREADY_PURIFIED", "目标神座上的永恒者诅咒已被覆盖净化")
 
 	# 检查材料卡牌是否均在手牌中，且材料无重复
 	var seen: Dictionary = {}
@@ -75,122 +161,119 @@ static func validate_craft_jewel(
 			return ValidationResult.failure(&"ERR_DUPLICATE_INGREDIENT", "宝石合成材料包含重复卡牌")
 		seen[id] = true
 		if not player.has_card_in_hand(id):
-			return ValidationResult.failure(
-				&"ERR_CARDS_NOT_IN_HAND",
-				"部分材料卡牌不在当前魔像手牌中",
-				"请从当前手牌中选择材料"
-			)
+			return ValidationResult.failure(&"ERR_CARDS_NOT_IN_HAND", "部分材料卡牌不在当前魔像手牌中")
 
-	# 检查安抚诅咒合法性
-	var is_appeasing: bool = (target_curse_to_appease != &"")
-	if is_appeasing:
-		if not state.is_curse_active(target_curse_to_appease):
-			return ValidationResult.failure(
-				&"ERR_CURSE_NOT_ACTIVE",
-				"指定安抚的诅咒并未处于激活状态",
-				"只能安抚当前已激活的永恒者诅咒"
-			)
+	# 提取卡牌对象用于具体配方判断
+	var cards: Array[CardInstance] = []
+	for id in ingredient_card_ids:
+		cards.append(state.get_card(id))
 
-	# 检查宝石池上限：若当前持有 3 颗宝石且无法在本行动立即安抚消耗，则禁止合成
-	if state.resources.jewel_count >= state.resources.max_jewels and not is_appeasing:
-		return ValidationResult.failure(
-			&"ERR_JEWEL_CAP_REACHED",
-			"宝石池已满（上限 3 颗）且未指定立即消耗",
-			"宝石持有已达上限，请先供奉解除诅咒"
-		)
-
-	# 校验配方具体规则
+	# 校验 8 大官方配方
 	match recipe_id:
-		RECIPE_BASIC_2:
-			if ingredient_card_ids.size() != 2:
-				return ValidationResult.failure(
-					&"ERR_RECIPE_MISMATCH",
-					"基础宝石配方需要恰好 2 张手牌",
-					"请选择 2 张任意手牌"
-				)
-		RECIPE_COLOR_3:
-			if ingredient_card_ids.size() != 3:
-				return ValidationResult.failure(
-					&"ERR_RECIPE_MISMATCH",
-					"三色宝石配方需要恰好 3 张手牌",
-					"请选择 3 张手牌"
-				)
-			var card_a: CardInstance = state.get_card(ingredient_card_ids[0])
-			var card_b: CardInstance = state.get_card(ingredient_card_ids[1])
-			var card_c: CardInstance = state.get_card(ingredient_card_ids[2])
-			if card_a == null or card_b == null or card_c == null:
-				return ValidationResult.failure(&"ERR_INVALID_CARD", "材料卡牌实例不存在")
+		RECIPE_1: # 任意 2 手牌
+			if cards.size() != 2:
+				return ValidationResult.failure(&"ERR_RECIPE_MISMATCH", "配方 1 需要恰好 2 张手牌")
 
-			var color_a: CardDefinition.CardColor = card_a.definition.primary_color
-			var color_b: CardDefinition.CardColor = card_b.definition.primary_color
-			var color_c: CardDefinition.CardColor = card_c.definition.primary_color
+		RECIPE_2: # 任意 3 手牌
+			if cards.size() != 3:
+				return ValidationResult.failure(&"ERR_RECIPE_MISMATCH", "配方 2 需要恰好 3 张手牌")
 
-			if color_a == CardDefinition.CardColor.NONE or color_b == CardDefinition.CardColor.NONE or color_c == CardDefinition.CardColor.NONE:
-				return ValidationResult.failure(
-					&"ERR_RECIPE_MISMATCH",
-					"三色宝石配方的卡牌必须具备有效主花色",
-					"请确保 3 张卡牌均有明确颜色"
-				)
-			if color_a == color_b or color_b == color_c or color_a == color_c:
-				return ValidationResult.failure(
-					&"ERR_RECIPE_MISMATCH",
-					"所选卡牌不满足 3 种不同颜色",
-					"三色合成要求 3 张卡牌的主颜色完全两两不同"
-				)
+		RECIPE_3: # 3 同色牌
+			if cards.size() != 3:
+				return ValidationResult.failure(&"ERR_RECIPE_MISMATCH", "配方 3 需要恰好 3 张手牌")
+			var c0: CardDefinition.CardColor = cards[0].definition.primary_color
+			var c1: CardDefinition.CardColor = cards[1].definition.primary_color
+			var c2: CardDefinition.CardColor = cards[2].definition.primary_color
+			if c0 == CardDefinition.CardColor.NONE or c0 != c1 or c1 != c2:
+				return ValidationResult.failure(&"ERR_RECIPE_MISMATCH", "配方 3 要求 3 张卡牌的主颜色完全相同")
+
+		RECIPE_4: # 3 不同色牌
+			if cards.size() != 3:
+				return ValidationResult.failure(&"ERR_RECIPE_MISMATCH", "配方 4 需要恰好 3 张手牌")
+			var c0: CardDefinition.CardColor = cards[0].definition.primary_color
+			var c1: CardDefinition.CardColor = cards[1].definition.primary_color
+			var c2: CardDefinition.CardColor = cards[2].definition.primary_color
+			if c0 == CardDefinition.CardColor.NONE or c1 == CardDefinition.CardColor.NONE or c2 == CardDefinition.CardColor.NONE:
+				return ValidationResult.failure(&"ERR_RECIPE_MISMATCH", "配方 4 卡牌必须具备明确主颜色")
+			if c0 == c1 or c1 == c2 or c0 == c2:
+				return ValidationResult.failure(&"ERR_RECIPE_MISMATCH", "配方 4 要求 3 张卡牌的主颜色两两不同")
+
+		RECIPE_5: # 数字为 1 或 9 (1 张)
+			if cards.size() != 1:
+				return ValidationResult.failure(&"ERR_RECIPE_MISMATCH", "配方 5 需要恰好 1 张手牌")
+			var n: int = cards[0].get_effective_number()
+			if n != 1 and n != 9:
+				return ValidationResult.failure(&"ERR_RECIPE_MISMATCH", "配方 5 要求卡牌数值为 1 或 9")
+
+		RECIPE_6: # 2 同数字牌
+			if cards.size() != 2:
+				return ValidationResult.failure(&"ERR_RECIPE_MISMATCH", "配方 6 需要恰好 2 张手牌")
+			var n0: int = cards[0].get_effective_number()
+			var n1: int = cards[1].get_effective_number()
+			if n0 <= 0 or n0 != n1:
+				return ValidationResult.failure(&"ERR_RECIPE_MISMATCH", "配方 6 要求 2 张卡牌的数值必须相同")
+
+		RECIPE_7: # 3 同数字牌
+			if cards.size() != 3:
+				return ValidationResult.failure(&"ERR_RECIPE_MISMATCH", "配方 7 需要恰好 3 张手牌")
+			var n0: int = cards[0].get_effective_number()
+			var n1: int = cards[1].get_effective_number()
+			var n2: int = cards[2].get_effective_number()
+			if n0 <= 0 or n0 != n1 or n1 != n2:
+				return ValidationResult.failure(&"ERR_RECIPE_MISMATCH", "配方 7 要求 3 张卡牌的数值必须完全相同")
+
+		RECIPE_8: # 1・5・9 牌 (达成同时得星 4)
+			if cards.size() != 3:
+				return ValidationResult.failure(&"ERR_RECIPE_MISMATCH", "配方 8 需要恰好 3 张手牌")
+			var nums: Array[int] = [
+				cards[0].get_effective_number(),
+				cards[1].get_effective_number(),
+				cards[2].get_effective_number()
+			]
+			nums.sort()
+			if nums[0] != 1 or nums[1] != 5 or nums[2] != 9:
+				return ValidationResult.failure(&"ERR_RECIPE_MISMATCH", "配方 8 要求卡牌数值恰好为 1、5、9")
+
 		_:
-			return ValidationResult.failure(&"ERR_UNKNOWN_RECIPE", "未知的宝石配方: %s" % String(recipe_id))
+			return ValidationResult.failure(&"ERR_UNKNOWN_RECIPE", "未知的宝石配方")
 
 	return ValidationResult.success()
 
-# 4. 校验传递卡牌行动
+# 5. 校验传递卡牌行动
 static func validate_give_card(
 	state: GameState,
 	from_seat_id: int,
 	to_seat_id: int,
 	card_instance_id: int,
-	extra_discard_id: int = -1
+	_extra_discard: int = -1
 ) -> ValidationResult:
 	var from_player: PlayerState = state.get_player(from_seat_id)
 	if from_player == null:
 		return ValidationResult.failure(&"ERR_INVALID_SEAT", "源魔像席位无效: %d" % from_seat_id)
 
-	# 检查目标席位
 	if to_seat_id < 0 or to_seat_id >= state.players.size() or to_seat_id == from_seat_id:
-		return ValidationResult.failure(
-			&"ERR_INVALID_TARGET_SEAT",
-			"目标魔像席位无效或为自身",
-			"传牌目标必须是其他合法的魔像席位"
-		)
+		return ValidationResult.failure(&"ERR_INVALID_TARGET_SEAT", "目标席位无效或为自身")
 
-	# 检查可用心心
 	if not state.resources.can_spend_heart(1):
-		return ValidationResult.failure(
-			&"ERR_NO_HEART_AVAILABLE",
-			"可用心心（Heart）不足",
-			"传牌需要消耗 1 颗 Heart，请先通过配方或行奖励恢复"
-		)
+		return ValidationResult.failure(&"ERR_NO_HEART_AVAILABLE", "可用心心不足，传牌需消耗 1 颗心心")
 
-	# 检查被传递卡牌是否在手牌中
 	if not from_player.has_card_in_hand(card_instance_id):
-		return ValidationResult.failure(
-			&"ERR_CARD_NOT_IN_HAND",
-			"所选卡牌不在当前魔像手牌中",
-			"请从当前手牌中选择要传递的卡牌"
-		)
-
-	# 检查骷髅诅咒额外弃牌
-	var curse_res: ValidationResult = CurseFilter.validate_give_action(
-		state,
-		extra_discard_id,
-		from_player.hand,
-		card_instance_id
-	)
-	if not curse_res.is_valid:
-		return curse_res
+		return ValidationResult.failure(&"ERR_CARD_NOT_IN_HAND", "所选卡牌不在手牌中")
 
 	return ValidationResult.success()
 
-# 5. 生成当前席位的所有合法行动 (用于 UI 高亮及即刻判负裁定)
+# 6. 校验使用沟通圆片行动
+static func validate_use_insight(state: GameState, seat_id: int) -> ValidationResult:
+	var player: PlayerState = state.get_player(seat_id)
+	if player == null:
+		return ValidationResult.failure(&"ERR_INVALID_SEAT", "魔像席位无效: %d" % seat_id)
+
+	if not player.can_use_insight():
+		return ValidationResult.failure(&"ERR_NO_INSIGHT_AVAILABLE", "该魔像沟通圆片已用尽或牌库已空")
+
+	return ValidationResult.success()
+
+# 7. 生成当前席位的所有合法行动 (用于 UI 高亮及即刻判负裁定)
 static func get_legal_actions(state: GameState, seat_id: int) -> Array[GameCommand]:
 	var legal_actions: Array[GameCommand] = []
 	var player: PlayerState = state.get_player(seat_id)
@@ -203,6 +286,8 @@ static func get_legal_actions(state: GameState, seat_id: int) -> Array[GameComma
 	# --- 1. 枚举打出到场域行动 ---
 	for card_id in hand_cards:
 		for r in range(FieldState.ROWS_COUNT):
+			if state.field.is_row_sealed(r):
+				continue
 			var slot: int = state.field.get_first_empty_slot(r)
 			if slot != -1:
 				var res: ValidationResult = validate_play_field(state, seat_id, card_id, r, slot)
@@ -215,54 +300,51 @@ static func get_legal_actions(state: GameState, seat_id: int) -> Array[GameComma
 		if res_river.is_valid:
 			legal_actions.append(PlayCardCommand.new(seat_id, card_id, PlayCardCommand.DestinationType.RIVER))
 
-	# --- 3. 枚举合成宝石行动 ---
-	var active_curses: Array[StringName] = state.get_active_curses()
-	var appease_options: Array[StringName] = [&""]
-	for c in active_curses:
-		appease_options.append(c)
+	# --- 3. 枚举打出 A 组能力牌到关卡板块区 ---
+	for card_id in hand_cards:
+		var res_stage: ValidationResult = validate_play_stage_zone(state, seat_id, card_id)
+		if res_stage.is_valid:
+			legal_actions.append(PlayCardCommand.new(seat_id, card_id, PlayCardCommand.DestinationType.STAGE_ZONE))
 
-	# 3.1 配方 1: 基础 2 张
-	if hand_size >= 2:
-		for i in range(hand_size):
-			for j in range(i + 1, hand_size):
-				var ingredients: Array[int] = [hand_cards[i], hand_cards[j]]
-				for appease in appease_options:
-					var res_craft: ValidationResult = validate_craft_jewel(state, seat_id, RECIPE_BASIC_2, ingredients, appease)
-					if res_craft.is_valid:
-						legal_actions.append(CraftJewelCommand.new(seat_id, RECIPE_BASIC_2, ingredients, appease))
+	# --- 4. 枚举合成宝石行动 (若神殿有未解咒神明且有未用配方) ---
+	if state.has_unpurified_eternal() and state.resources.jewel_count > 0:
+		for recipe_id in ALL_RECIPES:
+			if state.used_recipes.has(recipe_id):
+				continue
 
-	# 3.2 配方 2: 三色 3 张
-	if hand_size >= 3:
-		for i in range(hand_size):
-			for j in range(i + 1, hand_size):
-				for k in range(j + 1, hand_size):
-					var ingredients: Array[int] = [hand_cards[i], hand_cards[j], hand_cards[k]]
-					for appease in appease_options:
-						var res_craft: ValidationResult = validate_craft_jewel(state, seat_id, RECIPE_COLOR_3, ingredients, appease)
-						if res_craft.is_valid:
-							legal_actions.append(CraftJewelCommand.new(seat_id, RECIPE_COLOR_3, ingredients, appease))
+			# 根据配方需求数量枚举手牌组合
+			match recipe_id:
+				RECIPE_5: # 1 张牌 (1 或 9)
+					for i in range(hand_size):
+						var ing: Array[int] = [hand_cards[i]]
+						if validate_craft_jewel(state, seat_id, recipe_id, ing).is_valid:
+							legal_actions.append(CraftJewelCommand.new(seat_id, recipe_id, ing, -1))
+				RECIPE_1, RECIPE_6: # 2 张牌
+					if hand_size >= 2:
+						for i in range(hand_size):
+							for j in range(i + 1, hand_size):
+								var ing: Array[int] = [hand_cards[i], hand_cards[j]]
+								if validate_craft_jewel(state, seat_id, recipe_id, ing).is_valid:
+									legal_actions.append(CraftJewelCommand.new(seat_id, recipe_id, ing, -1))
+				RECIPE_2, RECIPE_3, RECIPE_4, RECIPE_7, RECIPE_8: # 3 张牌
+					if hand_size >= 3:
+						for i in range(hand_size):
+							for j in range(i + 1, hand_size):
+								for k in range(j + 1, hand_size):
+									var ing: Array[int] = [hand_cards[i], hand_cards[j], hand_cards[k]]
+									if validate_craft_jewel(state, seat_id, recipe_id, ing).is_valid:
+										legal_actions.append(CraftJewelCommand.new(seat_id, recipe_id, ing, -1))
 
-	# --- 4. 枚举传递卡牌行动 ---
+	# --- 5. 枚举传牌行动 ---
 	if state.resources.can_spend_heart(1):
-		var other_seats: Array[int] = []
-		for p in state.players:
-			if p.seat_id != seat_id:
-				other_seats.append(p.seat_id)
+		for target_p in state.players:
+			if target_p.seat_id != seat_id:
+				for card_id in hand_cards:
+					if validate_give_card(state, seat_id, target_p.seat_id, card_id).is_valid:
+						legal_actions.append(GiveCardCommand.new(seat_id, target_p.seat_id, card_id))
 
-		var has_skeleton_curse: bool = state.is_curse_active(CurseFilter.CURSE_SKELETON_GIVE_TAX)
-
-		for card_id in hand_cards:
-			for target_seat in other_seats:
-				if has_skeleton_curse:
-					# 需要从剩余手牌中选 1 张作为额外弃牌
-					for extra_id in hand_cards:
-						if extra_id != card_id:
-							var res_give: ValidationResult = validate_give_card(state, seat_id, target_seat, card_id, extra_id)
-							if res_give.is_valid:
-								legal_actions.append(GiveCardCommand.new(seat_id, target_seat, card_id, extra_id))
-				else:
-					var res_give: ValidationResult = validate_give_card(state, seat_id, target_seat, card_id, -1)
-					if res_give.is_valid:
-						legal_actions.append(GiveCardCommand.new(seat_id, target_seat, card_id, -1))
+	# --- 6. 枚举使用沟通圆片行动 (单人模式免费抽牌) ---
+	if player.can_use_insight():
+		legal_actions.append(UseInsightCommand.new(seat_id))
 
 	return legal_actions

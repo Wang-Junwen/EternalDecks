@@ -1,75 +1,142 @@
-# 永恒者与对应诅咒模型 (继承 RefCounted，管理唤醒、诅咒与专属牌库)
+# 永恒者与官方诅咒数据模型 (继承 RefCounted，管理复苏神殿神座、诅咒条款与专属牌库)
 class_name EternalState
 extends RefCounted
 
 enum Status {
-	SLEEPING,  # 沉睡中：诅咒未激活，专属牌库封存
-	AWAKENED,  # 已唤醒：诅咒生效中，获得星星与专属牌
-	PURIFIED   # 已净化：使用宝石供奉安抚，诅咒失效
+	UNREVIVED,  # 未复苏：沉睡在行末牌叠中，诅咒未激活
+	REVIVED,    # 已复苏：入驻顶部复苏神殿，常驻 ▲ 诅咒生效中
+	PURIFIED,   # 已净化：被工坊供奉宝石覆盖，诅咒解除生效
+	SLEEPING,   # 兼容旧代码别名
+	AWAKENED    # 兼容旧代码别名
 }
 
 var eternal_id: StringName = &""
 var eternal_name: String = ""
+var group: StringName = &""             # 组别: &"A", &"B", &"C"
 var row_index: int = 0
-var status: Status = Status.SLEEPING
+var status: Status = Status.UNREVIVED
+var shrine_slot: int = -1               # 入驻复苏神殿的神座索引 (0~8 对应 Slot 1~9)，未入驻为 -1
 
-var curse_id: StringName = &""
-var curse_name: String = ""
+# 官方诅咒详细条款 (`▲` 场地区域生效)
+var _curse_name: String = ""
+var curse_name: String:
+	get:
+		if _curse_name != "":
+			return _curse_name
+		if eternal_name != "":
+			return eternal_name + " 之诅"
+		if eternal_id != &"":
+			return String(eternal_id) + " 之诅"
+		return "未知诅咒"
+	set(v):
+		_curse_name = v
+
+var curse: String:
+	get:
+		return curse_name
+	set(v):
+		curse_name = v
+
+var curse_id: StringName = &""           # 兼容字段
+var forbidden_numbers: Array[int] = []  # 禁止出的数字列表
+var forbidden_colors: Array[CardDefinition.CardColor] = [] # 禁止出的单颜色列表
+var forbid_rare_cards: bool = false     # 是否禁止打出稀有卡牌 (女巫诅咒)
+var forbid_red_green_dual: bool = false # 是否禁止打出红绿双色卡 (美杜莎/克拉肯诅咒)
+var forbid_blue_yellow_dual: bool = false # 是否禁止打出蓝黄双色卡 (米诺陶诅咒)
 var curse_description: String = ""
 
 # 8 张专属卡牌的 instance_id 列表
 var exclusive_deck: Array[int] = []
 
-var reward_stars: int = 1
-var appease_cost_jewels: int = 1
-
-func _init(p_id: StringName = &"", p_name: String = "", p_row: int = 0) -> void:
+func _init(p_id: StringName = &"", p_name: String = "", p_group_or_row = &"", p_row: int = 0) -> void:
 	eternal_id = p_id
 	eternal_name = p_name
-	row_index = p_row
-	status = Status.SLEEPING
+	if p_group_or_row is int:
+		group = &""
+		row_index = p_group_or_row
+	else:
+		group = StringName(p_group_or_row)
+		row_index = p_row
+	status = Status.UNREVIVED
+	shrine_slot = -1
+	_curse_name = p_name + " 之诅" if p_name != "" else ""
+	forbidden_numbers = []
+	forbidden_colors = []
+	forbid_rare_cards = false
+	forbid_red_green_dual = false
+	forbid_blue_yellow_dual = false
 	exclusive_deck = []
 
-# 诅咒是否处于激活生效状态
+# 诅咒是否处于激活生效状态 (已入驻神殿且未被宝石供奉)
 func is_curse_active() -> bool:
-	return status == Status.AWAKENED
+	return status == Status.REVIVED or status == Status.AWAKENED
 
-# 唤醒永恒者 (激活诅咒)
+# 复苏永恒者并入驻神殿指定神座
+func revive_into_shrine(slot: int) -> void:
+	status = Status.REVIVED
+	shrine_slot = slot
+
+# 兼容旧接口
 func awaken() -> void:
-	if status == Status.SLEEPING:
-		status = Status.AWAKENED
+	revive_into_shrine(0)
 
-# 净化/安抚诅咒
+# 供奉宝石净化解咒
 func purify() -> void:
-	if status == Status.AWAKENED:
+	if status == Status.REVIVED or status == Status.AWAKENED:
 		status = Status.PURIFIED
 
 # 序列化
 func serialize() -> Dictionary:
+	var nums: Array = []
+	for n in forbidden_numbers:
+		nums.append(int(n))
+
+	var cols: Array = []
+	for c in forbidden_colors:
+		cols.append(int(c))
+
 	return {
 		"eternal_id": String(eternal_id),
 		"eternal_name": eternal_name,
+		"curse_name": curse_name,
+		"curse": curse_name,
+		"curse_id": String(curse_id),
+		"group": String(group),
 		"row_index": row_index,
 		"status": int(status),
-		"curse_id": String(curse_id),
-		"curse_name": curse_name,
+		"shrine_slot": shrine_slot,
+		"forbidden_numbers": nums,
+		"forbidden_colors": cols,
+		"forbid_rare_cards": forbid_rare_cards,
+		"forbid_red_green_dual": forbid_red_green_dual,
+		"forbid_blue_yellow_dual": forbid_blue_yellow_dual,
 		"curse_description": curse_description,
-		"exclusive_deck": exclusive_deck.duplicate(),
-		"reward_stars": reward_stars,
-		"appease_cost_jewels": appease_cost_jewels
+		"exclusive_deck": exclusive_deck.duplicate()
 	}
 
 # 反序列化
 func deserialize(data: Dictionary) -> void:
 	eternal_id = StringName(data.get("eternal_id", ""))
 	eternal_name = data.get("eternal_name", "")
-	row_index = data.get("row_index", 0)
-	status = data.get("status", Status.SLEEPING) as Status
+	curse_name = data.get("curse_name", data.get("curse", eternal_name + " 之诅"))
 	curse_id = StringName(data.get("curse_id", ""))
-	curse_name = data.get("curse_name", "")
+	group = StringName(data.get("group", ""))
+	row_index = data.get("row_index", 0)
+	status = data.get("status", Status.UNREVIVED) as Status
+	shrine_slot = data.get("shrine_slot", -1)
 	curse_description = data.get("curse_description", "")
-	reward_stars = data.get("reward_stars", 1)
-	appease_cost_jewels = data.get("appease_cost_jewels", 1)
+	forbid_rare_cards = data.get("forbid_rare_cards", false)
+	forbid_red_green_dual = data.get("forbid_red_green_dual", false)
+	forbid_blue_yellow_dual = data.get("forbid_blue_yellow_dual", false)
+
+	forbidden_numbers.clear()
+	for n in data.get("forbidden_numbers", []):
+		forbidden_numbers.append(int(n))
+
+	forbidden_colors.clear()
+	for c in data.get("forbidden_colors", []):
+		forbidden_colors.append(int(c) as CardDefinition.CardColor)
+
 	exclusive_deck.clear()
 	for id in data.get("exclusive_deck", []):
 		exclusive_deck.append(int(id))

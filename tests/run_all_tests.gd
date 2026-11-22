@@ -3,7 +3,7 @@ extends SceneTree
 
 const TestCase = preload("res://tests/framework/test_case.gd")
 
-func _init() -> void:
+func _initialize() -> void:
 	print("=================================================================")
 	print("【永恒牌 Eternal Decks】自动化测试套件 (Test Suite Runner)")
 	print("=================================================================")
@@ -17,7 +17,7 @@ func _init() -> void:
 	var total_failed: int = 0
 
 	for s in suites:
-		s.run()
+		await s.run()
 		total_passed += s.passed_count
 		total_failed += s.failed_count
 

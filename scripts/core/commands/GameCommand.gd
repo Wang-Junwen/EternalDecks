@@ -1,11 +1,12 @@
-# 基础行动命令基类
+# 基础行动命令基类 (继承 RefCounted)
 class_name GameCommand
 extends RefCounted
 
 enum ActionType {
 	PLAY_CARD,
 	CRAFT_JEWEL,
-	GIVE_CARD
+	GIVE_CARD,
+	USE_INSIGHT
 }
 
 var action_type: ActionType

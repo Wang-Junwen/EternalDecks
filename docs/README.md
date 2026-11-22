@@ -16,14 +16,9 @@ EternalDecks/
 ├── docs/                                      # 【项目全量文档中枢】
 │   ├── README.md                              # 本索引文件
 │   │
-│   ├── official_rules/                        # 【官方母本库】不可动摇的真理之源
-│   │   ├── 永恒牌说明书/                       # 27 张实拍照原始图像（最底层基准）
-│   │   ├── Eternal_Decks_Official_Rulebook_EN_CN.md # 官方全量中英文逐页转录定本
-│   │   ├── Eternal_Decks_Rule_Analysis_And_Mapping.md # 规则映射与分析
-│   │   ├── desktop_analysis_and_usage.md      # 物理桌布 5 大功能分区真实用途定本
-│   │   ├── Eternals_Master_Data_Spec.md       # 全 12 位永恒者专属牌堆与 ▲ 诅咒字典
-│   │   ├── Dual_Color_Card_Specification.md   # 双色卡对角分割与 180° 旋转规约
-│   │   └── Eternal_Card_Design_Specification.md # 永恒者卡面几何绘制规约
+│   ├── official_rules/                        # 【官方母本库】不可动摇的真理之源（全工程唯一终极基石）
+│   │   ├── 永恒牌说明书/                       # 27 张实拍照原始图像（权威母本实物底座）
+│   │   └── Official_Rulebook_Master_Transcription.md # 全量官方说明书数字转录终极基石定本（含附录A-D数据字典与工程模型）
 │   │
 │   ├── coordinator/                           # 【主控 Agent 结果区】项目总舵、版本与协同
 │   │   ├── Agent_Governance_And_Workflow.md   # 多 Agent 职能定义与协同契约
@@ -43,6 +38,7 @@ EternalDecks/
 │   │   └── StageA_Design_Review_Report.md     # （评审输出中）Stage A 方案专项审查报告
 │   │
 │   └── archive/                               # 【历史归档区】无害历史记录与交接草稿
+│       ├── official_rules_backup/             # 历史旧规则分析文件完整备份（可回滚）
 │       ├── Agent2_Handover_Prompt.md
 │       ├── Agent3_Handover_Prompt.md
 │       ├── Agent4_Handover_Prompt.md

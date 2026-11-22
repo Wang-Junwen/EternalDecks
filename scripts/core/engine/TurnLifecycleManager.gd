@@ -1,9 +1,6 @@
-# 回合生命周期状态机管理器 (继承 RefCounted，管理 3 魔像轮流回合时序)
+# 回合生命周期状态机管理器 (继承 RefCounted，管理席位轮流回合与手牌补足时序)
 class_name TurnLifecycleManager
 extends RefCounted
-
-const HAND_SIZE_TARGET: int = 3
-const SEATS_COUNT: int = 3
 
 var state: GameState
 var events_hub: GameEvents
@@ -12,7 +9,7 @@ func _init(p_state: GameState, p_events: GameEvents = null) -> void:
 	state = p_state
 	events_hub = p_events
 
-# 启动新回合 (步骤 1: 检查合法行动，若无合法行动即刻判负)
+# 启动新回合 (步骤 1: 检查合法行动，若无路可走即刻裁定全队失败)
 func start_turn() -> bool:
 	if state.is_game_over:
 		return false
@@ -32,7 +29,7 @@ func start_turn() -> bool:
 
 	return true
 
-# 执行当前席位提交的行动 (步骤 2~4: 事务执行与连锁处理)
+# 执行席位提交的行动 (步骤 2~4: 事务执行、连锁处理与补牌轮转)
 func execute_action(cmd: GameCommand) -> ValidationResult:
 	if state.is_game_over:
 		return ValidationResult.failure(&"ERR_GAME_OVER", "游戏已经结束: %s" % state.game_over_reason)
@@ -45,30 +42,39 @@ func execute_action(cmd: GameCommand) -> ValidationResult:
 	if not res.is_valid:
 		return res
 
-	# 检查是否达成胜利
+	# 检查是否达成大胜利
 	if state.is_victory:
 		if events_hub:
 			events_hub.game_victory.emit(state.game_over_reason)
 		return res
 
-	# 步骤 5: 补足手牌至 3 张
+	# 检查是否在行动中触发了失败 (如摸到底层游戏结束牌)
+	if state.is_game_over:
+		return res
+
+	# 若为免费行动 (如使用沟通圆片)，不结束当前回合，不推进席位
+	if cmd is UseInsightCommand:
+		return res
+
+	# 步骤 5: 补足手牌至当前席位专属上限 (魔像 A 补至 3, 魔像 B/C 补至 2; 多人模式补至 3)
 	_replenish_hand(state.current_seat_id)
 
 	# 步骤 6: 推进至下一席位
 	_advance_turn()
 
-	# 步骤 7: 启动新席位的回合 (自动检查下一席位是否有合法行动)
+	# 步骤 7: 启动新席位的回合 (自动前置检查下一席位合法性)
 	start_turn()
 
 	return res
 
-# 补足手牌至 3 张 (牌库不足时有多少补多少，不直接判负)
+# 补足手牌至当前席位专属上限 (牌库不足时有多少补多少，不直接判负)
 func _replenish_hand(seat_id: int) -> void:
 	var player: PlayerState = state.get_player(seat_id)
 	if player == null:
 		return
 
-	var needed: int = HAND_SIZE_TARGET - player.get_hand_size()
+	var target_limit: int = player.hand_size_limit
+	var needed: int = target_limit - player.get_hand_size()
 	var drawn_count: int = 0
 
 	while needed > 0 and not player.draw_pile.is_empty():
@@ -87,5 +93,7 @@ func _replenish_hand(seat_id: int) -> void:
 
 # 推进轮转至下一个席位
 func _advance_turn() -> void:
-	state.current_seat_id = (state.current_seat_id + 1) % SEATS_COUNT
+	var seats_count: int = state.players.size()
+	if seats_count > 0:
+		state.current_seat_id = (state.current_seat_id + 1) % seats_count
 	state.turn_count += 1

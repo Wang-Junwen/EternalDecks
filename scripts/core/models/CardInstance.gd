@@ -10,16 +10,17 @@ enum Zone {
 	FIELD,          # 场域插槽
 	RIVER,          # 生命之河
 	VORTEX,         # 弃牌旋涡
-	ETERNAL_POOL    # 永恒者未唤醒牌库池
+	ETERNAL_POOL,   # 永恒者未唤醒牌库池
+	STAGE_ZONE      # 关卡板块区 (如放置 A 组能力牌)
 }
 
 var instance_id: int = 0
 var definition: CardDefinition
-var owner_seat_id: int = -1              # 归属魔像席位 (0: Golem A, 1: Golem B, 2: Golem C, -1: 公共)
-var current_zone: Zone = Zone.UNKNOWN    # 当前所在容器区域
+var owner_seat_id: int = -1                 # 归属魔像席位 (0: Golem A, 1: Golem B, 2: Golem C, -1: 公共)
+var current_zone: Zone = Zone.UNKNOWN       # 当前所在容器区域
 var slot_coord: Vector2i = Vector2i(-1, -1) # 若在场域中，存储 (row, col)；否则为 (-1, -1)
-var is_face_down: bool = false           # 是否面朝下
-var modifiers: Array[CardModifier] = []  # 临时修饰器列表
+var is_face_down: bool = false              # 是否面朝下 (用于 Pass-and-Play 传牌隐私)
+var modifiers: Array[CardModifier] = []     # 临时修饰器列表
 
 func _init(p_id: int = 0, p_def: CardDefinition = null, p_owner: int = -1) -> void:
 	instance_id = p_id
@@ -46,3 +47,11 @@ func has_color(color: CardDefinition.CardColor) -> bool:
 		if mod.modifier_type == CardModifier.ModifierType.ADD_COLOR and mod.int_param == int(color):
 			return true
 	return false
+
+# 检查是否为稀有卡
+func is_rare() -> bool:
+	return definition != null and definition.is_rare()
+
+# 检查是否为游戏结束卡
+func is_game_over_card() -> bool:
+	return definition != null and definition.card_type == CardDefinition.CardType.GAME_OVER_CARD

@@ -63,6 +63,45 @@ func set_selected(selected: bool) -> void:
 	is_selected = selected
 	_update_style()
 
+# --- OPT-004: 原生拖拽支持 (Drag & Drop) ---
+
+func _get_drag_data(_at_position: Vector2) -> Variant:
+	if not is_interactive:
+		return null
+		
+	card_clicked.emit(self)
+	
+	var preview := Control.new()
+	preview.custom_minimum_size = size
+	preview.size = size
+	
+	var preview_panel := Panel.new()
+	preview_panel.size = size
+	var sb := ThemeStyles.create_card_base_style(Color("#f5f0e6"), ThemeStyles.COLOR_GOLD_ACCENT, 6)
+	sb.shadow_color = Color(0, 0, 0, 0.45)
+	sb.shadow_size = 12
+	preview_panel.add_theme_stylebox_override("panel", sb)
+	preview.add_child(preview_panel)
+	
+	var title_lbl := Label.new()
+	title_lbl.text = "%s %s" % [ability_symbol, ability_title]
+	title_lbl.add_theme_color_override("font_color", ThemeStyles.COLOR_GOLD_ACCENT)
+	title_lbl.add_theme_font_size_override("font_size", 14)
+	title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	title_lbl.size = size
+	preview.add_child(title_lbl)
+	
+	preview.modulate.a = 0.85
+	set_drag_preview(preview)
+	preview.position = -size * 0.5
+	
+	return {
+		"type": "card",
+		"card_id": card_instance_id,
+		"view": self
+	}
+
 func _update_view() -> void:
 	if not is_inside_tree() or bg_panel == null:
 		return

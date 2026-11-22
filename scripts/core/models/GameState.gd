@@ -1,9 +1,16 @@
-# 权威游戏全局状态树 (继承 RefCounted，持有全局唯一卡牌注册表与所有业务子状态)
+# 权威游戏全局状态树 (继承 RefCounted，持有全局唯一卡牌注册表与全景业务子状态)
 class_name GameState
 extends RefCounted
 
+enum GameMode {
+	SOLO_GOLEMS,   # 官方单人探索模式 (魔像崛起: 1 主要魔像 3 手牌 + 2 次要魔像各 2 手牌，全公开，2 圆片免费抽牌)
+	PASS_AND_PLAY  # 本地多人合作模式 (同机传屏: 各 3 手牌，回合交接遮罩屏)
+}
+
 # 元数据与生命周期
 var stage_id: StringName = &"STAGE_A_NATURE_STAR"
+var game_mode: GameMode = GameMode.SOLO_GOLEMS
+var run_config: StageRunConfig = null # 当前对局运行上下文配置
 var turn_count: int = 1
 var current_seat_id: int = 0
 var is_game_over: bool = false
@@ -16,19 +23,56 @@ var rng_seed: int = 0
 var rng_state: int = 0
 
 # 全局唯一卡牌实例注册表 (instance_id -> CardInstance)
-var card_instances: Dictionary = {} # Dictionary[int, CardInstance]
+var card_instances: Dictionary = {}
 var next_instance_id: int = 1
 
 # 子系统模型
 var players: Array[PlayerState] = []
+var player_count: int:
+	get:
+		return players.size()
 var field: FieldState
 var resources: GameResources
-var eternals: Dictionary = {}       # Dictionary[StringName, EternalState]
+var eternals: Dictionary = {} # eternal_id -> EternalState
+
+# 复苏神殿 (Revival Area，共 9 个神座，存放按复苏先后入驻的 eternal_id)
+var _revival_shrine: Array[StringName] = []
+var revival_shrine: Array:
+	get:
+		return _revival_shrine
+	set(v):
+		_revival_shrine.clear()
+		for item in v:
+			_revival_shrine.append(StringName(item))
+
+# 行末永恒者待复苏牌叠 (3 行，每行对应 3 位永恒者):
+# Row 0 (山脉): [A-1, A-2, A-3]
+# Row 1 (洞穴): [B-1, B-2, B-3]
+# Row 2 (营地): [C-1, C-2, C-3]
+var row_eternal_stacks: Array = [[], [], []]
+
+# 已使用的宝石配方列表 (8 大配方每配方整局限用 1 次)
+var _used_recipes: Array[StringName] = []
+var used_recipes: Array:
+	get:
+		return _used_recipes
+	set(v):
+		_used_recipes.clear()
+		for item in v:
+			_used_recipes.append(StringName(item))
 
 # 公共卡牌容器 (只保存 instance_id)
-var river_cards: Array[int] = []    # 生命之河
-var vortex_cards: Array[int] = []   # 弃牌旋涡
-var rare_river_deck: Array[int] = [] # 河流奖励专属稀有牌堆
+var river_cards: Array[int] = []          # 生命之河 (容量 5 张，满 5 张触发抽 R 牌并清空)
+var vortex_cards: Array[int] = []         # 弃牌旋涡
+var river_rare_deck: Array[int] = []      # 河流奖励堆 (3 张 R 牌，底层 1 张游戏结束牌)
+var rare_river_deck: Array:
+	get:
+		return river_rare_deck
+	set(v):
+		river_rare_deck.clear()
+		for item in v:
+			river_rare_deck.append(int(item))
+var stage_a_abilities_played: Array[int] = [] # 打入右上角关卡板块区的 A 组能力牌 (凑齐 3 张激活星 6)
 
 func _init() -> void:
 	rng = RandomNumberGenerator.new()
@@ -37,9 +81,13 @@ func _init() -> void:
 	players = []
 	eternals = {}
 	card_instances = {}
+	revival_shrine = []
+	row_eternal_stacks = [[], [], []]
+	used_recipes = []
 	river_cards = []
 	vortex_cards = []
-	rare_river_deck = []
+	river_rare_deck = []
+	stage_a_abilities_played = []
 	turn_count = 1
 	current_seat_id = 0
 	is_game_over = false
@@ -78,27 +126,114 @@ func get_current_player() -> PlayerState:
 func get_eternal(eternal_id: StringName) -> EternalState:
 	return eternals.get(eternal_id, null)
 
-# 获取所有当前激活生效的诅咒 ID 列表
-func get_active_curses() -> Array[StringName]:
-	var result: Array[StringName] = []
-	for et_id in eternals:
-		var et: EternalState = eternals[et_id]
-		if et.is_curse_active():
-			result.append(et.curse_id)
-	return result
+# 检查指定永恒者诅咒是否处于激活生效中
+func is_eternal_curse_active(eternal_id: StringName) -> bool:
+	var et: EternalState = get_eternal(eternal_id)
+	return et != null and et.is_curse_active()
 
-# 检查特定诅咒是否处于激活状态
-func is_curse_active(curse_id: StringName) -> bool:
-	for et_id in eternals:
-		var et: EternalState = eternals[et_id]
-		if et.curse_id == curse_id and et.is_curse_active():
-			return true
+# 兼容旧接口：查询当前激活的诅咒 ID 列表
+func get_active_curses() -> Array[StringName]:
+	var list: Array[StringName] = []
+	for et_id in revival_shrine:
+		var et: EternalState = get_eternal(et_id)
+		if et and et.is_curse_active():
+			list.append(et.eternal_id)
+	return list
+
+# 兼容旧接口：检查特定诅咒是否处于激活状态
+func is_curse_active(curse_name: StringName) -> bool:
+	for et_id in revival_shrine:
+		var et: EternalState = get_eternal(et_id)
+		if et and et.is_curse_active():
+			if et.eternal_id == curse_name:
+				return true
+			if curse_name == &"CURSE_PHOENIX_EVEN" and et.eternal_id == &"ET_PHOENIX":
+				return true
+			if curse_name == &"CURSE_MEDUSA_GREEN" and et.eternal_id == &"ET_MEDUSA":
+				return true
+			if curse_name == &"CURSE_SKELETON_GIVE_TAX" and et.eternal_id == &"ET_SKELETON":
+				return true
 	return false
+
+# 获取神殿中已净化的永恒者数量
+func get_purified_eternals_count() -> int:
+	var count: int = 0
+	for et in eternals.values():
+		if et and et.status == EternalState.Status.PURIFIED:
+			count += 1
+	return count
+
+# 获取神殿中已入驻复苏的永恒者数量
+func get_revived_eternals_count() -> int:
+	return revival_shrine.size()
+
+# 获取神殿中从左至右首个尚未供奉解咒的永恒者 ID (若无返回 &"")
+func get_first_unpurified_eternal_id() -> StringName:
+	for et_id in revival_shrine:
+		var et: EternalState = get_eternal(et_id)
+		if et and et.status == EternalState.Status.REVIVED:
+			return et_id
+	return &""
+
+# 检查神殿中是否存在至少 1 位未解咒的永恒者 (宝石合成前置硬约束 C-02)
+func has_unpurified_eternal() -> bool:
+	return get_first_unpurified_eternal_id() != &""
+
+# 检查指定配方是否已在本局被消耗 (单次消耗状态)
+func is_recipe_used(recipe_id: StringName) -> bool:
+	return _used_recipes.has(recipe_id)
+
+# 检查指定配方是否处于可用状态 (未被消耗且工坊仍有储备宝石)
+func is_recipe_available(recipe_id: StringName) -> bool:
+	return not is_recipe_used(recipe_id) and resources.jewel_count > 0
+
+# 获取当前所有可用的配方 ID 列表
+func get_available_recipes() -> Array[StringName]:
+	var available: Array[StringName] = []
+	for r_id in RuleEngine.ALL_RECIPES:
+		if is_recipe_available(r_id):
+			available.append(r_id)
+	return available
+
+# 获取宝石工坊 8 大配方详细状态字典列表 (供 UI 与状态展示使用)
+func get_workshop_recipes_info() -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	var recipe_names := {
+		RuleEngine.RECIPE_1: "配方 1: 任意 2 张",
+		RuleEngine.RECIPE_2: "配方 2: 任意 3 张",
+		RuleEngine.RECIPE_3: "配方 3: 同色 3 张",
+		RuleEngine.RECIPE_4: "配方 4: 异色 3 张",
+		RuleEngine.RECIPE_5: "配方 5: 1 或 9 (1张)",
+		RuleEngine.RECIPE_6: "配方 6: 同数 2 张",
+		RuleEngine.RECIPE_7: "配方 7: 同数 3 张",
+		RuleEngine.RECIPE_8: "配方 8: 1・5・9 组合"
+	}
+	var recipe_desc := {
+		RuleEngine.RECIPE_1: "消耗手牌任意 2 张，获得 1 宝石",
+		RuleEngine.RECIPE_2: "消耗手牌任意 3 张，获得 1 宝石",
+		RuleEngine.RECIPE_3: "消耗手牌 3 张相同主颜色，获得 1 宝石",
+		RuleEngine.RECIPE_4: "消耗手牌 3 张不同主颜色，获得 1 宝石",
+		RuleEngine.RECIPE_5: "消耗手牌 1 张数字为 1 或 9，获得 1 宝石",
+		RuleEngine.RECIPE_6: "消耗手牌 2 张数字相同，获得 1 宝石",
+		RuleEngine.RECIPE_7: "消耗手牌 3 张数字相同，获得 1 宝石",
+		RuleEngine.RECIPE_8: "消耗手牌 1、5、9 各 1 张，获得 1 宝石 + ★黄金星 4"
+	}
+	for r_id in RuleEngine.ALL_RECIPES:
+		var used := is_recipe_used(r_id)
+		result.append({
+			"id": r_id,
+			"name": recipe_names.get(r_id, String(r_id)),
+			"description": recipe_desc.get(r_id, ""),
+			"is_used": used,
+			"has_jewel": not used,
+			"gives_star": (r_id == RuleEngine.RECIPE_8)
+		})
+	return result
 
 # 状态不变量完整性自检 (任意卡牌在任意合法时刻必须且只能存在于一个有效容器)
 func verify_state_invariants() -> Dictionary:
-	var container_counts: Dictionary = {} # instance_id -> count
-	var locations: Dictionary = {}        # instance_id -> location_desc
+	var container_counts: Dictionary = {}
+	var locations: Dictionary = {}
 
 	for inst_id in card_instances.keys():
 		container_counts[inst_id] = 0
@@ -117,31 +252,35 @@ func verify_state_invariants() -> Dictionary:
 
 	# 2. 场域
 	for r in range(FieldState.ROWS_COUNT):
-		for s in range(FieldState.SLOTS_PER_ROW):
+		for s in range(FieldState.MAX_SLOTS_PER_ROW):
 			var id: int = field.get_card_at(r, s)
 			if id != -1:
 				container_counts[id] = container_counts.get(id, 0) + 1
 				locations[id] = "Field (%d, %d)" % [r, s]
 
-	# 3. 河流与漩涡与稀有牌堆
+	# 3. 河流与漩涡与河流稀有奖励堆
 	for id in river_cards:
 		container_counts[id] = container_counts.get(id, 0) + 1
 		locations[id] = "River"
 	for id in vortex_cards:
 		container_counts[id] = container_counts.get(id, 0) + 1
 		locations[id] = "Vortex"
-	for id in rare_river_deck:
+	for id in river_rare_deck:
 		container_counts[id] = container_counts.get(id, 0) + 1
-		locations[id] = "RareRiverDeck"
+		locations[id] = "RiverRareDeck"
 
-	# 4. 永恒者专属牌堆
+	# 4. 关卡板块区 (A 组打出的能力卡)
+	for id in stage_a_abilities_played:
+		container_counts[id] = container_counts.get(id, 0) + 1
+		locations[id] = "StageArea"
+
+	# 5. 永恒者专属牌堆
 	for et_id in eternals:
 		var et: EternalState = eternals[et_id]
 		for id in et.exclusive_deck:
 			container_counts[id] = container_counts.get(id, 0) + 1
 			locations[id] = "Eternal %s Deck" % String(et.eternal_id)
 
-	# 检查冲突或遗漏
 	var violated_cards: Array[int] = []
 	for inst_id in container_counts.keys():
 		var c: int = container_counts[inst_id]
@@ -156,7 +295,7 @@ func verify_state_invariants() -> Dictionary:
 		"locations": locations
 	}
 
-# 序列化为字典快照 (供 ActionTransaction 快照与存档)
+# 序列化为深度快照
 func serialize() -> Dictionary:
 	var serialized_players: Array = []
 	for p in players:
@@ -180,8 +319,24 @@ func serialize() -> Dictionary:
 		}
 		serialized_cards.append(card_dict)
 
+	var shrine_arr: Array = []
+	for s in revival_shrine:
+		shrine_arr.append(String(s))
+
+	var row_stacks_data: Array = []
+	for r in range(3):
+		var row_s: Array = []
+		for et_name in row_eternal_stacks[r]:
+			row_s.append(String(et_name))
+		row_stacks_data.append(row_s)
+
+	var used_rec: Array = []
+	for r_id in used_recipes:
+		used_rec.append(String(r_id))
+
 	return {
 		"stage_id": String(stage_id),
+		"game_mode": int(game_mode),
 		"turn_count": turn_count,
 		"current_seat_id": current_seat_id,
 		"is_game_over": is_game_over,
@@ -194,15 +349,21 @@ func serialize() -> Dictionary:
 		"resources": resources.serialize(),
 		"players": serialized_players,
 		"eternals": serialized_eternals,
+		"revival_shrine": shrine_arr,
+		"row_eternal_stacks": row_stacks_data,
+		"used_recipes": used_rec,
 		"river_cards": river_cards.duplicate(),
 		"vortex_cards": vortex_cards.duplicate(),
-		"rare_river_deck": rare_river_deck.duplicate(),
+		"river_rare_deck": river_rare_deck.duplicate(),
+		"rare_river_deck": river_rare_deck.duplicate(),
+		"stage_a_abilities_played": stage_a_abilities_played.duplicate(),
 		"card_instances": serialized_cards
 	}
 
-# 反序列化恢复状态
+# 反序列化恢复快照
 func deserialize(data: Dictionary) -> void:
 	stage_id = StringName(data.get("stage_id", "STAGE_A_NATURE_STAR"))
+	game_mode = data.get("game_mode", GameMode.SOLO_GOLEMS) as GameMode
 	turn_count = data.get("turn_count", 1)
 	current_seat_id = data.get("current_seat_id", 0)
 	is_game_over = data.get("is_game_over", false)
@@ -230,6 +391,20 @@ func deserialize(data: Dictionary) -> void:
 		et.deserialize(eternals_data[k])
 		eternals[StringName(k)] = et
 
+	revival_shrine.clear()
+	for s in data.get("revival_shrine", []):
+		revival_shrine.append(StringName(s))
+
+	row_eternal_stacks = [[], [], []]
+	var row_stacks_data: Array = data.get("row_eternal_stacks", [[], [], []])
+	for r in range(mini(3, row_stacks_data.size())):
+		for et_str in row_stacks_data[r]:
+			row_eternal_stacks[r].append(StringName(et_str))
+
+	used_recipes.clear()
+	for r_str in data.get("used_recipes", []):
+		used_recipes.append(StringName(r_str))
+
 	river_cards.clear()
 	for id in data.get("river_cards", []):
 		river_cards.append(int(id))
@@ -238,11 +413,15 @@ func deserialize(data: Dictionary) -> void:
 	for id in data.get("vortex_cards", []):
 		vortex_cards.append(int(id))
 
-	rare_river_deck.clear()
-	for id in data.get("rare_river_deck", []):
-		rare_river_deck.append(int(id))
+	river_rare_deck.clear()
+	var rare_data: Array = data.get("river_rare_deck", data.get("rare_river_deck", []))
+	for id in rare_data:
+		river_rare_deck.append(int(id))
 
-	# 恢复 CardInstance 的动态属性
+	stage_a_abilities_played.clear()
+	for id in data.get("stage_a_abilities_played", []):
+		stage_a_abilities_played.append(int(id))
+
 	var cards_data: Array = data.get("card_instances", [])
 	for c_dict in cards_data:
 		var inst_id: int = int(c_dict.get("instance_id", 0))

@@ -1,4 +1,4 @@
-# 传递卡牌专职解析器 (继承 RefCounted，处理心心消耗、手牌转移与骷髅诅咒弃牌)
+# 传递卡牌专职解析器 (继承 RefCounted，处理心心消耗、手牌转移与隐私暗置状态)
 class_name GiveResolver
 extends RefCounted
 
@@ -6,7 +6,7 @@ extends RefCounted
 static func resolve(
 	state: GameState,
 	cmd: GiveCardCommand,
-	event_queue: EventQueue
+	_event_queue: EventQueue
 ) -> bool:
 	if cmd == null:
 		return false
@@ -16,27 +16,15 @@ static func resolve(
 	if not heart_spent:
 		return false
 
-	# 2. 目标卡牌转移至目标席位手牌中
+	# 2. 目标卡牌转移至目标席位手牌中 (若为多人同机模式则保持暗置)
+	var face_down: bool = (state.game_mode == GameState.GameMode.PASS_AND_PLAY)
 	var move_ok: bool = CardZones.move_card(
 		state,
 		cmd.card_instance_id,
 		CardInstance.Zone.PLAYER_HAND,
-		{"seat_id": cmd.to_seat_id}
+		{"seat_id": cmd.to_seat_id, "is_face_down": face_down}
 	)
 	if not move_ok:
 		return false
-
-	# 3. 若存在骷髅诅咒额外弃牌，将其移入生命之河
-	if cmd.extra_discard_card_id != -1:
-		var discard_ok: bool = CardZones.move_card(
-			state,
-			cmd.extra_discard_card_id,
-			CardInstance.Zone.RIVER
-		)
-		if not discard_ok:
-			return false
-
-		if event_queue:
-			event_queue.push_river_bonus_check(cmd.from_seat_id)
 
 	return true

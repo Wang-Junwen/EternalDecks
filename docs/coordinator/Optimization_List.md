@@ -193,15 +193,14 @@
   当前运行态桌面视图（`BoardView.tscn`）仍然沿用初版原型布局，未将官方母本（《基础规则 07.jpg》实物桌布）中最关键的【顶部复苏恢复区】（Revival Area）实体化为独立视觉容器，导致复苏永恒者、常驻 ▲ 诅咒状态与供奉解咒缺乏物理神座归属感，违背桌游真实空间感。
 - **关联母本与规约**：
   - 《基础规则 07.jpg》（桌布版图全景）
-  - `docs/official_rules/desktop_analysis_and_usage.md`（桌布 5 大功能分区定本）
-  - `docs/designer/Stage_A_Game_Flow_Specification.md`（第二章：全局版图与公共组件初始化）
+  - `docs/official_rules/Official_Rulebook_Master_Transcription.md`（桌布 5 大功能分区定本与规则基石）
 - **涉及文件**：
   - `scenes/board/BoardView.tscn`
   - `scenes/board/BoardView.gd`
   - `scenes/board/components/RevivalAreaView.gd` (新增独立复苏神殿组件)
   - `scenes/board/components/JewelWorkshopView.gd` (新增独立宝石工坊组件)
   - `scenes/board/components/RiverEcoView.gd` (新增独立河流生态组件)
-- **推荐优化方案 (基于 Stage_A_Game_Flow_Specification.md 定本)**：
+- **推荐优化方案 (基于官方母本 Official_Rulebook_Master_Transcription.md 定本)**：
   严格重塑 16:9 (1920 × 1080) 黄金空间划分：
   1. **【最上方：复苏神殿恢复区 (Top Revival Area - 1920 × 140)】**：
      - 横向连续排列 **9 个古希腊/北欧暗金神龛神座（Slot 1~9）**；

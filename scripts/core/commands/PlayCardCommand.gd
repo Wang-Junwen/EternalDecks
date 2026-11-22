@@ -1,10 +1,11 @@
-# 打出卡牌行动命令 (可打入场域插槽或打入生命之河)
+# 打出卡牌行动命令 (可打入场域插槽、生命之河或右上角关卡板块区)
 class_name PlayCardCommand
 extends GameCommand
 
 enum DestinationType {
-	FIELD,
-	RIVER
+	FIELD,       # 打入场域插槽
+	RIVER,       # 打入生命之河
+	STAGE_ZONE   # 打入右上角关卡板块区 (A 组能力牌激活星 6)
 }
 
 var destination: DestinationType = DestinationType.FIELD

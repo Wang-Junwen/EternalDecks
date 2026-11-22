@@ -106,12 +106,14 @@ func test_victory_condition_4_stars() -> void:
 	var engine = _setup_engine()
 	var state = engine.get_state()
 
-	state.resources.gain_star(3)
+	state.resources.award_star(ObjectiveTracker.STAR_INDEX_1)
+	state.resources.award_star(ObjectiveTracker.STAR_INDEX_2)
+	state.resources.award_star(ObjectiveTracker.STAR_INDEX_3)
 	assert_false(ObjectiveTracker.check_victory(state), "3 颗星时尚未达成胜利")
 	assert_false(state.is_victory, "3 颗星时不应判定胜利")
 
 	# 获得第 4 颗星
-	state.resources.gain_star(1)
+	state.resources.award_star(ObjectiveTracker.STAR_INDEX_4)
 	assert_equal(state.resources.star_count, 4, "R-024: 星星数量已达 4 颗")
 	var is_vic = ObjectiveTracker.check_victory(state)
 	assert_true(is_vic, "R-024: 达成 4 颗星必须立即判定胜利")

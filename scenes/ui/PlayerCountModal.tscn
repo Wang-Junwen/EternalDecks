@@ -1,0 +1,230 @@
+[gd_scene load_steps=3 format=3 uid="uid://drkq7wmb241g3"]
+
+[ext_resource type="Script" path="res://scenes/ui/PlayerCountModal.gd" id="1_modal"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card"]
+bg_color = Color(0.14, 0.16, 0.20, 0.95)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.4, 0.45, 0.55, 0.5)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[node name="PlayerCountModal" type="Control"]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+script = ExtResource("1_modal")
+
+[node name="DimBackdrop" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+color = Color(0, 0, 0, 0.75)
+
+[node name="CenterContainer" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 1
+
+[node name="Panel" type="Panel" parent="CenterContainer"]
+custom_minimum_size = Vector2(760, 480)
+layout_mode = 2
+mouse_filter = 1
+
+[node name="Margin" type="MarginContainer" parent="CenterContainer/Panel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 1
+theme_override_constants/margin_left = 28
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 28
+theme_override_constants/margin_bottom = 24
+
+[node name="VBox" type="VBoxContainer" parent="CenterContainer/Panel/Margin"]
+layout_mode = 2
+mouse_filter = 1
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="TitleLabel" type="Label" parent="CenterContainer/Panel/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.82, 0.45, 1)
+theme_override_font_sizes/font_size = 24
+text = "✦ 本地多人合作人数选择 (PASS-AND-PLAY) ✦"
+horizontal_alignment = 1
+
+[node name="SubtitleLabel" type="Label" parent="CenterContainer/Panel/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7, 0.72, 0.78, 1)
+theme_override_font_sizes/font_size = 14
+text = "同机传递设备 · 限制交流推演 · 各人数官方开局特化"
+horizontal_alignment = 1
+
+[node name="HSeparator" type="HSeparator" parent="CenterContainer/Panel/Margin/VBox"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="CardsHBox" type="HBoxContainer" parent="CenterContainer/Panel/Margin/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 1
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="Card2P" type="PanelContainer" parent="CenterContainer/Panel/Margin/VBox/CardsHBox"]
+custom_minimum_size = Vector2(210, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_card")
+
+[node name="Margin" type="MarginContainer" parent="CenterContainer/Panel/Margin/VBox/CardsHBox/Card2P"]
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 12
+
+[node name="VBox" type="VBoxContainer" parent="CenterContainer/Panel/Margin/VBox/CardsHBox/Card2P/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="Title" type="Label" parent="CenterContainer/Panel/Margin/VBox/CardsHBox/Card2P/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.85, 0.45, 1)
+theme_override_font_sizes/font_size = 18
+text = "👥 2 人合作局"
+horizontal_alignment = 1
+
+[node name="Desc" type="Label" parent="CenterContainer/Panel/Margin/VBox/CardsHBox/Card2P/Margin/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_colors/font_color = Color(0.85, 0.85, 0.9, 1)
+theme_override_font_sizes/font_size = 12
+text = "• 起始牌库: 7 张 (主色5+混抽2张垫底防猝死)
+• 宝石工坊: 8 颗标准储备
+• 手牌: 各 3 张 (私密换人遮罩)
+• 目标: 夺取 4 颗黄金星星"
+autowrap_mode = 3
+
+[node name="SelectBtn" type="Button" parent="CenterContainer/Panel/Margin/VBox/CardsHBox/Card2P"]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+size_flags_vertical = 8
+theme_override_font_sizes/font_size = 14
+text = "选择 2 人局"
+
+[node name="Card3P" type="PanelContainer" parent="CenterContainer/Panel/Margin/VBox/CardsHBox"]
+custom_minimum_size = Vector2(210, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_card")
+
+[node name="Margin" type="MarginContainer" parent="CenterContainer/Panel/Margin/VBox/CardsHBox/Card3P"]
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 12
+
+[node name="VBox" type="VBoxContainer" parent="CenterContainer/Panel/Margin/VBox/CardsHBox/Card3P/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="Title" type="Label" parent="CenterContainer/Panel/Margin/VBox/CardsHBox/Card3P/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.2, 0.9, 0.6, 1)
+theme_override_font_sizes/font_size = 18
+text = "👥 3 人合作局"
+horizontal_alignment = 1
+
+[node name="Desc" type="Label" parent="CenterContainer/Panel/Margin/VBox/CardsHBox/Card3P/Margin/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_colors/font_color = Color(0.85, 0.85, 0.9, 1)
+theme_override_font_sizes/font_size = 12
+text = "• 起始牌库: 5 张专属单色
+• 宝石工坊: 6 颗稀缺储备 (3人宝石板，防牌库枯竭)
+• 手牌: 各 3 张 (私密换人遮罩)
+• 目标: 夺取 4 颗黄金星星"
+autowrap_mode = 3
+
+[node name="SelectBtn" type="Button" parent="CenterContainer/Panel/Margin/VBox/CardsHBox/Card3P"]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+size_flags_vertical = 8
+theme_override_font_sizes/font_size = 14
+text = "选择 3 人局"
+
+[node name="Card4P" type="PanelContainer" parent="CenterContainer/Panel/Margin/VBox/CardsHBox"]
+custom_minimum_size = Vector2(210, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_card")
+
+[node name="Margin" type="MarginContainer" parent="CenterContainer/Panel/Margin/VBox/CardsHBox/Card4P"]
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 12
+
+[node name="VBox" type="VBoxContainer" parent="CenterContainer/Panel/Margin/VBox/CardsHBox/Card4P/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="Title" type="Label" parent="CenterContainer/Panel/Margin/VBox/CardsHBox/Card4P/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.4, 0.7, 1.0, 1)
+theme_override_font_sizes/font_size = 18
+text = "👥 4 人合作局"
+horizontal_alignment = 1
+
+[node name="Desc" type="Label" parent="CenterContainer/Panel/Margin/VBox/CardsHBox/Card4P/Margin/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_colors/font_color = Color(0.85, 0.85, 0.9, 1)
+theme_override_font_sizes/font_size = 12
+text = "• 起始牌库: 4色全开各 5 张 (红蓝绿黄)
+• 宝石工坊: 8 颗标准储备
+• 手牌: 各 3 张 (私密换人遮罩)
+• 目标: 夺取 4 颗黄金星星"
+autowrap_mode = 3
+
+[node name="SelectBtn" type="Button" parent="CenterContainer/Panel/Margin/VBox/CardsHBox/Card4P"]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+size_flags_vertical = 8
+theme_override_font_sizes/font_size = 14
+text = "选择 4 人局"
+
+[node name="CancelBtn" type="Button" parent="CenterContainer/Panel/Margin/VBox"]
+custom_minimum_size = Vector2(160, 38)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_font_sizes/font_size = 13
+text = "✕ 取消并返回"

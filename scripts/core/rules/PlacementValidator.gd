@@ -1,8 +1,8 @@
-# 场域卡牌放置验证器 (继承 RefCounted，检查最左空位、相邻数值与花色互斥、地形单调性与诅咒)
+# 场域卡牌放置验证器 (继承 RefCounted，检查石门封印、最左空位、相邻数值与花色互斥、地形单调性与诅咒)
 class_name PlacementValidator
 extends RefCounted
 
-# 验证向场域放置卡牌的全部规则
+# 验证向场域放置卡牌的全部官方规则
 static func validate_placement(
 	state: GameState,
 	seat_id: int,
@@ -30,10 +30,23 @@ static func validate_placement(
 	if row < 0 or row >= FieldState.ROWS_COUNT:
 		return ValidationResult.failure(&"ERR_INVALID_ROW", "无效的场域行号: %d" % row)
 
-	if slot < 0 or slot >= FieldState.SLOTS_PER_ROW:
-		return ValidationResult.failure(&"ERR_INVALID_SLOT", "无效的插槽序号: %d" % slot)
+	var capacity: int = state.field.get_row_capacity(row)
+	if slot < 0 or slot >= capacity:
+		return ValidationResult.failure(
+			&"ERR_INVALID_SLOT",
+			"无效的插槽序号: %d (当前行可用卡槽为 %d 格)" % [slot, capacity],
+			"请放置在当前行开放的有效插槽范围内"
+		)
 
-	# 3. 验证是否为当前行最左侧的空位 (不可跳格，槽位不可已被占用)
+	# 3. 验证该行是否已被永久封印 (第 4 回封门时序 C-03)
+	if state.field.is_row_sealed(row):
+		return ValidationResult.failure(
+			&"ERR_ROW_SEALED",
+			"该行已被玄武岩石门永久封印锁死，无法继续放置卡牌",
+			"请选择其他未封印的行放置"
+		)
+
+	# 4. 验证是否为当前行最左侧的空位 (不可跳格)
 	var expected_slot: int = state.field.get_first_empty_slot(row)
 	if expected_slot == -1:
 		return ValidationResult.failure(&"ERR_ROW_FULL", "当前行已完全放满，无法继续放置")
@@ -45,17 +58,17 @@ static func validate_placement(
 			"必须紧随左侧已有卡牌后方连续放置，不可跳格"
 		)
 
-	# 4. 验证诅咒约束 (如凤凰禁偶数、美杜莎禁绿色)
+	# 5. 验证神殿激活诅咒约束
 	var curse_res: ValidationResult = CurseFilter.validate_field_card(state, incoming_card)
 	if not curse_res.is_valid:
 		return curse_res
 
-	# 5. 若不是首槽 (slot > 0)，验证与左邻卡牌的互斥及地形规则
+	# 6. 若不是首槽 (slot > 0)，验证与左邻卡牌的数值互斥、颜色互斥及地形规则
 	if slot > 0:
 		var prev_card_id: int = state.field.get_card_at(row, slot - 1)
 		var prev_card: CardInstance = state.get_card(prev_card_id)
 		if prev_card != null:
-			# 5.1 相邻数值不可相同
+			# 6.1 相邻数值不可相同
 			if incoming_card.get_effective_number() == prev_card.get_effective_number():
 				return ValidationResult.failure(
 					&"ERR_SAME_NUMBER_ADJACENT",
@@ -63,7 +76,7 @@ static func validate_placement(
 					"相邻卡牌数值不可重复，请更换其他数值卡牌"
 				)
 
-			# 5.2 相邻花色不可重叠 (交集不为空)
+			# 6.2 相邻花色不可重叠 (交集不为空)
 			if has_color_conflict(prev_card, incoming_card):
 				return ValidationResult.failure(
 					&"ERR_SAME_COLOR_ADJACENT",
@@ -71,7 +84,7 @@ static func validate_placement(
 					"相邻卡牌花色不可相同，请更换其他颜色卡牌"
 				)
 
-			# 5.3 地形单调性 (山脉递增 / 洞窟递减)
+			# 6.3 地形单调性 (山脉递增 / 洞穴递减)
 			var terrain_res: ValidationResult = TerrainRule.validate_terrain_monotonicity(row, prev_card, incoming_card)
 			if not terrain_res.is_valid:
 				return terrain_res

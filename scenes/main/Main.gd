@@ -10,6 +10,7 @@ const PREFAB_BOARD_VIEW := preload("res://scenes/board/BoardView.tscn")
 const PREFAB_GAME_OVER := preload("res://scenes/ui/GameOverDialog.tscn")
 const PREFAB_PAUSE := preload("res://scenes/ui/PauseDialog.tscn")
 const PREFAB_HANDOVER := preload("res://scenes/ui/TurnHandoverOverlay.tscn")
+const PREFAB_HANDBOOK := preload("res://scenes/ui/RuleHandbookDialog.tscn")
 
 var router: SceneRouter
 var engine: GameEngine
@@ -17,9 +18,11 @@ var board_view: BoardView
 var game_over_dialog: GameOverDialog
 var pause_dialog: PauseDialog
 var handover_overlay: TurnHandoverOverlay
+var rule_handbook_dialog: Control = null
 
 var title_screen: TitleScreen
 var stage_select_screen: StageSelectScreen
+var current_run_config: StageRunConfig = null
 
 func _ready() -> void:
 	router = SceneRouter.new()
@@ -37,7 +40,16 @@ func show_title_screen() -> void:
 	title_screen.router = router
 	add_child(title_screen)
 	title_screen.mode_selected.connect(_on_mode_selected)
+	title_screen.run_config_selected.connect(func(cfg): current_run_config = cfg)
+	title_screen.handbook_opened.connect(_on_handbook_opened)
 	title_screen.exit_game_requested.connect(func(): get_tree().quit())
+
+## 打开诸神图鉴与规则手册
+func _on_handbook_opened() -> void:
+	if rule_handbook_dialog == null or not is_instance_valid(rule_handbook_dialog):
+		rule_handbook_dialog = PREFAB_HANDBOOK.instantiate()
+		add_child(rule_handbook_dialog)
+	rule_handbook_dialog.open_dialog()
 
 ## 选定模式后进入战役大地图
 func _on_mode_selected(_mode: SceneRouter.GameMode) -> void:
@@ -59,9 +71,12 @@ func _on_stage_started(stage_id: String) -> void:
 func start_gameplay(stage_id: String, seed_val: int = 0) -> void:
 	_clear_screens()
 	
+	if current_run_config == null:
+		current_run_config = StageRunConfig.create_solo_golems(stage_id)
+		
 	# 1. 实例化纯逻辑引擎
 	engine = GameEngine.new()
-	var _state := engine.initialize_stage_a(seed_val)
+	var _state := engine.initialize_stage_a(current_run_config, seed_val)
 	
 	# 连接核心事件
 	var ev := engine.get_events()
@@ -73,6 +88,7 @@ func start_gameplay(stage_id: String, seed_val: int = 0) -> void:
 	board_view.setup(engine)
 	add_child(board_view)
 	board_view.restart_game_requested.connect(func(): start_gameplay(stage_id, randi()))
+	board_view.return_to_stage_select_requested.connect(show_stage_select_screen)
 	
 	# 3. 挂载本地多人 Pass-and-Play 换人遮罩
 	handover_overlay = PREFAB_HANDOVER.instantiate()
@@ -92,6 +108,7 @@ func start_gameplay(stage_id: String, seed_val: int = 0) -> void:
 	game_over_dialog = PREFAB_GAME_OVER.instantiate()
 	add_child(game_over_dialog)
 	game_over_dialog.restart_requested.connect(func(): start_gameplay(stage_id, randi()))
+	game_over_dialog.stage_select_requested.connect(show_stage_select_screen)
 
 func _on_game_victory(_reason: String) -> void:
 	if engine:

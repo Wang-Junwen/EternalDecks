@@ -1,8 +1,9 @@
-# 基础数字卡牌视图组件 (纯原生 UI / 纯代码自绘，符合桌游实体印刷质感)
+# 基础数字卡牌视图组件 (纯原生 UI / 纯代码自绘，符合桌游实体印刷质感与多汁交互手感)
 class_name NumberCardView
 extends Control
 
 signal card_clicked(card_view: NumberCardView)
+signal card_rotated(card_view: NumberCardView)
 
 @export var card_instance_id: int = 0
 @export var number_value: int = 1
@@ -13,6 +14,7 @@ var is_selected: bool = false
 var is_interactive: bool = true
 var base_pos_y: float = 0.0
 var hover_tween: Tween
+var is_rotating: bool = false
 
 @onready var bg_panel: Panel = $BgPanel
 @onready var corner_num_label: Label = $Margin/Content/TopBar/CornerNumLabel
@@ -24,6 +26,7 @@ var hover_tween: Tween
 func _ready() -> void:
 	custom_minimum_size = ThemeStyles.CARD_SIZE_NORMAL
 	size = ThemeStyles.CARD_SIZE_NORMAL
+	pivot_offset = size * 0.5
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	
@@ -54,6 +57,77 @@ func set_selected(selected: bool) -> void:
 	_update_style()
 	queue_redraw()
 
+# --- OPT-004: 原生拖拽支持 (Drag & Drop) ---
+
+func _get_drag_data(_at_position: Vector2) -> Variant:
+	if not is_interactive or is_rotating:
+		return null
+		
+	# 点击激活状态机进入出牌/选中态
+	card_clicked.emit(self)
+	
+	# 创建轻量化半透明卡牌预览虚影
+	var preview := Control.new()
+	preview.custom_minimum_size = size
+	preview.size = size
+	
+	var preview_panel := Panel.new()
+	preview_panel.size = size
+	var sb := ThemeStyles.create_card_base_style(ThemeStyles.COLOR_IVORY_PAPER, ThemeStyles.COLOR_GOLD_ACCENT, 6)
+	sb.shadow_color = Color(0, 0, 0, 0.45)
+	sb.shadow_size = 12
+	preview_panel.add_theme_stylebox_override("panel", sb)
+	preview.add_child(preview_panel)
+	
+	var center_lbl := Label.new()
+	center_lbl.text = "%s%s" % [str(number_value), ThemeStyles.get_suit_symbol(primary_color)]
+	center_lbl.add_theme_color_override("font_color", ThemeStyles.get_suit_color(primary_color))
+	center_lbl.add_theme_font_size_override("font_size", 20)
+	center_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	center_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	center_lbl.size = size
+	preview.add_child(center_lbl)
+	
+	preview.modulate.a = 0.85
+	set_drag_preview(preview)
+	preview.position = -size * 0.5
+	
+	return {
+		"type": "card",
+		"card_id": card_instance_id,
+		"view": self
+	}
+
+# --- 双色卡牌 180° 旋转物理反馈 (Dual Color Spin) ---
+
+func rotate_colors(animated: bool = true) -> void:
+	if is_rotating:
+		return
+		
+	if secondary_color == CardDefinition.CardColor.NONE:
+		# 单色牌产生弹性左右阻尼摆动 (Wobble)
+		if animated and is_inside_tree():
+			CardAnimator.wobble_card(self, get_tree())
+		return
+		
+	if animated and is_inside_tree():
+		is_rotating = true
+		CardAnimator.animate_card_spin_180(self, get_tree(), func():
+			var temp := primary_color
+			primary_color = secondary_color
+			secondary_color = temp
+			_update_view()
+		, func():
+			is_rotating = false
+			card_rotated.emit(self)
+		)
+	else:
+		var temp := primary_color
+		primary_color = secondary_color
+		secondary_color = temp
+		_update_view()
+		card_rotated.emit(self)
+
 func _update_view() -> void:
 	if not is_inside_tree() or bg_panel == null:
 		return
@@ -79,11 +153,13 @@ func _update_view() -> void:
 		bottom_suit_label.add_theme_color_override("font_color", sec_col)
 		bottom_num_label.text = num_str
 		bottom_num_label.add_theme_color_override("font_color", sec_col)
+		tooltip_text = "【双色牌】主色：%s / 副色：%s\n[按 R 键或右击可旋转对调颜色]" % [ThemeStyles.get_suit_name_cn(primary_color), ThemeStyles.get_suit_name_cn(secondary_color)]
 	else:
 		bottom_suit_label.text = suit_sym
 		bottom_suit_label.add_theme_color_override("font_color", main_col)
 		bottom_num_label.text = num_str
 		bottom_num_label.add_theme_color_override("font_color", main_col)
+		tooltip_text = "【数字牌】%s %d" % [ThemeStyles.get_suit_name_cn(primary_color), number_value]
 		
 	_update_style()
 	queue_redraw()
@@ -105,26 +181,23 @@ func _update_style() -> void:
 	bg_panel.add_theme_stylebox_override("panel", sb)
 
 func _draw() -> void:
-	# 双色牌支持：绘制右上角对角对切色块
+	# 双色牌支持：绘制右上角对角对切色块与金线
 	if secondary_color != CardDefinition.CardColor.NONE:
 		var sec_col: Color = ThemeStyles.get_suit_color(secondary_color)
-		sec_col.a = 0.28 # 柔和半透印刷水彩质感
-		var poly := PackedVector2Array([
-			Vector2(size.x * 0.45, 0),
-			Vector2(size.x - 6, 0),
-			Vector2(size.x, 6),
-			Vector2(size.x, size.y * 0.55),
-			Vector2(0, size.y * 0.55),
-		])
-		# 绘制切角三角形
+		sec_col.a = 0.32
 		var tri := PackedVector2Array([
 			Vector2(size.x * 0.4, 0),
 			Vector2(size.x, 0),
 			Vector2(size.x, size.y * 0.6)
 		])
 		draw_colored_polygon(tri, sec_col)
-		# 绘制对角装饰金线
-		draw_line(Vector2(size.x * 0.4, 0), Vector2(size.x, size.y * 0.6), ThemeStyles.COLOR_GOLD_ACCENT, 1.5, true)
+		draw_line(Vector2(size.x * 0.4, 0), Vector2(size.x, size.y * 0.6), ThemeStyles.COLOR_GOLD_ACCENT, 1.6, true)
+		
+	# 选中状态下向四周投射微弱色彩束光晕
+	if is_selected:
+		var col := ThemeStyles.get_suit_color(primary_color)
+		col.a = 0.12
+		draw_rect(Rect2(Vector2.ZERO, size), col, false, 2.0)
 
 func _on_mouse_entered() -> void:
 	if not is_interactive:
@@ -132,7 +205,8 @@ func _on_mouse_entered() -> void:
 	if hover_tween and hover_tween.is_valid():
 		hover_tween.kill()
 	hover_tween = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	hover_tween.tween_property(self, "position:y", base_pos_y - 10.0, 0.12)
+	hover_tween.tween_property(self, "position:y", base_pos_y - 12.0, 0.12)
+	hover_tween.parallel().tween_property(self, "scale", Vector2(1.03, 1.03), 0.12)
 
 func _on_mouse_exited() -> void:
 	if not is_interactive:
@@ -141,9 +215,17 @@ func _on_mouse_exited() -> void:
 		hover_tween.kill()
 	hover_tween = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	hover_tween.tween_property(self, "position:y", base_pos_y, 0.12)
+	hover_tween.parallel().tween_property(self, "scale", Vector2(1.0, 1.0), 0.12)
 
 func _on_gui_input(event: InputEvent) -> void:
 	if not is_interactive:
 		return
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
-		card_clicked.emit(self)
+	if event is InputEventMouseButton:
+		if event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+			card_clicked.emit(self)
+		elif event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
+			# 右键快捷触发旋转
+			rotate_colors(true)
+	elif event is InputEventKey and event.pressed:
+		if event.keycode == KEY_R:
+			rotate_colors(true)

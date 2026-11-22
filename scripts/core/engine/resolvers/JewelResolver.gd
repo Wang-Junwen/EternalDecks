@@ -1,4 +1,4 @@
-# 合成宝石专职解析器 (继承 RefCounted，处理手牌入河、宝石生成、心心恢复与诅咒安抚)
+# 合成宝石专职解析器 (继承 RefCounted，处理手牌入河、宝石供奉解咒、配方 8 得星 4)
 class_name JewelResolver
 extends RefCounted
 
@@ -11,7 +11,7 @@ static func resolve(
 	if cmd == null:
 		return false
 
-	# 1. 材料卡牌全部移入生命之河
+	# 1. 材料卡牌全部平滑移入生命之河
 	var move_ok: bool = CardZones.move_cards(
 		state,
 		cmd.ingredient_card_ids,
@@ -20,38 +20,33 @@ static func resolve(
 	if not move_ok:
 		return false
 
-	# 2. 获得 1 颗宝石
-	state.resources.gain_jewel(1)
+	# 2. 扣除工坊储备宝石 1 颗
+	state.resources.spend_jewel(1)
 
-	# 3. 若为三色共鸣配方 (RECIPE_COLOR_3)，额外恢复 1 颗已消耗的心心
-	if cmd.recipe_id == RuleEngine.RECIPE_COLOR_3:
-		state.resources.refresh_heart(1)
-	elif cmd.recipe_id == &"RECIPE_1_5_9":
-		# 配方 8: 1・5・9 奇迹合成，直接获得一颗黄金星星 (★星 4)
-		state.resources.gain_star(1)
+	# 3. 记录该配方本局已被使用 (每种配方限用 1 次)
+	state.used_recipes.append(cmd.recipe_id)
 
-	# 4. 供奉安抚诅咒 (消歧机制: 指定目标或自动按神座从左至右选择首个未解咒永恒者)
-	var target_curse: StringName = cmd.target_curse_to_appease
-	if target_curse == &"":
-		# 自动消歧: 寻找第一个处于诅咒激活状态的永恒者
-		for et_id in state.eternals:
-			var et: EternalState = state.eternals[et_id]
-			if et.is_curse_active():
-				target_curse = et.curse_id
-				break
+	# 4. 寻找供奉目标永恒者 (消歧机制: 指定神座优先，否则从左至右自动锁定首个未解咒神明)
+	var target_et_id: StringName = &""
+	if cmd.target_shrine_slot >= 0 and cmd.target_shrine_slot < state.revival_shrine.size():
+		target_et_id = state.revival_shrine[cmd.target_shrine_slot]
+	else:
+		target_et_id = state.get_first_unpurified_eternal_id()
 
-	if target_curse != &"":
-		for et_id in state.eternals:
-			var et: EternalState = state.eternals[et_id]
-			if et.curse_id == target_curse and et.is_curse_active():
-				et.purify()
-				state.resources.spend_jewel(1)
-				if event_queue:
-					event_queue.push_curse_appeased(target_curse)
-				break
+	if target_et_id != &"":
+		var target_et: EternalState = state.get_eternal(target_et_id)
+		if target_et and target_et.status == EternalState.Status.REVIVED:
+			target_et.purify()
+			if event_queue:
+				event_queue.push_curse_appeased(target_et_id)
 
-	# 5. 向 EventQueue 追加河流检查事件 (材料进入可能导致河流满 6 张)
+	# 5. 若为配方 8 (1・5・9 奇迹合成)，触发获得黄金星 4
+	if cmd.recipe_id == RuleEngine.RECIPE_8:
+		if event_queue:
+			event_queue.push_recipe_8_achieved()
+
+	# 6. 材料进入可能导致河流满 5 张，派发河流容量检查事件
 	if event_queue:
-		event_queue.push_river_bonus_check(cmd.seat_id)
+		event_queue.push_river_check(cmd.seat_id)
 
 	return true

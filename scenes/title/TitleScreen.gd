@@ -4,8 +4,11 @@ extends Control
 ## 《永恒牌》主菜单与模式选择界面 (Title & Mode Select)
 
 signal mode_selected(mode: SceneRouter.GameMode)
+signal run_config_selected(config: StageRunConfig)
 signal handbook_opened()
 signal exit_game_requested()
+
+const PREFAB_PLAYER_COUNT_MODAL := preload("res://scenes/ui/PlayerCountModal.tscn")
 
 @onready var solo_btn: Button = $VBoxContainer/SoloButton
 @onready var passplay_btn: Button = $VBoxContainer/PassPlayButton
@@ -13,25 +16,49 @@ signal exit_game_requested()
 @onready var exit_btn: Button = $VBoxContainer/ExitButton
 
 var router: SceneRouter = null
+var current_run_config: StageRunConfig = null
+var player_count_modal: PlayerCountModal = null
 
 func _ready() -> void:
 	if router == null:
 		router = SceneRouter.new()
 	if solo_btn:
+		ThemeStyles.apply_button_theme(solo_btn)
 		solo_btn.pressed.connect(_on_solo_pressed)
 	if passplay_btn:
+		ThemeStyles.apply_button_theme(passplay_btn)
 		passplay_btn.pressed.connect(_on_passplay_pressed)
 	if handbook_btn:
+		ThemeStyles.apply_button_theme(handbook_btn)
 		handbook_btn.pressed.connect(_on_handbook_pressed)
 	if exit_btn:
+		ThemeStyles.apply_button_theme(exit_btn)
 		exit_btn.pressed.connect(_on_exit_pressed)
+		
+	_ensure_player_count_modal()
+
+func _ensure_player_count_modal() -> void:
+	if player_count_modal == null:
+		player_count_modal = get_node_or_null("PlayerCountModal") as PlayerCountModal
+		if player_count_modal == null:
+			player_count_modal = PREFAB_PLAYER_COUNT_MODAL.instantiate()
+			add_child(player_count_modal)
+		player_count_modal.player_count_selected.connect(_on_player_count_selected)
 
 func _on_solo_pressed() -> void:
+	current_run_config = StageRunConfig.create_solo_golems()
 	router.set_mode(SceneRouter.GameMode.SOLO_GOLEM)
+	run_config_selected.emit(current_run_config)
 	mode_selected.emit(SceneRouter.GameMode.SOLO_GOLEM)
 
 func _on_passplay_pressed() -> void:
+	_ensure_player_count_modal()
+	player_count_modal.open_dialog()
+
+func _on_player_count_selected(count: int) -> void:
+	current_run_config = StageRunConfig.create_multiplayer(count)
 	router.set_mode(SceneRouter.GameMode.PASS_AND_PLAY)
+	run_config_selected.emit(current_run_config)
 	mode_selected.emit(SceneRouter.GameMode.PASS_AND_PLAY)
 
 func _on_handbook_pressed() -> void:

@@ -1,11 +1,11 @@
-# 传递卡牌行动命令 (消耗心心将手牌转交给其他魔像席位，若有骷髅诅咒需额外弃牌入河)
+# 传递卡牌行动命令 (消耗心心将手牌转交给其他魔像席位)
 class_name GiveCardCommand
 extends GameCommand
 
 var from_seat_id: int = -1
 var to_seat_id: int = -1
 var card_instance_id: int = 0
-var extra_discard_card_id: int = -1
+var extra_discard_card_id: int = -1 # 兼容旧代码字段
 
 func _init(
 	p_from_seat: int = -1,

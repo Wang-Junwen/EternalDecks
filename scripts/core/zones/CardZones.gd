@@ -3,11 +3,6 @@ class_name CardZones
 extends RefCounted
 
 # 原子化移动单张卡牌至目标容器
-# 参数:
-#   state: 游戏权威全局状态
-#   instance_id: 要移动的卡牌实例 ID
-#   to_zone: 目标容器区域枚举
-#   target_args: 目标区域附加参数 (如 row, slot, seat_id, at_bottom 等)
 static func move_card(
 	state: GameState,
 	instance_id: int,
@@ -18,8 +13,6 @@ static func move_card(
 	if inst == null:
 		push_error("CardZones.move_card: 卡牌实例不存在: %d" % instance_id)
 		return false
-
-	var from_zone: CardInstance.Zone = inst.current_zone
 
 	# 1. 从当前旧容器中安全移除
 	_remove_from_current_zone(state, inst)
@@ -71,9 +64,10 @@ static func _remove_from_current_zone(state: GameState, inst: CardInstance) -> v
 			state.river_cards.erase(inst_id)
 		CardInstance.Zone.VORTEX:
 			state.vortex_cards.erase(inst_id)
+		CardInstance.Zone.STAGE_ZONE:
+			state.stage_a_abilities_played.erase(inst_id)
 		CardInstance.Zone.ETERNAL_POOL:
-			# 从永恒者专属牌堆或稀有牌堆中移除
-			state.rare_river_deck.erase(inst_id)
+			state.river_rare_deck.erase(inst_id)
 			for et_id in state.eternals:
 				var et: EternalState = state.eternals[et_id]
 				et.exclusive_deck.erase(inst_id)
@@ -97,6 +91,8 @@ static func _insert_into_target_zone(
 				return false
 			inst.owner_seat_id = target_seat
 			inst.slot_coord = Vector2i(-1, -1)
+			var face_down: bool = target_args.get("is_face_down", false)
+			inst.is_face_down = face_down
 			player.hand.append(inst_id)
 			return true
 
@@ -107,6 +103,7 @@ static func _insert_into_target_zone(
 				return false
 			inst.owner_seat_id = target_seat
 			inst.slot_coord = Vector2i(-1, -1)
+			inst.is_face_down = false
 			var at_bottom: bool = target_args.get("at_bottom", false)
 			if at_bottom:
 				player.draw_pile.append(inst_id)
@@ -121,37 +118,48 @@ static func _insert_into_target_zone(
 				return false
 			inst.owner_seat_id = target_seat
 			inst.slot_coord = Vector2i(-1, -1)
+			inst.is_face_down = false
 			player.discard_pile.append(inst_id)
 			return true
 
 		CardInstance.Zone.FIELD:
 			var row: int = target_args.get("row", -1)
 			var slot: int = target_args.get("slot", -1)
-			if row < 0 or row >= FieldState.ROWS_COUNT or slot < 0 or slot >= FieldState.SLOTS_PER_ROW:
+			if row < 0 or row >= FieldState.ROWS_COUNT or slot < 0 or slot >= FieldState.MAX_SLOTS_PER_ROW:
 				return false
 			state.field.set_card_at(row, slot, inst_id)
 			inst.slot_coord = Vector2i(row, slot)
+			inst.is_face_down = false
 			return true
 
 		CardInstance.Zone.RIVER:
 			inst.slot_coord = Vector2i(-1, -1)
+			inst.is_face_down = false
 			state.river_cards.append(inst_id)
 			return true
 
 		CardInstance.Zone.VORTEX:
 			inst.slot_coord = Vector2i(-1, -1)
+			inst.is_face_down = false
 			state.vortex_cards.append(inst_id)
+			return true
+
+		CardInstance.Zone.STAGE_ZONE:
+			inst.slot_coord = Vector2i(-1, -1)
+			inst.is_face_down = false
+			state.stage_a_abilities_played.append(inst_id)
 			return true
 
 		CardInstance.Zone.ETERNAL_POOL:
 			inst.slot_coord = Vector2i(-1, -1)
+			inst.is_face_down = false
 			var eternal_id: StringName = StringName(target_args.get("eternal_id", ""))
 			if eternal_id != &"" and state.eternals.has(eternal_id):
 				state.eternals[eternal_id].exclusive_deck.append(inst_id)
 			else:
 				var is_rare_deck: bool = target_args.get("is_rare_deck", false)
 				if is_rare_deck:
-					state.rare_river_deck.append(inst_id)
+					state.river_rare_deck.append(inst_id)
 			return true
 
 	return false

@@ -1,11 +1,13 @@
-# 轻量级级联被动事件队列 (继承 RefCounted，按优先级分发连锁反应)
+# 轻量级级联被动事件队列 (继承 RefCounted，分发官方连锁结算与胜负判定)
 class_name EventQueue
 extends RefCounted
 
 enum EventType {
-	ROW_COMPLETED,     # 场域某行被第 4 张牌填满 (触发永恒者唤醒、牌库注入、星星获得)
-	RIVER_BONUS_CHECK, # 河流卡牌数检查 (>= 6 时触发抽稀有牌并清空河流进漩涡)
-	CURSE_APPEASED     # 诅咒被安抚净化
+	ROW_COMPLETED,        # 行被填满 4 张牌并清空 (触发永恒者复苏、8 张专属牌洗入牌库底、第 4 回封印判定)
+	RIVER_CHECK,          # 河流卡牌数检测 (>= 5 张触发抽 R 牌/判负并清空)
+	STAGE_ABILITY_CHECK,  # A 组能力牌集结检测 (打入关卡板块区，满 3 张激活星 6)
+	RECIPE_8_ACHIEVED,    # 1・5・9 奇迹合成达成 (激活星 4)
+	CURSE_APPEASED        # 永恒者诅咒被宝石供奉净化
 }
 
 class CascadeEvent extends RefCounted:
@@ -18,13 +20,12 @@ class CascadeEvent extends RefCounted:
 
 var _queue: Array[CascadeEvent] = []
 
-# 推入普通事件 (按 FIFO 追加)
+# 推入普通事件
 func push_event(event: CascadeEvent) -> void:
 	if event == null:
 		return
-	# 若为 ROW_COMPLETED 赋予更高优先级，插在队列前部但保持同类先后
 	if event.event_type == EventType.ROW_COMPLETED:
-		# 插入到最后一个 ROW_COMPLETED 之后、其他事件之前
+		# 行清空复苏优先处理
 		var insert_idx: int = 0
 		for i in range(_queue.size()):
 			if _queue[i].event_type == EventType.ROW_COMPLETED:
@@ -35,23 +36,31 @@ func push_event(event: CascadeEvent) -> void:
 	else:
 		_queue.append(event)
 
-# 快捷推入行填满事件
 func push_row_completed(row_index: int, seat_id: int) -> void:
 	push_event(CascadeEvent.new(EventType.ROW_COMPLETED, {
 		"row_index": row_index,
 		"seat_id": seat_id
 	}))
 
-# 快捷推入河流检查事件
-func push_river_bonus_check(triggering_seat_id: int) -> void:
-	push_event(CascadeEvent.new(EventType.RIVER_BONUS_CHECK, {
+func push_river_check(triggering_seat_id: int) -> void:
+	push_event(CascadeEvent.new(EventType.RIVER_CHECK, {
 		"seat_id": triggering_seat_id
 	}))
 
-# 快捷推入诅咒安抚事件
-func push_curse_appeased(curse_id: StringName) -> void:
+func push_river_bonus_check(triggering_seat_id: int) -> void:
+	push_river_check(triggering_seat_id)
+
+func push_stage_ability_check(seat_id: int) -> void:
+	push_event(CascadeEvent.new(EventType.STAGE_ABILITY_CHECK, {
+		"seat_id": seat_id
+	}))
+
+func push_recipe_8_achieved() -> void:
+	push_event(CascadeEvent.new(EventType.RECIPE_8_ACHIEVED, {}))
+
+func push_curse_appeased(eternal_id: StringName) -> void:
 	push_event(CascadeEvent.new(EventType.CURSE_APPEASED, {
-		"curse_id": curse_id
+		"eternal_id": eternal_id
 	}))
 
 # 弹出下一个待处理事件
@@ -63,10 +72,6 @@ func pop_event() -> CascadeEvent:
 # 是否还有未消费的事件
 func has_events() -> bool:
 	return not _queue.is_empty()
-
-# 获取当前队列中事件数量
-func get_count() -> int:
-	return _queue.size()
 
 # 清空队列
 func clear() -> void:

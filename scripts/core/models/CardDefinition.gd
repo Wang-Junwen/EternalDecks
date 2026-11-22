@@ -3,10 +3,12 @@ class_name CardDefinition
 extends Resource
 
 enum CardType {
-	NUMBER,       # 普通基础数字牌
-	DUAL_COLOR,   # 双色牌 (同时具备主副双色)
-	ABILITY,      # 稀有/能力牌
-	ETERNAL_SKILL # 永恒者专属牌
+	NUMBER,         # 普通基础数字牌
+	DUAL_COLOR,     # 双色牌 (同时具备主副双色)
+	ABILITY,        # 能力牌
+	ETERNAL_SKILL,  # 永恒者专属牌
+	RARE,           # 河流稀有卡牌 (R 牌)
+	GAME_OVER_CARD  # 河流底层游戏结束牌 (摸到直接判负)
 }
 
 enum CardColor {
@@ -19,9 +21,9 @@ enum CardColor {
 }
 
 enum Rarity {
-	COMMON,  # 基础起始牌
-	RARE,    # 河流稀有牌
-	SPECIAL  # 永恒者专属
+	COMMON,   # 基础起始牌
+	RARE,     # 河流稀有牌
+	SPECIAL   # 永恒者专属牌
 }
 
 @export var card_id: StringName = &""
@@ -31,4 +33,25 @@ enum Rarity {
 @export var secondary_color: CardColor = CardColor.NONE
 @export var rarity: Rarity = Rarity.COMMON
 @export var ability_id: StringName = &""
+@export var eternal_group: StringName = &"" # 所属永恒者组别: &"A", &"B", &"C"
 @export_multiline var description: String = ""
+
+# 检查是否为双色卡
+func is_dual_color() -> bool:
+	return card_type == CardType.DUAL_COLOR or (primary_color != CardColor.NONE and secondary_color != CardColor.NONE)
+
+# 检查是否为红绿双色卡 (用于美杜莎/克拉肯诅咒判定)
+func is_red_green_dual() -> bool:
+	if not is_dual_color():
+		return false
+	return (primary_color == CardColor.RED and secondary_color == CardColor.GREEN) or (primary_color == CardColor.GREEN and secondary_color == CardColor.RED)
+
+# 检查是否为蓝黄双色卡 (用于米诺陶/木乃伊诅咒判定)
+func is_blue_yellow_dual() -> bool:
+	if not is_dual_color():
+		return false
+	return (primary_color == CardColor.BLUE and secondary_color == CardColor.YELLOW) or (primary_color == CardColor.YELLOW and secondary_color == CardColor.BLUE)
+
+# 检查是否为稀有卡 (R 牌)
+func is_rare() -> bool:
+	return card_type == CardType.RARE or rarity == Rarity.RARE

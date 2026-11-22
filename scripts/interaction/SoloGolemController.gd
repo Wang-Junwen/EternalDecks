@@ -34,6 +34,6 @@ func use_insight_token() -> bool:
 	)
 	remaining_insight_tokens -= 1
 	
-	var instance = game_engine.game_state.card_zones.get_instance(card_id)
+	var instance = game_engine.game_state.get_card(card_id)
 	insight_drawn.emit(seat_id, instance)
 	return true

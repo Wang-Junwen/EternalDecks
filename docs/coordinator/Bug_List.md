@@ -29,9 +29,9 @@
 | **本地多人 3 人局**<br>(3 Players) | 3 位玩家席位 | 各 3 张手牌 | 各 5 张单色起始牌<br>(起手各 3 张，牌库各余 2 张) | **全私密**<br>(Pass-and-Play 遮罩) | 用于限制交流<br>(标记场地上想出的位置) | **3 人宝石板块**<br>(宝石总数减少，防牌库耗尽) |
 | **本地多人 4 人局**<br>(4 Players) | 4 位玩家席位 | 各 3 张手牌 | 4 种颜色全开各 5 张牌<br>(起手各 3 张，牌库各余 2 张) | **全私密**<br>(Pass-and-Play 遮罩) | 用于限制交流<br>(标记场地上想出的位置) | **4 人完整宝石板块**<br>(8 颗宝石，全配方) |
 
-#### 2. 系统整改方案规划 (基于 Stage_A_Game_Flow_Specification.md 定本)
+#### 2. 系统整改方案规划 (基于官方母本 Official_Rulebook_Master_Transcription.md 定本)
 
-根据最新出炉的《Stage A 游戏全流程与人数配置规格书》（`docs/designer/Stage_A_Game_Flow_Specification.md`），整改方案分为以下三个具体实施阶段：
+根据《官方正版说明书终极数字转录基石文档》（`docs/official_rules/Official_Rulebook_Master_Transcription.md`），整改方案分为以下三个具体实施阶段：
 
 1. **引入全新关卡上下文配置模型 (`scripts/core/models/StageRunConfig.gd`)**：
    - 新建 `StageRunConfig` 类，统筹管理当前对局人数与特化参数：

@@ -1,13 +1,13 @@
-# 卡牌动效与视觉表现工具类 (纯代码 Tween 平滑动画，与数据逻辑完全解耦)
+# 卡牌动效与视觉表现工具类 (纯代码轻量化 Tween 动画引擎，与数据逻辑完全解耦，稳定 60 FPS)
 class_name CardAnimator
 extends RefCounted
 
-# 卡牌打出平滑位移动画
+# 1. 卡牌打出平滑位移动画
 static func animate_play_card(
 	card_view: Control,
 	target_global_pos: Vector2,
 	tree: SceneTree,
-	duration: float = 0.25,
+	duration: float = 0.22,
 	on_finished: Callable = Callable()
 ) -> void:
 	if card_view == null or tree == null:
@@ -17,12 +17,99 @@ static func animate_play_card(
 		
 	var tween: Tween = tree.create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tween.tween_property(card_view, "global_position", target_global_pos, duration)
-	tween.parallel().tween_property(card_view, "scale", Vector2(1.05, 1.05), duration * 0.5)
-	tween.tween_property(card_view, "scale", Vector2(1.0, 1.0), duration * 0.5)
+	tween.parallel().tween_property(card_view, "scale", Vector2(1.06, 1.06), duration * 0.45)
+	tween.tween_property(card_view, "scale", Vector2(1.0, 1.0), duration * 0.55).set_trans(Tween.TRANS_BACK)
 	if on_finished.is_valid():
 		tween.tween_callback(on_finished)
 
-# 河流满溢清空淡出下沉动画
+# 2. 卡牌吸附落槽微击打反馈 (Card Snap to Slot)
+static func animate_card_snap_to_slot(
+	card_view: Control,
+	slot_node: Control,
+	tree: SceneTree,
+	on_finished: Callable = Callable()
+) -> void:
+	if card_view == null or tree == null:
+		if on_finished.is_valid():
+			on_finished.call()
+		return
+		
+	card_view.pivot_offset = card_view.size * 0.5
+	var tween: Tween = tree.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	card_view.scale = Vector2(1.08, 1.08)
+	tween.tween_property(card_view, "scale", Vector2(1.0, 1.0), 0.15)
+	
+	if slot_node != null:
+		slot_node.pivot_offset = slot_node.size * 0.5
+		var slot_tween: Tween = tree.create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		slot_node.scale = Vector2(1.04, 1.04)
+		slot_tween.tween_property(slot_node, "scale", Vector2(1.0, 1.0), 0.18)
+		
+	if on_finished.is_valid():
+		tween.tween_callback(on_finished)
+
+# 3. 双色卡牌 180° 水平旋转物理阻尼反馈 (Dual Color Spin)
+static func animate_card_spin_180(
+	card_view: Control,
+	tree: SceneTree,
+	on_halfway: Callable = Callable(),
+	on_finished: Callable = Callable()
+) -> void:
+	if card_view == null or tree == null:
+		if on_halfway.is_valid():
+			on_halfway.call()
+		if on_finished.is_valid():
+			on_finished.call()
+		return
+		
+	card_view.pivot_offset = card_view.size * 0.5
+	var tween: Tween = tree.create_tween().set_parallel(false)
+	
+	# 阶段 1：向内挤压至 0 (0° -> 90°)，伴随轻微纵向拉伸与微仰角
+	var t1 := tween.tween_property(card_view, "scale:x", 0.0, 0.10)
+	t1.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween.parallel().tween_property(card_view, "scale:y", 1.08, 0.10)
+	
+	# 中间瞬时：执行颜色翻转回调
+	tween.tween_callback(func():
+		if on_halfway.is_valid():
+			on_halfway.call()
+	)
+	
+	# 阶段 2：展开回 1.0 (90° -> 180°)，带 TRANS_BACK 阻尼回弹
+	var t2 := tween.tween_property(card_view, "scale:x", 1.0, 0.12)
+	t2.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.parallel().tween_property(card_view, "scale:y", 1.0, 0.12)
+	
+	if on_finished.is_valid():
+		tween.tween_callback(on_finished)
+
+# 4. 卡牌受拨动/非法拨动的弹性左右摆动 (Tilt Wobble)
+static func wobble_card(node: Control, tree: SceneTree, max_angle: float = 6.0) -> void:
+	if node == null or tree == null:
+		return
+	node.pivot_offset = node.size * 0.5
+	var tween: Tween = tree.create_tween().set_trans(Tween.TRANS_SINE)
+	tween.tween_property(node, "rotation_degrees", max_angle, 0.06)
+	tween.tween_property(node, "rotation_degrees", -max_angle * 0.7, 0.06)
+	tween.tween_property(node, "rotation_degrees", max_angle * 0.3, 0.05)
+	tween.tween_property(node, "rotation_degrees", 0.0, 0.05)
+
+# 5. 非法槽位拒斥暗红闪烁与微震颤 (Illegal Slot Reject)
+static func animate_illegal_slot_reject(slot_node: Control, tree: SceneTree) -> void:
+	if slot_node == null or tree == null:
+		return
+	var orig_pos := slot_node.position
+	slot_node.modulate = Color(1.3, 0.5, 0.5, 1.0)
+	
+	var tween: Tween = tree.create_tween().set_trans(Tween.TRANS_SINE)
+	tween.tween_property(slot_node, "position:x", orig_pos.x - 4.0, 0.04)
+	tween.tween_property(slot_node, "position:x", orig_pos.x + 4.0, 0.04)
+	tween.tween_property(slot_node, "position:x", orig_pos.x - 2.0, 0.04)
+	tween.tween_property(slot_node, "position:x", orig_pos.x, 0.04)
+	tween.tween_property(slot_node, "modulate", Color(1.0, 1.0, 1.0, 1.0), 0.15)
+
+# 6. 河流满溢清空淡出下沉动画
 static func animate_river_clear(
 	river_card_views: Array[Control],
 	tree: SceneTree,
@@ -45,7 +132,7 @@ static func animate_river_clear(
 	if on_finished.is_valid():
 		seq.tween_callback(on_finished)
 
-# 操作非法/警告抖动反馈
+# 7. 操作非法/警告抖动反馈
 static func shake_control(node: Control, tree: SceneTree, intensity: float = 8.0, duration: float = 0.2) -> void:
 	if node == null or tree == null:
 		return
@@ -56,7 +143,7 @@ static func shake_control(node: Control, tree: SceneTree, intensity: float = 8.0
 	tween.tween_property(node, "position:x", orig_pos.x - intensity * 0.5, duration * 0.25)
 	tween.tween_property(node, "position:x", orig_pos.x, duration * 0.25)
 
-# 星星获得耀光放大动效
+# 8. 星星获得耀光放大动效
 static func pop_star(token_node: Control, tree: SceneTree) -> void:
 	if token_node == null or tree == null:
 		return
@@ -64,3 +151,32 @@ static func pop_star(token_node: Control, tree: SceneTree) -> void:
 	token_node.scale = Vector2(0.3, 0.3)
 	tween.tween_property(token_node, "scale", Vector2(1.3, 1.3), 0.25)
 	tween.tween_property(token_node, "scale", Vector2(1.0, 1.0), 0.15)
+
+# 9. 玄武岩石门封印震颤轰鸣动效 (Basalt Gate Seal Slam)
+static func animate_seal_door_slam(
+	panel_node: Control,
+	tree: SceneTree,
+	on_finished: Callable = Callable()
+) -> void:
+	if panel_node == null or tree == null:
+		if on_finished.is_valid():
+			on_finished.call()
+		return
+		
+	var orig_pos := panel_node.position
+	panel_node.pivot_offset = panel_node.size * 0.5
+	panel_node.position.y = orig_pos.y - 30.0
+	panel_node.modulate.a = 0.4
+	
+	var tween: Tween = tree.create_tween().set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+	tween.tween_property(panel_node, "position:y", orig_pos.y, 0.32)
+	tween.parallel().tween_property(panel_node, "modulate:a", 1.0, 0.25)
+	
+	# 落地微弱水平震颤
+	tween.tween_callback(func():
+		shake_control(panel_node, tree, 4.0, 0.15)
+	)
+	
+	if on_finished.is_valid():
+		tween.tween_interval(0.18)
+		tween.tween_callback(on_finished)

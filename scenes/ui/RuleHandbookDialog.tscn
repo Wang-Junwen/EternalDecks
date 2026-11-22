@@ -1,0 +1,171 @@
+[gd_scene load_steps=2 format=3 uid="uid://d01l2xo8jommo"]
+
+[ext_resource type="Script" path="res://scenes/ui/RuleHandbookDialog.gd" id="1_handbook"]
+
+[node name="RuleHandbookDialog" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_handbook")
+
+[node name="Dimmer" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.8)
+
+[node name="Panel" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -540.0
+offset_top = -360.0
+offset_right = 540.0
+offset_bottom = 360.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="MarginContainer" type="MarginContainer" parent="Panel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 20
+
+[node name="VBoxContainer" type="VBoxContainer" parent="Panel/MarginContainer"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Header" type="HBoxContainer" parent="Panel/MarginContainer/VBoxContainer"]
+layout_mode = 2
+
+[node name="TitleLabel" type="Label" parent="Panel/MarginContainer/VBoxContainer/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.95, 0.82, 0.45, 1)
+theme_override_font_sizes/font_size = 24
+text = "📖 《永恒牌》(Eternal Decks) 诸神图鉴与规则手册"
+vertical_alignment = 1
+
+[node name="CloseButton" type="Button" parent="Panel/MarginContainer/VBoxContainer/Header"]
+custom_minimum_size = Vector2(90, 36)
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "✖ 关 闭"
+
+[node name="HSeparator" type="HSeparator" parent="Panel/MarginContainer/VBoxContainer"]
+layout_mode = 2
+
+[node name="TabContainer" type="TabContainer" parent="Panel/MarginContainer/VBoxContainer"]
+layout_mode = 2
+size_flags_vertical = 3
+current_tab = 0
+
+[node name="Stage A 核心规则" type="ScrollContainer" parent="Panel/MarginContainer/VBoxContainer/TabContainer"]
+layout_mode = 2
+metadata/_tab_index = 0
+
+[node name="Margin" type="MarginContainer" parent="Panel/MarginContainer/VBoxContainer/TabContainer/Stage A 核心规则"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 16
+
+[node name="RulesText" type="RichTextLabel" parent="Panel/MarginContainer/VBoxContainer/TabContainer/Stage A 核心规则/Margin"]
+layout_mode = 2
+size_flags_horizontal = 3
+bbcode_enabled = true
+text = "[color=#f1c40f][font_size=20]一、 席位与初始资源[/font_size][/color]
+• [b]3 个魔像席位 (Golem A, B, C)[/b]：每个席位初始 5 张专属基础数字牌，起始抽取 3 张手牌，手牌上限保持 3 张。
+• [b]初始资源[/b]：心心 (Hearts) 2/3 颗、宝石 (Jewels) 0/3 颗、黄金星星 (Stars) 0/4 颗。
+
+[color=#f1c40f][font_size=20]二、 场域放置铁律 (Field Rules)[/font_size][/color]
+• [b]最左紧邻铁律[/b]：出牌至某一行时，必须且只能放置在该行当前最左侧的第一个未占用槽位。
+• [b]相邻数值互斥[/b]：场域中新放置卡牌与紧邻其左侧的卡牌，数值不可相同（Number != Number_left）。
+• [b]相邻花色互斥[/b]：场域中新放置卡牌与紧邻其左侧的卡牌，颜色不可相同（Color != Color_left）。
+
+[color=#f1c40f][font_size=20]三、 三大地形专属约束[/font_size][/color]
+• [b]Row 0 - 山脉 (Mountain)[/b]：放置数值必须[color=#e74c3c]严格递增[/color]（Card_n > Card_n-1）。末端永恒者：[b]Phoenix (凤凰)[/b]。
+• [b]Row 1 - 洞窟 (Cave)[/b]：放置数值必须[color=#3498db]严格递减[/color]（Card_n < Card_n-1）。末端永恒者：[b]Skeleton (骷髅)[/b]。
+• [b]Row 2 - 营地 (Camp)[/b]：无单调性约束，遵循通用相邻互斥放置。末端永恒者：[b]Medusa (美杜莎)[/b]。
+
+[color=#f1c40f][font_size=20]四、 宝石配方体系与生命之河 (River & Jewels)[/font_size][/color]
+• [b]配方 1 (基础双合)[/b]：消耗任意 2 张手牌入河 ➔ 获得 1 颗宝石。
+• [b]配方 2 (三色共鸣)[/b]：消耗 3 张不同颜色的手牌入河 ➔ 获得 1 颗宝石，并[color=#2ecc71]立即恢复 1 颗已消耗的心心[/color]！
+• [b]生命之河滿溢 (River Bonus)[/b]：当河流累计达到 6 张卡牌时，当前席位从稀有牌池抽取 1 张稀有卡牌，随后河流所有卡牌移入弃牌旋涡 (Vortex)。
+
+[color=#f1c40f][font_size=20]五、 传牌行动与胜败判定[/font_size][/color]
+• [b]传牌行动 (Give Card)[/b]：消耗 1 颗心心，将一张手牌传递给另一席位魔像。
+• [b]对局胜利[/b]：收集满 [color=#f39c12]4 颗黄金之星[/color]（唤醒 3 位永恒者各获得 1 颗星，将 3 位永恒者全部净化再获第 4 颗星），达成自然大捷！
+• [b]对局失败[/b]：当轮到某魔像行动时，若该魔像无任何合法行动可执行，全队覆没判负。"
+fit_content = true
+
+[node name="诸神图鉴与诅咒速查" type="ScrollContainer" parent="Panel/MarginContainer/VBoxContainer/TabContainer"]
+visible = false
+layout_mode = 2
+metadata/_tab_index = 1
+
+[node name="Margin" type="MarginContainer" parent="Panel/MarginContainer/VBoxContainer/TabContainer/诸神图鉴与诅咒速查"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 16
+
+[node name="CodexText" type="RichTextLabel" parent="Panel/MarginContainer/VBoxContainer/TabContainer/诸神图鉴与诅咒速查/Margin"]
+layout_mode = 2
+size_flags_horizontal = 3
+bbcode_enabled = true
+text = "[color=#f39c12][font_size=20]🔥 ET-A1: Phoenix 凤凰 (山脉行 Row 0)[/font_size][/color]
+• [b]永恒者特性[/b]：掌管高阶烈火与双色卡牌的古老圣灵。
+• [b]唤醒奖励[/b]：8 张火系专属强力卡牌洗入触发者牌库，获得 1 颗黄金之星。
+• [b]激活诅咒 - 灰烬禁制 (CURSE_PHOENIX_EVEN)[/b]：
+  [color=#e74c3c]所有席位禁止向场域放置偶数数值 (2, 4...) 的卡牌[/color]（打入河流或制宝不受影响）。
+• [b]安抚供奉[/b]：消耗 1 颗宝石进行供奉净化，解除偶数禁制。
+
+[color=#9b59b6][font_size=20]💀 ET-B1: Skeleton 骷髅领主 (洞窟行 Row 1)[/font_size][/color]
+• [b]永恒者特性[/b]：潜伏于暗影深窟的不死王者，带来复生与心心恢复能力。
+• [b]唤醒奖励[/b]：8 张暗系专属牌洗入触发者牌库，获得 1 颗黄金之星。
+• [b]激活诅咒 - 骨冢重压 (CURSE_SKELETON_GIVE_TAX)[/b]：
+  [color=#e74c3c]执行传牌行动时，必须额外弃置 1 张手牌打入生命之河[/color]。
+• [b]安抚供奉[/b]：消耗 1 颗宝石进行供奉净化，解除传牌弃牌税。
+
+[color=#2ecc71][font_size=20]🐍 ET-C1: Medusa 美杜莎 (营地行 Row 2)[/font_size][/color]
+• [b]永恒者特性[/b]：操控剧毒与石化凝视的密林女皇。
+• [b]唤醒奖励[/b]：8 张毒系与控制牌洗入触发者牌库，获得 1 颗黄金之星。
+• [b]激活诅咒 - 石化凝视 (CURSE_MEDUSA_GREEN)[/b]：
+  [color=#e74c3c]所有席位禁止向场域放置绿色 (Green) 卡牌[/color]。
+• [b]安抚供奉[/b]：消耗 1 颗宝石进行供奉净化，解除绿色禁制。
+
+[color=#3498db][font_size=18]🌟 全净化里程碑 (Purification Milestone)[/font_size][/color]
+当场域 3 位永恒者全部被唤醒并均通过宝石供奉净化（状态全部转为 [color=#2ecc71]PURIFIED[/color]），诸神安息，系统自动派发最终的[color=#f1c40f]第 4 颗黄金星星[/color]，团队立即获得对局胜利！"
+fit_content = true
+
+[node name="Footer" type="HBoxContainer" parent="Panel/MarginContainer/VBoxContainer"]
+layout_mode = 2
+alignment = 1
+
+[node name="BottomCloseButton" type="Button" parent="Panel/MarginContainer/VBoxContainer/Footer"]
+custom_minimum_size = Vector2(200, 42)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "✔ 阅 毕 返 回"

@@ -1,0 +1,214 @@
+# 顶部复苏恢复区 (Top Revival Area View, 实物桌布 A 分区, OPT-010)
+# 横向排布 9 个神座槽位 (Slot 1~9)，承载永恒者复苏入驻、▲ 诅咒展示、宝石供奉解咒与黄金星 1/2/3 达成联动
+class_name RevivalAreaView
+extends PanelContainer
+
+signal curse_appease_requested(et_id: StringName)
+
+@onready var slots_container: HBoxContainer = $Margin/VBox/SlotsHBox
+@onready var star1_indicator: Label = $Margin/VBox/HeaderHBox/Star1Badge
+@onready var star2_indicator: Label = $Margin/VBox/HeaderHBox/Star2Badge
+@onready var star3_indicator: Label = $Margin/VBox/HeaderHBox/Star3Badge
+@onready var shrine_count_label: Label = $Margin/VBox/HeaderHBox/ShrineCountLabel
+
+var engine: GameEngine = null
+var slot_panels: Array[PanelContainer] = []
+
+const ROMAN_NUMS: Array[String] = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX"]
+
+func _ready() -> void:
+	_init_styles()
+	_build_shrine_slots()
+
+func _ensure_nodes() -> void:
+	if slots_container == null:
+		slots_container = $Margin/VBox/SlotsHBox
+		star1_indicator = $Margin/VBox/HeaderHBox/Star1Badge
+		star2_indicator = $Margin/VBox/HeaderHBox/Star2Badge
+		star3_indicator = $Margin/VBox/HeaderHBox/Star3Badge
+		shrine_count_label = $Margin/VBox/HeaderHBox/ShrineCountLabel
+
+func _init_styles() -> void:
+	_ensure_nodes()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.08, 0.09, 0.12, 0.95)
+	sb.border_color = ThemeStyles.COLOR_GOLD_ACCENT
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(8)
+	sb.shadow_color = Color(0, 0, 0, 0.4)
+	sb.shadow_size = 6
+	add_theme_stylebox_override("panel", sb)
+
+func setup(p_engine: GameEngine) -> void:
+	engine = p_engine
+	_ensure_nodes()
+	_init_styles()
+	_build_shrine_slots()
+	refresh_view()
+
+func _build_shrine_slots() -> void:
+	_ensure_nodes()
+	if slots_container == null:
+		return
+		
+	for child in slots_container.get_children():
+		child.queue_free()
+	slot_panels.clear()
+	
+	for i in range(9):
+		var slot_p := PanelContainer.new()
+		slot_p.custom_minimum_size = Vector2(170, 95)
+		slot_p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		slot_p.mouse_filter = Control.MOUSE_FILTER_PASS
+		
+		var m := MarginContainer.new()
+		m.add_theme_constant_override("margin_left", 6)
+		m.add_theme_constant_override("margin_top", 4)
+		m.add_theme_constant_override("margin_right", 6)
+		m.add_theme_constant_override("margin_bottom", 4)
+		slot_p.add_child(m)
+		
+		var vb := VBoxContainer.new()
+		vb.add_theme_constant_override("separation", 2)
+		vb.alignment = BoxContainer.ALIGNMENT_CENTER
+		m.add_child(vb)
+		
+		# 顶部神座标题
+		var title_lbl := Label.new()
+		title_lbl.name = "SlotTitle"
+		title_lbl.text = "神座 %s" % ROMAN_NUMS[i]
+		title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		title_lbl.add_theme_font_size_override("font_size", 11)
+		title_lbl.add_theme_color_override("font_color", Color(0.7, 0.72, 0.8))
+		vb.add_child(title_lbl)
+		
+		# 永恒者名称
+		var name_lbl := Label.new()
+		name_lbl.name = "EternalName"
+		name_lbl.text = "(沉睡待复苏)"
+		name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		name_lbl.add_theme_font_size_override("font_size", 12)
+		name_lbl.add_theme_color_override("font_color", Color(0.5, 0.52, 0.58))
+		vb.add_child(name_lbl)
+		
+		# 诅咒说明标签
+		var curse_lbl := Label.new()
+		curse_lbl.name = "CurseLabel"
+		curse_lbl.text = "空座"
+		curse_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		curse_lbl.add_theme_font_size_override("font_size", 10)
+		curse_lbl.add_theme_color_override("font_color", Color(0.45, 0.45, 0.5))
+		curse_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		vb.add_child(curse_lbl)
+		
+		# 供奉按钮
+		var appease_btn := Button.new()
+		appease_btn.name = "AppeaseBtn"
+		appease_btn.text = "💎 供奉"
+		appease_btn.visible = false
+		appease_btn.custom_minimum_size = Vector2(0, 24)
+		appease_btn.add_theme_font_size_override("font_size", 10)
+		ThemeStyles.apply_button_theme(appease_btn)
+		vb.add_child(appease_btn)
+		
+		slots_container.add_child(slot_p)
+		slot_panels.append(slot_p)
+
+func refresh_view() -> void:
+	if engine == null:
+		return
+	var st := engine.get_state()
+	if st == null:
+		return
+		
+	_ensure_nodes()
+	if slot_panels.size() < 9:
+		_build_shrine_slots()
+		
+	var shrine: Array[StringName] = st.revival_shrine
+	var purified_count: int = 0
+	
+	for i in range(9):
+		var slot_p: PanelContainer = slot_panels[i]
+		var title_lbl: Label = slot_p.find_child("SlotTitle", true, false) as Label
+		var name_lbl: Label = slot_p.find_child("EternalName", true, false) as Label
+		var curse_lbl: Label = slot_p.find_child("CurseLabel", true, false) as Label
+		var appease_btn: Button = slot_p.find_child("AppeaseBtn", true, false) as Button
+		
+		if i < shrine.size():
+			var et_id: StringName = shrine[i]
+			var et: EternalState = st.get_eternal(et_id)
+			if et != null:
+				title_lbl.text = "神座 %s: %s" % [ROMAN_NUMS[i], et.eternal_name]
+				title_lbl.add_theme_color_override("font_color", ThemeStyles.COLOR_GOLD_ACCENT)
+				
+				if et.status == EternalState.Status.PURIFIED:
+					purified_count += 1
+					name_lbl.text = "✦ 已供奉净化 ✦"
+					name_lbl.add_theme_color_override("font_color", Color(0.2, 0.9, 0.6))
+					curse_lbl.text = "宝石覆盖 · 诅咒已解除"
+					curse_lbl.add_theme_color_override("font_color", Color(0.5, 0.7, 0.6))
+					appease_btn.visible = false
+					
+					var sb := StyleBoxFlat.new()
+					sb.bg_color = Color(0.08, 0.16, 0.14, 0.95)
+					sb.border_color = Color(0.2, 0.85, 0.55, 0.8)
+					sb.set_border_width_all(2)
+					sb.set_corner_radius_all(6)
+					slot_p.add_theme_stylebox_override("panel", sb)
+				else:
+					name_lbl.text = "▲【%s】生效中" % et.curse_name
+					name_lbl.add_theme_color_override("font_color", Color(0.95, 0.35, 0.35))
+					curse_lbl.text = et.curse_description
+					curse_lbl.add_theme_color_override("font_color", Color(0.85, 0.75, 0.6))
+					appease_btn.visible = true
+					appease_btn.disabled = (st.resources.jewel_count <= 0)
+					
+					# 绑定供奉安抚点击
+					for conn in appease_btn.pressed.get_connections():
+						appease_btn.pressed.disconnect(conn.callable)
+					appease_btn.pressed.connect(func():
+						curse_appease_requested.emit(et_id)
+					)
+					
+					var sb := StyleBoxFlat.new()
+					sb.bg_color = Color(0.18, 0.10, 0.10, 0.95)
+					sb.border_color = Color(0.95, 0.4, 0.3, 0.9)
+					sb.set_border_width_all(2)
+					sb.set_corner_radius_all(6)
+					slot_p.add_theme_stylebox_override("panel", sb)
+		else:
+			# 空神座
+			title_lbl.text = "神座 %s" % ROMAN_NUMS[i]
+			title_lbl.add_theme_color_override("font_color", Color(0.5, 0.52, 0.58))
+			name_lbl.text = "✦ 沉睡待复苏 ✦"
+			name_lbl.add_theme_color_override("font_color", Color(0.35, 0.38, 0.42))
+			curse_lbl.text = "清空对应场地行复苏"
+			curse_lbl.add_theme_color_override("font_color", Color(0.3, 0.32, 0.36))
+			appease_btn.visible = false
+			
+			var sb := StyleBoxFlat.new()
+			sb.bg_color = Color(0.06, 0.07, 0.09, 0.7)
+			sb.border_color = Color(0.25, 0.28, 0.35, 0.35)
+			sb.set_border_width_all(1)
+			sb.set_corner_radius_all(6)
+			slot_p.add_theme_stylebox_override("panel", sb)
+
+	# 更新顶部星星与神座统计指示器
+	if shrine_count_label:
+		shrine_count_label.text = "神座入驻: %d/9 | 已净化: %d/9" % [shrine.size(), purified_count]
+		
+	if star1_indicator:
+		var has_star1: bool = st.resources.is_star_achieved(ObjectiveTracker.STAR_INDEX_1)
+		star1_indicator.text = "★ 星1 (前3位供奉): " + ("【已达成】" if has_star1 else "(%d/3)" % mini(purified_count, 3))
+		star1_indicator.add_theme_color_override("font_color", ThemeStyles.COLOR_GOLD_ACCENT if has_star1 else Color(0.5, 0.5, 0.55))
+		
+	if star2_indicator:
+		var has_star2: bool = st.resources.is_star_achieved(ObjectiveTracker.STAR_INDEX_2)
+		star2_indicator.text = "★ 星2 (中3位供奉): " + ("【已达成】" if has_star2 else "(%d/6)" % mini(purified_count, 6))
+		star2_indicator.add_theme_color_override("font_color", ThemeStyles.COLOR_GOLD_ACCENT if has_star2 else Color(0.5, 0.5, 0.55))
+		
+	if star3_indicator:
+		var has_star3: bool = st.resources.is_star_achieved(ObjectiveTracker.STAR_INDEX_3)
+		star3_indicator.text = "★ 星3 (全9位复苏): " + ("【已达成】" if has_star3 else "(%d/9)" % shrine.size())
+		star3_indicator.add_theme_color_override("font_color", ThemeStyles.COLOR_GOLD_ACCENT if has_star3 else Color(0.5, 0.5, 0.55))

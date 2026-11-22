@@ -1,20 +1,21 @@
-[gd_scene load_steps=3 format=3 uid="uid://c6y7v3x4nmk9p"]
+[gd_scene load_steps=4 format=3 uid="uid://c6y7v3x4nmk9p"]
 
 [ext_resource type="Script" path="res://scenes/board/BoardView.gd" id="1_45dqa"]
+[ext_resource type="PackedScene" uid="uid://dmrevivalarea01" path="res://scenes/board/RevivalAreaView.tscn" id="2_revival"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
-bg_color = Color(0.145, 0.161, 0.188, 0.85)
+bg_color = Color(0.12, 0.13, 0.16, 0.95)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.3, 0.35, 0.42, 0.4)
+border_color = Color(0.35, 0.40, 0.48, 0.45)
 corner_radius_top_left = 8
 corner_radius_top_right = 8
 corner_radius_bottom_right = 8
 corner_radius_bottom_left = 8
-shadow_color = Color(0, 0, 0, 0.3)
-shadow_size = 4
+shadow_color = Color(0, 0, 0, 0.35)
+shadow_size = 6
 
 [node name="BoardView" type="Control"]
 layout_mode = 3
@@ -34,7 +35,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.11, 0.12, 0.14, 1)
+color = Color(0.09, 0.10, 0.12, 1)
 
 [node name="RootMargin" type="MarginContainer" parent="."]
 layout_mode = 1
@@ -44,60 +45,69 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 1
-theme_override_constants/margin_left = 16
-theme_override_constants/margin_top = 12
-theme_override_constants/margin_right = 16
-theme_override_constants/margin_bottom = 12
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 8
 
 [node name="MainVBox" type="VBoxContainer" parent="RootMargin"]
 layout_mode = 2
 mouse_filter = 1
-theme_override_constants/separation = 10
+theme_override_constants/separation = 8
 
-[node name="TopBar" type="HBoxContainer" parent="RootMargin/MainVBox"]
-custom_minimum_size = Vector2(0, 42)
+[node name="TopSection" type="VBoxContainer" parent="RootMargin/MainVBox"]
 layout_mode = 2
 mouse_filter = 1
-theme_override_constants/separation = 20
+theme_override_constants/separation = 4
 
-[node name="StageTitleLabel" type="Label" parent="RootMargin/MainVBox/TopBar"]
+[node name="TopBar" type="HBoxContainer" parent="RootMargin/MainVBox/TopSection"]
+custom_minimum_size = Vector2(0, 34)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.831373, 0.686275, 0.215686, 1)
-theme_override_font_sizes/font_size = 18
+mouse_filter = 1
+theme_override_constants/separation = 16
+
+[node name="StageTitleLabel" type="Label" parent="RootMargin/MainVBox/TopSection/TopBar"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.82, 0.45, 1)
+theme_override_font_sizes/font_size = 16
 text = "✦ Stage A: Nature Star (自然之星) ✦"
 
-[node name="StarTrack" type="HBoxContainer" parent="RootMargin/MainVBox/TopBar"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 6
-
-[node name="TurnLabel" type="Label" parent="RootMargin/MainVBox/TopBar"]
+[node name="TurnLabel" type="Label" parent="RootMargin/MainVBox/TopSection/TopBar"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.9, 0.9, 0.9, 1)
-theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.9, 0.9, 0.95, 1)
+theme_override_font_sizes/font_size = 15
 text = "回合 1 | 当前席位: 【Golem A】"
 horizontal_alignment = 1
 
-[node name="ResetButton" type="Button" parent="RootMargin/MainVBox/TopBar"]
-custom_minimum_size = Vector2(100, 32)
+[node name="ResetButton" type="Button" parent="RootMargin/MainVBox/TopSection/TopBar"]
+custom_minimum_size = Vector2(90, 30)
 layout_mode = 2
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 12
 text = "重新开始"
+
+[node name="PauseButton" type="Button" parent="RootMargin/MainVBox/TopSection/TopBar"]
+custom_minimum_size = Vector2(80, 30)
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "⏸ 菜单"
+
+[node name="RevivalAreaView" parent="RootMargin/MainVBox/TopSection" instance=ExtResource("2_revival")]
+layout_mode = 2
 
 [node name="BodyHBox" type="HBoxContainer" parent="RootMargin/MainVBox"]
 layout_mode = 2
 size_flags_vertical = 3
 mouse_filter = 1
-theme_override_constants/separation = 12
+theme_override_constants/separation = 10
 
-[node name="LeftPanel" type="PanelContainer" parent="RootMargin/MainVBox/BodyHBox"]
-custom_minimum_size = Vector2(180, 0)
+[node name="LeftJewelWorkshop" type="PanelContainer" parent="RootMargin/MainVBox/BodyHBox"]
+custom_minimum_size = Vector2(280, 0)
 layout_mode = 2
 mouse_filter = 1
 theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
 
-[node name="Margin" type="MarginContainer" parent="RootMargin/MainVBox/BodyHBox/LeftPanel"]
+[node name="Margin" type="MarginContainer" parent="RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop"]
 layout_mode = 2
 mouse_filter = 1
 theme_override_constants/margin_left = 10
@@ -105,302 +115,359 @@ theme_override_constants/margin_top = 8
 theme_override_constants/margin_right = 10
 theme_override_constants/margin_bottom = 8
 
-[node name="VBox" type="VBoxContainer" parent="RootMargin/MainVBox/BodyHBox/LeftPanel/Margin"]
+[node name="VBox" type="VBoxContainer" parent="RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin"]
 layout_mode = 2
 mouse_filter = 1
-theme_override_constants/separation = 8
+theme_override_constants/separation = 6
 
-[node name="HeaderLabel" type="Label" parent="RootMargin/MainVBox/BodyHBox/LeftPanel/Margin/VBox"]
+[node name="HeaderLabel" type="Label" parent="RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.831373, 0.686275, 0.215686, 1)
-theme_override_font_sizes/font_size = 14
-text = "✦ 永恒者殿堂 ✦"
+theme_override_colors/font_color = Color(0.2, 0.9, 0.65, 1)
+theme_override_font_sizes/font_size = 13
+text = "✦ 2x4 宝石工坊 (JEWEL WORKSHOP) ✦"
 horizontal_alignment = 1
 
-[node name="EternalsContainer" type="VBoxContainer" parent="RootMargin/MainVBox/BodyHBox/LeftPanel/Margin/VBox"]
+[node name="JewelCountLabel" type="Label" parent="RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox"]
 layout_mode = 2
-size_flags_vertical = 3
-mouse_filter = 1
-theme_override_constants/separation = 10
-alignment = 1
+theme_override_colors/font_color = Color(0.85, 0.88, 0.95, 1)
+theme_override_font_sizes/font_size = 11
+text = "工坊储备: 8/8 宝石"
+horizontal_alignment = 1
 
-[node name="CenterPanel" type="PanelContainer" parent="RootMargin/MainVBox/BodyHBox"]
+[node name="JewelGrid" type="GridContainer" parent="RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 6
+columns = 4
+
+[node name="HSeparator" type="HSeparator" parent="RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="RecipeBox" type="VBoxContainer" parent="RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox"]
+layout_mode = 2
+mouse_filter = 1
+theme_override_constants/separation = 6
+
+[node name="Label" type="Label" parent="RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox/RecipeBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.82, 0.45, 1)
+theme_override_font_sizes/font_size = 11
+text = "【8 大独立单次消耗配方 (2x4)】"
+horizontal_alignment = 1
+
+[node name="RecipeGrid" type="GridContainer" parent="RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox/RecipeBox"]
+layout_mode = 2
+mouse_filter = 1
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
+columns = 2
+
+[node name="BtnRecipe1" type="Button" parent="RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox/RecipeBox/RecipeGrid"]
+custom_minimum_size = Vector2(124, 32)
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+text = "配方 1: 任意 2 张"
+
+[node name="BtnRecipe2" type="Button" parent="RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox/RecipeBox/RecipeGrid"]
+custom_minimum_size = Vector2(124, 32)
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+text = "配方 2: 任意 3 张"
+
+[node name="BtnRecipe3" type="Button" parent="RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox/RecipeBox/RecipeGrid"]
+custom_minimum_size = Vector2(124, 32)
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+text = "配方 3: 同色 3 张"
+
+[node name="BtnRecipe4" type="Button" parent="RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox/RecipeBox/RecipeGrid"]
+custom_minimum_size = Vector2(124, 32)
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+text = "配方 4: 异色 3 张"
+
+[node name="BtnRecipe5" type="Button" parent="RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox/RecipeBox/RecipeGrid"]
+custom_minimum_size = Vector2(124, 32)
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+text = "配方 5: 1或9 (1张)"
+
+[node name="BtnRecipe6" type="Button" parent="RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox/RecipeBox/RecipeGrid"]
+custom_minimum_size = Vector2(124, 32)
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+text = "配方 6: 同数 2 张"
+
+[node name="BtnRecipe7" type="Button" parent="RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox/RecipeBox/RecipeGrid"]
+custom_minimum_size = Vector2(124, 32)
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+text = "配方 7: 同数 3 张"
+
+[node name="BtnRecipe8" type="Button" parent="RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox/RecipeBox/RecipeGrid"]
+custom_minimum_size = Vector2(124, 32)
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+text = "配方 8: 1・5・9 ★4"
+
+[node name="BtnConfirmCraft" type="Button" parent="RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox/RecipeBox"]
+custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.06, 0.84, 0.63, 1)
+theme_override_font_sizes/font_size = 12
+text = "✔ 确认合成宝石并供奉"
+
+[node name="EternalsFallbackContainer" type="VBoxContainer" parent="RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox"]
+visible = false
+layout_mode = 2
+mouse_filter = 1
+
+[node name="CenterFieldPanel" type="PanelContainer" parent="RootMargin/MainVBox/BodyHBox"]
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 1
 theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
 
-[node name="VBox" type="VBoxContainer" parent="RootMargin/MainVBox/BodyHBox/CenterPanel"]
-layout_mode = 2
-mouse_filter = 1
-theme_override_constants/separation = 8
-
-[node name="FieldPanel" type="PanelContainer" parent="RootMargin/MainVBox/BodyHBox/CenterPanel/VBox"]
-layout_mode = 2
-size_flags_vertical = 3
-mouse_filter = 1
-
-[node name="Margin" type="MarginContainer" parent="RootMargin/MainVBox/BodyHBox/CenterPanel/VBox/FieldPanel"]
+[node name="Margin" type="MarginContainer" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel"]
 layout_mode = 2
 mouse_filter = 1
 theme_override_constants/margin_left = 12
-theme_override_constants/margin_top = 6
+theme_override_constants/margin_top = 8
 theme_override_constants/margin_right = 12
-theme_override_constants/margin_bottom = 6
+theme_override_constants/margin_bottom = 8
 
-[node name="VBox" type="VBoxContainer" parent="RootMargin/MainVBox/BodyHBox/CenterPanel/VBox/FieldPanel/Margin"]
+[node name="VBox" type="VBoxContainer" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin"]
 layout_mode = 2
 mouse_filter = 1
-theme_override_constants/separation = 6
+theme_override_constants/separation = 8
 alignment = 1
 
-[node name="Row0" type="HBoxContainer" parent="RootMargin/MainVBox/BodyHBox/CenterPanel/VBox/FieldPanel/Margin/VBox"]
+[node name="Row0" type="HBoxContainer" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox"]
 layout_mode = 2
+size_flags_vertical = 3
 mouse_filter = 1
-theme_override_constants/separation = 14
+theme_override_constants/separation = 12
 alignment = 1
 
-[node name="Tag" type="Label" parent="RootMargin/MainVBox/BodyHBox/CenterPanel/VBox/FieldPanel/Margin/VBox/Row0"]
-custom_minimum_size = Vector2(140, 0)
+[node name="Tag" type="Label" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row0"]
+custom_minimum_size = Vector2(130, 0)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.78, 0.3, 0.2, 1)
-theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.85, 0.38, 0.3, 1)
+theme_override_font_sizes/font_size = 13
 text = "▲【山脉】
 严格递增
 1 < 2 < 3 < 4"
 vertical_alignment = 1
 
-[node name="Slots" type="HBoxContainer" parent="RootMargin/MainVBox/BodyHBox/CenterPanel/VBox/FieldPanel/Margin/VBox/Row0"]
+[node name="Slots" type="HBoxContainer" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row0"]
 layout_mode = 2
+mouse_filter = 1
+theme_override_constants/separation = 10
+
+[node name="SealBonus0" type="Label" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row0"]
+custom_minimum_size = Vector2(110, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7, 0.75, 0.85, 1)
+theme_override_font_sizes/font_size = 11
+text = "第4回石门: 0/4
+奖励: 营地卡"
+vertical_alignment = 1
+
+[node name="Row1" type="HBoxContainer" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
 mouse_filter = 1
 theme_override_constants/separation = 12
-
-[node name="Row1" type="HBoxContainer" parent="RootMargin/MainVBox/BodyHBox/CenterPanel/VBox/FieldPanel/Margin/VBox"]
-layout_mode = 2
-mouse_filter = 1
-theme_override_constants/separation = 14
 alignment = 1
 
-[node name="Tag" type="Label" parent="RootMargin/MainVBox/BodyHBox/CenterPanel/VBox/FieldPanel/Margin/VBox/Row1"]
-custom_minimum_size = Vector2(140, 0)
+[node name="Tag" type="Label" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row1"]
+custom_minimum_size = Vector2(130, 0)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.18, 0.38, 0.53, 1)
-theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.3, 0.6, 0.85, 1)
+theme_override_font_sizes/font_size = 13
 text = "▼【洞窟】
 严格递减
 4 > 3 > 2 > 1"
 vertical_alignment = 1
 
-[node name="Slots" type="HBoxContainer" parent="RootMargin/MainVBox/BodyHBox/CenterPanel/VBox/FieldPanel/Margin/VBox/Row1"]
+[node name="Slots" type="HBoxContainer" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row1"]
 layout_mode = 2
 mouse_filter = 1
-theme_override_constants/separation = 12
+theme_override_constants/separation = 10
 
-[node name="Row2" type="HBoxContainer" parent="RootMargin/MainVBox/BodyHBox/CenterPanel/VBox/FieldPanel/Margin/VBox"]
+[node name="HeartTraySection" type="VBoxContainer" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row1"]
 layout_mode = 2
-mouse_filter = 1
-theme_override_constants/separation = 14
 alignment = 1
 
-[node name="Tag" type="Label" parent="RootMargin/MainVBox/BodyHBox/CenterPanel/VBox/FieldPanel/Margin/VBox/Row2"]
-custom_minimum_size = Vector2(140, 0)
+[node name="HeartLabel" type="Label" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row1/HeartTraySection"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.18, 0.47, 0.39, 1)
-theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.95, 0.4, 0.4, 1)
+theme_override_font_sizes/font_size = 11
+text = "心心 3/3"
+
+[node name="HeartBox" type="HBoxContainer" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row1/HeartTraySection"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="SealBonus1" type="Label" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row1"]
+custom_minimum_size = Vector2(110, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7, 0.75, 0.85, 1)
+theme_override_font_sizes/font_size = 11
+text = "第4回石门: 0/4
+奖励: 恢复心心"
+vertical_alignment = 1
+
+[node name="Row2" type="HBoxContainer" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 1
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="Tag" type="Label" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row2"]
+custom_minimum_size = Vector2(130, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.3, 0.8, 0.6, 1)
+theme_override_font_sizes/font_size = 13
 text = "≠【营地】
 颜色互斥
 相邻花色不同"
 vertical_alignment = 1
 
-[node name="Slots" type="HBoxContainer" parent="RootMargin/MainVBox/BodyHBox/CenterPanel/VBox/FieldPanel/Margin/VBox/Row2"]
-layout_mode = 2
-mouse_filter = 1
-theme_override_constants/separation = 12
-
-[node name="RiverPanel" type="PanelContainer" parent="RootMargin/MainVBox/BodyHBox/CenterPanel/VBox"]
-custom_minimum_size = Vector2(0, 180)
-layout_mode = 2
-mouse_filter = 1
-
-[node name="Margin" type="MarginContainer" parent="RootMargin/MainVBox/BodyHBox/CenterPanel/VBox/RiverPanel"]
-layout_mode = 2
-mouse_filter = 1
-theme_override_constants/margin_left = 12
-theme_override_constants/margin_top = 4
-theme_override_constants/margin_right = 12
-theme_override_constants/margin_bottom = 4
-
-[node name="HBox" type="HBoxContainer" parent="RootMargin/MainVBox/BodyHBox/CenterPanel/VBox/RiverPanel/Margin"]
-layout_mode = 2
-mouse_filter = 1
-theme_override_constants/separation = 14
-alignment = 1
-
-[node name="RiverTitle" type="Label" parent="RootMargin/MainVBox/BodyHBox/CenterPanel/VBox/RiverPanel/Margin/HBox"]
-custom_minimum_size = Vector2(140, 0)
-layout_mode = 2
-theme_override_colors/font_color = Color(0.2, 0.6, 0.8, 1)
-theme_override_font_sizes/font_size = 14
-text = "〰【生命之河】
-满 6 张满溢
-自动清空发稀有牌"
-vertical_alignment = 1
-
-[node name="RiverSlots" type="HBoxContainer" parent="RootMargin/MainVBox/BodyHBox/CenterPanel/VBox/RiverPanel/Margin/HBox"]
-layout_mode = 2
-mouse_filter = 1
-theme_override_constants/separation = 8
-
-[node name="RiverBonusBox" type="VBoxContainer" parent="RootMargin/MainVBox/BodyHBox/CenterPanel/VBox/RiverPanel/Margin/HBox"]
-custom_minimum_size = Vector2(130, 0)
-layout_mode = 2
-mouse_filter = 1
-theme_override_constants/separation = 6
-alignment = 1
-
-[node name="RiverCountLabel" type="Label" parent="RootMargin/MainVBox/BodyHBox/CenterPanel/VBox/RiverPanel/Margin/HBox/RiverBonusBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.8, 0.85, 0.9, 1)
-theme_override_font_sizes/font_size = 12
-text = "河流容量: 0/6"
-
-[node name="RarePreviewLabel" type="Label" parent="RootMargin/MainVBox/BodyHBox/CenterPanel/VBox/RiverPanel/Margin/HBox/RiverBonusBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.83, 0.69, 0.22, 1)
-theme_override_font_sizes/font_size = 11
-text = "稀有牌堆: 2 张"
-
-[node name="RightPanel" type="PanelContainer" parent="RootMargin/MainVBox/BodyHBox"]
-custom_minimum_size = Vector2(280, 0)
-layout_mode = 2
-mouse_filter = 1
-theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
-
-[node name="Margin" type="MarginContainer" parent="RootMargin/MainVBox/BodyHBox/RightPanel"]
-layout_mode = 2
-mouse_filter = 1
-theme_override_constants/margin_left = 12
-theme_override_constants/margin_top = 10
-theme_override_constants/margin_right = 12
-theme_override_constants/margin_bottom = 10
-
-[node name="VBox" type="VBoxContainer" parent="RootMargin/MainVBox/BodyHBox/RightPanel/Margin"]
+[node name="Slots" type="HBoxContainer" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row2"]
 layout_mode = 2
 mouse_filter = 1
 theme_override_constants/separation = 10
 
-[node name="ActionTitle" type="Label" parent="RootMargin/MainVBox/BodyHBox/RightPanel/Margin/VBox"]
+[node name="SealBonus2" type="Label" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row2"]
+custom_minimum_size = Vector2(110, 0)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.831373, 0.686275, 0.215686, 1)
-theme_override_font_sizes/font_size = 14
-text = "✦ 行动决策 (3 选 1) ✦"
-horizontal_alignment = 1
+theme_override_colors/font_color = Color(0.95, 0.82, 0.45, 1)
+theme_override_font_sizes/font_size = 11
+text = "第4回石门: 0/4
+奖励: ★黄金星5"
+vertical_alignment = 1
 
-[node name="ActionsBox" type="VBoxContainer" parent="RootMargin/MainVBox/BodyHBox/RightPanel/Margin/VBox"]
+[node name="RightObjectivePanel" type="PanelContainer" parent="RootMargin/MainVBox/BodyHBox"]
+custom_minimum_size = Vector2(290, 0)
+layout_mode = 2
+mouse_filter = 1
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="Margin" type="MarginContainer" parent="RootMargin/MainVBox/BodyHBox/RightObjectivePanel"]
+layout_mode = 2
+mouse_filter = 1
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 8
+
+[node name="VBox" type="VBoxContainer" parent="RootMargin/MainVBox/BodyHBox/RightObjectivePanel/Margin"]
 layout_mode = 2
 mouse_filter = 1
 theme_override_constants/separation = 8
 
-[node name="BtnPlayMode" type="Button" parent="RootMargin/MainVBox/BodyHBox/RightPanel/Margin/VBox/ActionsBox"]
-custom_minimum_size = Vector2(0, 36)
+[node name="ObjectiveTitle" type="Label" parent="RootMargin/MainVBox/BodyHBox/RightObjectivePanel/Margin/VBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.95, 0.82, 0.45, 1)
+theme_override_font_sizes/font_size = 14
+text = "✦ 关卡目标与星级区 (STAGE) ✦"
+horizontal_alignment = 1
+
+[node name="StarTrack" type="HBoxContainer" parent="RootMargin/MainVBox/BodyHBox/RightObjectivePanel/Margin/VBox"]
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="AbilitySlotLabel" type="Label" parent="RootMargin/MainVBox/BodyHBox/RightObjectivePanel/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75, 0.8, 0.9, 1)
+theme_override_font_sizes/font_size = 11
+text = "A组能力牌收集 (星6): 0/3 张"
+horizontal_alignment = 1
+
+[node name="HSeparator2" type="HSeparator" parent="RootMargin/MainVBox/BodyHBox/RightObjectivePanel/Margin/VBox"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="ActionsBox" type="VBoxContainer" parent="RootMargin/MainVBox/BodyHBox/RightObjectivePanel/Margin/VBox"]
+layout_mode = 2
+mouse_filter = 1
+theme_override_constants/separation = 6
+
+[node name="BtnPlayMode" type="Button" parent="RootMargin/MainVBox/BodyHBox/RightObjectivePanel/Margin/VBox/ActionsBox"]
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
 text = "1. 出牌入场 / 入河"
 
-[node name="BtnCraftMode" type="Button" parent="RootMargin/MainVBox/BodyHBox/RightPanel/Margin/VBox/ActionsBox"]
-custom_minimum_size = Vector2(0, 36)
+[node name="BtnCraftMode" type="Button" parent="RootMargin/MainVBox/BodyHBox/RightObjectivePanel/Margin/VBox/ActionsBox"]
+custom_minimum_size = Vector2(0, 32)
 layout_mode = 2
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 12
 text = "2. 制作宝石 (合成)"
 
-[node name="BtnGiveMode" type="Button" parent="RootMargin/MainVBox/BodyHBox/RightPanel/Margin/VBox/ActionsBox"]
-custom_minimum_size = Vector2(0, 36)
+[node name="BtnGiveMode" type="Button" parent="RootMargin/MainVBox/BodyHBox/RightObjectivePanel/Margin/VBox/ActionsBox"]
+custom_minimum_size = Vector2(0, 32)
 layout_mode = 2
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 12
 text = "3. 传递卡牌 (消耗心心)"
 
-[node name="BtnCancel" type="Button" parent="RootMargin/MainVBox/BodyHBox/RightPanel/Margin/VBox/ActionsBox"]
-custom_minimum_size = Vector2(0, 30)
+[node name="BtnCancel" type="Button" parent="RootMargin/MainVBox/BodyHBox/RightObjectivePanel/Margin/VBox/ActionsBox"]
+custom_minimum_size = Vector2(0, 28)
 layout_mode = 2
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 11
 text = "取消选择 / 返回"
 
-[node name="CraftSubPanel" type="VBoxContainer" parent="RootMargin/MainVBox/BodyHBox/RightPanel/Margin/VBox"]
+[node name="GiveSubPanel" type="VBoxContainer" parent="RootMargin/MainVBox/BodyHBox/RightObjectivePanel/Margin/VBox"]
 visible = false
 layout_mode = 2
 mouse_filter = 1
-theme_override_constants/separation = 6
+theme_override_constants/separation = 4
 
-[node name="Label" type="Label" parent="RootMargin/MainVBox/BodyHBox/RightPanel/Margin/VBox/CraftSubPanel"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.06, 0.84, 0.63, 1)
-theme_override_font_sizes/font_size = 12
-text = "【选择配方】"
-
-[node name="BtnRecipe1" type="Button" parent="RootMargin/MainVBox/BodyHBox/RightPanel/Margin/VBox/CraftSubPanel"]
-custom_minimum_size = Vector2(0, 30)
-layout_mode = 2
-tooltip_text = "消耗手牌中任意 2 张卡牌打入河流，获得 1 颗宝石。"
-theme_override_font_sizes/font_size = 11
-text = "基础配方: 任意 2 张"
-
-[node name="BtnRecipe2" type="Button" parent="RootMargin/MainVBox/BodyHBox/RightPanel/Margin/VBox/CraftSubPanel"]
-custom_minimum_size = Vector2(0, 30)
-layout_mode = 2
-tooltip_text = "消耗 3 张不同颜色手牌打入河流，获得 1 宝石，并复原 1 颗已翻面的心心（若当前无已消耗心心则仅获得宝石）。"
-theme_override_font_sizes/font_size = 11
-text = "三色配方: 3张异色 (复原翻面心心)"
-
-[node name="BtnConfirmCraft" type="Button" parent="RootMargin/MainVBox/BodyHBox/RightPanel/Margin/VBox/CraftSubPanel"]
-custom_minimum_size = Vector2(0, 34)
-layout_mode = 2
-theme_override_colors/font_color = Color(0.06, 0.84, 0.63, 1)
-theme_override_font_sizes/font_size = 13
-text = "✔ 确认合成宝石"
-
-[node name="GiveSubPanel" type="VBoxContainer" parent="RootMargin/MainVBox/BodyHBox/RightPanel/Margin/VBox"]
-visible = false
-layout_mode = 2
-mouse_filter = 1
-theme_override_constants/separation = 6
-
-[node name="TargetLabel" type="Label" parent="RootMargin/MainVBox/BodyHBox/RightPanel/Margin/VBox/GiveSubPanel"]
+[node name="TargetLabel" type="Label" parent="RootMargin/MainVBox/BodyHBox/RightObjectivePanel/Margin/VBox/GiveSubPanel"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.9, 0.4, 0.5, 1)
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 11
 text = "接收席位: 未选择"
 
-[node name="BtnConfirmGive" type="Button" parent="RootMargin/MainVBox/BodyHBox/RightPanel/Margin/VBox/GiveSubPanel"]
-custom_minimum_size = Vector2(0, 34)
+[node name="BtnConfirmGive" type="Button" parent="RootMargin/MainVBox/BodyHBox/RightObjectivePanel/Margin/VBox/GiveSubPanel"]
+custom_minimum_size = Vector2(0, 30)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.9, 0.4, 0.5, 1)
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 12
 text = "✔ 确认传递卡牌"
 
-[node name="RulePanel" type="PanelContainer" parent="RootMargin/MainVBox/BodyHBox/RightPanel/Margin/VBox"]
+[node name="RulePanel" type="PanelContainer" parent="RootMargin/MainVBox/BodyHBox/RightObjectivePanel/Margin/VBox"]
 layout_mode = 2
 size_flags_vertical = 3
 mouse_filter = 1
 
-[node name="Margin" type="MarginContainer" parent="RootMargin/MainVBox/BodyHBox/RightPanel/Margin/VBox/RulePanel"]
+[node name="Margin" type="MarginContainer" parent="RootMargin/MainVBox/BodyHBox/RightObjectivePanel/Margin/VBox/RulePanel"]
 layout_mode = 2
 mouse_filter = 1
-theme_override_constants/margin_left = 8
-theme_override_constants/margin_top = 8
-theme_override_constants/margin_right = 8
-theme_override_constants/margin_bottom = 8
+theme_override_constants/margin_left = 6
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 6
+theme_override_constants/margin_bottom = 6
 
-[node name="RuleLabel" type="Label" parent="RootMargin/MainVBox/BodyHBox/RightPanel/Margin/VBox/RulePanel/Margin"]
+[node name="RuleLabel" type="Label" parent="RootMargin/MainVBox/BodyHBox/RightObjectivePanel/Margin/VBox/RulePanel/Margin"]
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_colors/font_color = Color(0.9, 0.9, 0.9, 1)
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 11
 text = "欢迎来到《永恒牌》！
-点击手牌并放置于高亮槽位以出牌。"
+点击手牌查看合法出牌槽位。"
 autowrap_mode = 3
 
 [node name="BottomArea" type="PanelContainer" parent="RootMargin/MainVBox"]
-custom_minimum_size = Vector2(0, 200)
+custom_minimum_size = Vector2(0, 205)
 layout_mode = 2
 mouse_filter = 1
 theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
@@ -408,80 +475,98 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
 [node name="Margin" type="MarginContainer" parent="RootMargin/MainVBox/BottomArea"]
 layout_mode = 2
 mouse_filter = 1
-theme_override_constants/margin_left = 16
-theme_override_constants/margin_top = 8
-theme_override_constants/margin_right = 16
-theme_override_constants/margin_bottom = 8
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 6
 
 [node name="HBox" type="HBoxContainer" parent="RootMargin/MainVBox/BottomArea/Margin"]
 layout_mode = 2
 mouse_filter = 1
-theme_override_constants/separation = 16
+theme_override_constants/separation = 14
 
-[node name="LeftResources" type="VBoxContainer" parent="RootMargin/MainVBox/BottomArea/Margin/HBox"]
-custom_minimum_size = Vector2(130, 0)
+[node name="RiverSection" type="VBoxContainer" parent="RootMargin/MainVBox/BottomArea/Margin/HBox"]
+custom_minimum_size = Vector2(480, 0)
 layout_mode = 2
 mouse_filter = 1
 theme_override_constants/separation = 4
 alignment = 1
 
-[node name="HeartLabel" type="Label" parent="RootMargin/MainVBox/BottomArea/Margin/HBox/LeftResources"]
+[node name="HeaderHBox" type="HBoxContainer" parent="RootMargin/MainVBox/BottomArea/Margin/HBox/RiverSection"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.9, 0.3, 0.3, 1)
-theme_override_font_sizes/font_size = 12
-text = "心心 2/3"
+theme_override_constants/separation = 12
 
-[node name="HeartBox" type="HBoxContainer" parent="RootMargin/MainVBox/BottomArea/Margin/HBox/LeftResources"]
+[node name="RiverTitle" type="Label" parent="RootMargin/MainVBox/BottomArea/Margin/HBox/RiverSection/HeaderHBox"]
 layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 6
+theme_override_colors/font_color = Color(0.3, 0.7, 0.95, 1)
+theme_override_font_sizes/font_size = 13
+text = "〰【生命之河 (THE RIVER)】"
 
-[node name="LeftSeatsBox" type="VBoxContainer" parent="RootMargin/MainVBox/BottomArea/Margin/HBox"]
+[node name="RiverCountLabel" type="Label" parent="RootMargin/MainVBox/BottomArea/Margin/HBox/RiverSection/HeaderHBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.8, 0.85, 0.9, 1)
+theme_override_font_sizes/font_size = 11
+text = "容量: 0/5"
+
+[node name="RarePreviewLabel" type="Label" parent="RootMargin/MainVBox/BottomArea/Margin/HBox/RiverSection/HeaderHBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.95, 0.82, 0.45, 1)
+theme_override_font_sizes/font_size = 11
+text = "R牌池: 3张 (底牌: 游戏结束)"
+horizontal_alignment = 2
+
+[node name="RiverSlots" type="HBoxContainer" parent="RootMargin/MainVBox/BottomArea/Margin/HBox/RiverSection"]
 layout_mode = 2
 mouse_filter = 1
+theme_override_constants/separation = 8
 alignment = 1
 
-[node name="CenterHandArea" type="VBoxContainer" parent="RootMargin/MainVBox/BottomArea/Margin/HBox"]
+[node name="VSeparator" type="VSeparator" parent="RootMargin/MainVBox/BottomArea/Margin/HBox"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="HandSection" type="HBoxContainer" parent="RootMargin/MainVBox/BottomArea/Margin/HBox"]
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 1
-theme_override_constants/separation = 6
-alignment = 1
+theme_override_constants/separation = 12
 
-[node name="HandTitle" type="Label" parent="RootMargin/MainVBox/BottomArea/Margin/HBox/CenterHandArea"]
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.85, 0.4, 1)
-theme_override_font_sizes/font_size = 13
-text = "【Golem A】专属手牌 (共 3 张)"
-horizontal_alignment = 1
-
-[node name="HandCards" type="HBoxContainer" parent="RootMargin/MainVBox/BottomArea/Margin/HBox/CenterHandArea"]
-custom_minimum_size = Vector2(0, 154)
+[node name="LeftSeatsBox" type="VBoxContainer" parent="RootMargin/MainVBox/BottomArea/Margin/HBox/HandSection"]
 layout_mode = 2
 mouse_filter = 1
-theme_override_constants/separation = 24
 alignment = 1
 
-[node name="RightSeatsBox" type="VBoxContainer" parent="RootMargin/MainVBox/BottomArea/Margin/HBox"]
+[node name="CenterHandArea" type="VBoxContainer" parent="RootMargin/MainVBox/BottomArea/Margin/HBox/HandSection"]
 layout_mode = 2
-mouse_filter = 1
-theme_override_constants/separation = 6
-alignment = 1
-
-[node name="RightResources" type="VBoxContainer" parent="RootMargin/MainVBox/BottomArea/Margin/HBox"]
-custom_minimum_size = Vector2(130, 0)
-layout_mode = 2
+size_flags_horizontal = 3
 mouse_filter = 1
 theme_override_constants/separation = 4
 alignment = 1
 
-[node name="JewelLabel" type="Label" parent="RootMargin/MainVBox/BottomArea/Margin/HBox/RightResources"]
+[node name="HandTitle" type="Label" parent="RootMargin/MainVBox/BottomArea/Margin/HBox/HandSection/CenterHandArea"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.06, 0.84, 0.63, 1)
+theme_override_colors/font_color = Color(1, 0.85, 0.4, 1)
 theme_override_font_sizes/font_size = 12
-text = "宝石 0/3"
+text = "【Golem A】专属手牌 (共 3 张)"
+horizontal_alignment = 1
 
-[node name="JewelBox" type="HBoxContainer" parent="RootMargin/MainVBox/BottomArea/Margin/HBox/RightResources"]
+[node name="HandCards" type="HBoxContainer" parent="RootMargin/MainVBox/BottomArea/Margin/HBox/HandSection/CenterHandArea"]
+custom_minimum_size = Vector2(0, 154)
 layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 6
+mouse_filter = 1
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="RightSeatsBox" type="VBoxContainer" parent="RootMargin/MainVBox/BottomArea/Margin/HBox/HandSection"]
+layout_mode = 2
+mouse_filter = 1
+alignment = 1
+
+[node name="SoloGolemsTray" type="HBoxContainer" parent="RootMargin/MainVBox/BottomArea/Margin/HBox/HandSection"]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 1
+theme_override_constants/separation = 12
+alignment = 1

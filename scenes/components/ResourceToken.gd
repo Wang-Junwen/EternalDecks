@@ -55,26 +55,30 @@ func flip_to(target_active: bool, animated: bool = true) -> void:
 	if _flip_tween and _flip_tween.is_valid():
 		_flip_tween.kill()
 		
+	# 逻辑状态立即确立并更新说明，动画负责平滑视觉过渡
+	is_active = target_active
+	_update_tooltip()
+		
 	pivot_offset = size * 0.5
 	_flip_tween = create_tween()
 	_flip_tween.set_parallel(false)
 	
-	# 阶段 1：向内收缩至 0（0° -> 90° 腾跃腾空）
-	var t1 := _flip_tween.tween_property(self, "scale:x", 0.0, 0.16)
+	# 阶段 1：向内收缩至 0（0° -> 90° 腾跃腾空，伴随微倾角）
+	var t1 := _flip_tween.tween_property(self, "scale:x", 0.0, 0.15)
 	t1.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	_flip_tween.parallel().tween_property(self, "scale:y", 1.15, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_flip_tween.parallel().tween_property(self, "scale:y", 1.15, 0.15).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_flip_tween.parallel().tween_property(self, "rotation_degrees", -8.0, 0.15).set_trans(Tween.TRANS_SINE)
 	
-	# 阶段 2：状态切换并即时重绘（90° 垂直瞬间）
+	# 阶段 2：即时重绘（90° 垂直瞬间）
 	_flip_tween.tween_callback(func():
-		is_active = target_active
-		_update_tooltip()
 		queue_redraw()
 	)
 	
-	# 阶段 3：从 0 展开回 1.0（90° -> 180° 弹性落定）
+	# 阶段 3：从 0 展开回 1.0（90° -> 180° 弹性落定，角度归零）
 	var t2 := _flip_tween.tween_property(self, "scale:x", 1.0, 0.18)
 	t2.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_flip_tween.parallel().tween_property(self, "scale:y", 1.0, 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+	_flip_tween.parallel().tween_property(self, "rotation_degrees", 0.0, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 func _update_tooltip() -> void:
 	match token_type:

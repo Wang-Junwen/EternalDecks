@@ -1,4 +1,4 @@
-# 心心资源与传牌测试套件 (覆盖 R-019 ~ R-020)
+# 心心资源与传牌测试套件 (覆盖 R-019 ~ R-020，对齐官方说明书母本心心双面代币与标准传牌规约)
 extends "res://tests/framework/test_case.gd"
 
 func _init() -> void:
@@ -8,12 +8,13 @@ func run_tests() -> void:
 	test_give_card_basic_transfer_and_heart_cost()
 	test_give_card_heart_exhaustion_interception()
 	test_give_card_invalid_seat_and_hand_errors()
-	test_skeleton_curse_extra_discard_tax()
+	test_continuous_gives_until_exhaustion()
 	test_heart_refresh_mechanics_and_cap()
+	test_restore_all_hearts_from_cave_seal()
 
 func _setup_engine(seed_val: int = 98765) -> GameEngine:
 	var engine = GameEngine.new()
-	engine.initialize_stage_a(seed_val)
+	engine.initialize_stage_a(GameState.GameMode.SOLO_GOLEMS, seed_val)
 	return engine
 
 # R-019: 基础传牌行动、心心消耗与手牌所有权转移
@@ -35,7 +36,7 @@ func test_give_card_basic_transfer_and_heart_cost() -> void:
 	var res = engine.execute_command(cmd)
 	assert_true(res.is_valid, "R-019: 基础传牌行动应成功执行: %s" % res.error_message)
 
-	# 验证心心扣除与已消耗增加
+	# 验证心心扣除与已消耗增加 (双面代币翻面)
 	assert_equal(state.resources.available_hearts, hearts_avail_before - 1, "R-019: 可用心心应减少 1")
 	assert_equal(state.resources.spent_hearts, hearts_spent_before + 1, "R-019: 已消耗心心应增加 1")
 
@@ -61,9 +62,10 @@ func test_give_card_heart_exhaustion_interception() -> void:
 	var p_from = state.get_player(from_seat)
 	var card_to_give = p_from.hand[0]
 
-	# 消耗完全部可用心心
+	# 消耗完全部可用心心 (官方初始 3 颗全部翻面)
 	state.resources.spend_heart(state.resources.available_hearts)
 	assert_equal(state.resources.available_hearts, 0, "前置: 可用心心已归零")
+	assert_equal(state.resources.spent_hearts, 3, "前置: 已消耗心心应为 3")
 
 	var res = RuleEngine.validate_give_card(state, from_seat, to_seat, card_to_give)
 	assert_false(res.is_valid, "R-019: 可用心心为 0 时执行传牌必须被拦截")
@@ -94,76 +96,72 @@ func test_give_card_invalid_seat_and_hand_errors() -> void:
 	assert_false(res_not_hand.is_valid, "传非自身手牌的卡牌应被拦截")
 	assert_equal(res_not_hand.error_code, &"ERR_CARD_NOT_IN_HAND", "错误码应为 ERR_CARD_NOT_IN_HAND")
 
-# 骷髅诅咒 (CURSE_SKELETON_GIVE_TAX): 传牌必须额外指定 1 张牌弃入河流
-func test_skeleton_curse_extra_discard_tax() -> void:
+# 连续传牌直到心心耗尽的完整生命周期测试
+func test_continuous_gives_until_exhaustion() -> void:
 	var engine = _setup_engine()
 	var state = engine.get_state()
-	var from_seat = state.current_seat_id
-	var to_seat = (from_seat + 1) % 3
-	var p_from = state.get_player(from_seat)
+	var p0 = state.get_player(0)
 
-	# 激活骷髅诅咒
-	var skeleton = state.get_eternal(&"ET_SKELETON")
-	skeleton.awaken()
-	assert_true(state.is_curse_active(&"CURSE_SKELETON_GIVE_TAX"), "前置: 骷髅诅咒已激活")
+	# 官方初始 3 颗心心，连续执行 3 次合法传牌
+	assert_equal(state.resources.available_hearts, 3, "初始心心为 3")
 
-	var card_to_give = p_from.hand[0]
-	var card_tax = p_from.hand[1]
+	for i in range(3):
+		var cur_seat = state.current_seat_id
+		var p_cur = state.get_player(cur_seat)
+		var target_seat = (cur_seat + 1) % 3
+		var card = p_cur.hand[0]
+		var cmd = GiveCardCommand.new(cur_seat, target_seat, card)
+		var res = engine.execute_command(cmd)
+		assert_true(res.is_valid, "第 %d 次传牌应成功通过: %s" % [(i + 1), res.error_message])
+		assert_equal(state.resources.available_hearts, 3 - (i + 1), "可用心心扣减正确")
+		assert_equal(state.resources.spent_hearts, i + 1, "已消耗心心累加正确")
 
-	# 1. 骷髅诅咒下未指定额外弃牌 (-1) -> ERR_CURSE_SKELETON_TAX_MISSING
-	var res_missing = RuleEngine.validate_give_card(state, from_seat, to_seat, card_to_give, -1)
-	assert_false(res_missing.is_valid, "骷髅诅咒下未提供额外弃牌应被拦截")
-	assert_equal(res_missing.error_code, &"ERR_CURSE_SKELETON_TAX_MISSING", "错误码应为 ERR_CURSE_SKELETON_TAX_MISSING")
-
-	# 2. 额外弃牌就是被传递卡牌自身 -> ERR_CURSE_SKELETON_TAX_INVALID
-	var res_same_card = RuleEngine.validate_give_card(state, from_seat, to_seat, card_to_give, card_to_give)
-	assert_false(res_same_card.is_valid, "额外弃牌与传递卡牌相同应被拦截")
-	assert_equal(res_same_card.error_code, &"ERR_CURSE_SKELETON_TAX_INVALID", "错误码应为 ERR_CURSE_SKELETON_TAX_INVALID")
-
-	# 3. 额外弃牌不在手牌中 -> ERR_CARD_NOT_IN_HAND
-	var res_tax_not_in_hand = RuleEngine.validate_give_card(state, from_seat, to_seat, card_to_give, 9999)
-	assert_false(res_tax_not_in_hand.is_valid, "额外弃牌不在手牌中应被拦截")
-	assert_equal(res_tax_not_in_hand.error_code, &"ERR_CARD_NOT_IN_HAND", "错误码应为 ERR_CARD_NOT_IN_HAND")
-
-	# 4. 合法指定额外弃牌，执行传牌
-	var cmd = GiveCardCommand.new(from_seat, to_seat, card_to_give, card_tax)
-	var res = engine.execute_command(cmd)
-	assert_true(res.is_valid, "骷髅诅咒下合法提供额外弃牌应成功通过: %s" % res.error_message)
-
-	# 验证卡牌传递到目标席位手牌
-	assert_true(state.get_player(to_seat).hand.has(card_to_give), "传递卡牌已进入目标席位手牌")
-	# 验证额外弃牌进入河流
-	assert_true(state.river_cards.has(card_tax), "额外弃牌已进入生命之河")
-	assert_false(p_from.hand.has(card_tax), "额外弃牌已离开源席位手牌")
-
-	# 验证状态不变量
-	var inv = state.verify_state_invariants()
-	assert_true(inv.is_valid, "骷髅税传牌后状态不变量保持完整")
+	# 第 4 次传牌必须被严格拦截 (心心已耗尽)
+	var cur_seat_4 = state.current_seat_id
+	var p_cur_4 = state.get_player(cur_seat_4)
+	var card_4 = p_cur_4.hand[0]
+	var target_seat_4 = (cur_seat_4 + 1) % 3
+	var cmd_fail = GiveCardCommand.new(cur_seat_4, target_seat_4, card_4)
+	var res_fail = engine.execute_command(cmd_fail)
+	assert_false(res_fail.is_valid, "心心耗尽后第 4 次传牌必须被拦截")
+	assert_equal(res_fail.error_code, &"ERR_NO_HEART_AVAILABLE", "错误码应为 ERR_NO_HEART_AVAILABLE")
 
 # R-020: 心心资源恢复机制与上限约束
 func test_heart_refresh_mechanics_and_cap() -> void:
-	var res = GameResources.new(2, 0, 0)
-	assert_equal(res.available_hearts, 2, "初始可用心心为 2")
+	var res = GameResources.new(3, 8, 0)
+	assert_equal(res.available_hearts, 3, "初始可用心心为 3")
 	assert_equal(res.spent_hearts, 0, "初始已消耗心心为 0")
 
 	# 消耗 2 颗心心
 	res.spend_heart(2)
-	assert_equal(res.available_hearts, 0, "消耗后可用心心为 0")
+	assert_equal(res.available_hearts, 1, "消耗后可用心心为 1")
 	assert_equal(res.spent_hearts, 2, "消耗后已消耗心心为 2")
 
 	# 恢复 1 颗心心
 	var refreshed = res.refresh_heart(1)
 	assert_equal(refreshed, 1, "成功恢复 1 颗心心")
-	assert_equal(res.available_hearts, 1, "当前可用心心应为 1")
+	assert_equal(res.available_hearts, 2, "当前可用心心应为 2")
 	assert_equal(res.spent_hearts, 1, "当前已消耗心心应为 1")
 
 	# 恢复 2 颗心心 (但仅有 1 颗已消耗，应只恢复 1 颗)
 	refreshed = res.refresh_heart(2)
 	assert_equal(refreshed, 1, "只能恢复实际已消耗的心心数 (1 颗)")
-	assert_equal(res.available_hearts, 2, "当前可用心心应为 2")
+	assert_equal(res.available_hearts, 3, "当前可用心心应为 3 (达到上限)")
 	assert_equal(res.spent_hearts, 0, "已消耗心心应归 0")
 
 	# 无已消耗心心时尝试恢复 -> 恢复 0 颗
 	refreshed = res.refresh_heart(1)
 	assert_equal(refreshed, 0, "无消耗心心时恢复量应为 0")
-	assert_equal(res.available_hearts, 2, "可用心心不应超过未消耗状态")
+	assert_equal(res.available_hearts, 3, "可用心心不应超过未消耗状态")
+
+# 官方说明书洞穴第 4 圈封印全量恢复心心 (restore_all_hearts)
+func test_restore_all_hearts_from_cave_seal() -> void:
+	var res = GameResources.new(3, 8, 0)
+	res.spend_heart(3)
+	assert_equal(res.available_hearts, 0, "全部消耗完毕")
+	assert_equal(res.spent_hearts, 3, "已消耗 3 颗")
+
+	var restored = res.restore_all_hearts()
+	assert_equal(restored, 3, "全量恢复应恢复 3 颗心心")
+	assert_equal(res.available_hearts, 3, "可用心心恢复至满额 3 颗")
+	assert_equal(res.spent_hearts, 0, "已消耗心心完全清空")

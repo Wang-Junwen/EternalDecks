@@ -1,68 +1,67 @@
-# 诅咒限制过滤器 (继承 RefCounted，根据当前激活的 Curse 过滤非法行动)
+# 诅咒限制过滤器 (继承 RefCounted，根据神殿中当前激活的 ▲ 诅咒过滤非法出牌)
 class_name CurseFilter
 extends RefCounted
 
+# 兼容常量
 const CURSE_PHOENIX_EVEN: StringName = &"CURSE_PHOENIX_EVEN"
-const CURSE_SKELETON_GIVE_TAX: StringName = &"CURSE_SKELETON_GIVE_TAX"
 const CURSE_MEDUSA_GREEN: StringName = &"CURSE_MEDUSA_GREEN"
+const CURSE_SKELETON_GIVE_TAX: StringName = &"CURSE_SKELETON_GIVE_TAX"
 
-# 校验向场域放置卡牌是否受当前诅咒限制
+# 校验向场域放置卡牌是否受神殿中任意已激活的永恒者诅咒限制
 static func validate_field_card(state: GameState, incoming_card: CardInstance) -> ValidationResult:
-	if incoming_card == null:
+	if incoming_card == null or incoming_card.definition == null:
 		return ValidationResult.failure(&"ERR_INVALID_CARD", "卡牌实例不存在")
 
-	# 1. 检查凤凰诅咒：禁止向场域放置偶数卡牌
-	if state.is_curse_active(CURSE_PHOENIX_EVEN):
-		var eff_num: int = incoming_card.get_effective_number()
-		# 0 为能力牌等特殊牌，非正奇数；如果数值 > 0 且为偶数，则触发限制
-		if eff_num > 0 and (eff_num % 2 == 0):
+	var def: CardDefinition = incoming_card.definition
+	var eff_num: int = incoming_card.get_effective_number()
+
+	# 遍历所有永恒者，检测已复苏 (REVIVED) 且尚未被宝石覆盖供奉的诅咒
+	for et_id in state.eternals:
+		var et: EternalState = state.eternals[et_id]
+		if not et.is_curse_active():
+			continue
+
+		# 1. 检查禁止数字 (如 凤凰 1, 美人鱼 4, 国王 6, 幽灵 5/7, 骷髅 2/8)
+		if not et.forbidden_numbers.is_empty() and et.forbidden_numbers.has(eff_num):
 			return ValidationResult.failure(
-				&"ERR_CURSE_PHOENIX_EVEN",
-				"受到凤凰诅咒（灰烬禁制）限制",
-				"当前禁止向场域放置任何偶数卡牌，请使用宝石安抚诅咒"
+				&"ERR_CURSE_FORBIDDEN_NUMBER",
+				"受到 %s 的诅咒限制（禁止在场域出数字 %d）" % [et.eternal_name, eff_num],
+				"当前禁止向场域放置该数字，请使用宝石供奉解咒"
 			)
 
-	# 2. 检查美杜莎诅咒：禁止向场域放置绿色卡牌
-	if state.is_curse_active(CURSE_MEDUSA_GREEN):
-		if incoming_card.has_color(CardDefinition.CardColor.GREEN):
+		# 2. 检查女巫诅咒：禁止打出稀有卡牌 (R 牌)
+		if et.forbid_rare_cards and incoming_card.is_rare():
 			return ValidationResult.failure(
-				&"ERR_CURSE_MEDUSA_GREEN",
-				"受到美杜莎诅咒（石化凝视）限制",
-				"当前禁止向场域放置任何绿色卡牌，请使用宝石安抚诅咒"
+				&"ERR_CURSE_FORBIDDEN_RARE",
+				"受到女巫的诅咒限制（场地区域禁止打出稀有卡牌）",
+				"请先使用宝石供奉女巫神座解除限制"
 			)
 
-	return ValidationResult.success()
+		# 3. 检查美杜莎诅咒：禁止打出红色与红绿双色卡
+		if et.eternal_id == &"ET_MEDUSA":
+			if def.primary_color == CardDefinition.CardColor.RED or def.is_red_green_dual():
+				return ValidationResult.failure(
+					&"ERR_CURSE_FORBIDDEN_COLOR",
+					"受到美杜莎的诅咒限制（禁止打出红色与红绿双色卡）",
+					"请先使用宝石供奉美杜莎神座解除限制"
+				)
 
-# 校验传牌行动是否满足骷髅诅咒额外弃牌要求
-static func validate_give_action(
-	state: GameState,
-	extra_discard_id: int,
-	hand_cards: Array[int],
-	given_card_id: int
-) -> ValidationResult:
-	if not state.is_curse_active(CURSE_SKELETON_GIVE_TAX):
-		return ValidationResult.success()
+		# 4. 检查米诺陶诅咒：禁止打出蓝色与蓝黄双色卡
+		if et.eternal_id == &"ET_MINOTAUR":
+			if def.primary_color == CardDefinition.CardColor.BLUE or def.is_blue_yellow_dual():
+				return ValidationResult.failure(
+					&"ERR_CURSE_FORBIDDEN_COLOR",
+					"受到米诺陶的诅咒限制（禁止打出蓝色与蓝黄双色卡）",
+					"请先使用宝石供奉米诺陶神座解除限制"
+				)
 
-	# 激活骨冢重压：必须指定额外 1 张手牌弃入河流
-	if extra_discard_id == -1:
-		return ValidationResult.failure(
-			&"ERR_CURSE_SKELETON_TAX_MISSING",
-			"受到骷髅诅咒（骨冢重压）限制",
-			"传牌必须额外指定 1 张手牌弃入河流"
-		)
-
-	if extra_discard_id == given_card_id:
-		return ValidationResult.failure(
-			&"ERR_CURSE_SKELETON_TAX_INVALID",
-			"额外弃牌不能是被传递的同一张卡牌",
-			"请选择手牌中不同的卡牌作为额外弃牌"
-		)
-
-	if not hand_cards.has(extra_discard_id):
-		return ValidationResult.failure(
-			&"ERR_CARD_NOT_IN_HAND",
-			"额外弃置的卡牌不在当前席位手牌中",
-			"请从当前手牌中选择用于支付诅咒的卡牌"
-		)
+		# 5. 检查克拉肯诅咒：禁止打出绿色与红绿双色卡
+		if et.eternal_id == &"ET_KRAKEN":
+			if def.primary_color == CardDefinition.CardColor.GREEN or def.is_red_green_dual():
+				return ValidationResult.failure(
+					&"ERR_CURSE_FORBIDDEN_COLOR",
+					"受到克拉肯的诅咒限制（禁止打出绿色与红绿双色卡）",
+					"请先使用宝石供奉克拉肯神座解除限制"
+				)
 
 	return ValidationResult.success()

@@ -1,6 +1,8 @@
 [gd_scene load_steps=2 format=3 uid="uid://b08titlemain"]
 
 [ext_resource type="Script" path="res://scenes/title/TitleScreen.gd" id="1_titlescreen"]
+[ext_resource type="Script" path="res://scenes/title/OuroborosBadge.gd" id="2_badge"]
+[ext_resource type="PackedScene" uid="uid://dmplayercountmodal01" path="res://scenes/ui/PlayerCountModal.tscn" id="3_modal"]
 
 [node name="TitleScreen" type="Control"]
 layout_mode = 3
@@ -53,6 +55,27 @@ theme_override_font_sizes/font_size = 16
 theme_override_colors/font_color = Color(0.6, 0.6, 0.65, 1)
 text = "- A Cooperative Limited-Communication Puzzle -"
 horizontal_alignment = 1
+
+[node name="CenterBadge" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -60.0
+offset_top = -180.0
+offset_right = 60.0
+offset_bottom = -60.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="OuroborosBadge" type="Control" parent="CenterBadge"]
+custom_minimum_size = Vector2(110, 110)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("2_badge")
 
 [node name="VBoxContainer" type="VBoxContainer" parent="."]
 layout_mode = 1
@@ -107,3 +130,6 @@ theme_override_font_sizes/font_size = 14
 theme_override_colors/font_color = Color(0.4, 0.4, 0.45, 1)
 text = "v2.0 (Official Hiroken 27 Rules Specification)"
 horizontal_alignment = 1
+
+[node name="PlayerCountModal" parent="." instance=ExtResource("3_modal")]
+layout_mode = 1

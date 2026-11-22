@@ -15,7 +15,7 @@ func run_tests() -> void:
 
 func _setup_engine(seed_val: int = 54321) -> GameEngine:
 	var engine = GameEngine.new()
-	engine.initialize_stage_a(seed_val)
+	engine.initialize_stage_a(GameState.GameMode.SOLO_GOLEMS, seed_val)
 	return engine
 
 # 破坏性测试 1：部分净化（1位或2位永恒者已净化）绝对不会误发第 4 颗星
@@ -27,13 +27,17 @@ func test_destructive_partial_purify_never_grants_star() -> void:
 	var skeleton = state.get_eternal(&"ET_SKELETON")
 	var medusa = state.get_eternal(&"ET_MEDUSA")
 
-	phoenix.awaken()
-	skeleton.awaken()
-	medusa.awaken()
-	state.resources.star_count = 3
+	phoenix.status = EternalState.Status.REVIVED
+	skeleton.status = EternalState.Status.REVIVED
+	medusa.status = EternalState.Status.REVIVED
+	state.revival_shrine = [&"ET_PHOENIX", &"ET_SKELETON", &"ET_MEDUSA"]
+
+	state.resources.award_star(ObjectiveTracker.STAR_INDEX_4)
+	state.resources.award_star(ObjectiveTracker.STAR_INDEX_5)
+	state.resources.award_star(ObjectiveTracker.STAR_INDEX_6)
 	state.resources.jewel_count = 3
 
-	# 仅净化 Phoenix
+	# 仅净化 Phoenix (1/3 净化)
 	var ok1 = engine.appease_curse(&"ET_PHOENIX")
 	assert_true(ok1, "QA-01: 净化凤凰应成功")
 	assert_equal(state.resources.star_count, 3, "QA-01: 仅净化 1 位永恒者绝不能获得第 4 颗星")
@@ -42,23 +46,23 @@ func test_destructive_partial_purify_never_grants_star() -> void:
 	# 仅净化 Skeleton (2/3 净化)
 	var ok2 = engine.appease_curse(&"ET_SKELETON")
 	assert_true(ok2, "QA-01: 净化骷髅应成功")
-	assert_equal(state.resources.star_count, 3, "QA-01: 净化 2 位永恒者依然未达成全净化，星星保持 3 颗")
+	assert_equal(state.resources.star_count, 3, "QA-01: 净化 2 位永恒者依然未达成前3供奉，星星保持 3 颗")
 	assert_false(state.is_victory, "QA-01: 净化 2 位永恒者绝不能触发胜利")
 	assert_false(state.is_game_over, "QA-01: 对局必须继续进行")
 
-# 破坏性测试 2：处于 SLEEPING (沉睡/未唤醒) 状态的永恒者免疫供奉，不能被越权净化
+# 破坏性测试 2：处于 UNREVIVED (沉睡/未复苏) 状态的永恒者免疫供奉，不能被越权净化
 func test_destructive_sleeping_eternal_immune_to_appease() -> void:
 	var engine = _setup_engine()
 	var state = engine.get_state()
 
 	var phoenix = state.get_eternal(&"ET_PHOENIX")
-	assert_equal(phoenix.status, EternalState.Status.SLEEPING, "QA-02: 前置确认凤凰处于 SLEEPING 状态")
+	assert_equal(phoenix.status, EternalState.Status.UNREVIVED, "QA-02: 前置确认凤凰处于 UNREVIVED 状态")
 	state.resources.jewel_count = 2
 
 	# 试图供奉沉睡中的永恒者
 	var ok = engine.appease_curse(&"ET_PHOENIX")
 	assert_false(ok, "QA-02: 尝试供奉沉睡中的永恒者必须被拦截拒绝 (返回 false)")
-	assert_equal(phoenix.status, EternalState.Status.SLEEPING, "QA-02: 永恒者状态必须保持 SLEEPING")
+	assert_equal(phoenix.status, EternalState.Status.UNREVIVED, "QA-02: 永恒者状态必须保持 UNREVIVED")
 	assert_equal(state.resources.jewel_count, 2, "QA-02: 宝石资源严禁被非法扣除")
 
 # 破坏性测试 3：防重复供奉（对已 PURIFIED 的永恒者再次供奉必须被拒绝且不扣宝石）
@@ -67,7 +71,8 @@ func test_destructive_re_purify_already_purified_eternal_blocked() -> void:
 	var state = engine.get_state()
 
 	var phoenix = state.get_eternal(&"ET_PHOENIX")
-	phoenix.awaken()
+	phoenix.status = EternalState.Status.REVIVED
+	state.revival_shrine = [&"ET_PHOENIX"]
 	state.resources.jewel_count = 3
 
 	# 第一次正常净化
@@ -87,15 +92,16 @@ func test_destructive_zero_jewel_appease_rejected() -> void:
 	var state = engine.get_state()
 
 	var skeleton = state.get_eternal(&"ET_SKELETON")
-	skeleton.awaken()
+	skeleton.status = EternalState.Status.REVIVED
+	state.revival_shrine = [&"ET_SKELETON"]
 	state.resources.jewel_count = 0
 
 	var ok = engine.appease_curse(&"ET_SKELETON")
 	assert_false(ok, "QA-04: 宝石数量为 0 时供奉必须被拦截 (返回 false)")
-	assert_equal(skeleton.status, EternalState.Status.AWAKENED, "QA-04: 永恒者诅咒必须保持激活状态")
+	assert_equal(skeleton.status, EternalState.Status.REVIVED, "QA-04: 永恒者诅咒必须保持激活状态")
 	assert_equal(state.resources.jewel_count, 0, "QA-04: 宝石数保持 0")
 
-# 破坏性测试 5：里程碑结算幂等性测试（防止重复调用 check_all_eternals_purified_milestone 刷星）
+# 破坏性测试 5：里程碑结算幂等性测试（防止重复调用 evaluate_stars 刷星）
 func test_destructive_milestone_idempotency_no_duplicate_stars() -> void:
 	var engine = _setup_engine()
 	var state = engine.get_state()
@@ -104,13 +110,17 @@ func test_destructive_milestone_idempotency_no_duplicate_stars() -> void:
 	var skeleton = state.get_eternal(&"ET_SKELETON")
 	var medusa = state.get_eternal(&"ET_MEDUSA")
 
-	phoenix.awaken()
-	skeleton.awaken()
-	medusa.awaken()
-	state.resources.star_count = 3
+	phoenix.status = EternalState.Status.REVIVED
+	skeleton.status = EternalState.Status.REVIVED
+	medusa.status = EternalState.Status.REVIVED
+	state.revival_shrine = [&"ET_PHOENIX", &"ET_SKELETON", &"ET_MEDUSA"]
+
+	state.resources.award_star(ObjectiveTracker.STAR_INDEX_4)
+	state.resources.award_star(ObjectiveTracker.STAR_INDEX_5)
+	state.resources.award_star(ObjectiveTracker.STAR_INDEX_6)
 	state.resources.jewel_count = 3
 
-	# 依次净化达成 4 星
+	# 依次净化达成 4 星 (获得星 1)
 	engine.appease_curse(&"ET_PHOENIX")
 	engine.appease_curse(&"ET_SKELETON")
 	engine.appease_curse(&"ET_MEDUSA")
@@ -118,31 +128,31 @@ func test_destructive_milestone_idempotency_no_duplicate_stars() -> void:
 	assert_equal(state.resources.star_count, 4, "QA-05: 达成 4 颗星")
 	assert_true(state.is_victory, "QA-05: 达成胜利")
 
-	# 极端破坏性操作：多次手动调用里程碑检查函数，验证幂等防御
-	var re_milestone1 = ActionResolver.check_all_eternals_purified_milestone(state)
-	assert_false(re_milestone1, "QA-05: 已有 4 星时再次触发里程碑必须返回 false")
+	# 极端破坏性操作：多次手动调用星星评估，验证幂等防御
+	ObjectiveTracker.evaluate_stars(state)
 	assert_equal(state.resources.star_count, 4, "QA-05: 重复结算绝不能产生第 5 颗星")
 
-	var re_milestone2 = ActionResolver.check_all_eternals_purified_milestone(state)
-	assert_false(re_milestone2, "QA-05: 多次重复结算依然返回 false")
+	ObjectiveTracker.evaluate_stars(state)
 	assert_equal(state.resources.star_count, 4, "QA-05: 星星总数严防溢出，必须严格维持 4 颗")
 
 # 破坏性测试 6：对局达成全净化胜利后，所有后续行动必须被坚决拦截 (ERR_GAME_OVER)
 func test_destructive_game_over_strictly_locks_all_subsequent_actions() -> void:
 	var engine = _setup_engine()
 	var state = engine.get_state()
-	var active_seat = state.current_seat_id
-	var player = state.get_player(active_seat)
 
 	var phoenix = state.get_eternal(&"ET_PHOENIX")
 	var skeleton = state.get_eternal(&"ET_SKELETON")
 	var medusa = state.get_eternal(&"ET_MEDUSA")
 
-	phoenix.awaken()
-	skeleton.awaken()
-	medusa.awaken()
-	state.resources.star_count = 3
-	state.resources.jewel_count = 4 # 多给 1 颗宝石以供后续破坏性测试
+	phoenix.status = EternalState.Status.REVIVED
+	skeleton.status = EternalState.Status.REVIVED
+	medusa.status = EternalState.Status.REVIVED
+	state.revival_shrine = [&"ET_PHOENIX", &"ET_SKELETON", &"ET_MEDUSA"]
+
+	state.resources.award_star(ObjectiveTracker.STAR_INDEX_4)
+	state.resources.award_star(ObjectiveTracker.STAR_INDEX_5)
+	state.resources.award_star(ObjectiveTracker.STAR_INDEX_6)
+	state.resources.jewel_count = 4
 
 	# 全净化胜利
 	engine.appease_curse(&"ET_PHOENIX")
@@ -151,6 +161,9 @@ func test_destructive_game_over_strictly_locks_all_subsequent_actions() -> void:
 
 	assert_true(state.is_victory, "QA-06: 游戏已宣布胜利")
 	assert_true(state.is_game_over, "QA-06: 游戏已结束锁定")
+
+	var active_seat = state.current_seat_id
+	var player = state.get_player(active_seat)
 
 	# 1. 尝试再次调用 appease_curse
 	var ok_appease = engine.appease_curse(&"ET_PHOENIX")
@@ -170,7 +183,7 @@ func test_destructive_game_over_strictly_locks_all_subsequent_actions() -> void:
 
 	# 4. 尝试执行传牌命令 (GiveCardCommand)
 	var target_seat = (active_seat + 1) % 3
-	var give_cmd = GiveCardCommand.new(active_seat, target_seat, player.hand[0], -1)
+	var give_cmd = GiveCardCommand.new(active_seat, target_seat, player.hand[0])
 	var give_res = engine.execute_command(give_cmd)
 	assert_false(give_res.is_valid, "QA-06: 游戏结束后传牌命令必须被拦截")
 	assert_equal(give_res.error_code, &"ERR_GAME_OVER", "QA-06: 传牌拦截错误码必须为 ERR_GAME_OVER")

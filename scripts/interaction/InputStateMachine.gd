@@ -76,7 +76,7 @@ func on_hand_card_clicked(instance_id: int) -> void:
 			if selected_craft_cards.has(instance_id):
 				selected_craft_cards.erase(instance_id)
 			else:
-				var max_needed := 3 if selected_craft_recipe == RuleEngine.RECIPE_COLOR_3 else 2
+				var max_needed := get_recipe_required_card_count(selected_craft_recipe)
 				if selected_craft_cards.size() >= max_needed:
 					selected_craft_cards.pop_front()
 				selected_craft_cards.append(instance_id)
@@ -224,8 +224,7 @@ func confirm_give_card() -> void:
 	var cmd := GiveCardCommand.new(
 		st.current_seat_id,
 		selected_give_target_seat,
-		selected_hand_card_id,
-		selected_give_extra_card
+		selected_hand_card_id
 	)
 	var res := engine.execute_command(cmd)
 	action_executed.emit(cmd, res)
@@ -311,10 +310,10 @@ func _update_craft_mode_feedback() -> void:
 	if engine == null:
 		return
 	var st := engine.get_state()
-	var needed := 3 if selected_craft_recipe == RuleEngine.RECIPE_COLOR_3 else 2
+	var needed := get_recipe_required_card_count(selected_craft_recipe)
 	var current := selected_craft_cards.size()
 	
-	if selected_craft_recipe == RuleEngine.RECIPE_COLOR_3:
+	if selected_craft_recipe == RuleEngine.RECIPE_COLOR_3 or selected_craft_recipe == RuleEngine.RECIPE_4:
 		var spent := st.resources.spent_hearts if (st and st.resources) else 0
 		var heart_hint := ""
 		if spent == 0:
@@ -326,11 +325,37 @@ func _update_craft_mode_feedback() -> void:
 			feedback_updated.emit("【三色共鸣配方】需 3 张不同颜色手牌打入河流%s。请在手牌中选择（已选 %d/3）。" % [heart_hint, current], false)
 		else:
 			feedback_updated.emit("【三色共鸣配方】已选定 3 张材料手牌%s。点击下方【确认合成】打入河流并制宝。" % heart_hint, false)
+		return
+	
+	var recipe_names := {
+		RuleEngine.RECIPE_1: "配方 1: 任意 2 张",
+		RuleEngine.RECIPE_2: "配方 2: 任意 3 张",
+		RuleEngine.RECIPE_3: "配方 3: 同色 3 张",
+		RuleEngine.RECIPE_4: "配方 4: 异色 3 张",
+		RuleEngine.RECIPE_5: "配方 5: 1 或 9 (1张)",
+		RuleEngine.RECIPE_6: "配方 6: 同数 2 张",
+		RuleEngine.RECIPE_7: "配方 7: 同数 3 张",
+		RuleEngine.RECIPE_8: "配方 8: 1・5・9 奇迹合成"
+	}
+	var r_name: String = recipe_names.get(selected_craft_recipe, String(selected_craft_recipe))
+	
+	if current < needed:
+		var extra_hint := ""
+		if selected_craft_recipe == RuleEngine.RECIPE_8:
+			extra_hint = "（合成可同时获得 1 宝石与 ★黄金星 4）"
+		feedback_updated.emit("【%s】需选定 %d 张素材手牌打入河流%s（已选 %d/%d）。" % [r_name, needed, extra_hint, current, needed], false)
 	else:
-		if current < needed:
-			feedback_updated.emit("【基础宝石配方】需任意 2 张手牌打入河流。请在手牌中选择（已选 %d/2）。" % current, false)
-		else:
-			feedback_updated.emit("【基础宝石配方】已满足要求，点击下方【确认合成】打入河流并获得 1 宝石。", false)
+		feedback_updated.emit("【%s】素材已就绪（%d/%d），点击下方【确认合成】打入河流并制宝。" % [r_name, current, needed], false)
+
+# 获取指定配方所需的卡牌数量
+static func get_recipe_required_card_count(recipe_id: StringName) -> int:
+	match recipe_id:
+		RuleEngine.RECIPE_5:
+			return 1
+		RuleEngine.RECIPE_1, RuleEngine.RECIPE_6:
+			return 2
+		_:
+			return 3
 
 func _update_give_mode_feedback() -> void:
 	if engine == null:

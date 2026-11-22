@@ -15,6 +15,7 @@ func run_tests() -> void:
 	test_solo_golem_insight_draw()
 	test_pass_and_play_handover_flow()
 	test_ui_dialogs_instantiation()
+	await test_main_e2e_real_scene_tree_flow()
 
 func test_scene_router_save_and_unlock() -> void:
 	print("  >>> 子测试: SceneRouter 存档与战役关卡解锁")
@@ -108,31 +109,125 @@ func test_pass_and_play_handover_flow() -> void:
 	assert_true(controller.pending_incoming_cards.is_empty(), "待查验暗置牌队列已清空并揭示入正式手牌")
 
 func test_ui_dialogs_instantiation() -> void:
-	print("  >>> 子测试: UI 界面实例化完整性")
+	print("  >>> 子测试: UI 界面进树挂载与生命周期真实测试")
 	
-	# 1. 标题界面
+	var tree := Engine.get_main_loop() as SceneTree
+	assert_not_null(tree, "全局 SceneTree 必须有效存在")
+	if tree == null or tree.root == null:
+		return
+	
+	# 1. 标题界面挂载进树并驱动 process_frame
 	var title_scene = load("res://scenes/title/TitleScreen.tscn").instantiate()
 	assert_not_null(title_scene, "TitleScreen 必须能正常实例化")
+	tree.root.add_child(title_scene)
+	await tree.process_frame
 	assert_not_null(title_scene.get_node("VBoxContainer/SoloButton"), "必须包含单人模式按钮")
 	assert_not_null(title_scene.get_node("VBoxContainer/PassPlayButton"), "必须包含本地多人按钮")
-	title_scene.queue_free()
+	tree.root.remove_child(title_scene)
+	title_scene.free()
+	await tree.process_frame
 	
-	# 2. 选关大地图
+	# 2. 选关大地图挂载进树并驱动 process_frame
 	var select_scene = load("res://scenes/stages/StageSelectScreen.tscn").instantiate()
 	assert_not_null(select_scene, "StageSelectScreen 必须能正常实例化")
+	tree.root.add_child(select_scene)
+	await tree.process_frame
 	assert_not_null(select_scene.get_node("BriefingPanel/VBoxContainer/StartButton"), "必须包含出征按钮")
-	select_scene.queue_free()
+	tree.root.remove_child(select_scene)
+	select_scene.free()
+	await tree.process_frame
 	
-	# 3. 暂停菜单
+	# 3. 暂停菜单挂载进树并驱动 process_frame
 	var pause_scene = load("res://scenes/ui/PauseDialog.tscn").instantiate()
 	assert_not_null(pause_scene, "PauseDialog 必须能正常实例化")
+	tree.root.add_child(pause_scene)
+	await tree.process_frame
 	assert_false(pause_scene.visible, "暂停菜单初始应为隐藏状态")
-	pause_scene.queue_free()
+	tree.root.remove_child(pause_scene)
+	pause_scene.free()
+	await tree.process_frame
 	
-	# 4. 换人遮罩
+	# 4. 换人遮罩挂载进树并驱动 process_frame
 	var handover_scene = load("res://scenes/ui/TurnHandoverOverlay.tscn").instantiate()
 	assert_not_null(handover_scene, "TurnHandoverOverlay 必须能正常实例化")
+	tree.root.add_child(handover_scene)
+	await tree.process_frame
 	assert_false(handover_scene.visible, "换人遮罩初始应为隐藏状态")
 	handover_scene.display_handover(2)
 	assert_true(handover_scene.visible, "display_handover 后遮罩应立即可见")
-	handover_scene.queue_free()
+	tree.root.remove_child(handover_scene)
+	handover_scene.free()
+	await tree.process_frame
+
+## BUG-002 & BUG-003 端到端真实进树测试 (挂载入全局场景树驱动 process_frame)
+func test_main_e2e_real_scene_tree_flow() -> void:
+	print("  >>> 子测试: Main.tscn 真实场景树挂载与完整流转 E2E 测试")
+	
+	var tree := Engine.get_main_loop() as SceneTree
+	assert_not_null(tree, "全局 SceneTree 必须有效存在")
+	if tree == null or tree.root == null:
+		return
+		
+	var main_res := load("res://scenes/main/Main.tscn") as PackedScene
+	assert_not_null(main_res, "Main.tscn 必须能够成功 load")
+	
+	var main_node = main_res.instantiate()
+	assert_not_null(main_node, "Main.tscn 必须能够成功 instantiate")
+	
+	# 挂载进全局树，触发完整生命周期
+	tree.root.add_child(main_node)
+	await tree.process_frame
+	await tree.process_frame
+	
+	# 1. 验证标题界面正常进树加载
+	var title_screen = main_node.get("title_screen")
+	assert_not_null(title_screen, "Main 进入场景树后必须成功初始化 TitleScreen")
+	var solo_btn: Button = title_screen.get_node_or_null("VBoxContainer/SoloButton") as Button
+	var handbook_btn: Button = title_screen.get_node_or_null("VBoxContainer/HandbookButton") as Button
+	assert_not_null(solo_btn, "TitleScreen 必须存在 SoloButton")
+	assert_not_null(handbook_btn, "TitleScreen 必须存在 HandbookButton")
+	
+	# 2. 模拟点击【📖 诸神图鉴与规则手册】按钮 (BUG-003 端到端闭环验证)
+	handbook_btn.pressed.emit()
+	await tree.process_frame
+	var handbook_dialog = main_node.get("rule_handbook_dialog")
+	assert_not_null(handbook_dialog, "点击图鉴按钮后 Main 必须创建 RuleHandbookDialog 实例")
+	assert_true(handbook_dialog.visible, "RuleHandbookDialog 弹窗必须处于可见展示态")
+	
+	# 模拟点击图鉴右上角关闭按钮
+	var close_btn: Button = handbook_dialog.get_node_or_null("Panel/MarginContainer/VBoxContainer/Header/CloseButton") as Button
+	assert_not_null(close_btn, "RuleHandbookDialog 必须包含 CloseButton")
+	close_btn.pressed.emit()
+	await tree.process_frame
+	assert_false(handbook_dialog.visible, "点击关闭后 RuleHandbookDialog 必须恢复隐藏态")
+	
+	# 3. 模拟点击【🔮 单人探索 (魔像崛起)】按钮 (BUG-002 端到端闭环验证: 触发 StageSelectScreen._ready() & _build_stage_cards())
+	solo_btn.pressed.emit()
+	await tree.process_frame
+	await tree.process_frame
+	
+	var stage_select_screen = main_node.get("stage_select_screen")
+	assert_not_null(stage_select_screen, "点击单人模式后必须成功流转至 StageSelectScreen")
+	var stage_container: HBoxContainer = stage_select_screen.stage_container
+	assert_not_null(stage_container, "StageSelectScreen 必须存在 stage_container")
+	assert_equal(stage_container.get_child_count(), 4, "战役大地图必须成功渲染 4 张关卡卡片 (彻底排除 theme_override 运行时崩溃)")
+	
+	# 4. 模拟点击选关界面出征按钮，验证完整载入对局 BoardView
+	var start_btn: Button = stage_select_screen.start_btn
+	assert_not_null(start_btn, "StageSelectScreen 必须存在 start_btn")
+	assert_false(start_btn.disabled, "Stage A 初始开放状态下出征按钮必须为可点击态")
+	
+	start_btn.pressed.emit()
+	await tree.process_frame
+	await tree.process_frame
+	
+	var board_view = main_node.get("board_view")
+	var game_engine = main_node.get("engine")
+	assert_not_null(board_view, "点击出征后必须成功载入 BoardView 桌面")
+	assert_not_null(game_engine, "核心纯逻辑 GameEngine 必须完成初始化")
+	assert_equal(game_engine.get_state().resources.star_count, 0, "对局初始星星数应为 0")
+	
+	# 清理节点，防止内存泄露
+	main_node.queue_free()
+	await tree.process_frame
+

@@ -1,29 +1,35 @@
-# UI 与表现层自动化集成测试
+# UI 与表现层自动化集成测试 (挂载入场景树驱动真实引擎生命周期)
 class_name TestUIFlow
 extends TestCase
 
-func run_tests() -> void:
-	test_ui_initialization()
-	test_ui_play_card_interaction()
-	test_ui_craft_mode_flow()
-	test_ui_give_mode_flow()
-	test_ui_appease_curse_flow()
-	test_ui_game_over_dialog()
-	test_ui_opt001_opt002_heart_token_and_recipe_feedback()
+func _init() -> void:
+	super._init("UI 与表现层自动化测试")
 
-func _attach_and_ready(node: Node) -> Node:
+func run_tests() -> void:
+	await test_ui_initialization()
+	await test_ui_play_card_interaction()
+	await test_ui_craft_mode_flow()
+	await test_ui_give_mode_flow()
+	await test_ui_appease_curse_flow()
+	await test_ui_game_over_dialog()
+	await test_ui_opt001_opt002_heart_token_and_recipe_feedback()
+
+func _mount_scene(node: Node) -> Node:
 	var tree := Engine.get_main_loop() as SceneTree
 	if tree != null and tree.root != null:
 		tree.root.add_child(node)
-	if not node.is_node_ready():
-		node.propagate_notification(Node.NOTIFICATION_READY)
+		await tree.process_frame
 	return node
 
-func _call_ready_recursive(node: Node) -> void:
-	for child in node.get_children():
-		_call_ready_recursive(child)
-	if node.has_method("_ready"):
-		node._ready()
+func _unmount_and_free(node: Node) -> void:
+	if node == null:
+		return
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree != null and tree.root != null and node.get_parent() == tree.root:
+		tree.root.remove_child(node)
+	node.free()
+	if tree != null:
+		await tree.process_frame
 
 func test_ui_initialization() -> void:
 	print("\n>>> 开始测试: UI 初始化与场景加载")
@@ -36,7 +42,7 @@ func test_ui_initialization() -> void:
 	var board: BoardView = board_scene.instantiate()
 	assert_true(board != null, "BoardView 应能成功实例化")
 	
-	_attach_and_ready(board)
+	await _mount_scene(board)
 	board.setup(engine)
 	
 	assert_true(board.field_slot_nodes.size() == 3, "场域应有 3 行插槽")
@@ -44,7 +50,7 @@ func test_ui_initialization() -> void:
 	assert_true(board.river_slot_nodes.size() == 6, "河流应有 6 个插槽")
 	assert_true(board.hand_card_nodes.size() == 3, "初始手牌数量应为 3 张")
 	
-	board.free()
+	await _unmount_and_free(board)
 
 func test_ui_play_card_interaction() -> void:
 	print("\n>>> 开始测试: UI 出牌交互闭环")
@@ -52,7 +58,7 @@ func test_ui_play_card_interaction() -> void:
 	engine.initialize_stage_a(42)
 	
 	var board: BoardView = load("res://scenes/board/BoardView.tscn").instantiate()
-	_attach_and_ready(board)
+	await _mount_scene(board)
 	board.setup(engine)
 	
 	var player := engine.get_state().get_current_player()
@@ -88,15 +94,21 @@ func test_ui_play_card_interaction() -> void:
 		assert_true(board.state_machine.current_state == InputStateMachine.State.IDLE, "出牌入河后状态机应重置回 IDLE")
 		assert_true(engine.get_state().river_cards.has(first_card_id), "河流应包含打出的手牌")
 		
-	board.free()
+	await _unmount_and_free(board)
 
 func test_ui_craft_mode_flow() -> void:
 	print("\n>>> 开始测试: UI 制作宝石交互流")
 	var engine := GameEngine.new()
 	engine.initialize_stage_a(42)
+	# 满足 C-02 硬约束：神殿中至少有 1 位已复苏神明
+	var phoenix = engine.get_state().get_eternal(&"ET_PHOENIX")
+	if phoenix:
+		phoenix.revive_into_shrine(0)
+		if not engine.get_state().revival_shrine.has(&"ET_PHOENIX"):
+			engine.get_state().revival_shrine.append(&"ET_PHOENIX")
 	
 	var board: BoardView = load("res://scenes/board/BoardView.tscn").instantiate()
-	_attach_and_ready(board)
+	await _mount_scene(board)
 	board.setup(engine)
 	
 	board.state_machine.start_craft_mode(RuleEngine.RECIPE_BASIC_2)
@@ -111,10 +123,10 @@ func test_ui_craft_mode_flow() -> void:
 	var old_jewels := engine.get_state().resources.jewel_count
 	board.state_machine.confirm_craft_jewel()
 	
-	assert_true(engine.get_state().resources.jewel_count == old_jewels + 1, "宝石数量应增加 1")
+	assert_true(engine.get_state().resources.jewel_count == old_jewels - 1, "宝石储备应减少 1 颗供奉神明")
 	assert_true(board.state_machine.current_state == InputStateMachine.State.IDLE, "合成后应重置回 IDLE")
 	
-	board.free()
+	await _unmount_and_free(board)
 
 func test_ui_give_mode_flow() -> void:
 	print("\n>>> 开始测试: UI 传递卡牌交互流")
@@ -122,7 +134,7 @@ func test_ui_give_mode_flow() -> void:
 	engine.initialize_stage_a(42)
 	
 	var board: BoardView = load("res://scenes/board/BoardView.tscn").instantiate()
-	_attach_and_ready(board)
+	await _mount_scene(board)
 	board.setup(engine)
 	
 	board.state_machine.start_give_mode()
@@ -143,7 +155,7 @@ func test_ui_give_mode_flow() -> void:
 	assert_true(engine.get_state().get_player(target_seat).has_card_in_hand(card_to_give), "目标席位手牌应包含接收的卡牌")
 	assert_true(board.state_machine.current_state == InputStateMachine.State.IDLE, "传牌后应重置回 IDLE")
 	
-	board.free()
+	await _unmount_and_free(board)
 
 func test_ui_appease_curse_flow() -> void:
 	print("\n>>> 开始测试: UI 供奉诅咒与全净化交互流")
@@ -151,7 +163,7 @@ func test_ui_appease_curse_flow() -> void:
 	engine.initialize_stage_a(42)
 	
 	var board: BoardView = load("res://scenes/board/BoardView.tscn").instantiate()
-	_attach_and_ready(board)
+	await _mount_scene(board)
 	board.setup(engine)
 
 	var st := engine.get_state()
@@ -159,10 +171,13 @@ func test_ui_appease_curse_flow() -> void:
 	var skeleton := st.get_eternal(&"ET_SKELETON")
 	var medusa := st.get_eternal(&"ET_MEDUSA")
 
-	phoenix.awaken()
-	skeleton.awaken()
-	medusa.awaken()
-	st.resources.star_count = 3
+	phoenix.status = EternalState.Status.REVIVED
+	skeleton.status = EternalState.Status.REVIVED
+	medusa.status = EternalState.Status.REVIVED
+	st.revival_shrine = [&"ET_PHOENIX", &"ET_SKELETON", &"ET_MEDUSA"]
+	st.resources.award_star(ObjectiveTracker.STAR_INDEX_4)
+	st.resources.award_star(ObjectiveTracker.STAR_INDEX_5)
+	st.resources.award_star(ObjectiveTracker.STAR_INDEX_6)
 	st.resources.jewel_count = 3
 
 	# 通过 UI 交互状态机供奉前两位
@@ -181,7 +196,7 @@ func test_ui_appease_curse_flow() -> void:
 	assert_true(st.is_victory, "全净化后应达成胜利")
 	assert_true(st.is_game_over, "全净化后游戏应已结束")
 
-	board.free()
+	await _unmount_and_free(board)
 
 func test_ui_game_over_dialog() -> void:
 	print("\n>>> 开始测试: UI 胜负弹窗逻辑")
@@ -189,7 +204,7 @@ func test_ui_game_over_dialog() -> void:
 	assert_true(dialog_scene != null, "GameOverDialog.tscn 应能加载")
 	
 	var dialog: GameOverDialog = dialog_scene.instantiate()
-	_attach_and_ready(dialog)
+	await _mount_scene(dialog)
 	
 	assert_true(not dialog.visible, "初始对话框应隐藏")
 	dialog.show_victory(10, 4)
@@ -200,14 +215,14 @@ func test_ui_game_over_dialog() -> void:
 	assert_true(dialog.visible, "显示失败后应可见")
 	assert_true(dialog.title_label.text.contains("失败"), "标题应包含失败文本")
 	
-	dialog.free()
+	await _unmount_and_free(dialog)
 
 func test_ui_opt001_opt002_heart_token_and_recipe_feedback() -> void:
 	print("\n>>> 开始测试: 【OPT-001 & OPT-002】心心双面代币与三色配方文案提示")
 	
 	# 1. 验证 ResourceToken 独立双面翻转与 Tooltip
 	var token: ResourceToken = load("res://scenes/components/ResourceToken.tscn").instantiate()
-	_attach_and_ready(token)
+	await _mount_scene(token)
 	token.set_token(ResourceToken.TokenType.HEART, true)
 	assert_true(token.is_active, "心心初始应为可用态")
 	assert_true(token.tooltip_text.contains("正面可用"), "Tooltip 应包含正面可用描述")
@@ -218,13 +233,13 @@ func test_ui_opt001_opt002_heart_token_and_recipe_feedback() -> void:
 	
 	token.flip_to(true, false)
 	assert_true(token.is_active, "再次翻转后应恢复正面可用态")
-	token.free()
+	await _unmount_and_free(token)
 	
 	# 2. 验证 BoardView 与 InputStateMachine 中的 OPT-001 配方提示
 	var engine := GameEngine.new()
 	engine.initialize_stage_a(42)
 	var board: BoardView = load("res://scenes/board/BoardView.tscn").instantiate()
-	_attach_and_ready(board)
+	await _mount_scene(board)
 	board.setup(engine)
 	
 	assert_true(board.btn_recipe_color.text.contains("复原翻面心心"), "配方按钮文案应明确包含复原翻面心心")
@@ -248,7 +263,7 @@ func test_ui_opt001_opt002_heart_token_and_recipe_feedback() -> void:
 	var res := engine.get_state().resources
 	assert_true(board.heart_token_nodes.size() == res.max_hearts, "应创建对应上限数量的心心实体代币")
 	assert_true(board.heart_token_nodes[0].is_active == true, "第 1 颗心心代币应处于正面可用态")
-	assert_true(board.heart_token_nodes[1].is_active == false, "消耗 1 颗后第 2 颗心心代币应处于反面已翻面态")
+	assert_true(board.heart_token_nodes[res.max_hearts - 1].is_active == false, "消耗 1 颗后末尾心心代币应处于反面已翻面态")
 	assert_true(board.heart_count_label.text.contains("已翻面 1"), "心心计数标签应展示已翻面数量")
 	
-	board.free()
+	await _unmount_and_free(board)

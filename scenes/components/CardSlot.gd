@@ -1,4 +1,4 @@
-# 卡牌插槽组件 (场域与生命之河插槽，支持合法放置高亮光晕脉冲与落牌容纳)
+# 卡牌插槽组件 (场域与生命之河插槽，支持合法放置高亮光晕脉冲、拖拽吸附与落牌容纳)
 class_name CardSlot
 extends Control
 
@@ -11,6 +11,7 @@ signal slot_clicked(row_index: int, slot_index: int, is_river: bool)
 
 var current_card_view: Control = null
 var pulse_tween: Tween
+var is_drag_hovered: bool = false
 
 @onready var bg_panel: Panel = $BgPanel
 @onready var card_holder: CenterContainer = $CardHolder
@@ -19,6 +20,7 @@ var pulse_tween: Tween
 func _ready() -> void:
 	custom_minimum_size = ThemeStyles.CARD_SIZE_SLOT
 	size = ThemeStyles.CARD_SIZE_SLOT
+	pivot_offset = size * 0.5
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	
 	gui_input.connect(_on_gui_input)
@@ -38,6 +40,35 @@ func set_legal(legal: bool) -> void:
 	is_legal = legal
 	_update_style()
 
+# --- OPT-004: 原生拖放接收 (Drag & Drop Receiver) ---
+
+func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
+	if not (data is Dictionary and data.get("type", "") == "card"):
+		return false
+	if is_occupied():
+		return false
+	if not is_legal:
+		# 悬停非法槽位时触发拒斥震颤反馈
+		CardAnimator.animate_illegal_slot_reject(self, get_tree())
+		return false
+	return true
+
+func _drop_data(_at_position: Vector2, data: Variant) -> void:
+	if _can_drop_data(_at_position, data):
+		# 触发吸附落地与落牌信号
+		scale = Vector2(1.08, 1.08)
+		var drop_tween := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		drop_tween.tween_property(self, "scale", Vector2.ONE, 0.16)
+		slot_clicked.emit(row_index, slot_index, is_river)
+
+func _notification(what: int) -> void:
+	match what:
+		NOTIFICATION_DRAG_BEGIN:
+			pass
+		NOTIFICATION_DRAG_END:
+			if scale != Vector2.ONE:
+				create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT).tween_property(self, "scale", Vector2.ONE, 0.12)
+
 func set_card_view(card_view: Control) -> void:
 	clear_card_view()
 	if card_view != null and card_holder != null:
@@ -46,6 +77,8 @@ func set_card_view(card_view: Control) -> void:
 		card_view.position = Vector2.ZERO
 		if card_view.has_method("set_interactive"):
 			card_view.is_interactive = false
+		# 落入槽位瞬间播放微撞击反馈动画
+		CardAnimator.animate_card_snap_to_slot(card_view, self, get_tree())
 	_update_style()
 
 func clear_card_view() -> void:
@@ -93,10 +126,10 @@ func _update_style() -> void:
 		var sb := ThemeStyles.create_slot_style(true, false)
 		bg_panel.add_theme_stylebox_override("panel", sb)
 		
-		# 亮青色光晕脉冲动效
+		# 亮青色光晕微光脉冲动效
 		pulse_tween = create_tween().set_loops()
-		pulse_tween.tween_property(bg_panel, "modulate:a", 0.6, 0.45)
-		pulse_tween.tween_property(bg_panel, "modulate:a", 1.0, 0.45)
+		pulse_tween.tween_property(bg_panel, "modulate:a", 0.65, 0.40)
+		pulse_tween.tween_property(bg_panel, "modulate:a", 1.0, 0.40)
 	else:
 		bg_panel.modulate.a = 1.0
 		mouse_default_cursor_shape = Control.CURSOR_ARROW
@@ -104,11 +137,15 @@ func _update_style() -> void:
 		bg_panel.add_theme_stylebox_override("panel", sb)
 
 func _on_mouse_entered() -> void:
-	if is_legal:
+	if is_legal and not is_occupied():
 		bg_panel.modulate = Color(1.2, 1.2, 1.2, 1.0)
+		var t := create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		t.tween_property(self, "scale", Vector2(1.05, 1.05), 0.1)
 
 func _on_mouse_exited() -> void:
 	bg_panel.modulate = Color(1.0, 1.0, 1.0, 1.0)
+	var t := create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	t.tween_property(self, "scale", Vector2(1.0, 1.0), 0.1)
 
 func _on_gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:

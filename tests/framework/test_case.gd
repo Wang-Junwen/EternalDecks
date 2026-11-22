@@ -19,7 +19,7 @@ func run() -> void:
 	failed_count = 0
 	failure_messages.clear()
 	print("\n>>> 开始测试套件: 【%s】" % test_suite_name)
-	run_tests()
+	await run_tests()
 	print("--- 套件【%s】完成: 通过 %d / 失败 %d" % [test_suite_name, passed_count, failed_count])
 	if failed_count > 0:
 		for msg in failure_messages:

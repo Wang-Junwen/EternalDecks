@@ -1,8 +1,9 @@
-# 牌桌总视图 (16:9 响应式布局，五大核心分区与交互表现总控)
+# 牌桌总视图 (16:9 响应式实物桌布 5 大分区重构与交互表现总控)
 class_name BoardView
 extends Control
 
 signal restart_game_requested()
+signal return_to_stage_select_requested()
 
 # 预制体引用
 const PREFAB_NUMBER_CARD := preload("res://scenes/cards/NumberCardView.tscn")
@@ -11,56 +12,70 @@ const PREFAB_ETERNAL_CARD := preload("res://scenes/cards/EternalCardView.tscn")
 const PREFAB_CARD_SLOT := preload("res://scenes/components/CardSlot.tscn")
 const PREFAB_SEAT_PANEL := preload("res://scenes/components/PlayerSeatPanel.tscn")
 const PREFAB_TOKEN := preload("res://scenes/components/ResourceToken.tscn")
+const PREFAB_PAUSE_DIALOG := preload("res://scenes/ui/PauseDialog.tscn")
 
 var engine: GameEngine
 var state_machine: InputStateMachine
+var pause_dialog: PauseDialog
 
-# 控件引用
-# 顶部栏
-@onready var stage_title_label: Label = $RootMargin/MainVBox/TopBar/StageTitleLabel
-@onready var turn_label: Label = $RootMargin/MainVBox/TopBar/TurnLabel
-@onready var star_track_box: HBoxContainer = $RootMargin/MainVBox/TopBar/StarTrack
-@onready var reset_button: Button = $RootMargin/MainVBox/TopBar/ResetButton
+# -------------------------------------------------------------
+# 控件引用 (严格对齐 BoardView.tscn 5 大分区节点树)
+# -------------------------------------------------------------
+# 1. 顶部复苏神座区 (A 分区)
+@onready var stage_title_label: Label = $RootMargin/MainVBox/TopSection/TopBar/StageTitleLabel
+@onready var turn_label: Label = $RootMargin/MainVBox/TopSection/TopBar/TurnLabel
+@onready var reset_button: Button = $RootMargin/MainVBox/TopSection/TopBar/ResetButton
+@onready var pause_button: Button = $RootMargin/MainVBox/TopSection/TopBar/PauseButton
+@onready var revival_area: RevivalAreaView = $RootMargin/MainVBox/TopSection/RevivalAreaView
 
-# 左侧永恒者殿堂
-@onready var eternals_container: VBoxContainer = $RootMargin/MainVBox/BodyHBox/LeftPanel/Margin/VBox/EternalsContainer
+# 2. 左侧 2x4 宝石工坊 (B 分区)
+@onready var jewel_count_label: Label = $RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox/JewelCountLabel
+@onready var jewel_grid: GridContainer = $RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox/JewelGrid
+@onready var recipe_grid: GridContainer = $RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox/RecipeBox/RecipeGrid
+@onready var btn_recipe_basic: Button = $RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox/RecipeBox/RecipeGrid/BtnRecipe1
+@onready var btn_recipe_color: Button = $RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox/RecipeBox/RecipeGrid/BtnRecipe4
+@onready var btn_recipe_159: Button = $RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox/RecipeBox/RecipeGrid/BtnRecipe8
+@onready var btn_confirm_craft: Button = $RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox/RecipeBox/BtnConfirmCraft
+@onready var eternals_container: VBoxContainer = $RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox/EternalsFallbackContainer
+var recipe_buttons: Dictionary = {} # recipe_id -> Button
 
-# 中央场域与河流
-@onready var row_mountain_slots: HBoxContainer = $RootMargin/MainVBox/BodyHBox/CenterPanel/VBox/FieldPanel/Margin/VBox/Row0/Slots
-@onready var row_cave_slots: HBoxContainer = $RootMargin/MainVBox/BodyHBox/CenterPanel/VBox/FieldPanel/Margin/VBox/Row1/Slots
-@onready var row_camp_slots: HBoxContainer = $RootMargin/MainVBox/BodyHBox/CenterPanel/VBox/FieldPanel/Margin/VBox/Row2/Slots
-@onready var river_slots_container: HBoxContainer = $RootMargin/MainVBox/BodyHBox/CenterPanel/VBox/RiverPanel/Margin/HBox/RiverSlots
-@onready var river_count_label: Label = $RootMargin/MainVBox/BodyHBox/CenterPanel/VBox/RiverPanel/Margin/HBox/RiverBonusBox/RiverCountLabel
-@onready var river_rare_preview: Label = $RootMargin/MainVBox/BodyHBox/CenterPanel/VBox/RiverPanel/Margin/HBox/RiverBonusBox/RarePreviewLabel
+# 3. 中央三行场地与封印石门 (C 分区)
+@onready var row_mountain_slots: HBoxContainer = $RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row0/Slots
+@onready var seal_bonus_0: Label = $RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row0/SealBonus0
+@onready var row_cave_slots: HBoxContainer = $RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row1/Slots
+@onready var heart_count_label: Label = $RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row1/HeartTraySection/HeartLabel
+@onready var heart_tray: HBoxContainer = $RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row1/HeartTraySection/HeartBox
+@onready var seal_bonus_1: Label = $RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row1/SealBonus1
+@onready var row_camp_slots: HBoxContainer = $RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row2/Slots
+@onready var seal_bonus_2: Label = $RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row2/SealBonus2
 
-# 底部手牌与资源托盘
-@onready var current_player_label: Label = $RootMargin/MainVBox/BottomArea/Margin/HBox/CenterHandArea/HandTitle
-@onready var hand_container: HBoxContainer = $RootMargin/MainVBox/BottomArea/Margin/HBox/CenterHandArea/HandCards
-@onready var left_seats_container: VBoxContainer = $RootMargin/MainVBox/BottomArea/Margin/HBox/LeftSeatsBox
-@onready var right_seats_container: VBoxContainer = $RootMargin/MainVBox/BottomArea/Margin/HBox/RightSeatsBox
-@onready var heart_tray: HBoxContainer = $RootMargin/MainVBox/BottomArea/Margin/HBox/LeftResources/HeartBox
-@onready var jewel_tray: HBoxContainer = $RootMargin/MainVBox/BottomArea/Margin/HBox/RightResources/JewelBox
-@onready var heart_count_label: Label = $RootMargin/MainVBox/BottomArea/Margin/HBox/LeftResources/HeartLabel
-@onready var jewel_count_label: Label = $RootMargin/MainVBox/BottomArea/Margin/HBox/RightResources/JewelLabel
+# 4. 右侧关卡与星级区 (D 分区)
+@onready var star_track_box: HBoxContainer = $RootMargin/MainVBox/BodyHBox/RightObjectivePanel/Margin/VBox/StarTrack
+@onready var ability_slot_label: Label = $RootMargin/MainVBox/BodyHBox/RightObjectivePanel/Margin/VBox/AbilitySlotLabel
+@onready var btn_mode_play: Button = $RootMargin/MainVBox/BodyHBox/RightObjectivePanel/Margin/VBox/ActionsBox/BtnPlayMode
+@onready var btn_mode_craft: Button = $RootMargin/MainVBox/BodyHBox/RightObjectivePanel/Margin/VBox/ActionsBox/BtnCraftMode
+@onready var btn_mode_give: Button = $RootMargin/MainVBox/BodyHBox/RightObjectivePanel/Margin/VBox/ActionsBox/BtnGiveMode
+@onready var btn_cancel_action: Button = $RootMargin/MainVBox/BodyHBox/RightObjectivePanel/Margin/VBox/ActionsBox/BtnCancel
+@onready var give_sub_panel: VBoxContainer = $RootMargin/MainVBox/BodyHBox/RightObjectivePanel/Margin/VBox/GiveSubPanel
+@onready var give_target_label: Label = $RootMargin/MainVBox/BodyHBox/RightObjectivePanel/Margin/VBox/GiveSubPanel/TargetLabel
+@onready var btn_confirm_give: Button = $RootMargin/MainVBox/BodyHBox/RightObjectivePanel/Margin/VBox/GiveSubPanel/BtnConfirmGive
+@onready var rule_explanation_label: Label = $RootMargin/MainVBox/BodyHBox/RightObjectivePanel/Margin/VBox/RulePanel/Margin/RuleLabel
 
-# 右侧行动与规则反馈
-@onready var rule_explanation_label: Label = $RootMargin/MainVBox/BodyHBox/RightPanel/Margin/VBox/RulePanel/Margin/RuleLabel
-@onready var btn_mode_play: Button = $RootMargin/MainVBox/BodyHBox/RightPanel/Margin/VBox/ActionsBox/BtnPlayMode
-@onready var btn_mode_craft: Button = $RootMargin/MainVBox/BodyHBox/RightPanel/Margin/VBox/ActionsBox/BtnCraftMode
-@onready var btn_mode_give: Button = $RootMargin/MainVBox/BodyHBox/RightPanel/Margin/VBox/ActionsBox/BtnGiveMode
-@onready var btn_cancel_action: Button = $RootMargin/MainVBox/BodyHBox/RightPanel/Margin/VBox/ActionsBox/BtnCancel
-@onready var craft_sub_panel: VBoxContainer = $RootMargin/MainVBox/BodyHBox/RightPanel/Margin/VBox/CraftSubPanel
-@onready var btn_recipe_basic: Button = $RootMargin/MainVBox/BodyHBox/RightPanel/Margin/VBox/CraftSubPanel/BtnRecipe1
-@onready var btn_recipe_color: Button = $RootMargin/MainVBox/BodyHBox/RightPanel/Margin/VBox/CraftSubPanel/BtnRecipe2
-@onready var btn_confirm_craft: Button = $RootMargin/MainVBox/BodyHBox/RightPanel/Margin/VBox/CraftSubPanel/BtnConfirmCraft
-@onready var give_sub_panel: VBoxContainer = $RootMargin/MainVBox/BodyHBox/RightPanel/Margin/VBox/GiveSubPanel
-@onready var give_target_label: Label = $RootMargin/MainVBox/BodyHBox/RightPanel/Margin/VBox/GiveSubPanel/TargetLabel
-@onready var btn_confirm_give: Button = $RootMargin/MainVBox/BodyHBox/RightPanel/Margin/VBox/GiveSubPanel/BtnConfirmGive
+# 5. 底部生命之河与差异化手牌区 (E 分区)
+@onready var river_slots_container: HBoxContainer = $RootMargin/MainVBox/BottomArea/Margin/HBox/RiverSection/RiverSlots
+@onready var river_count_label: Label = $RootMargin/MainVBox/BottomArea/Margin/HBox/RiverSection/HeaderHBox/RiverCountLabel
+@onready var river_rare_preview: Label = $RootMargin/MainVBox/BottomArea/Margin/HBox/RiverSection/HeaderHBox/RarePreviewLabel
+@onready var left_seats_container: VBoxContainer = $RootMargin/MainVBox/BottomArea/Margin/HBox/HandSection/LeftSeatsBox
+@onready var right_seats_container: VBoxContainer = $RootMargin/MainVBox/BottomArea/Margin/HBox/HandSection/RightSeatsBox
+@onready var center_hand_area: VBoxContainer = $RootMargin/MainVBox/BottomArea/Margin/HBox/HandSection/CenterHandArea
+@onready var current_player_label: Label = $RootMargin/MainVBox/BottomArea/Margin/HBox/HandSection/CenterHandArea/HandTitle
+@onready var hand_container: HBoxContainer = $RootMargin/MainVBox/BottomArea/Margin/HBox/HandSection/CenterHandArea/HandCards
+@onready var solo_golems_tray: HBoxContainer = $RootMargin/MainVBox/BottomArea/Margin/HBox/HandSection/SoloGolemsTray
 
-# 缓存插槽引用 (3x4) 与 河流插槽 (6)
-var field_slot_nodes: Array = [] # Array[Array[CardSlot]]
+# 缓存与数据结构
+var field_slot_nodes: Array = [] # Array[Array[CardSlot]] (3x4)
 var river_slot_nodes: Array[CardSlot] = []
-var eternal_view_nodes: Dictionary = {} # et_id -> EternalCardView
+var eternal_view_nodes: Dictionary = {} # et_id -> EternalCardView (降级备用)
 var seat_panel_nodes: Dictionary = {} # seat_id -> PlayerSeatPanel
 var hand_card_nodes: Dictionary = {} # card_id -> Control
 var heart_token_nodes: Array[ResourceToken] = []
@@ -89,44 +104,142 @@ func _do_setup() -> void:
 	
 	# 连接核心引擎全局事件信号
 	var ev := engine.get_events()
-	ev.turn_started.connect(func(_seat, _turn): refresh_all())
-	ev.resources_changed.connect(func(_h, _sh, _j, _s): _refresh_resources())
-	ev.river_bonus_triggered.connect(_on_river_bonus_triggered)
-	ev.river_cleared.connect(_on_river_cleared)
-	ev.eternal_awakened.connect(func(_id, _row): _refresh_eternals())
-	ev.eternal_curse_appeased.connect(func(_id): _refresh_eternals())
+	if not ev.turn_started.is_connected(refresh_all):
+		ev.turn_started.connect(func(_seat, _turn): refresh_all())
+	if not ev.resources_changed.is_connected(_on_resources_changed):
+		ev.resources_changed.connect(_on_resources_changed)
+	if not ev.river_bonus_triggered.is_connected(_on_river_bonus_triggered):
+		ev.river_bonus_triggered.connect(_on_river_bonus_triggered)
+	if not ev.river_cleared.is_connected(_on_river_cleared):
+		ev.river_cleared.connect(_on_river_cleared)
+	if not ev.eternal_awakened.is_connected(_on_eternal_state_changed):
+		ev.eternal_awakened.connect(_on_eternal_state_changed)
+	if not ev.eternal_curse_appeased.is_connected(_on_curse_appeased_event):
+		ev.eternal_curse_appeased.connect(_on_curse_appeased_event)
 	
 	_build_board_static_structure()
 	refresh_all()
 	state_machine.cancel_to_idle()
 
+func _on_resources_changed(_h, _sh, _j, _s) -> void:
+	_refresh_resources()
+
+func _on_eternal_state_changed(_id, _row) -> void:
+	_refresh_eternals()
+
+func _on_curse_appeased_event(_id) -> void:
+	_refresh_eternals()
+
 func _init_button_styles() -> void:
 	ThemeStyles.apply_button_theme(reset_button)
+	if pause_button:
+		ThemeStyles.apply_button_theme(pause_button)
 	ThemeStyles.apply_button_theme(btn_mode_play)
 	ThemeStyles.apply_button_theme(btn_mode_craft)
 	ThemeStyles.apply_button_theme(btn_mode_give)
 	ThemeStyles.apply_button_theme(btn_cancel_action)
-	ThemeStyles.apply_button_theme(btn_recipe_basic)
-	ThemeStyles.apply_button_theme(btn_recipe_color)
 	ThemeStyles.apply_button_theme(btn_confirm_craft)
 	ThemeStyles.apply_button_theme(btn_confirm_give)
 
-	btn_recipe_basic.text = "基础配方: 任意 2 张"
-	btn_recipe_basic.tooltip_text = "消耗手牌中任意 2 张卡牌打入河流，获得 1 颗宝石。"
-	btn_recipe_color.text = "三色配方: 3张异色 (复原翻面心心)"
-	btn_recipe_color.tooltip_text = "消耗手牌中 3 张不同颜色的卡牌打入河流，获得 1 颗宝石，并复原 1 颗已翻面的心心。\n（若当前心心均为可用状态，则仅获得宝石，不溢出心心）"
+	# 2x4 宝石工坊 8 大配方样式与提示配置
+	var recipe_configs: Dictionary = {
+		RuleEngine.RECIPE_1: {
+			"text": "配方 1: 任意 2 张",
+			"tooltip": "消耗手牌中任意 2 张卡牌打入河流，获得 1 颗宝石。"
+		},
+		RuleEngine.RECIPE_2: {
+			"text": "配方 2: 任意 3 张",
+			"tooltip": "消耗手牌中任意 3 张卡牌打入河流，获得 1 颗宝石。"
+		},
+		RuleEngine.RECIPE_3: {
+			"text": "配方 3: 同色 3 张",
+			"tooltip": "消耗手牌中 3 张相同主颜色的卡牌打入河流，获得 1 颗宝石。"
+		},
+		RuleEngine.RECIPE_4: {
+			"text": "配方 4: 异色 3 张 (复原翻面心心)",
+			"tooltip": "消耗手牌中 3 张不同颜色的卡牌打入河流，获得 1 颗宝石，并复原 1 颗已翻面的心心。\n（若当前心心均为可用状态，则仅获得宝石，不溢出心心）"
+		},
+		RuleEngine.RECIPE_5: {
+			"text": "配方 5: 1或9 (1张)",
+			"tooltip": "消耗手牌中 1 张数值为 1 或 9 的卡牌打入河流，获得 1 颗宝石。"
+		},
+		RuleEngine.RECIPE_6: {
+			"text": "配方 6: 同数 2 张",
+			"tooltip": "消耗手牌中 2 张数值相同的卡牌打入河流，获得 1 颗宝石。"
+		},
+		RuleEngine.RECIPE_7: {
+			"text": "配方 7: 同数 3 张",
+			"tooltip": "消耗手牌中 3 张数值相同的卡牌打入河流，获得 1 颗宝石。"
+		},
+		RuleEngine.RECIPE_8: {
+			"text": "配方 8: 1・5・9 奇迹合成 (奖星4)",
+			"tooltip": "消耗手牌中数值为 1、5、9 的 3 张卡牌，获得 1 颗宝石并激活黄金星 4！"
+		}
+	}
+
+	for r_id in recipe_configs:
+		var btn: Button = recipe_buttons.get(r_id, null)
+		if btn:
+			ThemeStyles.apply_button_theme(btn)
+			var cfg: Dictionary = recipe_configs[r_id]
+			btn.text = cfg.text
+			btn.tooltip_text = cfg.tooltip
+
+	# 保持与旧接口的文字一致性
+	if btn_recipe_basic:
+		btn_recipe_basic.text = "基础配方: 任意 2 张"
+	if btn_recipe_color:
+		btn_recipe_color.text = "三色配方: 3张异色 (复原翻面心心)"
+	if btn_recipe_159:
+		btn_recipe_159.text = "配方 8: 1・5・9 奇迹合成 (奖星4)"
 
 func _bind_actions() -> void:
 	reset_button.pressed.connect(func(): restart_game_requested.emit())
+	if pause_button:
+		pause_button.pressed.connect(func():
+			if pause_dialog:
+				pause_dialog.open_dialog()
+		)
+	
+	if pause_dialog == null:
+		pause_dialog = PREFAB_PAUSE_DIALOG.instantiate()
+		add_child(pause_dialog)
+		pause_dialog.restart_requested.connect(func(): restart_game_requested.emit())
+		pause_dialog.return_to_stage_select_requested.connect(func(): return_to_stage_select_requested.emit())
+
 	btn_mode_play.pressed.connect(func(): state_machine.cancel_to_idle())
 	btn_mode_craft.pressed.connect(func(): state_machine.start_craft_mode(RuleEngine.RECIPE_BASIC_2))
 	btn_mode_give.pressed.connect(func(): state_machine.start_give_mode())
 	btn_cancel_action.pressed.connect(func(): state_machine.cancel_to_idle())
 	
-	btn_recipe_basic.pressed.connect(func(): state_machine.set_craft_parameters(RuleEngine.RECIPE_BASIC_2))
-	btn_recipe_color.pressed.connect(func(): state_machine.set_craft_parameters(RuleEngine.RECIPE_COLOR_3))
+	# 绑定 2x4 宝石工坊中所有配方按钮的点击切换
+	for r_id in recipe_buttons:
+		var btn: Button = recipe_buttons[r_id]
+		if btn:
+			btn.pressed.connect(func():
+				state_machine.start_craft_mode(r_id)
+				_highlight_active_recipe(r_id)
+			)
+
 	btn_confirm_craft.pressed.connect(func(): state_machine.confirm_craft_jewel())
 	btn_confirm_give.pressed.connect(func(): state_machine.confirm_give_card())
+
+	# 连接顶部神座区供奉安抚请求
+	if revival_area and not revival_area.curse_appease_requested.is_connected(_on_curse_appease_requested):
+		revival_area.curse_appease_requested.connect(_on_curse_appease_requested)
+
+func _on_curse_appease_requested(et_id: StringName) -> void:
+	if state_machine:
+		state_machine.request_appease_curse(et_id)
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		if pause_dialog:
+			if pause_dialog.visible:
+				pause_dialog.visible = false
+			else:
+				pause_dialog.open_dialog()
+			get_viewport().set_input_as_handled()
 
 # 构建静态桌面槽位与节点体系
 func _build_board_static_structure() -> void:
@@ -138,72 +251,79 @@ func _build_board_static_structure() -> void:
 	jewel_token_nodes.clear()
 	star_token_nodes.clear()
 	
-	# 1. 永恒者槽位
-	for child in eternals_container.get_children():
-		child.queue_free()
-		
 	var st := engine.get_state()
-	for et_id in [&"ET_PHOENIX", &"ET_SKELETON", &"ET_MEDUSA"]:
-		if st.eternals.has(et_id):
-			var ev: EternalCardView = PREFAB_ETERNAL_CARD.instantiate()
-			eternals_container.add_child(ev)
-			ev.setup_from_state(st.eternals[et_id])
-			ev.appease_requested.connect(func(eid): state_machine.request_appease_curse(eid))
-			eternal_view_nodes[et_id] = ev
+	
+	# 1. 顶部复苏区 (A 分区)
+	if revival_area:
+		revival_area.setup(engine)
+	elif eternals_container:
+		for child in eternals_container.get_children():
+			child.queue_free()
+		for et_id in [&"ET_PHOENIX", &"ET_SKELETON", &"ET_MEDUSA"]:
+			if st.eternals.has(et_id):
+				var ev: EternalCardView = PREFAB_ETERNAL_CARD.instantiate()
+				eternals_container.add_child(ev)
+				ev.setup_from_state(st.eternals[et_id])
+				ev.appease_requested.connect(func(eid): state_machine.request_appease_curse(eid))
+				eternal_view_nodes[et_id] = ev
 			
-	# 2. 核心场域 3x4 插槽
+	# 2. 核心场域 3 行动态阶梯插槽 (C 分区: 4 ➔ 5 ➔ 6 格动态变长)
 	var row_boxes := [row_mountain_slots, row_cave_slots, row_camp_slots]
 	for r in range(3):
 		var row_array: Array[CardSlot] = []
 		var target_box: HBoxContainer = row_boxes[r]
-		for child in target_box.get_children():
-			child.queue_free()
-		for s in range(4):
-			var slot: CardSlot = PREFAB_CARD_SLOT.instantiate()
-			target_box.add_child(slot)
-			slot.setup(r, s, false)
-			slot.slot_clicked.connect(_on_slot_clicked)
-			row_array.append(slot)
+		if target_box:
+			for child in target_box.get_children():
+				child.queue_free()
+			var init_cap: int = st.field.get_row_capacity(r) if (st and st.field) else FieldState.MIN_SLOTS_PER_ROW
+			for s in range(init_cap):
+				var slot: CardSlot = PREFAB_CARD_SLOT.instantiate()
+				target_box.add_child(slot)
+				slot.setup(r, s, false)
+				slot.slot_clicked.connect(_on_slot_clicked)
+				row_array.append(slot)
 		field_slot_nodes.append(row_array)
 		
-	# 3. 生命之河 6 插槽
-	for child in river_slots_container.get_children():
-		child.queue_free()
-	for s in range(6):
-		var r_slot: CardSlot = PREFAB_CARD_SLOT.instantiate()
-		river_slots_container.add_child(r_slot)
-		r_slot.setup(-1, s, true)
-		r_slot.slot_clicked.connect(_on_slot_clicked)
-		river_slot_nodes.append(r_slot)
+	# 3. 生命之河 6 插槽 (E 分区)
+	if river_slots_container:
+		for child in river_slots_container.get_children():
+			child.queue_free()
+		for s in range(6):
+			var r_slot: CardSlot = PREFAB_CARD_SLOT.instantiate()
+			river_slots_container.add_child(r_slot)
+			r_slot.setup(-1, s, true)
+			r_slot.slot_clicked.connect(_on_slot_clicked)
+			river_slot_nodes.append(r_slot)
 		
-	# 4. 星星轨迹指示物
-	for child in star_track_box.get_children():
-		child.queue_free()
-	for i in range(4):
-		var star_tok: ResourceToken = PREFAB_TOKEN.instantiate()
-		star_tok.set_token(ResourceToken.TokenType.STAR, false)
-		star_track_box.add_child(star_tok)
-		star_token_nodes.append(star_tok)
+	# 4. 星星轨迹指示物 (D 分区)
+	if star_track_box:
+		for child in star_track_box.get_children():
+			child.queue_free()
+		for i in range(4):
+			var star_tok: ResourceToken = PREFAB_TOKEN.instantiate()
+			star_tok.set_token(ResourceToken.TokenType.STAR, false)
+			star_track_box.add_child(star_tok)
+			star_token_nodes.append(star_tok)
 		
-	# 5. 魔像席位面板
-	for child in left_seats_container.get_children():
-		child.queue_free()
-	for child in right_seats_container.get_children():
-		child.queue_free()
-		
-	# 席位 0 放入左侧，席位 1 与 2 放入两侧
-	for p in st.players:
-		var sp: PlayerSeatPanel = PREFAB_SEAT_PANEL.instantiate()
-		sp.setup(p.seat_id, p.seat_name)
-		sp.seat_clicked.connect(func(sid):
-			if state_machine.current_state == InputStateMachine.State.GIVE_MODE:
-				state_machine.set_give_target_seat(sid)
-		)
-		seat_panel_nodes[p.seat_id] = sp
-		if p.seat_id == 0:
-			left_seats_container.add_child(sp)
-		else:
-			right_seats_container.add_child(sp)
+	# 5. 魔像席位面板 (多人模式托盘挂载)
+	if left_seats_container and right_seats_container:
+		for child in left_seats_container.get_children():
+			child.queue_free()
+		for child in right_seats_container.get_children():
+			child.queue_free()
+			
+		for p in st.players:
+			var sp: PlayerSeatPanel = PREFAB_SEAT_PANEL.instantiate()
+			sp.setup(p.seat_id, p.seat_name)
+			sp.seat_clicked.connect(func(sid):
+				if state_machine.current_state == InputStateMachine.State.GIVE_MODE:
+					state_machine.set_give_target_seat(sid)
+			)
+			seat_panel_nodes[p.seat_id] = sp
+			if p.seat_id == 0:
+				left_seats_container.add_child(sp)
+			else:
+				right_seats_container.add_child(sp)
 
 # 刷新全局所有界面元素
 func refresh_all() -> void:
@@ -216,27 +336,26 @@ func refresh_all() -> void:
 	
 	# 刷新星星
 	var stars_collected := st.resources.star_count
-	var star_tokens := star_track_box.get_children()
-	for i in range(star_tokens.size()):
-		var tok: ResourceToken = star_tokens[i] as ResourceToken
+	for i in range(star_token_nodes.size()):
+		var tok: ResourceToken = star_token_nodes[i]
 		if tok:
-			tok.set_token(ResourceToken.TokenType.STAR, i < stars_collected)
+			var prev_active := tok.is_active
+			var now_active := (i < stars_collected)
+			tok.set_token(ResourceToken.TokenType.STAR, now_active)
+			if not prev_active and now_active and is_inside_tree():
+				CardAnimator.pop_star(tok, get_tree())
 			
-	# 刷新永恒者
 	_refresh_eternals()
-	# 刷新场域
 	_refresh_field()
-	# 刷新河流
 	_refresh_river()
-	# 刷新手牌
 	_refresh_hand()
-	# 刷新资源托盘
 	_refresh_resources()
-	# 刷新魔像席位
 	_refresh_seats()
 
 func _refresh_eternals() -> void:
 	var st := engine.get_state()
+	if revival_area:
+		revival_area.refresh_view()
 	for et_id in st.eternals:
 		var et: EternalState = st.eternals[et_id]
 		if eternal_view_nodes.has(et_id):
@@ -245,21 +364,64 @@ func _refresh_eternals() -> void:
 
 func _refresh_field() -> void:
 	var st := engine.get_state()
+	var row_boxes := [row_mountain_slots, row_cave_slots, row_camp_slots]
+
 	for r in range(FieldState.ROWS_COUNT):
-		for s in range(FieldState.SLOTS_PER_ROW):
-			var slot_node: CardSlot = field_slot_nodes[r][s]
-			var cid: int = st.field.get_card_at(r, s)
-			if cid == -1:
-				slot_node.clear_card_view()
-			else:
-				var card: CardInstance = st.get_card(cid)
-				var cv := _create_card_view(card)
-				slot_node.set_card_view(cv)
+		var cap: int = st.field.get_row_capacity(r)
+		var is_sealed: bool = st.field.is_row_sealed(r)
+		var target_box: HBoxContainer = row_boxes[r] if r < row_boxes.size() else null
+
+		# 动态卡槽扩展：若当前行已达成复苏导致容量由 4 ➔ 5 或 5 ➔ 6 变长，动态追加新卡槽节点
+		if r < field_slot_nodes.size() and target_box != null:
+			while field_slot_nodes[r].size() < cap:
+				var new_s: int = field_slot_nodes[r].size()
+				var new_slot: CardSlot = PREFAB_CARD_SLOT.instantiate()
+				target_box.add_child(new_slot)
+				new_slot.setup(r, new_s, false)
+				new_slot.slot_clicked.connect(_on_slot_clicked)
+				field_slot_nodes[r].append(new_slot)
+
+		# 渲染当前开放卡槽中的卡牌
+		if r < field_slot_nodes.size():
+			for s in range(field_slot_nodes[r].size()):
+				var slot_node: CardSlot = field_slot_nodes[r][s]
+				if is_sealed:
+					slot_node.mouse_filter = Control.MOUSE_FILTER_IGNORE
+					slot_node.modulate = Color(0.45, 0.45, 0.45, 0.6)
+				else:
+					slot_node.mouse_filter = Control.MOUSE_FILTER_PASS
+					slot_node.modulate = Color.WHITE
+
+				var cid: int = st.field.get_card_at(r, s)
+				if cid == -1:
+					slot_node.clear_card_view()
+				else:
+					var card: CardInstance = st.get_card(cid)
+					var cv := _create_card_view(card)
+					slot_node.set_card_view(cv)
+
+	# 刷新右侧石门封印圈数、未复苏永恒者靠右对齐与奖励展示
+	var laps_0: int = st.field.row_laps[0] if st.field.row_laps.size() > 0 else 0
+	var laps_1: int = st.field.row_laps[1] if st.field.row_laps.size() > 1 else 0
+	var laps_2: int = st.field.row_laps[2] if st.field.row_laps.size() > 2 else 0
+	var cap_0: int = st.field.get_row_capacity(0)
+	var cap_1: int = st.field.get_row_capacity(1)
+	var cap_2: int = st.field.get_row_capacity(2)
+	var rem_0: int = st.row_eternal_stacks[0].size() if st.row_eternal_stacks.size() > 0 else 0
+	var rem_1: int = st.row_eternal_stacks[1].size() if st.row_eternal_stacks.size() > 1 else 0
+	var rem_2: int = st.row_eternal_stacks[2].size() if st.row_eternal_stacks.size() > 2 else 0
+
+	if seal_bonus_0:
+		seal_bonus_0.text = "【山脉】%d格槽位 | 圈数: %d/4\n永恒者向右靠齐: %d位 | 奖: 营地卡" % [cap_0, laps_0, rem_0]
+	if seal_bonus_1:
+		seal_bonus_1.text = "【洞窟】%d格槽位 | 圈数: %d/4\n永恒者向右靠齐: %d位 | 奖: 恢复心心" % [cap_1, laps_1, rem_1]
+	if seal_bonus_2:
+		seal_bonus_2.text = "【营地】%d格槽位 | 圈数: %d/4\n永恒者向右靠齐: %d位 | 奖: ★黄金星5" % [cap_2, laps_2, rem_2]
 
 func _refresh_river() -> void:
 	var st := engine.get_state()
 	var r_cards := st.river_cards
-	for s in range(6):
+	for s in range(river_slot_nodes.size()):
 		var r_slot: CardSlot = river_slot_nodes[s]
 		if s < r_cards.size():
 			var cid := r_cards[s]
@@ -269,62 +431,228 @@ func _refresh_river() -> void:
 		else:
 			r_slot.clear_card_view()
 			
-	river_count_label.text = "河流容量: %d / 6" % r_cards.size()
-	river_rare_preview.text = "稀有牌堆剩余: %d 张" % st.rare_river_deck.size()
+	if river_count_label:
+		river_count_label.text = "容量: %d / 5" % r_cards.size()
+	if river_rare_preview:
+		river_rare_preview.text = "R牌池: %d张 (底牌: 游戏结束)" % st.river_rare_deck.size()
 
+# 手牌与魔像交互差异化渲染
 func _refresh_hand() -> void:
 	var st := engine.get_state()
-	var player := st.get_current_player()
-	current_player_label.text = "【%s】专属手牌 (共 %d 张)" % [player.seat_name, player.hand.size()]
-	
-	for child in hand_container.get_children():
-		child.queue_free()
+	var cur_player := st.get_current_player()
 	hand_card_nodes.clear()
-	
-	for cid in player.hand:
-		var card: CardInstance = st.get_card(cid)
-		var cv := _create_card_view(card)
-		cv.card_clicked.connect(func(_view): state_machine.on_hand_card_clicked(cid))
-		hand_container.add_child(cv)
-		hand_card_nodes[cid] = cv
+
+	# 判断对局模式
+	if st.game_mode == GameState.GameMode.SOLO_GOLEMS:
+		# 单人 3 魔像全平铺推演
+		if center_hand_area:
+			center_hand_area.visible = false
+		if left_seats_container:
+			left_seats_container.visible = false
+		if right_seats_container:
+			right_seats_container.visible = false
+		if solo_golems_tray:
+			solo_golems_tray.visible = true
+			_render_solo_golems_tray(st)
+	else:
+		# 多人传手机模式 (PASS_AND_PLAY)
+		if solo_golems_tray:
+			solo_golems_tray.visible = false
+		if left_seats_container:
+			left_seats_container.visible = true
+		if right_seats_container:
+			right_seats_container.visible = true
+		if center_hand_area:
+			center_hand_area.visible = true
+			if current_player_label:
+				current_player_label.text = "【%s】专属手牌 (共 %d 张)" % [cur_player.seat_name, cur_player.hand.size()]
+			for child in hand_container.get_children():
+				child.queue_free()
+			for cid in cur_player.hand:
+				var card: CardInstance = st.get_card(cid)
+				var cv := _create_card_view(card)
+				cv.card_clicked.connect(func(_view): state_machine.on_hand_card_clicked(cid))
+				hand_container.add_child(cv)
+				hand_card_nodes[cid] = cv
+
+# 单人 3 台魔像平铺托盘渲染
+func _render_solo_golems_tray(st: GameState) -> void:
+	for child in solo_golems_tray.get_children():
+		child.queue_free()
+
+	var cur_seat := st.current_seat_id
+
+	for p in st.players:
+		var is_active_seat := (p.seat_id == cur_seat)
+
+		# 单台魔像面板卡片容器
+		var panel := PanelContainer.new()
+		panel.custom_minimum_size = Vector2(360, 190)
+		panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+		var sb := StyleBoxFlat.new()
+		if is_active_seat:
+			sb.bg_color = Color(0.16, 0.18, 0.24, 0.95)
+			sb.border_color = Color(0.95, 0.82, 0.45, 1.0)
+			sb.set_border_width_all(2)
+		else:
+			sb.bg_color = Color(0.10, 0.11, 0.14, 0.85)
+			sb.border_color = Color(0.28, 0.32, 0.40, 0.5)
+			sb.set_border_width_all(1)
+		sb.set_corner_radius_all(6)
+		panel.add_theme_stylebox_override("panel", sb)
+
+		var margin := MarginContainer.new()
+		margin.add_theme_constant_override("margin_left", 8)
+		margin.add_theme_constant_override("margin_top", 6)
+		margin.add_theme_constant_override("margin_right", 8)
+		margin.add_theme_constant_override("margin_bottom", 6)
+		panel.add_child(margin)
+
+		var vbox := VBoxContainer.new()
+		vbox.add_theme_constant_override("separation", 4)
+		margin.add_child(vbox)
+
+		# 顶部信息行：魔像名 + 牌库剩余 + 免费抓牌按钮
+		var top_row := HBoxContainer.new()
+		top_row.add_theme_constant_override("separation", 6)
+		vbox.add_child(top_row)
+
+		var title_lbl := Label.new()
+		title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if is_active_seat:
+			title_lbl.text = "▶ %s (%d张)" % [p.seat_name, p.hand.size()]
+			title_lbl.add_theme_color_override("font_color", Color(0.95, 0.82, 0.45, 1))
+		else:
+			title_lbl.text = "%s (%d张)" % [p.seat_name, p.hand.size()]
+			title_lbl.add_theme_color_override("font_color", Color(0.75, 0.80, 0.88, 1))
+		title_lbl.add_theme_font_size_override("font_size", 12)
+		top_row.add_child(title_lbl)
+
+		# 免费抓牌技能按钮 (消耗洞察圆片)
+		var btn_insight := Button.new()
+		btn_insight.custom_minimum_size = Vector2(110, 24)
+		btn_insight.text = "免费抓牌 (%d)" % p.insight_tokens
+		btn_insight.tooltip_text = "【洞察沟通】消耗 1 枚圆片，从该魔像个人牌库免费抽取 1 张手牌（不推进回合、不消耗行动）。"
+		btn_insight.add_theme_font_size_override("font_size", 11)
+		ThemeStyles.apply_button_theme(btn_insight)
+		
+		# 当圆片耗尽或牌库为空时置灰
+		if p.insight_tokens <= 0 or p.draw_pile.is_empty():
+			btn_insight.disabled = true
+		else:
+			var sid := p.seat_id
+			btn_insight.pressed.connect(func():
+				_on_use_insight_pressed(sid)
+			)
+		top_row.add_child(btn_insight)
+
+		# 手牌横向陈列
+		var cards_row := HBoxContainer.new()
+		cards_row.custom_minimum_size = Vector2(0, 140)
+		cards_row.alignment = BoxContainer.ALIGNMENT_CENTER
+		cards_row.add_theme_constant_override("separation", 8)
+		vbox.add_child(cards_row)
+
+		for cid in p.hand:
+			var card: CardInstance = st.get_card(cid)
+			var cv := _create_card_view(card)
+			
+			if is_active_seat:
+				cv.card_clicked.connect(func(_view): state_machine.on_hand_card_clicked(cid))
+				hand_card_nodes[cid] = cv
+			else:
+				# 非行动席位仅供点击查看/反馈
+				cv.card_clicked.connect(func(_view):
+					_on_feedback_updated("当前为【%s】的回合，请操作其高亮手牌。" % st.get_current_player().seat_name, false)
+				)
+			cards_row.add_child(cv)
+
+		solo_golems_tray.add_child(panel)
+
+func _on_use_insight_pressed(seat_id: int) -> void:
+	if engine == null:
+		return
+	var cmd := UseInsightCommand.new(seat_id)
+	var res := engine.execute_command(cmd)
+	if res.is_valid:
+		_on_feedback_updated("✦ 魔像 Seat %d 成功使用洞察沟通，免费抽得 1 张手牌！" % seat_id, false)
+		refresh_all()
+	else:
+		_on_feedback_updated("操作失败: %s" % res.error_message, true)
 
 func _refresh_resources() -> void:
 	var st := engine.get_state()
 	var res := st.resources
 	
 	# 心心托盘 (实体代币缓存与平滑 180° 水平翻面动效)
-	if heart_token_nodes.size() != res.max_hearts:
-		for child in heart_tray.get_children():
-			child.queue_free()
-		heart_token_nodes.clear()
-		for i in range(res.max_hearts):
-			var tok: ResourceToken = PREFAB_TOKEN.instantiate()
-			tok.set_token(ResourceToken.TokenType.HEART, i < res.available_hearts)
-			heart_tray.add_child(tok)
-			heart_token_nodes.append(tok)
-	else:
-		for i in range(res.max_hearts):
-			var tok: ResourceToken = heart_token_nodes[i]
-			var is_avail := (i < res.available_hearts)
-			tok.flip_to(is_avail, true)
-	heart_count_label.text = "心心 %d/%d (已翻面 %d)" % [res.available_hearts, res.max_hearts, res.spent_hearts]
+	if heart_tray:
+		if heart_token_nodes.size() != res.max_hearts:
+			for child in heart_tray.get_children():
+				child.queue_free()
+			heart_token_nodes.clear()
+			for i in range(res.max_hearts):
+				var tok: ResourceToken = PREFAB_TOKEN.instantiate()
+				tok.set_token(ResourceToken.TokenType.HEART, i < res.available_hearts)
+				heart_tray.add_child(tok)
+				heart_token_nodes.append(tok)
+		else:
+			for i in range(res.max_hearts):
+				var tok: ResourceToken = heart_token_nodes[i]
+				var is_avail := (i < res.available_hearts)
+				tok.flip_to(is_avail, true)
+				
+	if heart_count_label:
+		heart_count_label.text = "心心 %d/%d (已翻面 %d)" % [res.available_hearts, res.max_hearts, res.spent_hearts]
 	
-	# 宝石托盘
-	if jewel_token_nodes.size() != res.max_jewels:
-		for child in jewel_tray.get_children():
-			child.queue_free()
-		jewel_token_nodes.clear()
-		for i in range(res.max_jewels):
-			var tok: ResourceToken = PREFAB_TOKEN.instantiate()
-			tok.set_token(ResourceToken.TokenType.JEWEL, i < res.jewel_count)
-			jewel_tray.add_child(tok)
-			jewel_token_nodes.append(tok)
-	else:
-		for i in range(res.max_jewels):
-			var tok: ResourceToken = jewel_token_nodes[i]
-			var has_jewel := (i < res.jewel_count)
-			tok.flip_to(has_jewel, false)
-	jewel_count_label.text = "宝石 %d/%d" % [res.jewel_count, res.max_jewels]
+	# 宝石工坊托盘与网格
+	if jewel_grid:
+		if jewel_token_nodes.size() != res.max_jewels:
+			for child in jewel_grid.get_children():
+				child.queue_free()
+			jewel_token_nodes.clear()
+			for i in range(res.max_jewels):
+				var tok: ResourceToken = PREFAB_TOKEN.instantiate()
+				tok.set_token(ResourceToken.TokenType.JEWEL, i < res.jewel_count)
+				jewel_grid.add_child(tok)
+				jewel_token_nodes.append(tok)
+		else:
+			for i in range(res.max_jewels):
+				var tok: ResourceToken = jewel_token_nodes[i]
+				var has_jewel := (i < res.jewel_count)
+				tok.flip_to(has_jewel, false)
+				
+	if jewel_count_label:
+		jewel_count_label.text = "工坊储备: %d/%d 宝石" % [res.jewel_count, res.max_jewels]
+
+	# 刷新 2x4 宝石工坊 8 大配方单次消耗状态
+	_refresh_workshop_recipes()
+
+# 刷新 2x4 宝石工坊 8 大配方独立单次消耗状态 (OPT-001)
+func _refresh_workshop_recipes() -> void:
+	if engine == null or engine.get_state() == null:
+		return
+	var st := engine.get_state()
+	var res := st.resources
+	for r_id in RuleEngine.ALL_RECIPES:
+		var btn: Button = recipe_buttons.get(r_id, null)
+		if btn:
+			var is_used: bool = st.is_recipe_used(r_id)
+			if is_used:
+				btn.disabled = true
+				btn.modulate = Color(0.5, 0.5, 0.5, 0.55)
+			else:
+				btn.disabled = (res.jewel_count <= 0)
+				btn.modulate = Color.WHITE
+
+func _highlight_active_recipe(active_recipe_id: StringName) -> void:
+	for r_id in recipe_buttons:
+		var btn: Button = recipe_buttons[r_id]
+		if btn:
+			if r_id == active_recipe_id:
+				btn.modulate = Color(1.2, 1.2, 1.0, 1.0)
+			elif not engine.get_state().is_recipe_used(r_id):
+				btn.modulate = Color.WHITE
 
 func _refresh_seats() -> void:
 	var st := engine.get_state()
@@ -349,14 +677,12 @@ func _create_card_view(card: CardInstance) -> Control:
 # --- 状态机信号响应 ---
 
 func _on_highlight_slots_requested(legal_slots: Array) -> void:
-	# 先清除所有插槽的高亮
-	for r in range(3):
-		for s in range(4):
+	for r in range(field_slot_nodes.size()):
+		for s in range(field_slot_nodes[r].size()):
 			field_slot_nodes[r][s].set_legal(false)
 	for r_slot in river_slot_nodes:
 		r_slot.set_legal(false)
 		
-	# 应用新的高亮
 	for slot_info in legal_slots:
 		if slot_info.get("is_river", false):
 			var s: int = slot_info.get("slot", 0)
@@ -365,10 +691,12 @@ func _on_highlight_slots_requested(legal_slots: Array) -> void:
 		else:
 			var r: int = slot_info.get("row", -1)
 			var s: int = slot_info.get("slot", -1)
-			if r >= 0 and r < 3 and s >= 0 and s < 4:
+			if r >= 0 and r < field_slot_nodes.size() and s >= 0 and s < field_slot_nodes[r].size():
 				field_slot_nodes[r][s].set_legal(true)
 
 func _on_feedback_updated(text: String, is_warning: bool) -> void:
+	if rule_explanation_label == null:
+		return
 	rule_explanation_label.text = text
 	if is_warning:
 		rule_explanation_label.add_theme_color_override("font_color", ThemeStyles.COLOR_HIGHLIGHT_WARN)
@@ -377,11 +705,9 @@ func _on_feedback_updated(text: String, is_warning: bool) -> void:
 		rule_explanation_label.add_theme_color_override("font_color", ThemeStyles.COLOR_LIGHT_TEXT)
 
 func _on_state_changed(new_state: InputStateMachine.State, context: Dictionary) -> void:
-	# 更新右侧行动子面板显隐
-	craft_sub_panel.visible = (new_state == InputStateMachine.State.CRAFT_MODE)
-	give_sub_panel.visible = (new_state == InputStateMachine.State.GIVE_MODE)
+	if give_sub_panel:
+		give_sub_panel.visible = (new_state == InputStateMachine.State.GIVE_MODE)
 	
-	# 重置手牌高亮选中态
 	var selected_card_id: int = context.get("selected_card_id", -1)
 	var craft_cards: Array = context.get("selected_cards", [])
 	var give_card_id: int = context.get("give_card_id", -1)
@@ -389,11 +715,10 @@ func _on_state_changed(new_state: InputStateMachine.State, context: Dictionary) 
 	
 	for cid in hand_card_nodes:
 		var node = hand_card_nodes[cid]
-		if node.has_method("set_selected"):
+		if is_instance_valid(node) and node.has_method("set_selected"):
 			var is_sel: bool = (cid == selected_card_id) or craft_cards.has(cid) or (cid == give_card_id) or (cid == extra_card_id)
 			node.set_selected(is_sel)
 			
-	# 更新魔像席位可传牌高亮态
 	var target_seat: int = context.get("target_seat", -1)
 	for sid in seat_panel_nodes:
 		var sp: PlayerSeatPanel = seat_panel_nodes[sid]
@@ -402,7 +727,7 @@ func _on_state_changed(new_state: InputStateMachine.State, context: Dictionary) 
 		else:
 			sp.set_targetable(false)
 			
-	if new_state == InputStateMachine.State.GIVE_MODE:
+	if new_state == InputStateMachine.State.GIVE_MODE and give_target_label:
 		var tname := "未选择"
 		if target_seat != -1:
 			var target_player := engine.get_state().get_player(target_seat)
@@ -419,73 +744,126 @@ func _on_action_executed(cmd: GameCommand, result: ValidationResult) -> void:
 	else:
 		_on_feedback_updated("操作失败: %s" % result.error_message, true)
 
-func _on_river_bonus_triggered(triggering_seat: int, rare_card_id: int) -> void:
+func _on_river_bonus_triggered(triggering_seat: int, _rare_card_id: int) -> void:
 	_on_feedback_updated("✦ 河流满溢！Seat %d 获得专属稀有奖励牌，河流已被洗入弃牌旋涡！" % triggering_seat, false)
-	refresh_all()
+	var active_river_views: Array[Control] = []
+	for r_slot in river_slot_nodes:
+		if r_slot.current_card_view != null:
+			active_river_views.append(r_slot.current_card_view)
+	if not active_river_views.is_empty() and is_inside_tree():
+		CardAnimator.animate_river_clear(active_river_views, get_tree(), 0.28, func():
+			refresh_all()
+		)
+	else:
+		refresh_all()
 
 func _on_river_cleared() -> void:
 	refresh_all()
 
 func _ensure_nodes() -> void:
-	if eternals_container == null:
-		eternals_container = get_node_or_null("RootMargin/MainVBox/BodyHBox/LeftPanel/Margin/VBox/EternalsContainer") as VBoxContainer
-	if row_mountain_slots == null:
-		row_mountain_slots = get_node_or_null("RootMargin/MainVBox/BodyHBox/CenterPanel/VBox/FieldPanel/Margin/VBox/Row0/Slots") as HBoxContainer
-	if row_cave_slots == null:
-		row_cave_slots = get_node_or_null("RootMargin/MainVBox/BodyHBox/CenterPanel/VBox/FieldPanel/Margin/VBox/Row1/Slots") as HBoxContainer
-	if row_camp_slots == null:
-		row_camp_slots = get_node_or_null("RootMargin/MainVBox/BodyHBox/CenterPanel/VBox/FieldPanel/Margin/VBox/Row2/Slots") as HBoxContainer
-	if river_slots_container == null:
-		river_slots_container = get_node_or_null("RootMargin/MainVBox/BodyHBox/CenterPanel/VBox/RiverPanel/Margin/HBox/RiverSlots") as HBoxContainer
-	if star_track_box == null:
-		star_track_box = get_node_or_null("RootMargin/MainVBox/TopBar/StarTrack") as HBoxContainer
-	if hand_container == null:
-		hand_container = get_node_or_null("RootMargin/MainVBox/BottomArea/Margin/HBox/CenterHandArea/HandCards") as HBoxContainer
-	if left_seats_container == null:
-		left_seats_container = get_node_or_null("RootMargin/MainVBox/BottomArea/Margin/HBox/LeftSeatsBox") as VBoxContainer
-	if right_seats_container == null:
-		right_seats_container = get_node_or_null("RootMargin/MainVBox/BottomArea/Margin/HBox/RightSeatsBox") as VBoxContainer
-	if heart_tray == null:
-		heart_tray = get_node_or_null("RootMargin/MainVBox/BottomArea/Margin/HBox/LeftResources/HeartBox") as HBoxContainer
-	if jewel_tray == null:
-		jewel_tray = get_node_or_null("RootMargin/MainVBox/BottomArea/Margin/HBox/RightResources/JewelBox") as HBoxContainer
+	if revival_area == null:
+		revival_area = get_node_or_null("RootMargin/MainVBox/TopSection/RevivalAreaView") as RevivalAreaView
 	if stage_title_label == null:
-		stage_title_label = get_node_or_null("RootMargin/MainVBox/TopBar/StageTitleLabel") as Label
+		stage_title_label = get_node_or_null("RootMargin/MainVBox/TopSection/TopBar/StageTitleLabel") as Label
 	if turn_label == null:
-		turn_label = get_node_or_null("RootMargin/MainVBox/TopBar/TurnLabel") as Label
+		turn_label = get_node_or_null("RootMargin/MainVBox/TopSection/TopBar/TurnLabel") as Label
 	if reset_button == null:
-		reset_button = get_node_or_null("RootMargin/MainVBox/TopBar/ResetButton") as Button
-	if river_count_label == null:
-		river_count_label = get_node_or_null("RootMargin/MainVBox/BodyHBox/CenterPanel/VBox/RiverPanel/Margin/HBox/RiverBonusBox/RiverCountLabel") as Label
-	if river_rare_preview == null:
-		river_rare_preview = get_node_or_null("RootMargin/MainVBox/BodyHBox/CenterPanel/VBox/RiverPanel/Margin/HBox/RiverBonusBox/RarePreviewLabel") as Label
-	if current_player_label == null:
-		current_player_label = get_node_or_null("RootMargin/MainVBox/BottomArea/Margin/HBox/CenterHandArea/HandTitle") as Label
-	if heart_count_label == null:
-		heart_count_label = get_node_or_null("RootMargin/MainVBox/BottomArea/Margin/HBox/LeftResources/HeartLabel") as Label
+		reset_button = get_node_or_null("RootMargin/MainVBox/TopSection/TopBar/ResetButton") as Button
+	if pause_button == null:
+		pause_button = get_node_or_null("RootMargin/MainVBox/TopSection/TopBar/PauseButton") as Button
+
 	if jewel_count_label == null:
-		jewel_count_label = get_node_or_null("RootMargin/MainVBox/BottomArea/Margin/HBox/RightResources/JewelLabel") as Label
-	if rule_explanation_label == null:
-		rule_explanation_label = get_node_or_null("RootMargin/MainVBox/BodyHBox/RightPanel/Margin/VBox/RulePanel/Margin/RuleLabel") as Label
-	if btn_mode_play == null:
-		btn_mode_play = get_node_or_null("RootMargin/MainVBox/BodyHBox/RightPanel/Margin/VBox/ActionsBox/BtnPlayMode") as Button
-	if btn_mode_craft == null:
-		btn_mode_craft = get_node_or_null("RootMargin/MainVBox/BodyHBox/RightPanel/Margin/VBox/ActionsBox/BtnCraftMode") as Button
-	if btn_mode_give == null:
-		btn_mode_give = get_node_or_null("RootMargin/MainVBox/BodyHBox/RightPanel/Margin/VBox/ActionsBox/BtnGiveMode") as Button
-	if btn_cancel_action == null:
-		btn_cancel_action = get_node_or_null("RootMargin/MainVBox/BodyHBox/RightPanel/Margin/VBox/ActionsBox/BtnCancel") as Button
-	if craft_sub_panel == null:
-		craft_sub_panel = get_node_or_null("RootMargin/MainVBox/BodyHBox/RightPanel/Margin/VBox/CraftSubPanel") as VBoxContainer
+		jewel_count_label = get_node_or_null("RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox/JewelCountLabel") as Label
+	if jewel_grid == null:
+		jewel_grid = get_node_or_null("RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox/JewelGrid") as GridContainer
+	if recipe_grid == null:
+		recipe_grid = get_node_or_null("RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox/RecipeBox/RecipeGrid") as GridContainer
+
+	# 获取 2x4 宝石工坊 8 个配方按钮
+	recipe_buttons.clear()
+	var recipe_ids := [
+		RuleEngine.RECIPE_1, RuleEngine.RECIPE_2, RuleEngine.RECIPE_3, RuleEngine.RECIPE_4,
+		RuleEngine.RECIPE_5, RuleEngine.RECIPE_6, RuleEngine.RECIPE_7, RuleEngine.RECIPE_8
+	]
+	for i in range(8):
+		var btn_node: Button = null
+		if recipe_grid:
+			btn_node = recipe_grid.get_node_or_null("BtnRecipe%d" % (i + 1)) as Button
+		if btn_node == null:
+			btn_node = get_node_or_null("RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox/RecipeBox/BtnRecipe%d" % (i + 1)) as Button
+		if btn_node:
+			recipe_buttons[recipe_ids[i]] = btn_node
+
 	if btn_recipe_basic == null:
-		btn_recipe_basic = get_node_or_null("RootMargin/MainVBox/BodyHBox/RightPanel/Margin/VBox/CraftSubPanel/BtnRecipe1") as Button
+		btn_recipe_basic = recipe_buttons.get(RuleEngine.RECIPE_1, null)
+		if btn_recipe_basic == null:
+			btn_recipe_basic = get_node_or_null("RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox/RecipeBox/BtnRecipe1") as Button
 	if btn_recipe_color == null:
-		btn_recipe_color = get_node_or_null("RootMargin/MainVBox/BodyHBox/RightPanel/Margin/VBox/CraftSubPanel/BtnRecipe2") as Button
+		btn_recipe_color = recipe_buttons.get(RuleEngine.RECIPE_4, null)
+		if btn_recipe_color == null:
+			btn_recipe_color = get_node_or_null("RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox/RecipeBox/BtnRecipe2") as Button
+	if btn_recipe_159 == null:
+		btn_recipe_159 = recipe_buttons.get(RuleEngine.RECIPE_8, null)
+		if btn_recipe_159 == null:
+			btn_recipe_159 = get_node_or_null("RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox/RecipeBox/BtnRecipe159") as Button
 	if btn_confirm_craft == null:
-		btn_confirm_craft = get_node_or_null("RootMargin/MainVBox/BodyHBox/RightPanel/Margin/VBox/CraftSubPanel/BtnConfirmCraft") as Button
+		btn_confirm_craft = get_node_or_null("RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox/RecipeBox/BtnConfirmCraft") as Button
+	if eternals_container == null:
+		eternals_container = get_node_or_null("RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox/EternalsFallbackContainer") as VBoxContainer
+
+	if row_mountain_slots == null:
+		row_mountain_slots = get_node_or_null("RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row0/Slots") as HBoxContainer
+	if seal_bonus_0 == null:
+		seal_bonus_0 = get_node_or_null("RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row0/SealBonus0") as Label
+	if row_cave_slots == null:
+		row_cave_slots = get_node_or_null("RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row1/Slots") as HBoxContainer
+	if heart_count_label == null:
+		heart_count_label = get_node_or_null("RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row1/HeartTraySection/HeartLabel") as Label
+	if heart_tray == null:
+		heart_tray = get_node_or_null("RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row1/HeartTraySection/HeartBox") as HBoxContainer
+	if seal_bonus_1 == null:
+		seal_bonus_1 = get_node_or_null("RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row1/SealBonus1") as Label
+	if row_camp_slots == null:
+		row_camp_slots = get_node_or_null("RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row2/Slots") as HBoxContainer
+	if seal_bonus_2 == null:
+		seal_bonus_2 = get_node_or_null("RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row2/SealBonus2") as Label
+
+	if star_track_box == null:
+		star_track_box = get_node_or_null("RootMargin/MainVBox/BodyHBox/RightObjectivePanel/Margin/VBox/StarTrack") as HBoxContainer
+	if ability_slot_label == null:
+		ability_slot_label = get_node_or_null("RootMargin/MainVBox/BodyHBox/RightObjectivePanel/Margin/VBox/AbilitySlotLabel") as Label
+	if btn_mode_play == null:
+		btn_mode_play = get_node_or_null("RootMargin/MainVBox/BodyHBox/RightObjectivePanel/Margin/VBox/ActionsBox/BtnPlayMode") as Button
+	if btn_mode_craft == null:
+		btn_mode_craft = get_node_or_null("RootMargin/MainVBox/BodyHBox/RightObjectivePanel/Margin/VBox/ActionsBox/BtnCraftMode") as Button
+	if btn_mode_give == null:
+		btn_mode_give = get_node_or_null("RootMargin/MainVBox/BodyHBox/RightObjectivePanel/Margin/VBox/ActionsBox/BtnGiveMode") as Button
+	if btn_cancel_action == null:
+		btn_cancel_action = get_node_or_null("RootMargin/MainVBox/BodyHBox/RightObjectivePanel/Margin/VBox/ActionsBox/BtnCancel") as Button
 	if give_sub_panel == null:
-		give_sub_panel = get_node_or_null("RootMargin/MainVBox/BodyHBox/RightPanel/Margin/VBox/GiveSubPanel") as VBoxContainer
+		give_sub_panel = get_node_or_null("RootMargin/MainVBox/BodyHBox/RightObjectivePanel/Margin/VBox/GiveSubPanel") as VBoxContainer
 	if give_target_label == null:
-		give_target_label = get_node_or_null("RootMargin/MainVBox/BodyHBox/RightPanel/Margin/VBox/GiveSubPanel/TargetLabel") as Label
+		give_target_label = get_node_or_null("RootMargin/MainVBox/BodyHBox/RightObjectivePanel/Margin/VBox/GiveSubPanel/TargetLabel") as Label
 	if btn_confirm_give == null:
-		btn_confirm_give = get_node_or_null("RootMargin/MainVBox/BodyHBox/RightPanel/Margin/VBox/GiveSubPanel/BtnConfirmGive") as Button
+		btn_confirm_give = get_node_or_null("RootMargin/MainVBox/BodyHBox/RightObjectivePanel/Margin/VBox/GiveSubPanel/BtnConfirmGive") as Button
+	if rule_explanation_label == null:
+		rule_explanation_label = get_node_or_null("RootMargin/MainVBox/BodyHBox/RightObjectivePanel/Margin/VBox/RulePanel/Margin/RuleLabel") as Label
+
+	if river_slots_container == null:
+		river_slots_container = get_node_or_null("RootMargin/MainVBox/BottomArea/Margin/HBox/RiverSection/RiverSlots") as HBoxContainer
+	if river_count_label == null:
+		river_count_label = get_node_or_null("RootMargin/MainVBox/BottomArea/Margin/HBox/RiverSection/HeaderHBox/RiverCountLabel") as Label
+	if river_rare_preview == null:
+		river_rare_preview = get_node_or_null("RootMargin/MainVBox/BottomArea/Margin/HBox/RiverSection/HeaderHBox/RarePreviewLabel") as Label
+	if left_seats_container == null:
+		left_seats_container = get_node_or_null("RootMargin/MainVBox/BottomArea/Margin/HBox/HandSection/LeftSeatsBox") as VBoxContainer
+	if right_seats_container == null:
+		right_seats_container = get_node_or_null("RootMargin/MainVBox/BottomArea/Margin/HBox/HandSection/RightSeatsBox") as VBoxContainer
+	if center_hand_area == null:
+		center_hand_area = get_node_or_null("RootMargin/MainVBox/BottomArea/Margin/HBox/HandSection/CenterHandArea") as VBoxContainer
+	if current_player_label == null:
+		current_player_label = get_node_or_null("RootMargin/MainVBox/BottomArea/Margin/HBox/HandSection/CenterHandArea/HandTitle") as Label
+	if hand_container == null:
+		hand_container = get_node_or_null("RootMargin/MainVBox/BottomArea/Margin/HBox/HandSection/CenterHandArea/HandCards") as HBoxContainer
+	if solo_golems_tray == null:
+		solo_golems_tray = get_node_or_null("RootMargin/MainVBox/BottomArea/Margin/HBox/HandSection/SoloGolemsTray") as HBoxContainer
