@@ -10,6 +10,7 @@ signal slot_clicked(row_index: int, slot_index: int, is_river: bool)
 @export var is_legal: bool = false
 
 var current_card_view: Control = null
+var current_card_id: int = -1
 var pulse_tween: Tween
 var is_drag_hovered: bool = false
 
@@ -66,8 +67,9 @@ func _notification(what: int) -> void:
 			if scale != Vector2.ONE:
 				create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT).tween_property(self, "scale", Vector2.ONE, 0.12)
 
-func set_card_view(card_view: Control) -> void:
+func set_card_view(card_view: Control, p_card_id: int = -1) -> void:
 	clear_card_view()
+	current_card_id = p_card_id
 	if card_view != null and card_holder != null:
 		current_card_view = card_view
 		card_holder.add_child(card_view)
@@ -81,6 +83,7 @@ func set_card_view(card_view: Control) -> void:
 	_update_style()
 
 func clear_card_view() -> void:
+	current_card_id = -1
 	if card_holder == null:
 		return
 	if current_card_view != null:

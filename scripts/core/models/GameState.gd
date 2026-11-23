@@ -49,6 +49,23 @@ var field: FieldState
 var resources: GameResources
 var eternals: Dictionary = {} # eternal_id -> EternalState
 
+# 永恒者专属卡牌池向后兼容映射 (兼容旧测试及外部逻辑访问)
+var eternal_card_pools: Dictionary:
+	get:
+		var pools: Dictionary = {}
+		for et_id in eternals:
+			var et: EternalState = eternals[et_id]
+			if et != null:
+				pools[et_id] = et.exclusive_deck
+		return pools
+	set(v):
+		if v is Dictionary:
+			for et_id in v:
+				if eternals.has(et_id):
+					eternals[et_id].exclusive_deck.clear()
+					for cid in v[et_id]:
+						eternals[et_id].exclusive_deck.append(int(cid))
+
 # 复苏神殿 (Revival Area，共 9 个神座，存放按复苏先后入驻的 eternal_id)
 var _revival_shrine: Array[StringName] = []
 var revival_shrine: Array:

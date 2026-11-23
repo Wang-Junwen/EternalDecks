@@ -2,7 +2,7 @@
 
 > **创建时间**：2026-11-21  
 > **更新时间**：2026-11-23  
-> **当前状态**：全部闭环 (ALL CLOSED: BUG-001~BUG-025, CF-01~04, DEF-01, UI-01，通过率 100.00%)  
+> **当前状态**：全部闭环 (ALL CLOSED: BUG-001~BUG-026, CF-01~04, DEF-01, UI-01，通过率 100.00%)  
 > **维护责任人**：缺陷分析专家 (Bug Analyst) / 实施修复工程师 (Bugfix Agent) / 独立审计专家 (QA Auditor)
 
 ---
@@ -36,6 +36,7 @@
 | **BUG-023** | P2 | 单人魔像模式下次要魔像跨回合使用沟通圆片过牌被席位拦截 | **CLOSED** | `TurnLifecycleManager.gd` | 《说明书母本》第十一章第 11.1 节<br/>魔像圆片随时免费过牌 |
 | **BUG-024** | P2 | 山脉与洞穴中稀有R牌极值破限规则缺失(山脉9/洞穴1右侧出R牌被拦截) | **CLOSED** | `TerrainRule.gd` | 《说明书母本》第六章第 6.1.1 节<br/>R 牌极值破限特殊铁律 |
 | **BUG-025** | P0 | 界面总宽(2066px)突破1920px上限致两侧严重截断，地形角标与文字重叠，生命之河卡槽挤压爆框 | **CLOSED** | `project.godot`<br/>`BoardView.tscn`<br/>`BoardView.gd`<br/>`RevivalAreaView.gd` | 《说明书母本》第四章 5大分区完整呈现<br/>附录 C 16:9 桌面自适应架构 |
+| **BUG-026** | P0 | 牌桌视图领域拆分擅删公共API破坏契约，且存在循环引用内存泄漏与闭包重复监听 | **CLOSED** | `scenes/board/BoardView.gd`<br/>`scenes/board/presenters/`<br/>`GameState.gd`<br/>`PlayerState.gd` | 《架构整改复审报告 REV-ARCH-20261123-02》<br/>外观模式门面与生命周期闭环 |
 
 ---
 

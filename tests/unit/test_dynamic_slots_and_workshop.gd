@@ -30,7 +30,7 @@ func _unmount_and_free(node: Node) -> void:
 	var tree := Engine.get_main_loop() as SceneTree
 	if tree != null and tree.root != null and node.get_parent() == tree.root:
 		tree.root.remove_child(node)
-	node.queue_free()
+	node.free()
 
 # 辅助方法：创建隔离测试环境
 func _create_test_env() -> GameEngine:

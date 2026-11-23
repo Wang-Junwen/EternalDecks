@@ -7,14 +7,21 @@ var seat_name: String = ""              # 席位显示名称
 var hand_size_limit: int = 3            # 当前席位手牌上限 (魔像 A 为 3, 魔像 B/C 为 2, 多人模式为 3)
 var insight_tokens: int = 2             # 沟通圆片数量 (官方单人模式每台魔像专属 2 枚免费抽牌)
 var draw_pile: Array[int] = []          # 牌库中的卡牌 instance_id 列表
-var hand: Array[int] = []               # 手牌中的卡牌 instance_id 列表
-var hand_cards: Array:
+var hand: Array[int] = []               # 手牌中的卡牌 instance_id 列表 (强类型 Array[int])
+var hand_cards: Array:                  # 规范手牌转换与兼容门面属性
 	get:
 		return hand
 	set(v):
 		hand.clear()
-		for item in v:
-			hand.append(int(item))
+		if v is Array:
+			for item in v:
+				hand.append(int(item))
+
+# 规范赋值手牌方法 (支持普通 Array 与类型化 Array[int] 的安全注入)
+func set_hand_cards(cards: Array) -> void:
+	hand.clear()
+	for item in cards:
+		hand.append(int(item))
 var discard_pile: Array[int] = []       # 弃牌区中的卡牌 instance_id 列表
 
 func _init(p_seat_id: int = 0, p_name: String = "", p_hand_limit: int = 3, p_tokens: int = 2) -> void:

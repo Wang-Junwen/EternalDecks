@@ -62,12 +62,18 @@ func _update_view() -> void:
 		
 	_update_style()
 
+func _exit_tree() -> void:
+	if pulse_tween and pulse_tween.is_valid():
+		pulse_tween.kill()
+		pulse_tween = null
+
 func _update_style() -> void:
-	if bg_panel == null:
+	if bg_panel == null or not is_inside_tree():
 		return
 		
 	if pulse_tween and pulse_tween.is_valid():
 		pulse_tween.kill()
+		pulse_tween = null
 		
 	var sb := StyleBoxFlat.new()
 	sb.set_corner_radius_all(6)

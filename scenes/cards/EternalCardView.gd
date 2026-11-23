@@ -2,8 +2,12 @@
 class_name EternalCardView
 extends Control
 
+const TooltipData = preload("res://scripts/core/models/TooltipData.gd")
+
 signal appease_requested(eternal_id: StringName)
 signal eternal_clicked(card_view: EternalCardView)
+signal inspect_requested(data: TooltipData)
+signal inspect_canceled()
 
 @export var eternal_id: StringName = &"ET_PHOENIX"
 @export var eternal_name: String = "Phoenix (凤凰)"
@@ -185,17 +189,24 @@ func _update_style() -> void:
 	sb.shadow_offset = Vector2(0, 3)
 	bg_panel.add_theme_stylebox_override("panel", sb)
 
+func build_tooltip_data(state = null) -> TooltipData:
+	var data := TooltipData.build_eternal_tooltip_data(String(eternal_id), state)
+	data.source_node = self
+	return data
+
 func _on_mouse_entered() -> void:
 	if hover_popup:
 		hover_popup.visible = true
 	if is_revival_candidate:
 		modulate = Color(1.15, 1.15, 1.15, 1.0)
+	inspect_requested.emit(build_tooltip_data())
 
 func _on_mouse_exited() -> void:
 	if hover_popup:
 		hover_popup.visible = false
 	if is_revival_candidate:
 		modulate = Color.WHITE
+	inspect_canceled.emit()
 
 func _on_gui_input(event: InputEvent) -> void:
 	if not is_interactive:

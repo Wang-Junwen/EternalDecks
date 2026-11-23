@@ -1,0 +1,10 @@
+[gd_scene load_steps=2 format=3 uid="uid://univhovertooltip01"]
+
+[ext_resource type="Script" path="res://scenes/ui/UniversalHoverTooltip.gd" id="1_tooltip"]
+
+[node name="UniversalHoverTooltip" type="PanelContainer"]
+custom_minimum_size = Vector2(380, 0)
+offset_right = 380.0
+offset_bottom = 120.0
+mouse_filter = 2
+script = ExtResource("1_tooltip")

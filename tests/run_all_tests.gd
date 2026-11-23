@@ -29,6 +29,13 @@ func _initialize() -> void:
 	print("通过率: %.2f%%" % pass_rate)
 	print("=================================================================")
 
+	# 优雅释放测试期间挂载在根视口上的所有残留孤儿节点，彻底杜绝 RID / ObjectDB 泄漏
+	if root != null:
+		for child in root.get_children():
+			child.queue_free()
+	for _frame in range(3):
+		await process_frame
+
 	quit(0 if total_failed == 0 else 1)
 
 func _register_suites(suites: Array[TestCase]) -> void:

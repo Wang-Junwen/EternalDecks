@@ -10,12 +10,13 @@ static func animate_play_card(
 	duration: float = 0.22,
 	on_finished: Callable = Callable()
 ) -> void:
-	if card_view == null or tree == null:
+	if card_view == null or tree == null or not card_view.is_inside_tree():
 		if on_finished.is_valid():
 			on_finished.call()
 		return
 		
 	var tween: Tween = tree.create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tween.bind_node(card_view)
 	tween.tween_property(card_view, "global_position", target_global_pos, duration)
 	tween.parallel().tween_property(card_view, "scale", Vector2(1.06, 1.06), duration * 0.45)
 	tween.tween_property(card_view, "scale", Vector2(1.0, 1.0), duration * 0.55).set_trans(Tween.TRANS_BACK)
@@ -29,19 +30,21 @@ static func animate_card_snap_to_slot(
 	tree: SceneTree,
 	on_finished: Callable = Callable()
 ) -> void:
-	if card_view == null or tree == null:
+	if card_view == null or tree == null or not card_view.is_inside_tree():
 		if on_finished.is_valid():
 			on_finished.call()
 		return
 		
 	card_view.pivot_offset = card_view.size * 0.5
 	var tween: Tween = tree.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.bind_node(card_view)
 	card_view.scale = Vector2(1.08, 1.08)
 	tween.tween_property(card_view, "scale", Vector2(1.0, 1.0), 0.15)
 	
-	if slot_node != null:
+	if slot_node != null and slot_node.is_inside_tree():
 		slot_node.pivot_offset = slot_node.size * 0.5
 		var slot_tween: Tween = tree.create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		slot_tween.bind_node(slot_node)
 		slot_node.scale = Vector2(1.04, 1.04)
 		slot_tween.tween_property(slot_node, "scale", Vector2(1.0, 1.0), 0.18)
 		
@@ -55,7 +58,7 @@ static func animate_card_spin_180(
 	on_halfway: Callable = Callable(),
 	on_finished: Callable = Callable()
 ) -> void:
-	if card_view == null or tree == null:
+	if card_view == null or tree == null or not card_view.is_inside_tree():
 		if on_halfway.is_valid():
 			on_halfway.call()
 		if on_finished.is_valid():
@@ -64,6 +67,7 @@ static func animate_card_spin_180(
 		
 	card_view.pivot_offset = card_view.size * 0.5
 	var tween: Tween = tree.create_tween().set_parallel(false)
+	tween.bind_node(card_view)
 	
 	# 阶段 1：向内挤压至 0 (0° -> 90°)，伴随轻微纵向拉伸与微仰角
 	var t1 := tween.tween_property(card_view, "scale:x", 0.0, 0.10)
@@ -86,10 +90,11 @@ static func animate_card_spin_180(
 
 # 4. 卡牌受拨动/非法拨动的弹性左右摆动 (Tilt Wobble)
 static func wobble_card(node: Control, tree: SceneTree, max_angle: float = 6.0) -> void:
-	if node == null or tree == null:
+	if node == null or tree == null or not node.is_inside_tree():
 		return
 	node.pivot_offset = node.size * 0.5
 	var tween: Tween = tree.create_tween().set_trans(Tween.TRANS_SINE)
+	tween.bind_node(node)
 	tween.tween_property(node, "rotation_degrees", max_angle, 0.06)
 	tween.tween_property(node, "rotation_degrees", -max_angle * 0.7, 0.06)
 	tween.tween_property(node, "rotation_degrees", max_angle * 0.3, 0.05)
@@ -97,13 +102,14 @@ static func wobble_card(node: Control, tree: SceneTree, max_angle: float = 6.0) 
 
 # 5. 非法槽位拒斥暗红闪烁反馈 (BUG-011: 绝不修改 position，严防破坏容器排版)
 static func animate_illegal_slot_reject(slot_node: Control, tree: SceneTree) -> void:
-	if slot_node == null or tree == null:
+	if slot_node == null or tree == null or not slot_node.is_inside_tree():
 		return
 	var bg = slot_node.get_node_or_null("BgPanel") as Control
 	var target = bg if bg != null else slot_node
 	target.modulate = Color(1.3, 0.5, 0.5, 1.0)
 	
 	var tween: Tween = tree.create_tween().set_trans(Tween.TRANS_SINE)
+	tween.bind_node(target)
 	tween.tween_property(target, "modulate", Color(1.0, 1.0, 1.0, 1.0), 0.18)
 
 # 6. 河流满溢清空淡出下沉动画
@@ -118,23 +124,35 @@ static func animate_river_clear(
 			on_finished.call()
 		return
 		
-	var tween: Tween = tree.create_tween().set_parallel(true).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	var valid_views: Array[Control] = []
 	for cv in river_card_views:
 		if cv != null and cv.is_inside_tree():
-			tween.tween_property(cv, "position:y", cv.position.y + 40.0, duration)
-			tween.tween_property(cv, "modulate:a", 0.0, duration)
+			valid_views.append(cv)
+
+	if valid_views.is_empty():
+		if on_finished.is_valid():
+			on_finished.call()
+		return
+
+	var tween: Tween = tree.create_tween().set_parallel(true).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween.bind_node(valid_views[0])
+	for cv in valid_views:
+		tween.tween_property(cv, "position:y", cv.position.y + 40.0, duration)
+		tween.tween_property(cv, "modulate:a", 0.0, duration)
 			
 	var seq: Tween = tree.create_tween()
+	seq.bind_node(valid_views[0])
 	seq.tween_interval(duration)
 	if on_finished.is_valid():
 		seq.tween_callback(on_finished)
 
 # 7. 操作非法/警告抖动反馈
 static func shake_control(node: Control, tree: SceneTree, intensity: float = 8.0, duration: float = 0.2) -> void:
-	if node == null or tree == null:
+	if node == null or tree == null or not node.is_inside_tree():
 		return
 	var orig_pos := node.position
 	var tween: Tween = tree.create_tween().set_trans(Tween.TRANS_SINE)
+	tween.bind_node(node)
 	tween.tween_property(node, "position:x", orig_pos.x - intensity, duration * 0.25)
 	tween.tween_property(node, "position:x", orig_pos.x + intensity, duration * 0.25)
 	tween.tween_property(node, "position:x", orig_pos.x - intensity * 0.5, duration * 0.25)
@@ -142,9 +160,10 @@ static func shake_control(node: Control, tree: SceneTree, intensity: float = 8.0
 
 # 8. 星星获得耀光放大动效
 static func pop_star(token_node: Control, tree: SceneTree) -> void:
-	if token_node == null or tree == null:
+	if token_node == null or tree == null or not token_node.is_inside_tree():
 		return
 	var tween: Tween = tree.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.bind_node(token_node)
 	token_node.scale = Vector2(0.3, 0.3)
 	tween.tween_property(token_node, "scale", Vector2(1.3, 1.3), 0.25)
 	tween.tween_property(token_node, "scale", Vector2(1.0, 1.0), 0.15)
@@ -155,7 +174,7 @@ static func animate_seal_door_slam(
 	tree: SceneTree,
 	on_finished: Callable = Callable()
 ) -> void:
-	if panel_node == null or tree == null:
+	if panel_node == null or tree == null or not panel_node.is_inside_tree():
 		if on_finished.is_valid():
 			on_finished.call()
 		return
@@ -166,6 +185,7 @@ static func animate_seal_door_slam(
 	panel_node.modulate.a = 0.4
 	
 	var tween: Tween = tree.create_tween().set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+	tween.bind_node(panel_node)
 	tween.tween_property(panel_node, "position:y", orig_pos.y, 0.32)
 	tween.parallel().tween_property(panel_node, "modulate:a", 1.0, 0.25)
 	
@@ -185,7 +205,7 @@ static func animate_terrain_card_flip(
 	on_halfway: Callable = Callable(),
 	on_finished: Callable = Callable()
 ) -> void:
-	if card_node == null or tree == null:
+	if card_node == null or tree == null or not card_node.is_inside_tree():
 		if on_halfway.is_valid():
 			on_halfway.call()
 		if on_finished.is_valid():
@@ -194,6 +214,7 @@ static func animate_terrain_card_flip(
 		
 	card_node.pivot_offset = card_node.size * 0.5
 	var tween: Tween = tree.create_tween().set_parallel(false)
+	tween.bind_node(card_node)
 	
 	# 阶段 1：向内沿 X 轴挤压至 0 (正面扣下翻牌)
 	var t1 := tween.tween_property(card_node, "scale:x", 0.0, 0.16)
@@ -220,9 +241,10 @@ static func animate_terrain_card_flip(
 
 # 地形规则高亮微光反馈动效
 static func animate_terrain_highlight(card_node: Control, tree: SceneTree) -> void:
-	if card_node == null or tree == null:
+	if card_node == null or tree == null or not card_node.is_inside_tree():
 		return
 	var highlight_tween: Tween = tree.create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	highlight_tween.bind_node(card_node)
 	card_node.modulate = Color(1.4, 1.3, 0.8, 1.0) # 亮金高光
 	highlight_tween.tween_property(card_node, "modulate", Color(1.0, 1.0, 1.0, 1.0), 0.45)
 

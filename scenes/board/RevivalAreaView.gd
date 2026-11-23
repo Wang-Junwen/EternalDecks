@@ -3,7 +3,11 @@
 class_name RevivalAreaView
 extends PanelContainer
 
+const TooltipData = preload("res://scripts/core/models/TooltipData.gd")
+
 signal curse_appease_requested(et_id: StringName)
+signal inspect_requested(data: TooltipData)
+signal inspect_canceled()
 
 @onready var slots_container: HBoxContainer = $Margin/VBox/SlotsHBox
 @onready var star1_indicator: Label = $Margin/VBox/HeaderHBox/Star1Badge
@@ -121,8 +125,25 @@ func _build_shrine_slots() -> void:
 		ThemeStyles.apply_button_theme(appease_btn)
 		vb.add_child(appease_btn)
 		
+		slot_p.mouse_entered.connect(_on_shrine_slot_mouse_entered.bind(i))
+		slot_p.mouse_exited.connect(_on_shrine_slot_mouse_exited.bind(i))
+		
 		slots_container.add_child(slot_p)
 		slot_panels.append(slot_p)
+
+func _on_shrine_slot_mouse_entered(idx: int) -> void:
+	if engine == null or engine.get_state() == null:
+		return
+	var st := engine.get_state()
+	if idx < st.revival_shrine.size():
+		var et_id: StringName = st.revival_shrine[idx]
+		var data := TooltipData.build_eternal_tooltip_data(String(et_id), st)
+		if idx < slot_panels.size() and slot_panels[idx] != null:
+			data.source_node = slot_panels[idx]
+		inspect_requested.emit(data)
+
+func _on_shrine_slot_mouse_exited(_idx: int) -> void:
+	inspect_canceled.emit()
 
 func refresh_view() -> void:
 	if engine == null:

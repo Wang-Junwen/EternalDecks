@@ -1,5 +1,5 @@
 class_name SceneRouter
-extends Node
+extends RefCounted
 
 ## 《永恒牌》全局场景路由与战役持久化调度器 (Scene & Campaign Router)
 ## 遵循 DOC-DESIGN-2026-STAGEA-FLOW-V1 定本

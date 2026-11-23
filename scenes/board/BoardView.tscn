@@ -1,7 +1,9 @@
-[gd_scene load_steps=7 format=3 uid="uid://c6y7v3x4nmk9p"]
+[gd_scene load_steps=9 format=3 uid="uid://c6y7v3x4nmk9p"]
 
 [ext_resource type="Script" path="res://scenes/board/BoardView.gd" id="1_45dqa"]
 [ext_resource type="PackedScene" uid="uid://dmrevivalarea01" path="res://scenes/board/RevivalAreaView.tscn" id="2_revival"]
+[ext_resource type="PackedScene" uid="uid://terraincardslot01" path="res://scenes/components/TerrainCardSlot.tscn" id="3_terrain_slot"]
+[ext_resource type="PackedScene" uid="uid://univhovertooltip01" path="res://scenes/ui/UniversalHoverTooltip.tscn" id="4_hover_tooltip"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
 bg_color = Color(0.12, 0.13, 0.16, 0.95)
@@ -300,33 +302,8 @@ mouse_filter = 1
 theme_override_constants/separation = 12
 alignment = 0
 
-[node name="Tag" type="Label" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row0"]
-custom_minimum_size = Vector2(130, 0)
+[node name="Tag" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row0" instance=ExtResource("3_terrain_slot")]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.85, 0.38, 0.3, 1)
-theme_override_font_sizes/font_size = 12
-theme_override_styles/normal = SubResource("StyleBoxFlat_terrain_mountain")
-text = "▲【山脉】
-严格递增
-1 < 2 < 3 < 4"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="DeckBadge" type="Label" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row0/Tag"]
-visible = false
-layout_mode = 1
-anchors_preset = 12
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_top = -18.0
-grow_horizontal = 2
-grow_vertical = 0
-theme_override_colors/font_color = Color(0.95, 0.82, 0.45, 1)
-theme_override_font_sizes/font_size = 10
-text = "牌堆: 0张"
-horizontal_alignment = 1
-vertical_alignment = 1
 
 [node name="Slots" type="HBoxContainer" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row0"]
 custom_minimum_size = Vector2(490, 0)
@@ -355,33 +332,8 @@ mouse_filter = 1
 theme_override_constants/separation = 12
 alignment = 0
 
-[node name="Tag" type="Label" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row1"]
-custom_minimum_size = Vector2(130, 0)
+[node name="Tag" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row1" instance=ExtResource("3_terrain_slot")]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.3, 0.6, 0.85, 1)
-theme_override_font_sizes/font_size = 12
-theme_override_styles/normal = SubResource("StyleBoxFlat_terrain_cave")
-text = "▼【洞窟】
-严格递减
-4 > 3 > 2 > 1"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="DeckBadge" type="Label" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row1/Tag"]
-visible = false
-layout_mode = 1
-anchors_preset = 12
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_top = -18.0
-grow_horizontal = 2
-grow_vertical = 0
-theme_override_colors/font_color = Color(0.95, 0.82, 0.45, 1)
-theme_override_font_sizes/font_size = 10
-text = "牌堆: 0张"
-horizontal_alignment = 1
-vertical_alignment = 1
 
 [node name="Slots" type="HBoxContainer" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row1"]
 custom_minimum_size = Vector2(490, 0)
@@ -425,32 +377,8 @@ mouse_filter = 1
 theme_override_constants/separation = 12
 alignment = 0
 
-[node name="Tag" type="Label" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row2"]
-custom_minimum_size = Vector2(130, 0)
+[node name="Tag" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row2" instance=ExtResource("3_terrain_slot")]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.3, 0.8, 0.6, 1)
-theme_override_font_sizes/font_size = 12
-theme_override_styles/normal = SubResource("StyleBoxFlat_terrain_camp")
-text = "≠【营地】
-颜色互斥
-相邻花色不同"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="DeckBadge" type="Label" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row2/Tag"]
-layout_mode = 1
-anchors_preset = 12
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_top = -18.0
-grow_horizontal = 2
-grow_vertical = 0
-theme_override_colors/font_color = Color(0.95, 0.82, 0.45, 1)
-theme_override_font_sizes/font_size = 10
-text = "牌堆: 3张"
-horizontal_alignment = 1
-vertical_alignment = 1
 
 [node name="Slots" type="HBoxContainer" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row2"]
 custom_minimum_size = Vector2(490, 0)
@@ -689,4 +617,6 @@ size_flags_horizontal = 3
 mouse_filter = 1
 theme_override_constants/separation = 8
 alignment = 1
-alignment = 1
+
+[node name="UniversalHoverTooltip" parent="." instance=ExtResource("4_hover_tooltip")]
+visible = false
