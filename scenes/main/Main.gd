@@ -101,7 +101,7 @@ func start_gameplay(stage_id: String, seed_val: int = 0) -> void:
 	handover_overlay = PREFAB_HANDOVER.instantiate()
 	add_child(handover_overlay)
 	if router.current_mode == SceneRouter.GameMode.PASS_AND_PLAY:
-		ev.turn_started.connect(func(seat_id: int):
+		ev.turn_started.connect(func(seat_id: int, _turn_number: int = 0):
 			handover_overlay.display_handover(seat_id)
 		)
 	

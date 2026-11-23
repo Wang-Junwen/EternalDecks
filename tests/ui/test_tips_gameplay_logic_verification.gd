@@ -215,11 +215,8 @@ func test_recipe_4_all_same_color_edge_case() -> void:
 	assert_false(validation.is_valid, "底层规则引擎校验: 3 张全红卡牌合成配方 4 必须被拦截 (不可同色)")
 	assert_equal(validation.error_code, &"ERR_RECIPE_MISMATCH", "错误码应为 ERR_RECIPE_MISMATCH")
 
-	# 逻辑检查断言：确认 Tips 是否存在过度乐观的提示
-	if data_all_red.tag_text == "[可合成]":
-		print("    [WARN] 玩法逻辑缺陷已检出: 配方 4 提示仅判断 hand_size >= 3，未校验手牌颜色相异性，存在误导风险！")
-	else:
-		print("    [INFO] 配方 4 严格校验手牌颜色相异性通过！")
+	# 逻辑检查断言：确认 Tips 是否存在过度乐观的提示 (必须严格断言，严禁虚假提示)
+	assert_equal(data_all_red.tag_text, "[素材不足]", "【BUG 曝光】配方 4 全同色手牌严禁判定为[可合成]，必须为[素材不足]")
 
 # ==============================================================================
 # 3. 配方 8（1・5・9 奇迹合成）全排列与通配牌逻辑

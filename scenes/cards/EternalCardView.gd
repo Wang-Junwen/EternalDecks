@@ -39,8 +39,10 @@ func _ready() -> void:
 	pivot_offset = size * 0.5
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	
+	# 规范第 5 节补丁 2: 彻底隐藏并阻断私有小黄框，杜绝双弹窗叠罗汉
 	if hover_popup:
 		hover_popup.visible = false
+		hover_popup.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if appease_btn:
 		ThemeStyles.apply_button_theme(appease_btn)
 	
@@ -195,15 +197,13 @@ func build_tooltip_data(state = null) -> TooltipData:
 	return data
 
 func _on_mouse_entered() -> void:
-	if hover_popup:
-		hover_popup.visible = true
+	# 规范第 5 节补丁 2: 彻底废黜局部私有小黄框，绝不再显示 hover_popup
 	if is_revival_candidate:
 		modulate = Color(1.15, 1.15, 1.15, 1.0)
+	# 统一且仅通过全局单例唤起规范浮窗：
 	inspect_requested.emit(build_tooltip_data())
 
 func _on_mouse_exited() -> void:
-	if hover_popup:
-		hover_popup.visible = false
 	if is_revival_candidate:
 		modulate = Color.WHITE
 	inspect_canceled.emit()

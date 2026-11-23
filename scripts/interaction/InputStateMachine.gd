@@ -191,6 +191,16 @@ func set_craft_parameters(recipe: StringName, appease_curse: StringName = &"") -
 	})
 	_update_craft_mode_feedback()
 
+# 统一提交当前激活状态对应的行动 (BUG-031)
+func confirm_action() -> void:
+	match current_state:
+		State.CRAFT_MODE:
+			confirm_craft_jewel()
+		State.GIVE_MODE:
+			confirm_give_card()
+		_:
+			pass
+
 # 提交制作宝石
 func confirm_craft_jewel() -> void:
 	if current_state != State.CRAFT_MODE or engine == null:

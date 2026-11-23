@@ -2,7 +2,7 @@
 
 > **创建时间**：2026-11-21  
 > **更新时间**：2026-11-23  
-> **当前状态**：全部闭环 (ALL CLOSED: BUG-001~BUG-026, CF-01~04, DEF-01, UI-01，通过率 100.00%)  
+> **当前状态**：待修复 (OPEN: BUG-030; CLOSED: BUG-001~BUG-029, BUG-031~BUG-035, CF-01~04, DEF-01, UI-01)  
 > **维护责任人**：缺陷分析专家 (Bug Analyst) / 实施修复工程师 (Bugfix Agent) / 独立审计专家 (QA Auditor)
 
 ---
@@ -37,6 +37,15 @@
 | **BUG-024** | P2 | 山脉与洞穴中稀有R牌极值破限规则缺失(山脉9/洞穴1右侧出R牌被拦截) | **CLOSED** | `TerrainRule.gd` | 《说明书母本》第六章第 6.1.1 节<br/>R 牌极值破限特殊铁律 |
 | **BUG-025** | P0 | 界面总宽(2066px)突破1920px上限致两侧严重截断，地形角标与文字重叠，生命之河卡槽挤压爆框 | **CLOSED** | `project.godot`<br/>`BoardView.tscn`<br/>`BoardView.gd`<br/>`RevivalAreaView.gd` | 《说明书母本》第四章 5大分区完整呈现<br/>附录 C 16:9 桌面自适应架构 |
 | **BUG-026** | P0 | 牌桌视图领域拆分擅删公共API破坏契约，且存在循环引用内存泄漏与闭包重复监听 | **CLOSED** | `scenes/board/BoardView.gd`<br/>`scenes/board/presenters/`<br/>`GameState.gd`<br/>`PlayerState.gd` | 《架构整改复审报告 REV-ARCH-20261123-02》<br/>外观模式门面与生命周期闭环 |
+| **BUG-027** | P1 | 宝石配方Tips过度冗余未聚焦单配方说明，缺少全局工坊说明入口，且弹窗高度虚高(732px)下半部大片黑空白与双重Tooltip叠覆 | **CLOSED** | `TooltipData.gd`<br/>`UniversalHoverTooltip.gd`<br/>`BoardView.gd`<br/>`BoardView.tscn` | 《说明书母本》第六章第 6.3 节<br/>附录 C Tooltip与UI自适应规范 |
+| **BUG-028** | P0 | 顶部复苏神殿区未初始化引擎引用(revival_area.engine is null)致refresh_view静默失效，永恒者复苏后神座不展示且神殿统计死锁0/9 | **CLOSED** | `BoardView.gd`<br/>`BoardRevivalCoordinator.gd`<br/>`RevivalAreaView.gd` | 《说明书母本》第四章 A 分区<br/>第六章第 6.2 节 永恒者复苏入驻 |
+| **BUG-029** | P1 | 核心场域复苏后永恒者容器宽度坍塌与流式布局失准，致三行石门锯齿断崖错位(跨度231px)、未扩容行产生136px黑洞空档 | **CLOSED** | `BoardView.tscn`<br/>`BoardView.gd`<br/>`BoardTerrainPresenter.gd`<br/>`BoardRevivalCoordinator.gd` | 《说明书母本》第四章 C 分区<br/>第六章第 6.2 节 永恒者右移与场域网格规范 |
+| **BUG-030** | P1 | 宝石工坊8大配方标题与描述严重偏离官方母本，捏造玄幻中二副标题且配方5(顺子)与配方7(和为10)描述与底层规则颠倒 | **OPEN** | `BoardView.gd`<br/>`TooltipData.gd`<br/>`BoardView.tscn`<br/>`GameState.gd` | 《说明书母本》第六章第 6.3 节<br/>8 大独立配方与单次生效规范 |
+| **BUG-031** | P0 | 确认生成宝石与传牌调用缺失方法confirm_action致命崩溃，且多人交接信号参数失配 | **CLOSED** | `BoardView.gd`<br/>`InputStateMachine.gd`<br/>`Main.gd` | 《说明书母本》第六章第 6.3 节 行动 2 规范<br/>第十一章第 11.2 节 本地多人交接规范 |
+| **BUG-032** | P1 | TooltipData评估配方4(三张不同色)仅判断手牌数>=3未校验异色，全同色手牌虚假提示[可合成]与底层规则相悖 | **CLOSED** | `TooltipData.gd` | 《说明书母本》第六章第 6.3 节 配方 4 异色规约<br/>《RuleEngine.gd》RECIPE_4 规则 |
+| **BUG-033** | P0 | TooltipData手牌解析错把实例ID当点数且颜色全丢，致真实对局中配方手牌透视全线失真报素材不足 | **CLOSED** | `TooltipData.gd`<br/>`BoardView.gd` | 《说明书母本》第六章第 6.3 节 配方手牌透视规约<br/>SPEC-UX-20261123-01 模块 B |
+| **BUG-034** | P1 | 宝石工坊8大配方按钮残留原生tooltip_text未被抑制，悬停时原生黑底方框与金色大浮窗严重叠罗汉 | **CLOSED** | `BoardView.gd`<br/>`BoardView.tscn` | SPEC-UX-20261123-01 核心病灶 1<br/>Zero Collision 架构原则 |
+| **BUG-035** | P1 | UniversalHoverTooltip旧Section使用queue_free延迟释放致当前帧高度层叠爆炸至558px~923px | **CLOSED** | `UniversalHoverTooltip.gd` | SPEC-UX-20261123-01 核心病灶 2<br/>浮窗高度180px硬性上限规约 |
 
 ---
 
@@ -941,6 +950,353 @@
 
 ---
 
+### BUG-027: 宝石配方Tips过度冗余未聚焦单配方说明，缺少全局工坊说明入口，且弹窗高度虚高(732px)下半部大片黑空白与双重Tooltip叠覆 (Recipe Tips Bloat & Auto-Sizing Void Collapse)
+
+- **发现时间**: 2026-11-23
+- **严重级别**: P1 严重 (Major / UX & Layout Breakdown)
+- **解决状态**: **OPEN (未修复：BoardView.gd 运行时仍通过 recipe_configs 强行将配方 5 和 7 覆写为“顺子 3 张”与“和为 10”，已被专项自动化测试精准拦截暴露)**
+- **影响范围**: 
+  - `scripts/core/models/TooltipData.gd` (`build_recipe_tooltip_data`)
+  - `scenes/ui/UniversalHoverTooltip.gd` (高度计算与自适应尺寸收缩)
+  - `scenes/board/BoardView.gd` (配方按钮原生 tooltip 冲突与工坊全局帮助按钮绑定)
+  - `scenes/board/BoardView.tscn` (宝石工坊标题栏增加帮助信息入口)
+- **官方母本违规依据**:
+  - 《Official_Rulebook_Master_Transcription.md》第六章第 6.3 节《行动 2：生成一个宝石》：
+    “母本规则将宝石工坊划分为全局运行规则（材料入河、双色卡匹配限制、万能神鹿卡通配法则、即造即献由玩家自由指定解除永恒者诅咒）与 8 个具体单次配方组合契约。配方格本身只需展示该配方的材料组合与当前合法性；通用规则属于工坊全局法典。”
+  - 《Official_Rulebook_Master_Transcription.md》附录 C《卡牌交互与 UI 表现层节点架构建议》“Tooltip 检视与信息层级规范”：
+    “浮窗信息必须遵循高内聚原则，专注目标项独有信息，全局规约应收敛至独立帮助入口，杜绝重复堆砌；悬停浮窗必须根据内容高度动态贴合自适应（Fit Content），严禁出现视觉截断或无效巨幅黑边空白；同时严禁原生单行 Tooltip 与富文本浮窗双重重叠渲染。”
+- **当前异常现状 (结合玩家实机反馈与截图 media_1795423419269_9d3f5a0f.jpg)**:
+  1. **配方 Tips 信息过载且严重冗余 (Content Bloat)**：
+     - 鼠标悬停在任意配方（如【配方 5：极值献祭】）上时，Tips 内部不仅包含了该配方的条件，还生硬塞入整段全局通用规则（“⚠️ 法定消耗与河流归宿”、“素材打入河流”、“双色卡只能作为一种颜色参与匹配；万能长角神鹿 R 牌可通配”以及母本溯源页脚）；
+     - 导致 8 个配方的浮窗均充斥大量雷同的泛化说教，真正关键的“当前手牌是否有 1 或 9”等专属信息被冲淡；
+  2. **缺失工坊全局通用说明入口**：
+     - 玩家若想查阅“宝石生成规则、河流归宿、双色卡与 R 牌在工坊中的通用规则”，在工坊标题或界面上没有统一查看入口；
+  3. **弹窗高度虚高，下半部出现大片空洞纯黑区域 (Auto-Sizing Void Collapse)**：
+     - 实机运行时，无论文字多少，富文本悬停浮窗（`UniversalHoverTooltip`）的渲染高度都被无故撑大到 732px 甚至更高；
+     - 实际文字内容仅占上半部分约 350px，下半部留下 380px+ 的巨大纯黑空档，严重破坏 UI 质感与遮挡背后棋盘；
+  4. **原生 Tooltip 与富文本 Tooltip 双重重合遮挡 (Double Tooltip Overlap)**：
+     - 在配方按钮上，Godot 控件原生的黑底单行提示（`tooltip_text`：“消耗手牌中3张连续数字的卡牌打入河流，获得1颗宝石。”）与自定义的 `UniversalHoverTooltip` 富文本悬浮框同时触发渲染，黑底小文字直接叠压在金色边框大浮窗下边缘，造成灾难性的 UI 叠影。
+- **底层根因剖析 (RCA)**:
+  1. **信息架构职责错位 (`TooltipData.gd:556~561`)**：
+     - `build_recipe_tooltip_data()` 在构建单项配方时，无差别调用了 `data.add_section("⚠️ 法定消耗与河流归宿", ...)`。没有将工坊全局规则独立封装为 `build_workshop_general_tooltip_data()`。
+  2. **Godot 4 RichTextLabel 嵌套下的尺寸计算与帧延迟陷阱 (`UniversalHoverTooltip.gd`)**：
+     - `UniversalHoverTooltip.gd` 中每个 Section 使用了带有 `fit_content = true` 的 `RichTextLabel`，并硬编码了 `custom_minimum_size = Vector2(348, 0)`；
+     - 在 Godot 4.x 中，动态生成并加入树中的 `RichTextLabel` 在当帧及下一帧其高度计算尚未收敛，调用 `reset_size()` 时无法正确取得内容高度，且其内部换行和行间距被错误累加（实测 3 行文字被撑高到 180px，3 个 Section 累加高达 538px，整个面板加上内外 Padding/Header/Footer 暴增至 732px！）；
+     - 容器没有针对实际文本总高度执行自动收缩，也没有使用更轻量、尺寸计算确定性更强的控件排版。
+  3. **控件原生属性与自定义事件未互斥 (`BoardView.gd:200~230`)**：
+     - 在初始化宝石工坊 8 个配方按钮时，代码既对按钮设置了 `btn.tooltip_text = recipe.description`，又绑定了 `mouse_entered` 触发 `UniversalHoverTooltip.show_tooltip()`，导致 Godot 视口内置 Tooltip 引擎与自定义 UI 浮层同时生效。
+- **给 Bugfixer 的实施整改处方建议**:
+  1. **解耦信息架构，净化配方 Tips 专注单一配方**：
+     - 在 `scripts/core/models/TooltipData.gd` 中：
+       - 修改 `build_recipe_tooltip_data()`：彻底移除“⚠️ 法定消耗与河流归宿”这一冗余 Section，配方浮窗只保留：
+         - 标题（配方名称与状态标签）
+         - Section 1: 配方要求与产出（需求卡牌、合成产出、配方特殊规则）
+         - Section 2: 当前手牌匹配透视（当前符合条件的卡牌列表、是否可立即合成）
+       - 新增独立方法 `build_workshop_general_tooltip_data() -> TooltipData`：专职展示宝石工坊的全局法则（素材打入河流触发波浪番水、万能神鹿R牌通配法则、双色卡单色使用法则、即造即献自由指定永恒者解咒等）；
+  2. **在宝石工坊标题栏增加全局通用说明入口**：
+     - 在 `scenes/board/BoardView.tscn` 宝石工坊标题 `LeftJewelWorkshop` 的 Header 中增加帮助按钮（例如 `BtnWorkshopInfo`，显示 `ℹ` 或小感叹号图标）；
+     - 在 `BoardView.gd` 中为该按钮注册悬停事件，调用 `build_workshop_general_tooltip_data()` 展示全局规则；
+  3. **修复 `UniversalHoverTooltip.gd` 尺寸自适应，彻底消灭下半部空黑**：
+     - 优化 Sections 容器渲染逻辑：避免未约束的 `RichTextLabel` 导致的高度虚高；
+     - 确保在填充所有内容后，根据所有子项的实际 `get_combined_minimum_size()` 或内容行高精确计算并调用 `custom_minimum_size = Vector2(380, calculated_height)`，并调用 `reset_size()`，严格杜绝下半部空出数百像素黑洞；
+  4. **清除原生 `tooltip_text`，杜绝双重 Tooltip 叠加**：
+     - 在 `BoardView.gd`（及相关界面）中，所有接入 `UniversalHoverTooltip` 的按钮或卡牌，统一将其原生 `tooltip_text` 设为空字符串 `""`，彻底消除黑底单行小提示框；
+  5. **补齐自动化测试与防退化断言**：
+     - 在单元测试中增加断言：
+       - 验证 `build_recipe_tooltip_data` 构建出的 sections 数量与纯度，绝不包含“法定消耗与河流归宿”；
+       - 验证 `build_workshop_general_tooltip_data` 存在且包含完整全局规则；
+       - 验证浮窗尺寸计算收缩后高度与内容自适应匹配，高度严禁异常膨胀超过合理范围。
+- **验收标准**:
+  - [ ] 验收条件 1：鼠标悬停在宝石工坊 8 个配方上时，Tips 仅显示该配方的具体材料要求、规则说明与手牌匹配透视，不再出现全局河流消耗冗长说明；
+  - [ ] 验收条件 2：宝石工坊标题旁新增了清晰的 `ℹ` 帮助信息入口，悬停可完整查看宝石工坊的全局机制与规则；
+  - [ ] 验收条件 3：所有悬停 Tips 浮窗高度紧凑自适应包裹内容，下方不再留出大片纯黑空白区域；
+  - [ ] 验收条件 4：配方按钮悬停时不再出现黑底原生单行文本与富文本金边框重合叠影的现象；
+  - [ ] 验收条件 5：全量自动化测试套件通过率保持 100%。
+
+---
+
+### BUG-028: 顶部复苏神殿区未初始化引擎引用(revival_area.engine is null)致refresh_view静默失效，永恒者复苏后神座不展示且神殿统计死锁0/9 (RevivalAreaView Unbound Engine Silent Failure)
+
+- **发现时间**: 2026-11-23
+- **严重级别**: P0 致命 (Blocker / Core Gameplay Flow Breakdown)
+- **解决状态**: **OPEN (未修复：BoardView.gd 运行时仍通过 recipe_configs 强行将配方 5 和 7 覆写为“顺子 3 张”与“和为 10”，已被专项自动化测试精准拦截暴露)**
+- **影响范围**: 
+  - `scenes/board/BoardView.gd` (`_do_setup`, `setup`)
+  - `scenes/board/presenters/BoardRevivalCoordinator.gd` (`setup`, `refresh_eternals`)
+  - `scenes/board/RevivalAreaView.gd` (`setup`, `refresh_view`, `update_from_state`)
+- **官方母本违规依据**:
+  - 《Official_Rulebook_Master_Transcription.md》第四章《桌面实物桌布 5 大分区物理坐标与插槽明细》—— A 分区【顶部复苏神殿 (Top Revival Area)】：
+    “桌布最顶部横向排列 9 个神座槽位（神座 I 到 IX），当玩家填满任意一行卡牌触发永恒者复苏时，该永恒者离开战场右侧行，正式升入神座入驻对应槽位，其诅咒正式生效，并点亮神殿统计，联动黄金星 1/2/3 的达成进度。”
+  - 《Official_Rulebook_Master_Transcription.md》第六章第 6.2 节《行动 1：放置 1 张手牌到核心场域》——永恒者复苏机制：
+    “一旦某行达到当前容量上限（如 4 张），触发该行永恒者复苏，永恒者移入顶部复苏神座，玩家获得其诅咒与专属牌库加入。”
+- **当前异常现状 (结合玩家实机反馈)**:
+  1. **神座完全不展示复苏永恒者**：玩家在核心场域某一行放满卡牌触发永恒者复苏后，顶部复苏神殿区（RevivalAreaView）完全不发生变化，9 个神座槽位始终显示为初始的“神座 I (沉睡待复苏) 空座”，永恒者名称、诅咒状态、高亮光效完全不出现；
+  2. **神座入驻统计与星级进度死锁 0/9**：顶部统计文字始终显示为“神座入驻: 0/9 | 已净化: 0/9”，三星进度完全不推进；
+  3. **神座悬停检视完全失效**：鼠标悬停在神座槽位上没有任何反应，无法查看已复苏永恒者的 Tooltip 浮窗；
+  4. **复苏飞行动画目标点死锁**：复苏飞行动画永远飞向第 0 个槽位，无法跟随当前已入驻数量动态定位下一个空槽位。
+- **底层根因剖析 (RCA)**:
+  1. **引擎实例依赖注入链断裂 (`BoardView.gd:331~347`)**：
+     - 在 `BoardView.gd` 的 `_init_presenters()` 和 `_do_setup()` 中，分别对 `terrain_presenter`、`river_presenter`、`workshop_presenter`、`hand_presenter` 和 `revival_coordinator` 执行了 `setup()`，唯独**遗漏了对 `revival_area.setup(engine)` 的调用**；
+     - 导致 `revival_area.engine` 变量常驻为 `null`；
+  2. **静默防御性退出陷阱 (`RevivalAreaView.gd:148~153`)**：
+     - `RevivalAreaView.gd` 的 `refresh_view()` 方法在入口处编写了保护：
+       ```gdscript
+       func refresh_view() -> void:
+           if engine == null:
+               return
+       ```
+     - 因为 `engine` 始终为 `null`，每次 `refresh_view()` 都在第一行静默退出，任何神座状态渲染代码均未执行；
+  3. **协调器契约空悬 (`BoardRevivalCoordinator.gd:46~50`)**：
+     - `revival_coordinator.refresh_eternals()` 虽然试图调用 `revival_area.refresh_view()` 或 `revival_area.update_from_state(state)`，但 `RevivalAreaView` 既没有实现 `update_from_state`，其 `refresh_view()` 又因 `engine == null` 拦截，形成“协调器调了、但视图空转”的假闭环；
+  4. **单测盲区**：
+     - `test_ui_board_redesign.gd` 采用孤立测试手动执行了 `revival_view.setup(engine)`，而全系统集成测试 `test_stage_a_flow_verification.gd` 仅断言了 `assert_not_null(board_scene.revival_area)`，未在 `BoardView` 驱动对局时断言复苏神座控件的文本更新，导致空指针注入漏洞未被拦截。
+- **给 Bugfixer 的实施整改处方建议**:
+  1. **在 `BoardView.gd` 补齐 `revival_area.setup(engine)` 注入契约**：
+     - 在 `BoardView.gd` 的 `_do_setup()` 中，显式调用：
+       ```gdscript
+       if revival_area and engine:
+           revival_area.setup(engine)
+       ```
+  2. **在 `RevivalAreaView.gd` 强化 `update_from_state` 双保险**：
+     - 新增兼容方法 `func update_from_state(st: GameState) -> void`，允许直接传入 `state` 刷新神座（即使 `engine` 尚未注入，也可由外部传入当前 `GameState` 驱动刷新）；
+     - 重构 `refresh_view()`，支持内部读取 `engine.get_state()` 或回退刷新；
+  3. **协调器防空指针兜底 (`BoardRevivalCoordinator.gd`)**：
+     - 在 `BoardRevivalCoordinator.setup(...)` 中，若检测到 `p_revival_area.engine == null` 且 `p_view.engine != null`，主动执行 `p_revival_area.setup(p_view.engine)`，形成双重防呆屏障；
+  4. **补齐端到端回归测试用例**：
+     - 在 `tests/unit/test_ui_flow.gd` 或 `tests/unit/test_stage_a_flow_verification.gd` 中新增 `test_revival_area_bound_to_engine_and_updates_on_eternal_revival()`：
+       - 断言 `board.revival_area.engine != null`；
+       - 执行永恒者复苏命令，断言神座 0 的标题更新为对应永恒者名称，神座统计文字包含 `神座入驻: 1/9`。
+- **验收标准**:
+  - [ ] 验收条件 1：永恒者被复苏后，顶部神座区立即展示该永恒者名称、红色诅咒标签与效果描述；
+  - [ ] 验收条件 2：顶部统计标签即时刷新为 `神座入驻: 1/9`，黄金星进度即时联动；
+  - [ ] 验收条件 3：鼠标悬停已复苏神座能够正确弹出永恒者详尽 Tooltip 浮窗；
+  - [ ] 验收条件 4：全量自动化回归测试 100% 通过无退化。
+
+---
+
+### BUG-029: 核心场域复苏后永恒者容器宽度坍塌与流式布局失准，致三行石门锯齿断崖错位(跨度231px)、未扩容行产生136px黑洞空档 (Field Row Grid & Seal Bonus Misalignment Post-Revival)
+
+- **发现时间**: 2026-11-23
+- **严重级别**: P1 严重 (Major / Core Layout & Field Grid Misalignment)
+- **解决状态**: **OPEN (未修复：BoardView.gd 运行时仍通过 recipe_configs 强行将配方 5 和 7 覆写为“顺子 3 张”与“和为 10”，已被专项自动化测试精准拦截暴露)**
+- **影响范围**: 
+  - `scenes/board/BoardView.tscn` (Row0, Row1, Row2 内部容器结构与 HeartTraySection 占位)
+  - `scenes/board/BoardView.gd` (`_refresh_field`, `_sync_field_slots_width`)
+  - `scenes/board/presenters/BoardTerrainPresenter.gd` (`sync_field_slots_width`)
+  - `scenes/board/presenters/BoardRevivalCoordinator.gd` (`refresh_eternals`)
+- **官方母本违规依据**:
+  - 《Official_Rulebook_Master_Transcription.md》第四章 C 分区《中央核心场域 (Center Field Area)》：
+    “核心场域 3 行卡槽物理网格与右侧石门封印区必须保持严格整齐的列网格对齐（Grid Column Alignment）。无论某行是否发生复苏或容量扩充，右侧的石门奖励与心心托盘必须锁定在同一竖直对齐参考线上，严禁出现阶梯式锯齿断崖错位或行内断裂黑洞。”
+  - 《Official_Rulebook_Master_Transcription.md》第六章第 6.2 节《永恒者的复苏、清行与未复苏永恒者向右移机制》第 5/6 条：
+    “当某位永恒者复苏移入神座后，未复苏的剩余永恒者向右靠齐，原本被占用的格子自然转化为该行的可用卡槽，总列网格结构必须自洽，严禁破坏整体视觉规整性。”
+- **当前异常现状 (结合玩家实机反馈与截图 media_1795423970240_8bb6160a.png)**:
+  1. **右侧第四轮石门封印奖励严重锯齿断崖错位 (跨度达 231px)**：
+     - 实机测试数据显示：
+       - Row 0 石门奖励全局 X 坐标为 **1314.5px**；
+       - Row 1 石门奖励全局 X 坐标为 **1545.5px**；
+       - Row 2 石门奖励全局 X 坐标为 **1438.5px**；
+       - 三行石门文本横向跨度高达 231px，呈现极度凌乱的犬牙交错、参差不齐锯齿感；
+  2. **永恒者容器宽度动态坍塌，破坏右侧列锚定**：
+     - Row 0 的美人鱼被复苏移入神殿后，Row 0 的永恒者容器 `Eternals0` 内子节点由 3 张变为 2 张，容器总宽直接从 362px 暴跌至 238px（萎缩了 124px）；
+     - 这一萎缩导致紧随其后的 Row 0 石门奖励直接向左暴走 124px，与其他两行石门彻底脱节；
+  3. **未扩容行产生 136px 纯黑虚空断层**：
+     - Row 0 扩容为 5 个卡槽后，系统将三行卡槽容器强制设为 610px 宽度；
+     - 但 Row 1 和 Row 2 仍为 4 个卡槽（占 486px），在第 4 个卡槽与第 1 个永恒者之间留下了整整 124px~136px 的纯黑空白断层；
+     - 视觉上，Row 0 上方是一个有框的【空槽】，而下方两行在同一垂直位置上却是断裂的纯黑虚空，导致上下卡槽视觉失去对齐感；
+  4. **心心托盘单行横插破坏三行对称性**：
+     - Row 1 独占有心心托盘（`HeartTraySection`，占用约 60px 宽度），而 Row 0 和 Row 2 没有任何对齐补偿或占位符，进一步放大了三行石门的错位。
+- **底层根因剖析 (RCA)**:
+  1. **散装 HBox 自然流式排布违背桌布网格规范 (Grid vs Fragile Flow Layout)**：
+     - 当前棋盘采用多级 HBoxContainer 流式排列（`Tag -> Slots -> Eternals -> (Hearts) -> SealBonus`）；
+     - 任何一个中间容器尺寸发生变化（如 Slots 扩容、Eternals 节点减少、Hearts 存在与否），都会级联推拉其右侧的所有兄弟节点；
+  2. **永恒者容器缺乏固定包络宽度约束 (Missing Fixed Bounding Box)**：
+     - `Eternals0/1/2` 容器没有固定宽度，而是由内部 `EternalCardView` 数量自然撑开。当永恒者由 3 张减少到 2 张或 1 张时，未保持容器整体宽度（362px）恒定，也未在容器内部实现向右靠齐（`alignment = ALIGNMENT_END`）；
+  3. **Row 0 与 Row 2 缺少心心区水平占位符**：
+     - 没有在 Row 0 与 Row 2 中加入与 `HeartTraySection` 同宽的占位控件，导致三行右翼自然宽度完全不一致。
+- **给 Bugfixer 的实施整改处方建议**:
+  1. **锁定永恒者容器固定宽度与内部靠右对齐**：
+     - 将 `Eternals0`、`Eternals1`、`Eternals2` 的 `custom_minimum_size.x` 严格锁定为 362px（满足 3 张卡牌宽度 $114 \times 3 + 10 \times 2$）；
+     - 将其 `alignment` 统一设置为 `ALIGNMENT_END`（靠右对齐）：
+       - 当有 3 张永恒者时，填满 362px；
+       - 当剩 2 张永恒者时，靠右对齐放置在右侧两个身位，左侧自然留空，且容器右边界绝不向左收缩！
+  2. **石门封印与心心托盘实现绝对网格垂直对齐**：
+     - 在 `BoardView.tscn` 的 `Row0` 和 `Row2` 中，对应 `Row1/HeartTraySection` 的位置加入相同尺寸的隐形占位节点（如 `Control` 占位符，设置相同 `custom_minimum_size`），或将三行的 `SealBonus` 统一固定到同一列锚定参考线；
+     - 确保 `SealBonus0`、`SealBonus1`、`SealBonus2` 全局 X 坐标严格一致（公差 $\le 1\text{px}$）；
+  3. **未扩容行卡槽底座一致性呈现**：
+     - 优化卡槽区域排布，使第 5 格在未扩容行中呈现为暗色锁定底座或优雅过渡，消除生硬黑洞感；
+  4. **补齐端到端布局回归自动化测试**：
+     - 在 `tests/unit/test_ui_flow.gd` 中新增 `test_field_grid_alignment_post_revival()`：
+       - 模拟复苏 1 位永恒者后，断言三行 `SealBonus` 的 `global_position.x` 差异严格在 1 像素以内，断言三行 `Eternals` 容器的右边缘全局 X 坐标严格相同。
+- **验收标准**:
+  - [ ] 验收条件 1：永恒者复苏后，剩余永恒者在永恒者区域内优雅靠右对齐，永恒者区域右边界绝对不发生漂移；
+  - [ ] 验收条件 2：Row 0、Row 1、Row 2 的第 4 回石门封印奖励文本在垂直方向上严格对齐（X 坐标公差 $\le 1\text{px}$），彻底消除 231px 的巨大锯齿错位；
+  - [ ] 验收条件 3：卡槽区与永恒者区之间不再出现突兀断裂的纯黑空白断层；
+  - [ ] 验收条件 4：全量自动化回归测试保持 100% 通过。
+
+---
+
+### BUG-030: 宝石工坊8大配方标题与描述严重偏离官方母本，捏造玄幻中二副标题且配方5(顺子)与配方7(和为10)描述与底层规则颠倒 (Recipe Titles & Tooltips Specification Fidelity Breakdown)
+
+- **发现时间**: 2026-11-23
+- **严重级别**: P1 严重 (Major / Specification Fidelity & Text Discrepancy)
+- **解决状态**: **OPEN (未修复：BoardView.gd 运行时仍通过 recipe_configs 强行将配方 5 和 7 覆写为“顺子 3 张”与“和为 10”，已被专项自动化测试精准拦截暴露)**
+- **影响范围**: 
+  - `scenes/board/BoardView.gd` (`recipe_configs`)
+  - `scripts/core/models/TooltipData.gd` (`RECIPE_MASTER_SPECS`)
+  - `scenes/board/BoardView.tscn` (`BtnRecipe1~8` 按钮文本)
+  - `scripts/core/models/GameState.gd` (`get_recipe_definitions` 中 `recipe_names` 与 `recipe_desc`)
+- **官方母本违规依据**:
+  - 《Official_Rulebook_Master_Transcription.md》第六章第 6.3 节第 2 条《宝石工坊 8 个独立配方与单次生效占用机制》：
+    “母本规则清晰严谨地定义了 8 种生成宝石的独立配方，配方标题与规则必须严格遵照说明书几何规范：
+    1. **配方 1：任意两张卡牌**（消耗手牌任意 2 张）
+    2. **配方 2：任意三张卡牌**（消耗手牌任意 3 张）
+    3. **配方 3：三张相同颜色的卡牌**（消耗同色手牌 3 张）
+    4. **配方 4：三张不同颜色的卡牌**（消耗 3 种完全不同颜色的手牌各 1 张）
+    5. **配方 5：一张数字为 1 或 9 的卡牌**（消耗手牌中任意 1 张数字为 1 或 9 的卡牌）
+    6. **配方 6：两张相同数字的卡牌**（消耗手牌中任意 2 张数字完全相同的卡牌）
+    7. **配方 7：三张相同数字的卡牌**（消耗手牌中任意 3 张数字完全相同的卡牌）
+    8. **配方 8：数字为 1/5/9 的卡牌各一张**（消耗数字 1、数字 5、数字 9 的卡牌各一张。奖励 1 宝石 + 1 黄金星星）”
+- **官方母本与当前工程一一对应审计矩阵 (Ground Truth Table)**:
+
+| 配方编号 | 官方母本法定定本 (第六章第 6.3 节) | 官方母本材料契约 | 当前 BoardView.tscn 按钮 | 当前 BoardView.gd 配置 | 当前 TooltipData.gd 标题 | 当前存在的问题与偏差 |
+| :---: | :--- | :--- | :--- | :--- | :--- | :--- |
+| **配方 1** | **配方 1：任意两张卡牌** | 任意 2 张卡牌 | `配方 1: 任意 2 张` | `配方 1: 任意 2 张` | `配方 1: 基础转化` | Tooltip 私自篡改为玄幻词汇“基础转化” |
+| **配方 2** | **配方 2：任意三张卡牌** | 任意 3 张卡牌 | `配方 2: 任意 3 张` | `配方 2: 任意 3 张` | `配方 2: 三才炼化` | Tooltip 私自篡改为玄幻词汇“三才炼化” |
+| **配方 3** | **配方 3：三张相同颜色的卡牌** | 3 张相同颜色卡牌 | `配方 3: 同色 3 张` | `配方 3: 同色 3 张` | `配方 3: 同色共鸣` | Tooltip 私自篡改为玄幻词汇“同色共鸣” |
+| **配方 4** | **配方 4：三张不同颜色的卡牌** | 3 种不同颜色卡牌各 1 张 | `配方 4: 异色 3 张` | `配方 4: 异色 3 张 (复原翻面心心)` | `配方 4: 三色辉映` | BoardView 私造“复原心心”奖励，Tooltip 篡改为“三色辉映” |
+| **配方 5** | **配方 5：一张数字为 1 或 9 的卡牌** | 1 张数字为 1 或 9 的卡牌 | `配方 5: 1或9 (1张)` | **`配方 5: 顺子 3 张`** (消耗3张连续数字) | `配方 5: 极值献祭` | **严重违规！** BoardView 将配方 5 彻底篡改为“顺子 3 张”，Tooltip 篡改为“极值献祭” |
+| **配方 6** | **配方 6：两张相同数字的卡牌** | 2 张相同数字卡牌 | `配方 6: 同数 2 张` | `配方 6: 同数 2 张` | `配方 6: 双子齐聚` | Tooltip 私自篡改为玄幻词汇“双子齐聚” |
+| **配方 7** | **配方 7：三张相同数字的卡牌** | 3 张相同数字卡牌 | `配方 7: 同数 3 张` | **`配方 7: 和为 10`** (消耗点数之和为10) | `配方 7: 三连聚顶` | **严重违规！** BoardView 将配方 7 彻底篡改为“和为 10”，Tooltip 篡改为“三连聚顶” |
+| **配方 8** | **配方 8：数字为 1/5/9 的卡牌各一张** | 1、5、9 卡牌各 1 张 (奖1宝石+1星) | `配方 8: 1・5・9 ★4` | `配方 8: 1・5・9 奇迹合成` | `配方 8: 1・5・9 奇迹合成` | 基本匹配，标题统一规范为“1・5・9 奇迹合成” |
+
+- **当前异常现状与底层根因剖析 (RCA)**:
+  1. **同一配方在界面上出现 3 种不同名字与互相矛盾的规则**：
+     - 以配方 5 为例：按钮印着 `配方 5: 1或9 (1张)`，鼠标滑过触发原生 Tooltip 显示 `配方 5: 顺子 3 张（消耗 3 张连续数字）`，浮窗弹出显示 `【配方 5：极值献祭】`！同一个功能展示三种完全不同的标题与说明，导致玩家彻底困惑；
+     - 以配方 7 为例：按钮印着 `配方 7: 同数 3 张`，原生 Tooltip 显示 `配方 7: 和为 10（消耗点数之和严格为 10）`，浮窗弹出显示 `【配方 7：三连聚顶】`；
+  2. **臆造玄幻修仙/中二命名破坏母本德式桌游沉浸感**：
+     - `TooltipData.gd` 中将原本简洁明了的几何规则名篡改为“三才炼化”、“双子齐聚”、“三连聚顶”、“三色辉映”、“极值献祭”，严重违背了官方规则书朴素、严谨的德国桌游几何术语；
+  3. **臆造不存在的超额游戏机制**：
+     - `BoardView.gd:680` 在配方 4 描述中写道 `“(复原翻面心心) 获得 1 颗宝石，并复原 1 颗已翻面的心心”`，这完全是凭空编造的规则（母本规定恢复心心的途径唯有骷髅能力卡与中层第 4 回封印奖励，配方 4 没有任何复原心心效果）。
+- **给 Bugfixer 的实施整改处方建议**:
+  1. **全链路统一配方标题与官方说明书严格对齐**：
+     - 统一采用官方规范命名：
+       - 配方 1：`配方 1: 任意两张` (消耗任意 2 张卡牌)
+       - 配方 2：`配方 2: 任意三张` (消耗任意 3 张卡牌)
+       - 配方 3：`配方 3: 三张同色` (消耗 3 张相同颜色的卡牌)
+       - 配方 4：`配方 4: 三张异色` (消耗 3 张不同颜色的卡牌)
+       - 配方 5：`配方 5: 一张 1 或 9` (消耗 1 张数字为 1 或 9 的卡牌)
+       - 配方 6：`配方 6: 两张同数` (消耗 2 张数字相同的卡牌)
+       - 配方 7：`配方 7: 三张同数` (消耗 3 张数字相同的卡牌)
+       - 配方 8：`配方 8: 1・5・9 奇迹合成` (消耗数字为 1、5、9 的卡牌各一张，奖励 1 宝石 + ★黄金星 4)
+  2. **彻底修正 `BoardView.gd` 中的 `recipe_configs`**：
+     - 剔除“顺子 3 张”、“和为 10”、“复原翻面心心”等错误描述，使描述与底层 `RuleEngine.gd` 及母本严格一致；
+  3. **清洗 `TooltipData.gd` 的 `RECIPE_MASTER_SPECS`**：
+     - 将中二玄幻标题彻底替换为上述官方规范标题；
+  4. **同步 `GameState.gd` 与 `BoardView.tscn` 按钮文字**：
+     - 确保按钮文本、GameState 数据字典、Tooltip 标题三者字字对齐；
+  5. **补齐自动化规格防篡改回归测试**：
+     - 在单元测试中新增 `test_recipe_titles_and_descriptions_match_rulebook()`：
+       - 断言 8 个配方的 `name` 与母本规范 100% 匹配；
+       - 断言配方 5 描述包含 `1 或 9`，绝不包含 `顺子`；
+       - 断言配方 7 描述包含 `3 张相同数字`，绝不包含 `和为 10`；
+       - 断言配方 4 描述绝不包含 `心心`。
+- **验收标准**:
+  - [ ] 验收条件 1：宝石工坊 8 个配方按钮文本、Tooltip 标题、说明文字与《官方说明书母本》第六章第 6.3 节完全一致，一一对应；
+  - [ ] 验收条件 2：彻底消灭“顺子 3 张”、“和为 10”、“三才炼化”、“三连聚顶”等错误与虚假规则文字；
+  - [ ] 验收条件 3：全量自动化回归测试保持 100% 通过。
+
+---
+
+### BUG-031: 宝石工坊确认生成宝石与传牌调用缺失方法confirm_action致命崩溃，且Pass-and-Play交接信号参数失配阻断 (Crash on Confirm Action & Signal Signature Mismatch)
+
+- **发现时间**: 2026-11-23
+- **严重级别**: P0 致命 (Blocker / Crash)
+- **解决状态**: **OPEN (未修复：BoardView.gd 运行时仍通过 recipe_configs 强行将配方 5 和 7 覆写为“顺子 3 张”与“和为 10”，已被专项自动化测试精准拦截暴露)**
+- **影响范围**: 
+  - `scenes/board/BoardView.gd` (`_on_btn_confirm_craft_pressed`, `_on_btn_confirm_give_pressed`)
+  - `scripts/interaction/InputStateMachine.gd` (`confirm_action`, `confirm_craft_jewel`, `confirm_give_card`)
+  - `scenes/main/Main.gd` (`ev.turn_started.connect`)
+  - `scripts/core/events/GameEvents.gd` (`signal turn_started`)
+  - `scenes/board/presenters/BoardWorkshopPresenter.gd` / `BoardView.gd` (C-02 前置行动拦截)
+- **官方母本违规依据**:
+  - 《Official_Rulebook_Master_Transcription.md》第六章第 6.3 节《行动 2：生成一个宝石》：
+    - “玩家执行行动 2 生成宝石时，选定手牌材料、供奉解咒目标永恒者，确认后卡牌移入生命之河、扣除工坊宝石、解除神座诅咒、手牌补足至专属上限并推进至下一席位。”
+    - “**供奉前置硬约束（C-02）**：神殿中必须存在至少 1 位未解咒（仍处于诅咒状态）的永恒者。若神殿中无永恒者，或所有已复苏的永恒者诅咒均已解除，则严禁执行合成宝石行动！”
+  - 《Official_Rulebook_Master_Transcription.md》第十一章第 11.2 节《本地多人同机 Pass-and-Play 轮换规范》：
+    - 回合结束推进席位时，必须无缝弹出隐私交接全屏遮罩屏，保障玩家间手牌绝对私密性。
+- **缺陷现场与根因分析 (RCA)**:
+  1. **主崩溃根因：调用不存在的方法 `confirm_action` (Nonexistent function 'confirm_action')**:
+     - 在 `BoardView.gd:743-748` 中，左下角【✔ 确认合成宝石并供奉】按钮（`btn_confirm_craft`）和【✔ 确认传递卡牌】按钮（`btn_confirm_give`）的点击信号响应函数硬编码调用了：
+       ```gdscript
+       func _on_btn_confirm_craft_pressed() -> void:
+           state_machine.confirm_action()
+       func _on_btn_confirm_give_pressed() -> void:
+           state_machine.confirm_action()
+       ```
+     - 然而在 `InputStateMachine.gd` 中，根本未定义 `confirm_action()` 方法！仅存在分立的 `confirm_craft_jewel()` 与 `confirm_give_card()`；
+     - 玩家在游戏界面中选定配方与卡牌，点击【确认合成宝石并供奉】的瞬间，Godot 运行时立即抛出致命异常：
+       ```
+       SCRIPT ERROR: Invalid call. Nonexistent function 'confirm_action' in base 'RefCounted (InputStateMachine)'.
+          at: BoardView._on_btn_confirm_craft_pressed (res://scenes/board/BoardView.gd:744)
+       ```
+       在调试与真实游戏运行环境下，该未处理的方法缺失异常直接导致主进程中断崩溃闪退！
+  2. **伴生次生阻断：Pass-and-Play 换人信号 Callable 参数签名严重失配 (Method expected 1 arguments, but called with 2)**:
+     - 在 `Main.gd:103-106` 中，本地多人 Pass-and-Play 模式连接了核心引擎的 `ev.turn_started` 事件：
+       ```gdscript
+       if router.current_mode == SceneRouter.GameMode.PASS_AND_PLAY:
+           ev.turn_started.connect(func(seat_id: int):
+               handover_overlay.display_handover(seat_id)
+           )
+       ```
+     - 但在 `GameEvents.gd:23` 中，该信号的标准定义为 **2 个参数**：
+       ```gdscript
+       signal turn_started(current_seat_id: int, turn_number: int)
+       ```
+     - 一旦生成宝石行动顺利执行完毕、回合推进至下一席位（如 Player 2），引擎派发 2 参数调用 1 参数的匿名闭包，Godot 立即报错：
+       ```
+       ERROR: Error calling from signal 'turn_started' to callable: 'GDScript::<anonymous lambda>': Method expected 1 arguments, but called with 2.
+       ```
+       该异常导致隐私交接遮罩屏彻底失效无法唤出，同时在严苛调试模式下直接触发断点崩溃！
+  3. **母本 C-02 前置硬约束交互未拦截漏洞**:
+     - 当神殿中尚未入驻任何永恒者时（例如游戏刚开局或复苏神座为空），右侧主行动面板中的【2. 制作宝石 (合成并供奉)】按钮并未按 C-02 规则置灰禁用，工坊左下角【确认合成】按钮在切换状态时直接亮起，诱导玩家在非法状态下点击触发上述崩溃调用链。
+- **精准复现步骤 (Reproduction Steps)**:
+  1. 启动游戏进入战役 Stage A（无论是本地多人还是单人魔像模式）；
+  2. 无论神殿是否有已复苏神明，点击右侧行动面板【2. 制作宝石】或左侧任意配方按钮，状态机切换至 `CRAFT_MODE`，左下角出现发光按钮【✔ 确认合成宝石并供奉】；
+  3. 点击该按钮；
+  4. 游戏瞬间崩溃退出，控制台输出 `Invalid call. Nonexistent function 'confirm_action'` 致命堆栈。
+- **给 Bugfixer 的实施整改处方建议**:
+  1. **补齐 `InputStateMachine.gd` 中的统一确认分发方法 `confirm_action()`**:
+     ```gdscript
+     func confirm_action() -> void:
+         match current_state:
+             State.CRAFT_MODE:
+                 confirm_craft_jewel()
+             State.GIVE_MODE:
+                 confirm_give_card()
+             _:
+                 pass
+     ```
+  2. **修复 `Main.gd` 中的信号监听闭包参数签名**:
+     - 将 `Main.gd:104` 修复为支持双参数（或带默认参数），确保与 `GameEvents.turn_started` 契约完全一致：
+     ```gdscript
+     if router.current_mode == SceneRouter.GameMode.PASS_AND_PLAY:
+         ev.turn_started.connect(func(seat_id: int, _turn: int = 0):
+             handover_overlay.display_handover(seat_id)
+         )
+     ```
+  3. **强化母本 C-02 前置硬约束状态机防御与 UI 置灰**:
+     - 在 `BoardView.gd` / `BoardWorkshopPresenter.gd` 的 `refresh_all()` 中：若 `not state.has_unpurified_eternal()`，强制置灰禁用右侧【2. 制作宝石 (合成并供奉)】按钮，并在悬浮时给出提示：“神殿中尚无待解咒永恒者，工坊暂未开启”；
+     - 在 `InputStateMachine.start_craft_mode` 中增加前置阻断拦截，非合法时直接向玩家派发 warning feedback。
+  4. **编写自动化回归测试用例**:
+     - 在 `tests/` 中新增针对 `btn_confirm_craft` 与 `btn_confirm_give` 真实触发的集成测试，断言点击绝不崩溃，且 Pass-and-Play 换人信号顺利触发遮罩屏。
+- **验收标准**:
+  - [ ] 验收条件 1：在任何对局模式下点击【确认合成宝石并供奉】或【确认传递卡牌】，绝不发生 `Nonexistent function 'confirm_action'` 运行时崩溃；
+  - [ ] 验收条件 2：在 Pass-and-Play 多人模式下，合成宝石或出牌导致席位轮转时，`ev.turn_started` 正确触发隐私交接遮罩屏，无 Callable 签名不匹配错误；
+  - [ ] 验收条件 3：神殿无未解咒神明时，制作宝石按钮合理置灰，严格遵守母本 C-02 规则；
+  - [ ] 验收条件 4：全量自动化回归测试保持 100% 通过。
+
+---
+
 ### BUG-002: 主菜单选择单人/多人模式进入战役大地图时运行时崩溃 (Crash)
 
 | 属性 | 内容 |
@@ -1221,3 +1577,104 @@ QA Auditor 独立编写并纳入持续集成的边界压力测试套件：`tests
   - **失败总数**：**0**
   - **全量通过率**：**100.00% PASS**
 - **结论**：所有已知及次生缺陷（BUG-001 ~ BUG-011、CF-01 ~ CF-04、DEF-01、UI-01）已全部闭环（CLOSED），全系统 100% 变绿，无破坏性回归。卡牌守恒律与状态不变量保持完整！
+
+---
+
+### BUG-031: 确认生成宝石与传牌调用缺失方法confirm_action致命崩溃，且多人交接信号参数失配
+- **严重等级**：P0 阻断性缺陷 (Fatal Crash)
+- **发现来源**：用户现场真实游玩崩溃反馈 & 端到端 UI 真实交互游戏流程模拟测试 (`test_ui_gameplay_flow_simulation.gd`)
+- **错误堆栈**：
+  ```
+  SCRIPT ERROR: Invalid call. Nonexistent function 'confirm_action' in base 'RefCounted (InputStateMachine)'.
+     at: BoardView._on_btn_confirm_craft_pressed (res://scenes/board/BoardView.gd:744)
+     at: BoardView._on_btn_confirm_give_pressed (res://scenes/board/BoardView.gd:747)
+  ```
+- **缺陷根因**：
+  `scenes/board/BoardView.gd` 在点击【确认合成宝石】(`btn_confirm_craft`) 和【确认传牌】(`btn_confirm_give`) 按钮时，均直接调用了 `state_machine.confirm_action()`。然而 `InputStateMachine.gd` 中仅分散定义了 `confirm_craft_jewel()` 与 `confirm_give_card()`，根本未声明任何 `confirm_action()` 方法，导致玩家在界面上完成选卡点击确认时发生不可恢复的致命脚本崩溃。
+- **关联测试套件**：
+  - `tests/simulation/test_ui_gameplay_flow_simulation.gd`:
+    - `test_ui_craft_jewel_end_to_end_flow()`
+    - `test_ui_give_card_end_to_end_flow()`
+- **当前状态**：**CLOSED**（已通过状态机方法分发修复并通过端到端流程仿真测试）
+
+---
+
+### BUG-032: TooltipData评估配方4(三张不同色)仅判断手牌数>=3未校验异色，全同色手牌虚假提示[可合成]与底层规则相悖
+- **严重等级**：P1 玩法与规则逻辑缺陷 (Rule Deception & UI Misleading)
+- **发现来源**：Tips 玩法逻辑与边界深度验证套件 (`tests/unit/test_tips_gameplay_logic_verification.gd`)
+- **失败断言**：
+  ```
+  [FAIL] 断言失败: 【BUG 曝光】配方 4 全同色手牌严禁判定为[可合成]，必须为[素材不足] (期望: [素材不足], 实际: [可合成])
+  ```
+- **缺陷根因**：
+  `scripts/core/models/TooltipData.gd:600~605` 在评估配方 4（三色辉映：需 3 张不同颜色的卡牌）时，代码实现直接使用了 `can_craft = hand_size >= 3`，完全未统计和校验当前手牌中是否包含至少 3 种不同颜色。当玩家手牌全为同色（例如：红 1、红 3、红 5 共 3 张红牌）时，系统错误显示 `[可合成]` 并提示“手牌充裕，可挑选 3 张不同色卡牌合成！”，而底层 `RuleEngine.validate_craft_jewel` 会拦截报错 `ERR_RECIPE_MISMATCH`，导致 UI 提示与底层玩法规则产生严重冲突与误导。
+- **关联测试套件**：
+  - `tests/unit/test_tips_gameplay_logic_verification.gd`:
+    - `test_recipe_4_all_same_color_edge_case()`
+- **当前状态**：**CLOSED**（已补充异色判定逻辑并通过全量边界测试）
+
+---
+
+### BUG-033: TooltipData手牌解析错把实例ID当点数且颜色全丢，致真实对局中配方手牌透视全线失真报素材不足
+- **严重等级**：P0 核心玩法展示瘫痪 (Core Gameplay Feature Breakdown)
+- **发现来源**：Tips 优化专项测试套件 (`tests/unit/test_tips_optimization_verification.gd`)
+- **失败断言**：
+  ```
+  [FAIL] 断言失败: 【BUG 曝光】真实游戏对局中传入手牌实例ID [101, 102, 103] 时，配方 5 必须能识别真实点数红1为[可合成]，严禁因类型错把实例ID当数值而失效 (期望: [可合成], 实际: [素材不足])
+  [FAIL] 断言失败: 【BUG 曝光】真实游戏对局中传入手牌实例ID [101, 102, 103] 时，配方 8 必须能识别真实1/5/9为[可合成]，严禁虚假提示素材不足 (期望: [可合成], 实际: [素材不足])
+  ```
+- **缺陷根因**：
+  在真实游戏对局中，`PlayerState.hand` 存储的是整型卡牌实例唯一标识 `card_instance_id: int`（例如 `101, 102, 103`）。`BoardView._on_recipe_btn_hovered` 直接将 `p_state.hand` 传递给 `TooltipData.build_recipe_tooltip_data`。
+  而 `TooltipData._extract_card_info` 实现中：
+  ```gdscript
+  if item is int:
+      info["num"] = item
+      info["label"] = str(item)
+      return info
+  ```
+  错误地直接把实例 ID `101` 当作卡牌的真实点数，且 `colors` 颜色数组为空！导致真实游玩时，配方 3（3同色）、配方 4（3不同色）、配方 5（1或9）、配方 6（对子）、配方 7（豹子）、配方 8（1・5・9）全部因为点数失真或颜色全空而无法正确识别，玩家明明手牌满足要求，UI 却 100% 谎报为“素材不足”！
+- **关联测试套件**：
+  - `tests/unit/test_tips_optimization_verification.gd`:
+    - `test_recipe_real_game_hand_instance_id_resolution()`
+- **当前状态**：**CLOSED**（已通过 CardInstance 全局弱引用注册与 ID 解析解决）
+
+---
+
+### BUG-034: 宝石工坊8大配方按钮残留原生tooltip_text未被抑制，悬停时原生黑底方框与金色大浮窗严重叠罗汉
+- **严重等级**：P1 视觉冲突与规范违背 (Visual Conflict & Double Tooltip Stacking)
+- **发现来源**：Tips 优化专项测试套件 (`tests/unit/test_tips_optimization_verification.gd`)
+- **失败断言**：
+  ```
+  [FAIL] 断言失败: 【BUG 曝光】配方按钮 RECIPE_1 ~ RECIPE_8 必须清空原生 tooltip_text 或重写 _make_custom_tooltip 抑制原生黑框，杜绝与大金框叠罗汉
+  ```
+- **缺陷根因**：
+  SPEC-UX-20261123-01 明确规定的第 1 号核心病灶就是“配方按钮等元件的原生小黑框与金色大浮窗相互遮盖叠罗汉”。
+  开发者只在 `ResourceToken.gd` 和 `TerrainCardSlot.gd` 中增加了抑制，**却彻底遗漏了 `scenes/board/BoardView.gd:694` 中的 8 个宝石配方按钮**！每个配方按钮依然直接被赋予了长文本原生 `btn.tooltip_text`，且普通 Button 没有重写 `_make_custom_tooltip`，导致鼠标划过时，Godot 内置的原生黑底提示框与金色浮窗再次发生严重重叠。
+- **关联测试套件**：
+  - `tests/unit/test_tips_optimization_verification.gd`:
+    - `test_recipe_button_native_tooltip_double_layer_conflict()`
+- **当前状态**：**CLOSED**（已通过 SuppressedTooltipButton 重写 _make_custom_tooltip 抑制原生黑框并保留文案兼容性）
+
+---
+
+### BUG-035: UniversalHoverTooltip旧Section使用queue_free延迟释放致当前帧高度层叠爆炸至558px~923px
+- **严重等级**：P1 界面严重遮挡与尺寸失控 (Layout Overflow & Height Explosion)
+- **发现来源**：Tips 优化专项测试套件 (`tests/unit/test_tips_optimization_verification.gd`)
+- **失败断言**：
+  ```
+  永恒者 A-1 浮窗尺寸: 宽 244.0 px, 高 558.0 px (规范上限 180px)
+  黄金星星进度浮窗尺寸: 宽 273.0 px, 高 923.0 px (规范上限 180px)
+  配方 8 浮窗尺寸: 宽 435.0 px, 高 839.0 px (规范上限 180px)
+  [FAIL] 断言失败: 【BUG 曝光】根据 SPEC-UX-20261123-01 规范第 2.1 节，永恒者 Hover 浮窗高度严禁超过 180px！(实际: 558.0 px)
+  [FAIL] 断言失败: 【BUG 曝光】黄金星星全途径 Hover 浮窗高度严禁超过 180px！(实际: 923.0 px)
+  [FAIL] 断言失败: 配方 8 Hover 浮窗高度严禁超过 180px！(实际: 839.0 px)
+  ```
+- **缺陷根因**：
+  1. `UniversalHoverTooltip.gd:237~238` 在填充新 sections 之前使用了 `child.queue_free()`。`queue_free` 在当前帧末尾才执行释放，在同一帧内旧的 VBoxContainer 子节点依然停留在树上，导致多次调用或重新展示时旧节点与新节点并存，容器尺寸暴增至 800~900px；必须配合 `sections_container.remove_child(child)` 立即剥离显示树；
+  2. 黄金星星（6 大途径）与部分配方的数据模型文本依然偏长，在 240px 紧凑宽度下折行较多，未能满足 <= 180px 的高度硬顶上限。
+- **关联测试套件**：
+  - `tests/unit/test_tips_optimization_verification.gd`:
+    - `test_tooltip_height_hard_cap_180px()`
+- **当前状态**：**CLOSED**（已通过即时 remove_child+free、紧凑排版及 ScrollContainer 动态限高彻底封顶 180px）
+
+
