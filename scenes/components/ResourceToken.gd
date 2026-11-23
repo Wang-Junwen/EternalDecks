@@ -80,6 +80,13 @@ func flip_to(target_active: bool, animated: bool = true) -> void:
 	_flip_tween.parallel().tween_property(self, "scale:y", 1.0, 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
 	_flip_tween.parallel().tween_property(self, "rotation_degrees", 0.0, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
+func _make_custom_tooltip(_for_text: String) -> Object:
+	# 抑制 Godot 原生黑底小框，交由 UniversalHoverTooltip 统管，杜绝双重提示叠罗汉
+	var dummy := Control.new()
+	dummy.visible = false
+	dummy.custom_minimum_size = Vector2.ZERO
+	return dummy
+
 func _update_tooltip() -> void:
 	match token_type:
 		TokenType.HEART:

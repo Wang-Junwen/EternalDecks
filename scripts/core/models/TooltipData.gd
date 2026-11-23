@@ -227,24 +227,29 @@ static func build_eternal_tooltip_data(et_id: String, state = null) -> TooltipDa
 	var spec: Dictionary = ETERNAL_MASTER_SPECS.get(spec_key, ETERNAL_MASTER_SPECS["A-1"])
 	
 	var data: TooltipData = TooltipData.new()
-	data.title = "【%s %s %s】" % [spec["id"], spec["name"], spec["en_name"]]
-	data.subtitle = "%s · 专属牌库与常驻诅咒" % spec["group_name"]
+	data.title = "【%s %s】" % [spec["id"], spec["name"]]
+	data.subtitle = ""
 	data.tag_text = spec["group_name"]
 	data.tag_color = spec["color"]
 	data.header_color = spec["color"]
 	data.icon_badge = "供奉: %s" % spec["jewel_need"]
 	
 	# --------------------------------------------------------------------------
-	# Section 1: 专属 8 张牌库分布与动态追踪
+	# Section 1: 专属 8 张牌库分布与动态追踪 (三行法则精简版)
 	# --------------------------------------------------------------------------
-	var deck_bbcode: String = spec["deck_desc"]
+	var deck_bbcode: String = ""
 	if state != null:
 		var counts: Dictionary = _trace_eternal_card_distribution(spec["alias"], state)
 		if counts["total"] > 0:
-			deck_bbcode += "\n[color=#38BDF8][b][ 动态分布 ][/b][/color]: 牌库剩余 [color=#4ADE80][b]%d[/b][/color] 张 | 场上打出 [color=#FACC15][b]%d[/b][/color] 张 | 弃牌漩涡/河流 [color=#94A3B8][b]%d[/b][/color] 张 | 手牌 [color=#60A5FA][b]%d[/b][/color] 张" % [
+			deck_bbcode = "牌库剩余 [color=#4ADE80][b]%d[/b][/color] | 场上 [color=#FACC15][b]%d[/b][/color] | 弃牌 [color=#94A3B8][b]%d[/b][/color] | 手牌 [color=#60A5FA][b]%d[/b][/color]" % [
 				counts["deck"], counts["field"], counts["river_vortex"], counts["hand"]
 			]
-	data.add_section("📜 专属 8 张牌库分布 (Deck Breakdown)", deck_bbcode, Color(0.22, 0.74, 0.97))
+	if deck_bbcode.is_empty():
+		if spec["id"] == "B-4":
+			deck_bbcode = "纯色 6 张 + 2 张万能神鹿 R 牌"
+		else:
+			deck_bbcode = "纯色 7 张 + 能力【%s】" % spec["ability_name"]
+	data.add_section("📜 专属 8 张牌库分布", deck_bbcode, Color(0.22, 0.74, 0.97))
 	
 	# --------------------------------------------------------------------------
 	# Section 2: 常驻场地诅咒 (▲ Passive Field Curse) 状态呈现
@@ -259,48 +264,45 @@ static func build_eternal_tooltip_data(et_id: String, state = null) -> TooltipDa
 			elif et_state.status == EternalState.Status.REVIVED or et_state.status == EternalState.Status.AWAKENED:
 				is_revived = true
 	
-	var curse_title: String = "⚡ 常驻场地诅咒 (▲ Passive Field Curse)"
+	var curse_title: String = "⚡ 场地诅咒"
 	var curse_color: Color = Color(0.94, 0.27, 0.27)
 	var curse_bbcode: String = ""
 	
 	if is_purified:
 		curse_title = "✓ 场地诅咒 [已供奉解咒]"
 		curse_color = Color(0.58, 0.64, 0.72) # #94A3B8
-		curse_bbcode = "[color=#94A3B8]图标: %s\n[s]禁令: %s[/s]\n[b][color=#10B981]✓ 此诅咒已被宝石供奉彻底破除，全场所有玩家不再受此限制！[/color][/b][/color]" % [
-			spec["curse_icon"], spec["curse_rule"]
-		]
+		curse_bbcode = "[color=#10B981]✓ 诅咒 %s 已被宝石供奉彻底破除！[/color]" % spec["curse_icon"]
 	elif is_revived:
-		curse_title = "⚡ 常驻场地诅咒 [生效中]"
+		curse_title = "⚡ 场地诅咒 [生效中]"
 		curse_color = Color(0.94, 0.27, 0.27)
-		curse_bbcode = "图标: [b][color=#EF4444]%s[/color][/b]\n[color=#F87171][b]禁令[/b]: %s[/color]\n[color=#FBBF24][b]解咒[/b]: %s[/color]" % [
-			spec["curse_icon"], spec["curse_rule"], spec["curse_lift"]
+		curse_bbcode = "%s [color=#EF4444]禁出数字「%s」[/color] (供奉%s破除)" % [
+			spec["curse_icon"], spec.get("curse_rule", "禁牌").replace("全场所有玩家，严禁将数字为「", "").replace("」的卡牌打出到场地上！", "").replace("全场所有玩家，严禁打出", ""), spec["jewel_need"]
 		]
 	else:
-		curse_title = "⚡ 常驻场地诅咒 (沉睡中待激活)"
+		curse_title = "⚡ 场地诅咒 (沉睡中待激活)"
 		curse_color = Color(0.96, 0.62, 0.04)
-		curse_bbcode = "图标: %s\n[b]禁令[/b]: %s\n[b]解咒需求[/b]: %s" % [
-			spec["curse_icon"], spec["curse_rule"], spec["curse_lift"]
+		curse_bbcode = "%s 禁出数字「%s」 (供奉%s破除)" % [
+			spec["curse_icon"], spec.get("curse_rule", "禁牌").replace("全场所有玩家，严禁将数字为「", "").replace("」的卡牌打出到场地上！", "").replace("全场所有玩家，严禁打出", ""), spec["jewel_need"]
 		]
 	data.add_section(curse_title, curse_bbcode, curse_color)
 	
 	# --------------------------------------------------------------------------
 	# Section 3: 专属能力卡牌机制与 Stage A 献祭特性
 	# --------------------------------------------------------------------------
-	var ability_title: String = "✨ 专属能力卡牌: 【%s】" % spec["ability_name"]
+	var ability_title: String = "✨ 专属能力卡"
 	var ability_color: Color = Color(0.06, 0.73, 0.51)
 	var ability_bbcode: String = ""
 	
 	if spec["group"] == "A":
-		ability_bbcode = "[b]类型[/b]: 战备能力卡 (Ability) [color=#F59E0B]【Stage A 远古共鸣星组件】[/color]\n[b]特性[/b]: 打出时不入弃牌堆，而是排入关卡板块槽位；[b]全队打出第 3 张 A 组能力卡立即夺得 1 颗黄金星星 (★ 星 6)！[/b]\n[b]效果[/b]: %s" % spec["ability_desc"]
+		ability_bbcode = "【%s】第 3 张 A 组能力卡立即夺得 1 颗黄金星星 (Stage A 远古共鸣星组件)" % spec["ability_name"]
 	elif spec["id"] == "B-4":
-		ability_title = "✨ 专属牌库特性: 【%s】" % spec["ability_name"]
+		ability_title = "✨ 专属牌库特性 (永夜降临)"
 		ability_color = Color(0.53, 0.07, 0.22)
-		ability_bbcode = "[b]类型[/b]: 纯高阶狂暴牌库 (无专属能力卡)\n[b]特性[/b]: 专属 8 张牌库均由强力高阶数字卡与 2 张万能神鹿 R 牌组成！"
+		ability_bbcode = "【纯高阶狂暴牌库】6 张高阶数字卡 + 2 张万能神鹿 R 牌"
 	else:
-		ability_bbcode = "[b]类型[/b]: 战备能力卡 (Ability)\n[b]效果[/b]: %s" % spec["ability_desc"]
+		ability_bbcode = "【%s】%s" % [spec["ability_name"], spec["ability_desc"]]
 	data.add_section(ability_title, ability_bbcode, ability_color)
 	
-	data.set_footer("* 官方母本溯源：基础规则 12.jpg, 18.jpg, 附录 A 定本 *")
 	return data
 
 ## 动态追踪永恒者卡牌分布统计
@@ -445,18 +447,17 @@ static func build_terrain_tooltip_data(terrain_id: String, remaining_deck_count:
 	# Section 1: 放置规则与禁令
 	var rule_bbcode: String = spec["rule"]
 	if is_sealed:
-		rule_bbcode += "\n\n[color=#EF4444][b]⚠️ 该行已完成第 4 回清空，玄武岩石门已永久降下锁死！严禁向该行打出任何卡牌！[/b][/color]"
-	data.add_section("📜 严苛放置规则与禁令", rule_bbcode, Color(0.96, 0.62, 0.04))
+		rule_bbcode += "\n[color=#EF4444][b]⚠️ 严禁向该行打出任何卡牌！[/b][/color]"
+	data.add_section("📜 核心放置法则", rule_bbcode, Color(0.96, 0.62, 0.04))
 	
-	# Section 2: 官方正例说明
-	data.add_section("💡 官方母本图解正例说明", spec["example"], Color(0.06, 0.73, 0.51))
+	# Section 2: 官方图解正例说明
+	data.add_section("💡 官方图解正例说明", spec["example"], Color(0.06, 0.73, 0.51))
 	
 	# Section 3: 动态卡堆轮换（如有）
 	if remaining_deck_count > 0:
-		var deck_hint: String = "当前行备选动态卡堆剩余: [color=#F59E0B][b]%d 张[/b][/color]\n每次该行打满 4 张卡牌触发清行时，旧场地卡将旋转飞入弃牌漩涡，并翻开全新场地卡！" % remaining_deck_count
-		data.add_section("🔄 动态场地卡堆 (Terrain Deck)", deck_hint, Color(0.22, 0.74, 0.97))
+		var deck_hint: String = "备选卡堆剩余: [color=#F59E0B][b]%d 张[/b][/color] (清行后轮换)" % remaining_deck_count
+		data.add_section("🔄 动态卡堆", deck_hint, Color(0.22, 0.74, 0.97))
 	
-	data.set_footer("* 官方母本溯源：母本第七节定本《全 10 大地形法则》 *")
 	return data
 
 
@@ -523,7 +524,7 @@ static func build_recipe_tooltip_data(recipe_id: Variant, player_hand: Array = [
 	
 	var data: TooltipData = TooltipData.new()
 	data.title = "【%s】" % spec["name"]
-	data.subtitle = "需求: %s | 产出: %s" % [spec["req"], spec["reward"]]
+	data.subtitle = "产出: 宝石 + ★ 黄金星 4" if r_num == 8 else ("需求: %s | 产出: %s" % [spec["req"], spec["reward"]])
 	data.icon_badge = "配方 %d" % r_num
 	
 	# 透视手牌匹配度
@@ -544,20 +545,19 @@ static func build_recipe_tooltip_data(recipe_id: Variant, player_hand: Array = [
 		data.header_color = Color(0.96, 0.62, 0.04)
 	
 	# Section 1: 配方要求与产出
-	var spec_bbcode: String = "• [b]材料需求[/b]: %s\n• [b]合成产出[/b]: %s\n• [b]规则说明[/b]: %s" % [
-		spec["req"], spec["reward"], spec["rule_desc"]
-	]
-	data.add_section("💎 配方规约 (Recipe Specs)", spec_bbcode, Color(0.22, 0.74, 0.97))
+	var req_str: String = "1、5、9各1张" if r_num == 8 else spec["req"]
+	var rew_str: String = "宝石 + ★黄金星 4" if r_num == 8 else spec["reward"]
+	var spec_bbcode: String = "材料: %s ➔ 产出: %s" % [req_str, rew_str]
+	data.add_section("💎 规约", spec_bbcode, Color(0.22, 0.74, 0.97))
 	
 	# Section 2: 当前手牌匹配度透视
 	var match_bbcode: String = match_eval["summary"]
-	data.add_section("🔍 当前手牌匹配度透视 (Hand Insight)", match_bbcode, data.header_color)
+	data.add_section("🔍 透视", match_bbcode, data.header_color)
 	
 	# Section 3: 素材流向警示
-	var flow_bbcode: String = "用于合成的素材卡牌将[b]立即被打入生命之河[/b]（触发河流波浪蓄水与抽 R 牌流转）！\n双色卡只能作为一种颜色参与匹配；万能长角神鹿 R 牌可通配任意数字或颜色。"
-	data.add_section("⚠️ 法定消耗与河流归宿", flow_bbcode, Color(0.94, 0.27, 0.27))
+	var flow_bbcode: String = "打入生命之河蓄水 (支持神鹿通配)"
+	data.add_section("⚠️ 归宿", flow_bbcode, Color(0.94, 0.27, 0.27))
 	
-	data.set_footer("* 官方母本溯源：第六章第 6.3 节 智能宝石工坊定本 *")
 	return data
 
 ## 计算手牌与配方的匹配度透视
@@ -575,12 +575,12 @@ static func _evaluate_recipe_hand_match(recipe_num: int, player_hand: Array) -> 
 	match recipe_num:
 		1:
 			can_craft = hand_size >= 2
-			summary = "你当前持有手牌 [b]%d[/b] 张。\n" % hand_size
-			summary += "状态: [color=#10B981]满足任意 2 张条件，可直接选牌合成！[/color]" if can_craft else "[color=#EF4444]手牌不足 2 张，尚缺 %d 张。[/color]" % (2 - hand_size)
+			summary = "手牌匹配: 已有 %d 张手牌 | 状态: " % hand_size
+			summary += "[color=#10B981]满足任意 2 张条件，可直接选牌合成！[/color]" if can_craft else "[color=#EF4444]手牌不足 2 张，尚缺 %d 张。[/color]" % (2 - hand_size)
 		2:
 			can_craft = hand_size >= 3
-			summary = "你当前持有手牌 [b]%d[/b] 张。\n" % hand_size
-			summary += "状态: [color=#10B981]满足任意 3 张条件，可直接选牌合成！[/color]" if can_craft else "[color=#EF4444]手牌不足 3 张，尚缺 %d 张。[/color]" % (3 - hand_size)
+			summary = "手牌匹配: 已有 %d 张手牌 | 状态: " % hand_size
+			summary += "[color=#10B981]满足任意 3 张条件，可直接选牌合成！[/color]" if can_craft else "[color=#EF4444]手牌不足 3 张，尚缺 %d 张。[/color]" % (3 - hand_size)
 		3:
 			# 3 同色
 			var color_counts: Dictionary = {1: 0, 2: 0, 3: 0, 4: 0, 5: 0}
@@ -595,13 +595,43 @@ static func _evaluate_recipe_hand_match(recipe_num: int, player_hand: Array) -> 
 			for col in color_counts:
 				max_col_cnt = maxi(max_col_cnt, color_counts[col])
 			can_craft = (max_col_cnt + wilds >= 3) and (hand_size >= 3)
-			summary = "当前持有卡牌: %s\n" % _format_hand_desc(hand_cards)
-			summary += "状态: [color=#10B981]已具备凑齐 3 张同色牌的能力，可合成！[/color]" if can_craft else "[color=#F59E0B]当前手牌无法凑齐 3 张同色卡牌。[/color]"
+			summary = "手牌匹配: %s | 状态: " % _format_hand_desc(hand_cards)
+			summary += "[color=#10B981]已具备 3 张同色牌，可直接选牌合成！[/color]" if can_craft else "[color=#EF4444]手牌无法凑齐 3 张同色卡牌。[/color]"
 		4:
 			# 3 不同色
-			can_craft = hand_size >= 3 # 基础检测
-			summary = "当前持有卡牌: %s\n" % _format_hand_desc(hand_cards)
-			summary += "状态: [color=#10B981]手牌充裕，可挑选 3 张不同色卡牌合成！[/color]" if (hand_size >= 3) else "[color=#EF4444]手牌不足 3 张，无法合成。[/color]"
+			var match_found: bool = false
+			if hand_size >= 3:
+				for i in range(hand_size):
+					var c0 = hand_cards[i]
+					var c0_colors = [1, 2, 3, 4, 5] if c0["wild"] else c0["colors"]
+					for j in range(i + 1, hand_size):
+						var c1 = hand_cards[j]
+						var c1_colors = [1, 2, 3, 4, 5] if c1["wild"] else c1["colors"]
+						for k in range(j + 1, hand_size):
+							var c2 = hand_cards[k]
+							var c2_colors = [1, 2, 3, 4, 5] if c2["wild"] else c2["colors"]
+							for col0 in c0_colors:
+								for col1 in c1_colors:
+									if col1 == col0:
+										continue
+									for col2 in c2_colors:
+										if col2 != col0 and col2 != col1:
+											match_found = true
+											break
+									if match_found: break
+								if match_found: break
+							if match_found: break
+						if match_found: break
+					if match_found: break
+			can_craft = match_found
+			summary = "手牌匹配: %s | 状态: " % _format_hand_desc(hand_cards)
+			if can_craft:
+				summary += "[color=#10B981]已包含 3 种不同颜色，可直接选牌合成！[/color]"
+			else:
+				if hand_size < 3:
+					summary += "[color=#EF4444]手牌不足 3 张，无法合成。[/color]"
+				else:
+					summary += "[color=#EF4444]手牌颜色种类不足 3 种，无法合成。[/color]"
 		5:
 			# 1 或 9
 			var has_1_or_9: bool = false
@@ -611,8 +641,8 @@ static func _evaluate_recipe_hand_match(recipe_num: int, player_hand: Array) -> 
 					has_1_or_9 = true
 					match_names.append(c["label"])
 			can_craft = has_1_or_9
-			summary = "手牌中符合 1/9 条件: %s\n" % (", ".join(match_names) if not match_names.is_empty() else "无")
-			summary += "状态: [color=#10B981]拥有符合条件的端点牌，可立即合成！[/color]" if can_craft else "[color=#EF4444]手牌中暂缺数字 1 或 9 的卡牌。[/color]"
+			summary = "手牌匹配: %s | 状态: " % (", ".join(match_names) if not match_names.is_empty() else "无")
+			summary += "[color=#10B981]拥有符合条件的端点牌，可立即合成！[/color]" if can_craft else "[color=#EF4444]手牌中暂缺数字 1 或 9 的卡牌。[/color]"
 		6:
 			# 2 同数字
 			var num_counts: Dictionary = {}
@@ -630,8 +660,8 @@ static func _evaluate_recipe_hand_match(recipe_num: int, player_hand: Array) -> 
 			if wilds_6 >= 2:
 				has_pair = true
 			can_craft = has_pair and (hand_size >= 2)
-			summary = "当前持有卡牌: %s\n" % _format_hand_desc(hand_cards)
-			summary += "状态: [color=#10B981]已具备相同数字对子，可直接合成！[/color]" if can_craft else "[color=#F59E0B]尚无 2 张相同数字卡牌。[/color]"
+			summary = "手牌匹配: %s | 状态: " % _format_hand_desc(hand_cards)
+			summary += "[color=#10B981]已具备相同数字对子，可直接合成！[/color]" if can_craft else "[color=#EF4444]尚无 2 张相同数字卡牌。[/color]"
 		7:
 			# 3 同数字
 			var num_counts_7: Dictionary = {}
@@ -649,8 +679,8 @@ static func _evaluate_recipe_hand_match(recipe_num: int, player_hand: Array) -> 
 			if wilds_7 >= 3:
 				has_triplet = true
 			can_craft = has_triplet and (hand_size >= 3)
-			summary = "当前持有卡牌: %s\n" % _format_hand_desc(hand_cards)
-			summary += "状态: [color=#10B981]已凑齐 3 张相同数字，可直接合成！[/color]" if can_craft else "[color=#F59E0B]尚无 3 张相同数字卡牌。[/color]"
+			summary = "手牌匹配: %s | 状态: " % _format_hand_desc(hand_cards)
+			summary += "[color=#10B981]已凑齐 3 张相同数字，可直接合成！[/color]" if can_craft else "[color=#EF4444]尚无 3 张相同数字卡牌。[/color]"
 		8:
 			# 1・5・9 牌
 			var has_1: bool = false
@@ -678,11 +708,14 @@ static func _evaluate_recipe_hand_match(recipe_num: int, player_hand: Array) -> 
 			if not has_9: missing.append("数字 9")
 			
 			can_craft = (missing.size() <= wild_8) and (hand_size >= 3)
-			summary = "手牌匹配: 已拥有 [color=#FACC15]%s[/color]\n" % (", ".join(owned_list) if not owned_list.is_empty() else "无")
 			if can_craft:
-				summary += "状态: [color=#10B981][b]1・5・9 奇迹素材齐全，合成将立即斩获黄金星 4！[/b][/color]"
+				summary = "手牌齐全 | [color=#10B981]奇迹素材齐全，奖星 4！[/color]"
 			else:
-				summary += "状态: [color=#EF4444]缺少 %s，暂无法合成奇迹。[/color]" % ("、".join(missing))
+				var owned_str: String = "已持有 " + ("、".join(owned_list)) if not owned_list.is_empty() else "无"
+				if owned_list.is_empty():
+					summary = "无手牌 | [color=#EF4444]缺少 数字 9 等素材[/color]"
+				else:
+					summary = "%s | [color=#EF4444]缺少 %s[/color]" % [owned_str, "、".join(missing)]
 	
 	return {"can_craft": can_craft, "summary": summary}
 
@@ -713,6 +746,9 @@ static func _extract_card_info(item: Variant) -> Dictionary:
 		return info
 	
 	if item is int:
+		var c_inst: CardInstance = CardInstance.get_instance_by_id(item)
+		if c_inst != null:
+			return _extract_card_info(c_inst)
 		info["num"] = item
 		info["label"] = str(item)
 		return info
@@ -742,21 +778,17 @@ static func build_river_tooltip_data(river_card_count: int, rare_remaining: int)
 	data.icon_badge = "波浪槽 %d/5" % river_card_count
 	
 	# Section 1: 波浪槽蓄水规则
-	var river_bbcode: String = "当前蓄水卡牌: [color=#38BDF8][b]%d / 5 张[/b][/color]\n" % river_card_count
-	river_bbcode += "• [b]蓄水机制[/b]: 每当有卡牌被打入河流（包括行动 1 打入河流与行动 2 宝石工坊素材），波浪槽逐步蓄水。\n"
-	river_bbcode += "• [b]河流泛滥奖赏[/b]: 当河流填满 5 张牌时，将[b]自动清空全部卡牌移入弃牌漩涡[/b]，并奖励当前玩家 1 张河流稀有神鹿牌（万能 R 牌）！"
-	data.add_section("🌊 波浪槽蓄水情况 (Wave Reservoir)", river_bbcode, Color(0.22, 0.74, 0.97))
+	var river_bbcode: String = "当前蓄水: %d / 5 张 (满 5 张清空全部卡牌移入弃牌漩涡，奖 1 张 R 牌)" % river_card_count
+	data.add_section("🌊 波浪槽蓄水", river_bbcode, Color(0.22, 0.74, 0.97))
 	
 	# Section 2: 稀有长角神鹿牌堆
-	var rare_bbcode: String = "剩余神鹿 R 牌: [color=#F59E0B][b]%d / 3 张[/b][/color]\n" % rare_remaining
-	rare_bbcode += "• [b]神鹿特性[/b]: 长角神鹿卡牌为万能通配牌，可替代任意颜色与 1~9 任意数字，并在山脉（9 右侧）与洞穴（1 右侧）拥有极值破限免检权！"
-	data.add_section("🦌 长角神鹿稀有牌堆 (Rare River Deck)", rare_bbcode, Color(0.96, 0.62, 0.04))
+	var rare_bbcode: String = "剩余神鹿 R 牌: %d / 3 张 (万能通配，极值破限)" % rare_remaining
+	data.add_section("🦌 神鹿奖池", rare_bbcode, Color(0.96, 0.62, 0.04))
 	
 	# Section 3: 致命游戏结束牌警示
-	var fatal_bbcode: String = "[color=#EF4444][b]⚠️ 极度致命警告[/b]:\n河流奖励堆由 3 张神鹿 R 牌和最底层的 1 张【游戏结束牌】构成！\n当 3 张神鹿牌被全部领光后，底层的游戏结束牌将彻底暴露。\n[b]此后任何导致再次从河流奖励堆抽牌的行为，将直接判定全队溃败、输掉整场游戏！[/b][/color]"
-	data.add_section("💀 败北深渊警告 (Defeat Inevitability)", fatal_bbcode, Color(0.94, 0.27, 0.27))
+	var fatal_bbcode: String = "⚠️ 极度致命警告: 3 张神鹿领空后暴露底层的【游戏结束牌】！此后再抽牌直接判定全队溃败！"
+	data.add_section("💀 败北深渊警告", fatal_bbcode, Color(0.94, 0.27, 0.27))
 	
-	data.set_footer("* 官方母本溯源：第一章第 1.2 节、第六章第 6.4 节 *")
 	return data
 
 
@@ -774,47 +806,58 @@ static func build_heart_tooltip_data(current_hearts: int, max_hearts: int) -> To
 	data.header_color = Color(0.94, 0.27, 0.27)
 	data.icon_badge = "💖 %d" % current_hearts
 	
-	var cost_bbcode: String = "当前可用心心: [color=#EF4444][b]%d / %d 颗[/b][/color]\n" % [current_hearts, max_hearts]
-	cost_bbcode += "• [b]消耗行动[/b]: 执行行动 3【向队友传牌 (Give Card)】必须消耗 1 颗心心。\n"
-	cost_bbcode += "• [b]力竭警报[/b]: 当心心归零 (0 颗) 时，全队禁止执行传牌行动，团队卡牌调配通道将彻底中断！"
-	data.add_section("💖 心心消耗与团队传牌", cost_bbcode, Color(0.94, 0.27, 0.27))
+	var cost_bbcode: String = "可用心心: [color=#EF4444][b]%d / %d 颗[/b][/color] | 行动 3 [b]向队友传牌[/b]每次消耗 1 颗心心" % [current_hearts, max_hearts]
+	data.add_section("💖 心心消耗", cost_bbcode, Color(0.94, 0.27, 0.27))
 	
-	var rec_bbcode: String = "• [b]途径 1[/b]: 中层行（洞穴）被累计清空 4 次触发第 4 回封印时，全队立即恢复所有已消耗的心心！\n"
-	rec_bbcode += "• [b]途径 2[/b]: 打出 B-2 骷髅专属能力卡【亡者苏生】，立即恢复 1 个已消耗的心心代币。"
-	data.add_section("🔄 心心恢复途径 (Heart Recovery)", rec_bbcode, Color(0.06, 0.73, 0.51))
+	var rec_bbcode: String = "洞穴第 4 回清空全满 / 骷髅【[b]亡者苏生[/b]】复原 1 颗"
+	data.add_section("🔄 恢复途径", rec_bbcode, Color(0.06, 0.73, 0.51))
 	
-	data.set_footer("* 官方母本溯源：第六章第 6.5 节 行动 3 传牌与心心恢复 *")
 	return data
 
 ## 构建关卡黄金星星进度 Tips
 static func build_star_tooltip_data(current_stars: int, target_stars: int, completed_routes: Array = []) -> TooltipData:
 	var data: TooltipData = TooltipData.new()
-	data.title = "【关卡黄金星星进度 (Stars Goal)】"
-	data.subtitle = "关卡 A (自然之星) 决胜仲裁"
+	data.title = "【黄金星星目标】"
+	data.subtitle = ""
 	data.tag_text = "%d / %d 星" % [current_stars, target_stars]
 	data.tag_color = Color(0.96, 0.62, 0.04)
 	data.header_color = Color(0.96, 0.62, 0.04)
 	data.icon_badge = "★ %d/%d" % [current_stars, target_stars]
 	
-	var routes_bbcode: String = "当前战果: [color=#F59E0B][b]%d / %d 颗[/b][/color] (达到 %d 颗直接夺得大胜利！)\n\n" % [current_stars, target_stars, target_stars]
-	var route_defs: Array[Dictionary] = [
-		{"idx": 0, "name": "星 1: 复苏神殿前 3 位供奉", "desc": "神座 1~3 永恒者全部入驻并供奉宝石净化"},
-		{"idx": 1, "name": "星 2: 复苏神殿中 3 位供奉", "desc": "神座 4~6 永恒者全部入驻并供奉宝石净化"},
-		{"idx": 2, "name": "星 3: 全 9 位神明复苏", "desc": "复苏神殿 9 个神座全部被永恒者成功入驻"},
-		{"idx": 3, "name": "星 4: 1・5・9 奇迹合成", "desc": "在宝石工坊使用配方 8 成功合成宝石"},
-		{"idx": 4, "name": "星 5: 营地行第 4 回封印", "desc": "下层营地行累计打满清空 4 次触发石门封印"},
-		{"idx": 5, "name": "星 6: 打出 3 张 A 组能力牌", "desc": "打出 3 张远古生灵专属能力卡进驻关卡板块"}
-	]
+	var lines: Array[String] = []
 	
-	for r in route_defs:
-		var is_done: bool = completed_routes.has(r["idx"])
-		if is_done:
-			routes_bbcode += "[color=#10B981]✓ [b]%s[/b]: %s [已达成][/color]\n" % [r["name"], r["desc"]]
-		else:
-			routes_bbcode += "[color=#94A3B8]○ %s: %s[/color]\n" % [r["name"], r["desc"]]
-			
-	data.add_section("🌟 全 6 大夺星途径透视", routes_bbcode, Color(0.96, 0.62, 0.04))
-	data.set_footer("* 官方母本溯源：第九章第 9.1/9.2 节 黄金星星仲裁定本 *")
+	# 神殿前中后 3 星 (星 1~3)
+	var shrine_done_count: int = 0
+	if completed_routes.has(0): shrine_done_count += 1
+	if completed_routes.has(1): shrine_done_count += 1
+	if completed_routes.has(2): shrine_done_count += 1
+	
+	if shrine_done_count == 3:
+		lines.append("[color=#10B981]✓ [b]星 1~3: 神殿供奉 9 位神明[/b] [已达成][/color]")
+	elif shrine_done_count > 0:
+		lines.append("[color=#F59E0B]● 星 1~3: 神殿供奉 (已完成 %d/3 阶)[/color]" % shrine_done_count)
+	else:
+		lines.append("[color=#94A3B8]○ 星 1~3: 神座供奉 3/6/9 位神明[/color]")
+	
+	# 星 4: 1・5・9 奇迹合成
+	if completed_routes.has(3):
+		lines.append("[color=#10B981]✓ [b]星 4: 1・5・9 奇迹合成[/b] [已达成][/color]")
+	else:
+		lines.append("[color=#94A3B8]○ 星 4: 1・5・9 奇迹合成[/color]")
+		
+	# 星 5: 营地行封印
+	if completed_routes.has(4):
+		lines.append("[color=#10B981]✓ [b]星 5: 营地行第 4 回封印[/b] [已达成][/color]")
+	else:
+		lines.append("[color=#94A3B8]○ 星 5: 营地行第 4 回封印[/color]")
+		
+	# 星 6: A 组能力卡
+	if completed_routes.has(5):
+		lines.append("[color=#10B981]✓ [b]星 6: 供奉 3 张 A 组能力卡[/b] [已达成][/color]")
+	else:
+		lines.append("[color=#94A3B8]○ 星 6: 供奉 3 张 A 组能力卡[/color]")
+		
+	data.add_section("🌟 夺星途径", "\n".join(lines), Color(0.96, 0.62, 0.04))
 	return data
 
 ## 构建第 4 回封印专属奖励 Tips
@@ -829,29 +872,25 @@ static func build_tier4_reward_tooltip_data(row_index: int) -> TooltipData:
 			data.tag_text = "奖励: 营地场地卡"
 			data.tag_color = Color(0.47, 0.21, 0.06)
 			data.icon_badge = "营地卡"
-			var r_bbcode: String = "• [b]专属奖励[/b]: 获得一张【营地】场地卡，将中层洞穴行（Row 1）替换为营地，彻底解除严格降序死局！\n"
-			r_bbcode += "• [b]封印演出[/b]: 触发第 4 回奖励后，上层行落下玄武岩石门永久封锁，后续严禁再向该行打出卡牌。"
+			var r_bbcode: String = "专属奖励: 获得【营地】卡替换中层洞穴行，石门永久降下封锁"
 			data.add_section("📜 封印奖励规约", r_bbcode, Color(0.96, 0.62, 0.04))
 		1: # FieldState.ROW_CAVE
 			data.subtitle = "中层行 (洞穴) 累计清空 4 次奖励"
 			data.tag_text = "奖励: 全满心心"
 			data.tag_color = Color(0.94, 0.27, 0.27)
 			data.icon_badge = "全满心心"
-			var r_bbcode: String = "• [b]专属奖励[/b]: 触发【全满心心】效果，全队立即恢复所有已消耗的心心代币（满血复活），重新获得充足的传牌行动力！\n"
-			r_bbcode += "• [b]封印演出[/b]: 触发第 4 回奖励后，中层行落下玄武岩石门永久封锁，后续严禁再向该行打出卡牌。"
+			var r_bbcode: String = "专属奖励: 触发【全满心心】恢复所有已消耗心心，石门永久降下封锁"
 			data.add_section("📜 封印奖励规约", r_bbcode, Color(0.94, 0.27, 0.27))
 		2: # FieldState.ROW_CAMP
 			data.subtitle = "下层行 (营地) 累计清空 4 次奖励"
 			data.tag_text = "奖励: ★ 黄金星 5"
 			data.tag_color = Color(0.96, 0.62, 0.04)
 			data.icon_badge = "★ 星 5"
-			var r_bbcode: String = "• [b]专属奖励[/b]: 全队直接斩获第 5 颗黄金星星 (★ 星 5)，大幅加速推进大胜利达成！\n"
-			r_bbcode += "• [b]封印演出[/b]: 触发第 4 回奖励后，下层行落下玄武岩石门永久封锁，后续严禁再向该行打出卡牌。"
+			var r_bbcode: String = "专属奖励: 直接斩获第 5 颗黄金星星 (★ 星 5)，石门永久降下封锁"
 			data.add_section("📜 封印奖励规约", r_bbcode, Color(0.96, 0.62, 0.04))
 		_:
 			data.subtitle = "未知行封印奖励"
 			data.tag_text = "未定义"
 			data.add_section("提示", "未定义的行索引封印奖励。")
 	
-	data.set_footer("* 官方母本溯源：第六章第 6.2 节、第九章第 9.1 节 *")
 	return data

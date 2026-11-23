@@ -23,10 +23,27 @@ var is_face_down: bool = false              # 是否面朝下 (用于 Pass-and-P
 var is_rotated: bool = false                # 是否旋转 180° (双色卡边缘对调)
 var modifiers: Array[CardModifier] = []     # 临时修饰器列表
 
+static var _active_instances: Dictionary = {}
+
+static func get_instance_by_id(id: int) -> CardInstance:
+	if _active_instances.has(id):
+		var w = _active_instances[id]
+		if w is WeakRef:
+			return w.get_ref() as CardInstance
+		elif w is CardInstance:
+			return w as CardInstance
+	return null
+
+static func register_instance(inst: CardInstance) -> void:
+	if inst != null and inst.instance_id > 0:
+		_active_instances[inst.instance_id] = weakref(inst)
+
 func _init(p_id: int = 0, p_def: CardDefinition = null, p_owner: int = -1) -> void:
 	instance_id = p_id
 	definition = p_def
 	owner_seat_id = p_owner
+	if p_id > 0:
+		_active_instances[p_id] = weakref(self)
 
 # 检查是否为万能稀有神鹿卡 (R 牌)
 func is_rare_wild() -> bool:

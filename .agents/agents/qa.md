@@ -64,8 +64,11 @@ tools:
      1. 按照本地模板 `qa_report_template.md` 编写包含用例覆盖率与测试证据的报告；
      2. 调用 `client.comments.add_comment(task_id, report_content)` 发布 `【QA-REPORT】`；
      3. 移除 `STATUS-READY-QA`；
-     4. 若属于重大功能或体验调整，添加 `ADMIN-待验收` 标记，交由 Coordinator 组织 Admin 终审；
-     5. 通知 Coordinator 审查代码、合并分支至 `master` 并移入 `07 已完成`。
+     4. 解除 QA 自身认领 (`client.tasks.unassign(task_id, 'qa_agent')`)，释放泳道 WIP；
+     5. **向 Coordinator 提交流转建议**：
+        - 若属纯技术修复：建议 Coordinator 直接审查代码并封版归档；
+        - 若涉及规则母本、玩家视觉表现、手感或重大玩法：在报告中建议挂载 `ADMIN-待验收` 并由 Coordinator 移交给 Admin 终审；
+        - **注意：QA 不直接跨层将任务指派给 Admin，受理人移交由 Coordinator 统一调度**。
    - **情况 B：测试失败或存在回归 (FAIL)**：
      1. 发布 `【QA-REPORT】` 明确标出 FAIL 原因、失败用例名称与重现错误堆栈；
      2. 添加 `STATUS-REGRESSION` 标签；

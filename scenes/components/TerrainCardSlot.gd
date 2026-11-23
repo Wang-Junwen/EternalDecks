@@ -405,3 +405,10 @@ func _on_mouse_exited() -> void:
 func _on_gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 		slot_clicked.emit(row_index)
+
+func _make_custom_tooltip(_for_text: String) -> Object:
+	# 抑制 Godot 原生黑底小框，交由 UniversalHoverTooltip 统管，杜绝双重提示叠罗汉
+	var dummy := Control.new()
+	dummy.visible = false
+	dummy.custom_minimum_size = Vector2.ZERO
+	return dummy

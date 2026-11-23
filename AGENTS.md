@@ -36,6 +36,7 @@
 1. **分工明确**：Bug Analyst 负责查明问题，Bugfixer 负责修复明确的问题，Core Dev/UI Dev 负责正常功能开发，QA 负责独立验证。
 2. **拒绝越权直派**：**Bug Analyst 不应该成为 Bugfixer 的上级，也不得把所有 Bug 都直接交给 Bugfixer。**
 3. **主控中枢路由**：Coordinator 根据 Bug Analyst 的 RCA 结果（5 类结论），决定具体分派对象（底层问题归 Core Dev，UI 归 UI Dev，纯补丁归 Bugfixer，规则或新需求由 Designer 抽象并报 Admin 决策）。
+4. **统一调度与移交权**：专业 Subagent 仅负责自主认领和交付自身工作。跨角色派单以及**向 Admin 呈报决策或实机验收的受理人移交权，统一由 Coordinator 把关执行**，严禁专业 Subagent 越权直接向 Admin 派单。
 
 ---
 
@@ -48,8 +49,8 @@
 | **03 待开发** | 无限制 (0) | 规则完备（PRD/RCA 就绪），移除 `STATUS-NEEDS-DESIGN`，加 `STATUS-READY-DEV`。 | 就绪开发池。Core Dev / UI Dev / Bugfixer 预检依赖，向 Coordinator 确认后领单。 |
 | **04 开发中** | **5** | 已领取任务，依赖项均已满足（无未解决的前置 blocker）。 | 开发者自主认领并移入；独立 Git 分支/worktree 编码与单测；完成后发起提测。 |
 | **05 待验证** | **3** | 代码已自测完毕，附带提测说明与自测证据，加 `STATUS-READY-QA`。 | 就绪提测池。QA 检查提测物完整性，准备测试环境与测试用例。 |
-| **06 验证中** | **3** | QA 开始测试执行。 | QA 自主认领并移入；执行冒烟、回归与边界测试；输出 `【QA-REPORT】` 评论。 |
-| **07 已完成** | 无限制 (0) | QA 验收结论为 PASS，且若涉及 Admin 验收项已获 `ADMIN-已验收`。 | Coordinator 复核交付物与 Git 分支合并，标记 `done = true`，封版归档。 |
+| **06 验证中** | **3** | QA 开始测试执行。 | QA 自主认领并移入执行冒烟与打压测试；<br>• 纯底层技术修复 PASS 后通知 Coordinator 归档；<br>• **若涉及体验/规则/UI 验收**：QA 发布 PASS 建议并解绑自身；**由 Coordinator 审核后打上 `ADMIN-待验收` 并将 Assignee 正式指派给 `admin`**，保留在 06 等待 Admin 实机试玩。 |
+| **07 已完成** | 无限制 (0) | 自动化测试 PASS，且若涉及 Admin 体验验收项已获 Admin 打标 `ADMIN-已验收`。 | Coordinator 复核交付物与 Git 分支合并，标记 `done = true`，封版归档。 |
 
 ---
 
