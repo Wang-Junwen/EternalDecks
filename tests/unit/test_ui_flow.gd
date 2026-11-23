@@ -369,9 +369,9 @@ func test_revival_awaiting_slots_and_eternals_alignment() -> void:
 
 	await _unmount_and_free(board)
 
-## BUG-009: 验证卡槽尺寸比例(不拉伸畸变)与扩容后三行永恒者容器严格垂直对齐
+## BUG-009 & Task #66: 验证卡槽尺寸比例(不拉伸畸变)与复苏扩容后三行永恒者容器右边缘严格垂直对齐与视口守恒
 func test_card_slot_aspect_ratio_and_eternals_grid_alignment() -> void:
-	print("\n>>> 开始测试: 【BUG-009】卡槽欧式比例与扩容后三行永恒者严格垂直对齐")
+	print("\n>>> 开始测试: 【BUG-009 & Task #66】卡槽欧式比例与复苏扩容后三行永恒者右边缘垂直对齐")
 	var engine := GameEngine.new()
 	engine.initialize_stage_a(42)
 	var board: BoardView = load("res://scenes/board/BoardView.tscn").instantiate()
@@ -388,27 +388,35 @@ func test_card_slot_aspect_ratio_and_eternals_grid_alignment() -> void:
 	assert_true(slot0.size.y <= 162.0, "BUG-009: 卡槽高度必须严格受限 (<= 162px，当前: %f)" % slot0.size.y)
 	assert_true(slot0.size.x >= 112.0 and slot0.size.x <= 118.0, "BUG-009: 卡槽宽度必须符合欧式标准")
 
-	# 2. 模拟山脉行扩容为 5 个槽位，洞窟/营地仍为 4 个槽位
+	# 2. 真实模拟山脉行永恒者复苏流程 (山脉行扩容为 5 个槽位，永恒者由 3 位移出 1 位剩余 2 位；洞窟/营地仍为 4 槽位 3 永恒者)
 	var state := engine.get_state()
-	state.field.row_laps[0] = 1
-	state.field.expand_row_capacity(0)
+	var et_id_0: StringName = state.row_eternal_stacks[0][0]
+	var ok: bool = ActionResolver.perform_eternal_revival(state, 0, et_id_0, 0, engine.get_events())
+	assert_true(ok, "山脉行首个永恒者复苏执行应成功")
 	board.refresh_all()
 
 	if tree != null:
 		await tree.process_frame
 		await tree.process_frame
 
-	# 3. 验证三行永恒者容器的全局 X 坐标严格垂直对齐 (1 像素公差内)
+	# 3. 验证三行永恒者容器的全局右边缘 (global_position.x + size.x) 严格垂直对齐 (1 像素公差内)
+	# 实体桌游物理守恒律: 卡槽扩展 1 个 (+124px) 与永恒者减少 1 位 (-124px) 完全抵消，右端边缘严格对齐
 	var et_box0: HBoxContainer = board.row_mountain_eternals
 	var et_box1: HBoxContainer = board.row_cave_eternals
 	var et_box2: HBoxContainer = board.row_camp_eternals
 
-	var ex0 := et_box0.global_position.x
-	var ex1 := et_box1.global_position.x
-	var ex2 := et_box2.global_position.x
+	var r0_right := et_box0.global_position.x + et_box0.size.x
+	var r1_right := et_box1.global_position.x + et_box1.size.x
+	var r2_right := et_box2.global_position.x + et_box2.size.x
 
-	assert_true(absf(ex0 - ex1) <= 1.0, "BUG-009: 行扩容后山脉与洞窟永恒者必须垂直对齐 (差异: %f)" % absf(ex0 - ex1))
-	assert_true(absf(ex1 - ex2) <= 1.0, "BUG-009: 行扩容后洞窟与营地永恒者必须垂直对齐 (差异: %f)" % absf(ex1 - ex2))
+	assert_true(absf(r0_right - r1_right) <= 1.0, "BUG-009 & Task #66: 复苏扩容后山脉与洞窟永恒者右边缘必须严格垂直对齐 (差异: %f)" % absf(r0_right - r1_right))
+	assert_true(absf(r1_right - r2_right) <= 1.0, "BUG-009 & Task #66: 洞窟与营地永恒者右边缘必须严格垂直对齐 (差异: %f)" % absf(r1_right - r2_right))
+
+	# 4. 验证右侧关卡信息区总边界绝不能突破 1920px 视口上限
+	var stage_col: Control = board.stage_column_area as Control
+	if stage_col:
+		var stage_right: float = stage_col.global_position.x + stage_col.size.x
+		assert_true(stage_right <= 1920.0, "Task #66: 右侧关卡信息区总边界绝不能突破 1920px 视口 (当前: %f)" % stage_right)
 
 	await _unmount_and_free(board)
 

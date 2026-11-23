@@ -187,16 +187,13 @@ func get_terrain_tag_node(row: int) -> Label:
 func sync_field_slots_width(row_boxes: Array, field_slot_nodes: Array) -> void:
 	if field_slot_nodes.is_empty():
 		return
-	var max_cap: int = FieldState.MIN_SLOTS_PER_ROW
-	for r in range(FieldState.ROWS_COUNT):
-		if r < field_slot_nodes.size():
-			max_cap = maxi(max_cap, field_slot_nodes[r].size())
-	# BUG-009 & BUG-025: 动态根据三行当前最大卡槽数同步统一固定列宽，确保右侧永恒者严格垂直对齐
-	var unified_width: float = float(114 * max_cap + 10 * (max_cap - 1))
+	# Task #66: 每行 Slots 容器宽度严格依实际卡槽数自适应，禁止跨行强行统一撑大未扩容行
+	# 实体桌游物理守恒律: 卡槽扩充(114+10=124px)与永恒者减少(-124px)天然完全守恒抵消，总宽恒定848px
 	for r in range(FieldState.ROWS_COUNT):
 		var target_box: HBoxContainer = row_boxes[r] if r < row_boxes.size() else null
 		if target_box:
-			target_box.custom_minimum_size.x = unified_width
+			var slot_count: int = field_slot_nodes[r].size() if r < field_slot_nodes.size() else FieldState.MIN_SLOTS_PER_ROW
+			target_box.custom_minimum_size.x = float(114 * slot_count + 10 * (slot_count - 1))
 
 func _create_deck_badge(parent: Control) -> Label:
 	var badge := Label.new()

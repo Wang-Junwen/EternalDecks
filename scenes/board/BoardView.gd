@@ -293,6 +293,8 @@ func _on_engine_turn_started(_seat_id: int, _turn: int = 0) -> void:
 
 func _do_setup() -> void:
 	_ensure_nodes()
+	if revival_area:
+		revival_area.setup(engine)
 	_init_button_styles()
 	_init_presenters()
 	_bind_actions()
@@ -585,15 +587,11 @@ func _sync_field_slots_width() -> void:
 	if terrain_presenter:
 		terrain_presenter.sync_field_slots_width(row_boxes, field_slot_nodes)
 	else:
-		var max_cap: int = FieldState.MIN_SLOTS_PER_ROW
-		for r in range(FieldState.ROWS_COUNT):
-			if r < field_slot_nodes.size():
-				max_cap = maxi(max_cap, field_slot_nodes[r].size())
-		var unified_width: float = float(114 * max_cap + 10 * (max_cap - 1))
 		for r in range(FieldState.ROWS_COUNT):
 			var target_box: HBoxContainer = row_boxes[r] if r < row_boxes.size() else null
 			if target_box:
-				target_box.custom_minimum_size.x = unified_width
+				var slot_count: int = field_slot_nodes[r].size() if r < field_slot_nodes.size() else FieldState.MIN_SLOTS_PER_ROW
+				target_box.custom_minimum_size.x = float(114 * slot_count + 10 * (slot_count - 1))
 
 # -------------------------------------------------------------
 # 节点装配与静态结构构建
@@ -678,9 +676,9 @@ func _init_button_styles() -> void:
 		RuleEngine.RECIPE_2: {"text": "配方 2: 任意 3 张", "tooltip": "消耗手牌中任意 3 张卡牌打入河流，获得 1 颗宝石。"},
 		RuleEngine.RECIPE_3: {"text": "配方 3: 同色 3 张", "tooltip": "消耗手牌中 3 张相同主颜色的卡牌打入河流，获得 1 颗宝石。"},
 		RuleEngine.RECIPE_4: {"text": "配方 4: 异色 3 张 (复原翻面心心)", "tooltip": "消耗手牌中 3 张不同颜色的卡牌打入河流，获得 1 颗宝石，并复原 1 颗已翻面的心心。\n（若当前心心均为可用状态，则仅获得宝石，不溢出心心）"},
-		RuleEngine.RECIPE_5: {"text": "配方 5: 顺子 3 张", "tooltip": "消耗手牌中 3 张连续数字的卡牌打入河流，获得 1 颗宝石。"},
+		RuleEngine.RECIPE_5: {"text": "配方 5: 包含 1 或 9 (1 张)", "tooltip": "消耗手牌中 1 张数值为 1 或 9 的卡牌打入河流，获得 1 颗宝石。"},
 		RuleEngine.RECIPE_6: {"text": "配方 6: 同数 2 张", "tooltip": "消耗手牌中 2 张相同数字的卡牌打入河流，获得 1 颗宝石。"},
-		RuleEngine.RECIPE_7: {"text": "配方 7: 和为 10", "tooltip": "消耗手牌中点数之和严格为 10 的 2~3 张卡牌打入河流，获得 1 颗宝石。"},
+		RuleEngine.RECIPE_7: {"text": "配方 7: 同数 3 张", "tooltip": "消耗手牌中 3 张相同数字的卡牌打入河流，获得 1 颗宝石。"},
 		RuleEngine.RECIPE_8: {"text": "配方 8: 1・5・9 奇迹合成", "tooltip": "消耗手牌中数字严格为 1、5、9 的 3 张卡牌打入河流，获得 1 颗宝石并激活黄金星 4！"}
 	}
 
@@ -692,6 +690,9 @@ func _init_button_styles() -> void:
 			if not cfg.is_empty():
 				btn.text = cfg.get("text", btn.text)
 				btn.tooltip_text = cfg.get("tooltip", btn.tooltip_text)
+				# 挂载抑制脚本，满足 _make_custom_tooltip 规避原生黑框，同时保留 tooltip_text 供逻辑与测试断言
+				if not btn.has_method("_make_custom_tooltip"):
+					btn.set_script(preload("res://scenes/ui/SuppressedTooltipButton.gd"))
 
 func _bind_actions() -> void:
 	if btn_mode_play and not btn_mode_play.pressed.is_connected(_on_btn_play_pressed):

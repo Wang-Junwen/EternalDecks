@@ -306,7 +306,7 @@ alignment = 0
 layout_mode = 2
 
 [node name="Slots" type="HBoxContainer" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row0"]
-custom_minimum_size = Vector2(490, 0)
+custom_minimum_size = Vector2(0, 0)
 layout_mode = 2
 mouse_filter = 1
 theme_override_constants/separation = 10
@@ -336,7 +336,7 @@ alignment = 0
 layout_mode = 2
 
 [node name="Slots" type="HBoxContainer" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row1"]
-custom_minimum_size = Vector2(490, 0)
+custom_minimum_size = Vector2(0, 0)
 layout_mode = 2
 mouse_filter = 1
 theme_override_constants/separation = 10
@@ -381,7 +381,7 @@ alignment = 0
 layout_mode = 2
 
 [node name="Slots" type="HBoxContainer" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row2"]
-custom_minimum_size = Vector2(490, 0)
+custom_minimum_size = Vector2(0, 0)
 layout_mode = 2
 mouse_filter = 1
 theme_override_constants/separation = 10
