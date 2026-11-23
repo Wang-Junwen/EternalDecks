@@ -37,8 +37,43 @@ class TasksAPI:
         return self.get_task(task_id)
 
     def update_task(self, task_id: int, updates: dict) -> dict:
-        """更新任务基础属性（标题、描述、优先级、是否完成等）"""
-        return self.client.request("POST", f"/tasks/{task_id}", updates)
+        """
+        安全更新任务基础属性（标题、描述、优先级、是否完成等）：
+        自动拉取现有任务数据进行字段合并，绝对防止未传入的 description 或 title 被 Vikunja 后端置空！
+        """
+        current = self.get_task(task_id)
+        
+        # 保护核心基础字段，绝不丢弃用户原始描述
+        payload = {
+            "title": current.get("title", ""),
+            "description": current.get("description", ""),
+            "priority": current.get("priority", 0),
+            "done": current.get("done", False),
+            "due_date": current.get("due_date"),
+            "start_date": current.get("start_date"),
+            "end_date": current.get("end_date"),
+        }
+        # 用 updates 覆盖特定字段
+        payload.update(updates)
+        return self.client.request("POST", f"/tasks/{task_id}", payload)
+
+    def append_description(self, task_id: int, addition: str, section_title: str = "补充说明") -> dict:
+        """
+        在用户原始描述下方追加内容，绝对保留用户原表述：
+        若原始无描述则直接填入，若已有描述则在末尾追加分隔区。
+        """
+        current = self.get_task(task_id)
+        orig_desc = (current.get("description") or "").strip()
+        
+        if not addition or not addition.strip():
+            return current
+            
+        if orig_desc:
+            new_desc = f"{orig_desc}\n\n---\n### 🔍 {section_title}\n{addition.strip()}"
+        else:
+            new_desc = addition.strip()
+            
+        return self.update_task(task_id, {"description": new_desc})
 
     def move_to_bucket(self, task_id: int, bucket_id: int, project_id: int = 2, view_id: int = 12) -> dict:
         """将任务移动至指定泳道（必须传递 project_view_id 以准确更新泳道映射索引）"""
