@@ -28,3 +28,14 @@ Desktop.ini
 # Logs and crash dumps
 *.log
 crash_dump*
+
+# Agent credentials & environment
+.env.vikunja
+*.token
+*.key
+
+# Python artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+
