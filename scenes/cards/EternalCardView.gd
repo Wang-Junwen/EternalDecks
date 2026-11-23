@@ -34,8 +34,9 @@ var candidate_glow_tween: Tween
 @onready var popup_curse_desc: Label = $HoverPopup/Margin/VBox/CurseDetail
 
 func _ready() -> void:
-	custom_minimum_size = Vector2(114, 158)
-	size = Vector2(114, 158)
+	custom_minimum_size = ThemeStyles.CARD_SIZE_SLOT
+	size = ThemeStyles.CARD_SIZE_SLOT
+	size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	pivot_offset = size * 0.5
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	

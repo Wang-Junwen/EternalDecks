@@ -8,6 +8,7 @@ const TooltipData = preload("res://scripts/core/models/TooltipData.gd")
 signal curse_appease_requested(et_id: StringName)
 signal inspect_requested(data: TooltipData)
 signal inspect_canceled()
+signal shrine_slot_selected(slot_index: int, eternal_id: StringName)
 
 @onready var slots_container: HBoxContainer = $Margin/VBox/SlotsHBox
 @onready var star1_indicator: Label = $Margin/VBox/HeaderHBox/Star1Badge
@@ -17,6 +18,8 @@ signal inspect_canceled()
 
 var engine: GameEngine = null
 var slot_panels: Array[PanelContainer] = []
+var _craft_mode_active: bool = false
+var _selected_slot_index: int = -1
 
 const ROMAN_NUMS: Array[String] = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX"]
 
@@ -127,6 +130,7 @@ func _build_shrine_slots() -> void:
 		
 		slot_p.mouse_entered.connect(_on_shrine_slot_mouse_entered.bind(i))
 		slot_p.mouse_exited.connect(_on_shrine_slot_mouse_exited.bind(i))
+		slot_p.gui_input.connect(_on_shrine_slot_gui_input.bind(i))
 		
 		slots_container.add_child(slot_p)
 		slot_panels.append(slot_p)
@@ -144,6 +148,16 @@ func _on_shrine_slot_mouse_entered(idx: int) -> void:
 
 func _on_shrine_slot_mouse_exited(_idx: int) -> void:
 	inspect_canceled.emit()
+
+func _on_shrine_slot_gui_input(event: InputEvent, idx: int) -> void:
+	if not (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed):
+		return
+	if engine == null or engine.get_state() == null:
+		return
+	var st := engine.get_state()
+	if idx < st.revival_shrine.size():
+		var et_id: StringName = st.revival_shrine[idx]
+		shrine_slot_selected.emit(idx, et_id)
 
 func refresh_view() -> void:
 	if engine == null:
@@ -236,3 +250,63 @@ func refresh_view() -> void:
 		var has_star3: bool = st.resources.is_star_achieved(ObjectiveTracker.STAR_INDEX_3)
 		star3_indicator.text = "★ 星3 (全9位复苏): " + ("【已达成】" if has_star3 else "(%d/9)" % shrine.size())
 		star3_indicator.add_theme_color_override("font_color", ThemeStyles.COLOR_GOLD_ACCENT if has_star3 else Color(0.5, 0.5, 0.55))
+
+	_update_slot_highlights()
+
+## 宝石合成模式下的选人高亮协同 (BUG-067: 支持点选神明解除诅咒)
+func update_craft_selection(in_craft_mode: bool, selected_slot: int) -> void:
+	_craft_mode_active = in_craft_mode
+	_selected_slot_index = selected_slot
+	_update_slot_highlights()
+
+func _update_slot_highlights() -> void:
+	if engine == null or engine.get_state() == null:
+		return
+	var st := engine.get_state()
+	var shrine: Array[StringName] = st.revival_shrine
+
+	for i in range(slot_panels.size()):
+		var slot_p: PanelContainer = slot_panels[i]
+		if i >= shrine.size():
+			continue
+		var et_id: StringName = shrine[i]
+		var et: EternalState = st.get_eternal(et_id)
+		if et == null or et.status == EternalState.Status.PURIFIED:
+			continue
+
+		var name_lbl: Label = slot_p.find_child("EternalName", true, false) as Label
+
+		var sb := StyleBoxFlat.new()
+		sb.set_corner_radius_all(6)
+
+		if _craft_mode_active:
+			if i == _selected_slot_index:
+				# 选中的解咒目标：金光璀璨高亮
+				sb.bg_color = Color(0.28, 0.18, 0.08, 0.98)
+				sb.border_color = Color(1.0, 0.88, 0.25, 1.0)
+				sb.set_border_width_all(3)
+				sb.shadow_color = Color(1.0, 0.85, 0.2, 0.45)
+				sb.shadow_size = 6
+				if name_lbl:
+					name_lbl.text = "✦【已选定解咒目标】✦"
+					name_lbl.add_theme_color_override("font_color", Color(1.0, 0.9, 0.3))
+			else:
+				# 可供奉的候选解咒目标：金橙微光边框提示
+				sb.bg_color = Color(0.20, 0.11, 0.10, 0.95)
+				sb.border_color = Color(0.95, 0.65, 0.25, 0.85)
+				sb.set_border_width_all(2)
+				sb.shadow_color = Color(0.95, 0.5, 0.1, 0.2)
+				sb.shadow_size = 3
+				if name_lbl:
+					name_lbl.text = "▲【%s】(点击选择解咒)" % et.curse_name
+					name_lbl.add_theme_color_override("font_color", Color(1.0, 0.6, 0.4))
+		else:
+			# 常态诅咒生效中样式
+			sb.bg_color = Color(0.18, 0.10, 0.10, 0.95)
+			sb.border_color = Color(0.95, 0.4, 0.3, 0.9)
+			sb.set_border_width_all(2)
+			if name_lbl:
+				name_lbl.text = "▲【%s】生效中" % et.curse_name
+				name_lbl.add_theme_color_override("font_color", Color(0.95, 0.35, 0.35))
+
+		slot_p.add_theme_stylebox_override("panel", sb)

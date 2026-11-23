@@ -22,6 +22,7 @@ layout_mode = 3
 anchors_preset = 0
 offset_right = 114.0
 offset_bottom = 158.0
+size_flags_vertical = 4
 mouse_filter = 0
 mouse_default_cursor_shape = 2
 script = ExtResource("1_45dqa")
@@ -51,7 +52,7 @@ theme_override_constants/margin_bottom = 6
 [node name="Content" type="VBoxContainer" parent="Margin"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 4
 
 [node name="NameLabel" type="Label" parent="Margin/Content"]
 layout_mode = 2
@@ -92,7 +93,7 @@ size_flags_vertical = 3
 mouse_filter = 2
 
 [node name="CurseSummaryLabel" type="Label" parent="Margin/Content/CurseBox"]
-custom_minimum_size = Vector2(104, 32)
+custom_minimum_size = Vector2(96, 32)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.6, 0.6, 0.6, 1)
 theme_override_font_sizes/font_size = 11
