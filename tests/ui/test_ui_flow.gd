@@ -248,21 +248,20 @@ func test_ui_opt001_opt002_heart_token_and_recipe_feedback() -> void:
 	await _mount_scene(board)
 	board.setup(engine)
 	
-	assert_true(board.btn_recipe_color.text.contains("复原翻面心心"), "配方按钮文案应明确包含复原翻面心心")
-	assert_true(board.btn_recipe_color.tooltip_text.contains("复原 1 颗已翻面的心心"), "配方按钮 Tooltip 应明确说明复原机制")
+	assert_true(board.btn_recipe_color.text.contains("异色 3 张"), "配方按钮文案应明确包含'异色 3 张'")
+	assert_false(board.btn_recipe_color.text.contains("复原翻面心心"), "配方按钮文案严禁包含'复原翻面心心'")
+	assert_true(board.btn_recipe_color.tooltip_text.contains("不同颜色"), "配方按钮 Tooltip 应明确说明 3 张不同颜色")
+	assert_false(board.btn_recipe_color.tooltip_text.contains("复原"), "配方按钮 Tooltip 严禁包含'复原'")
 	
 	var feedback_holder := [""]
 	board.state_machine.feedback_updated.connect(func(text, _warn): feedback_holder[0] = text)
-	
-	# 此时已消耗心心为 0，切入三色配方
-	board.state_machine.start_craft_mode(RuleEngine.RECIPE_COLOR_3)
-	assert_true(feedback_holder[0].contains("不会溢出额外心心"), "心心未消耗时应提示不会溢出额外心心")
 	
 	# 模拟消耗 1 颗心心 (翻面)
 	engine.get_state().resources.spend_heart(1)
 	board.state_machine.cancel_to_idle()
 	board.state_machine.start_craft_mode(RuleEngine.RECIPE_COLOR_3)
-	assert_true(feedback_holder[0].contains("额外复原 1 颗已翻面的心心"), "心心已消耗时应提示额外复原 1 颗翻面心心")
+	assert_true(feedback_holder[0].contains("异色 3 张"), "切入配方4应提示异色 3 张")
+	assert_false(feedback_holder[0].contains("心心"), "配方4反馈严禁包含心心相关字样")
 	
 	# 3. 验证 BoardView 中的 OPT-002 实体代币槽位持久化与翻面
 	board.refresh_all()

@@ -117,10 +117,11 @@ var revival_coordinator: RefCounted
 # 2. 左侧 2x4 宝石工坊 (B 分区)
 @onready var jewel_count_label: Label = $RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox/JewelCountLabel
 @onready var jewel_grid: GridContainer = $RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox/JewelGrid
-@onready var recipe_grid: GridContainer = $RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox/RecipeBox/RecipeGrid
-@onready var btn_recipe_basic: Button = $RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox/RecipeBox/RecipeGrid/BtnRecipe1
-@onready var btn_recipe_color: Button = $RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox/RecipeBox/RecipeGrid/BtnRecipe4
-@onready var btn_recipe_159: Button = $RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox/RecipeBox/RecipeGrid/BtnRecipe8
+@onready var recipe_columns: Control = $RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox/RecipeBox.get_node_or_null("RecipeColumns")
+@onready var recipe_grid: Control = recipe_columns
+@onready var btn_recipe_basic: Button = null
+@onready var btn_recipe_color: Button = null
+@onready var btn_recipe_159: Button = null
 @onready var btn_confirm_craft: Button = $RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox/RecipeBox/BtnConfirmCraft
 @onready var eternals_container: VBoxContainer = $RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox/EternalsFallbackContainer
 var recipe_buttons: Dictionary = {} # recipe_id -> Button
@@ -698,14 +699,14 @@ func _init_button_styles() -> void:
 	ThemeStyles.apply_button_theme(btn_confirm_give)
 
 	var recipe_configs: Dictionary = {
-		RuleEngine.RECIPE_1: {"text": "配方 1: 任意 2 张", "tooltip": "消耗手牌中任意 2 张卡牌打入河流，获得 1 颗宝石。"},
-		RuleEngine.RECIPE_2: {"text": "配方 2: 任意 3 张", "tooltip": "消耗手牌中任意 3 张卡牌打入河流，获得 1 颗宝石。"},
-		RuleEngine.RECIPE_3: {"text": "配方 3: 同色 3 张", "tooltip": "消耗手牌中 3 张相同主颜色的卡牌打入河流，获得 1 颗宝石。"},
-		RuleEngine.RECIPE_4: {"text": "配方 4: 异色 3 张 (复原翻面心心)", "tooltip": "消耗手牌中 3 张不同颜色的卡牌打入河流，获得 1 颗宝石，并复原 1 颗已翻面的心心。\n（若当前心心均为可用状态，则仅获得宝石，不溢出心心）"},
-		RuleEngine.RECIPE_5: {"text": "配方 5: 包含 1 或 9 (1 张)", "tooltip": "消耗手牌中 1 张数值为 1 或 9 的卡牌打入河流，获得 1 颗宝石。"},
-		RuleEngine.RECIPE_6: {"text": "配方 6: 同数 2 张", "tooltip": "消耗手牌中 2 张相同数字的卡牌打入河流，获得 1 颗宝石。"},
-		RuleEngine.RECIPE_7: {"text": "配方 7: 同数 3 张", "tooltip": "消耗手牌中 3 张相同数字的卡牌打入河流，获得 1 颗宝石。"},
-		RuleEngine.RECIPE_8: {"text": "配方 8: 1・5・9 奇迹合成", "tooltip": "消耗手牌中数字严格为 1、5、9 的 3 张卡牌打入河流，获得 1 颗宝石并激活黄金星 4！"}
+		RuleEngine.RECIPE_1: {"text": "任意 2 张", "tooltip": "消耗手牌中任意 2 张卡牌打入河流，获得 1 颗宝石。"},
+		RuleEngine.RECIPE_2: {"text": "任意 3 张", "tooltip": "消耗手牌中任意 3 张卡牌打入河流，获得 1 颗宝石。"},
+		RuleEngine.RECIPE_3: {"text": "同色 3 张", "tooltip": "消耗手牌中 3 张相同颜色的卡牌打入河流，获得 1 颗宝石。"},
+		RuleEngine.RECIPE_4: {"text": "异色 3 张", "tooltip": "消耗手牌中 3 张不同颜色的卡牌打入河流，获得 1 颗宝石。"},
+		RuleEngine.RECIPE_5: {"text": "1 或 9 (1张)", "tooltip": "消耗手牌中 1 张数值为 1 或 9 的卡牌打入河流，获得 1 颗宝石。"},
+		RuleEngine.RECIPE_6: {"text": "同数 2 张", "tooltip": "消耗手牌中 2 张相同数字的卡牌打入河流，获得 1 颗宝石。"},
+		RuleEngine.RECIPE_7: {"text": "同数 3 张", "tooltip": "消耗手牌中 3 张相同数字的卡牌打入河流，获得 1 颗宝石。"},
+		RuleEngine.RECIPE_8: {"text": "1・5・9 ★", "tooltip": "消耗手牌中数字严格为 1、5、9 的 3 张卡牌打入河流，获得 1 颗宝石并激活黄金星 4！"}
 	}
 
 	for r_id in recipe_buttons:
@@ -953,8 +954,10 @@ func _ensure_nodes() -> void:
 		jewel_count_label = get_node_or_null("RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox/JewelCountLabel") as Label
 	if jewel_grid == null:
 		jewel_grid = get_node_or_null("RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox/JewelGrid") as GridContainer
+	if recipe_columns == null:
+		recipe_columns = get_node_or_null("RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox/RecipeBox/RecipeColumns") as Control
 	if recipe_grid == null:
-		recipe_grid = get_node_or_null("RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox/RecipeBox/RecipeGrid") as GridContainer
+		recipe_grid = recipe_columns if recipe_columns != null else (get_node_or_null("RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox/RecipeBox/RecipeGrid") as Control)
 
 	recipe_buttons.clear()
 	var recipe_ids := [
@@ -962,11 +965,7 @@ func _ensure_nodes() -> void:
 		RuleEngine.RECIPE_5, RuleEngine.RECIPE_6, RuleEngine.RECIPE_7, RuleEngine.RECIPE_8
 	]
 	for i in range(8):
-		var btn_node: Button = null
-		if recipe_grid:
-			btn_node = recipe_grid.get_node_or_null("BtnRecipe%d" % (i + 1)) as Button
-		if btn_node == null:
-			btn_node = get_node_or_null("RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox/RecipeBox/BtnRecipe%d" % (i + 1)) as Button
+		var btn_node: Button = find_child("BtnRecipe%d" % (i + 1), true, false) as Button
 		if btn_node:
 			recipe_buttons[recipe_ids[i]] = btn_node
 

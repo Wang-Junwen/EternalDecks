@@ -410,29 +410,15 @@ func _update_craft_mode_feedback() -> void:
 	var needed := get_recipe_required_card_count(selected_craft_recipe)
 	var current := selected_craft_cards.size()
 	
-	if selected_craft_recipe == RuleEngine.RECIPE_COLOR_3 or selected_craft_recipe == RuleEngine.RECIPE_4:
-		var spent := st.resources.spent_hearts if (st and st.resources) else 0
-		var heart_hint := ""
-		if spent == 0:
-			heart_hint = "（提示：当前心心均处于可用状态，合成将正常获得宝石，但不会溢出额外心心）"
-		else:
-			heart_hint = "（合成后将额外复原 1 颗已翻面的心心）"
-			
-		if current < needed:
-			feedback_updated.emit("【三色共鸣配方】需 3 张不同颜色手牌打入河流%s。请在手牌中选择（已选 %d/3）。" % [heart_hint, current], false)
-		else:
-			feedback_updated.emit("【三色共鸣配方】已选定 3 张材料手牌%s。点击下方【确认合成】打入河流并制宝。" % heart_hint, false)
-		return
-	
 	var recipe_names := {
-		RuleEngine.RECIPE_1: "配方 1: 任意 2 张",
-		RuleEngine.RECIPE_2: "配方 2: 任意 3 张",
-		RuleEngine.RECIPE_3: "配方 3: 同色 3 张",
-		RuleEngine.RECIPE_4: "配方 4: 异色 3 张",
-		RuleEngine.RECIPE_5: "配方 5: 1 或 9 (1张)",
-		RuleEngine.RECIPE_6: "配方 6: 同数 2 张",
-		RuleEngine.RECIPE_7: "配方 7: 同数 3 张",
-		RuleEngine.RECIPE_8: "配方 8: 1・5・9 奇迹合成"
+		RuleEngine.RECIPE_1: "任意 2 张",
+		RuleEngine.RECIPE_2: "任意 3 张",
+		RuleEngine.RECIPE_3: "同色 3 张",
+		RuleEngine.RECIPE_4: "异色 3 张",
+		RuleEngine.RECIPE_5: "1 或 9 (1张)",
+		RuleEngine.RECIPE_6: "同数 2 张",
+		RuleEngine.RECIPE_7: "同数 3 张",
+		RuleEngine.RECIPE_8: "1・5・9 ★"
 	}
 	var r_name: String = recipe_names.get(selected_craft_recipe, String(selected_craft_recipe))
 	

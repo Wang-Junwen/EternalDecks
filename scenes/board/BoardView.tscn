@@ -175,10 +175,11 @@ theme_override_constants/separation = 6
 layout_mode = 2
 theme_override_colors/font_color = Color(0.2, 0.9, 0.65, 1)
 theme_override_font_sizes/font_size = 13
-text = "✦ 2x4 宝石工坊 (JEWEL WORKSHOP) ✦"
+text = "✦ 宝石工坊 (JEWEL WORKSHOP) ✦"
 horizontal_alignment = 1
 
 [node name="JewelCountLabel" type="Label" parent="RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox"]
+visible = false
 layout_mode = 2
 theme_override_colors/font_color = Color(0.85, 0.88, 0.95, 1)
 theme_override_font_sizes/font_size = 11
@@ -186,7 +187,8 @@ text = "工坊储备: 8/8 宝石"
 horizontal_alignment = 1
 
 [node name="JewelGrid" type="GridContainer" parent="RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox"]
-custom_minimum_size = Vector2(0, 48)
+visible = false
+custom_minimum_size = Vector2(0, 0)
 layout_mode = 2
 size_flags_horizontal = 4
 theme_override_constants/h_separation = 8
@@ -194,6 +196,7 @@ theme_override_constants/v_separation = 6
 columns = 4
 
 [node name="HSeparator" type="HSeparator" parent="RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox"]
+visible = false
 layout_mode = 2
 mouse_filter = 2
 
@@ -206,63 +209,73 @@ theme_override_constants/separation = 6
 layout_mode = 2
 theme_override_colors/font_color = Color(0.95, 0.82, 0.45, 1)
 theme_override_font_sizes/font_size = 11
-text = "【8 大独立单次消耗配方 (2x4)】"
+text = "【8 大独立单次配方 (2x4)】"
 horizontal_alignment = 1
 
-[node name="RecipeGrid" type="GridContainer" parent="RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox/RecipeBox"]
+[node name="RecipeColumns" type="HBoxContainer" parent="RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox/RecipeBox"]
 layout_mode = 2
 mouse_filter = 1
-theme_override_constants/h_separation = 6
-theme_override_constants/v_separation = 6
-columns = 2
+theme_override_constants/separation = 8
 
-[node name="BtnRecipe1" type="Button" parent="RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox/RecipeBox/RecipeGrid"]
-custom_minimum_size = Vector2(104, 32)
+[node name="LeftCol" type="VBoxContainer" parent="RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox/RecipeBox/RecipeColumns"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 10
-text = "配方 1: 任意 2 张"
+size_flags_horizontal = 3
+mouse_filter = 1
+theme_override_constants/separation = 6
 
-[node name="BtnRecipe2" type="Button" parent="RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox/RecipeBox/RecipeGrid"]
-custom_minimum_size = Vector2(104, 32)
+[node name="BtnRecipe1" type="Button" parent="RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox/RecipeBox/RecipeColumns/LeftCol"]
+custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
-theme_override_font_sizes/font_size = 10
-text = "配方 2: 任意 3 张"
+theme_override_font_sizes/font_size = 11
+text = "任意 2 张"
 
-[node name="BtnRecipe3" type="Button" parent="RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox/RecipeBox/RecipeGrid"]
-custom_minimum_size = Vector2(104, 32)
+[node name="BtnRecipe2" type="Button" parent="RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox/RecipeBox/RecipeColumns/LeftCol"]
+custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
-theme_override_font_sizes/font_size = 10
-text = "配方 3: 同色 3 张"
+theme_override_font_sizes/font_size = 11
+text = "任意 3 张"
 
-[node name="BtnRecipe4" type="Button" parent="RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox/RecipeBox/RecipeGrid"]
-custom_minimum_size = Vector2(104, 32)
+[node name="BtnRecipe3" type="Button" parent="RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox/RecipeBox/RecipeColumns/LeftCol"]
+custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
-theme_override_font_sizes/font_size = 10
-text = "配方 4: 异色 3 张"
+theme_override_font_sizes/font_size = 11
+text = "同色 3 张"
 
-[node name="BtnRecipe5" type="Button" parent="RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox/RecipeBox/RecipeGrid"]
-custom_minimum_size = Vector2(104, 32)
+[node name="BtnRecipe4" type="Button" parent="RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox/RecipeBox/RecipeColumns/LeftCol"]
+custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
-theme_override_font_sizes/font_size = 10
-text = "配方 5: 1或9 (1张)"
+theme_override_font_sizes/font_size = 11
+text = "异色 3 张"
 
-[node name="BtnRecipe6" type="Button" parent="RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox/RecipeBox/RecipeGrid"]
-custom_minimum_size = Vector2(104, 32)
+[node name="RightCol" type="VBoxContainer" parent="RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox/RecipeBox/RecipeColumns"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 10
-text = "配方 6: 同数 2 张"
+size_flags_horizontal = 3
+mouse_filter = 1
+theme_override_constants/separation = 6
 
-[node name="BtnRecipe7" type="Button" parent="RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox/RecipeBox/RecipeGrid"]
-custom_minimum_size = Vector2(104, 32)
+[node name="BtnRecipe5" type="Button" parent="RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox/RecipeBox/RecipeColumns/RightCol"]
+custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
-theme_override_font_sizes/font_size = 10
-text = "配方 7: 同数 3 张"
+theme_override_font_sizes/font_size = 11
+text = "1 或 9 (1张)"
 
-[node name="BtnRecipe8" type="Button" parent="RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox/RecipeBox/RecipeGrid"]
-custom_minimum_size = Vector2(104, 32)
+[node name="BtnRecipe6" type="Button" parent="RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox/RecipeBox/RecipeColumns/RightCol"]
+custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
-theme_override_font_sizes/font_size = 10
-text = "配方 8: 1・5・9 ★4"
+theme_override_font_sizes/font_size = 11
+text = "同数 2 张"
+
+[node name="BtnRecipe7" type="Button" parent="RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox/RecipeBox/RecipeColumns/RightCol"]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "同数 3 张"
+
+[node name="BtnRecipe8" type="Button" parent="RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox/RecipeBox/RecipeColumns/RightCol"]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "1・5・9 ★"
 
 [node name="BtnConfirmCraft" type="Button" parent="RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox/RecipeBox"]
 custom_minimum_size = Vector2(0, 34)
