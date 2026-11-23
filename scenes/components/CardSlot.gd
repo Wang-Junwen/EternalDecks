@@ -49,7 +49,18 @@ func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
 		return false
 	if is_occupied():
 		return false
-	return is_legal
+	if not is_legal:
+		return false
+	# 场地普通卡槽额外防御：能力卡严禁打入场地
+	if not is_river:
+		var cid: int = data.get("card_id", -1)
+		var card: CardInstance = CardInstance.get_instance_by_id(cid)
+		if card and card.definition:
+			if card.definition.card_type != CardDefinition.CardType.NUMBER \
+				and card.definition.card_type != CardDefinition.CardType.DUAL_COLOR \
+				and not card.is_rare_wild():
+				return false
+	return true
 
 func _drop_data(_at_position: Vector2, data: Variant) -> void:
 	if _can_drop_data(_at_position, data):

@@ -144,7 +144,8 @@ var recipe_buttons: Dictionary = {} # recipe_id -> Button
 
 # 4. 右侧关卡与星级区 (D 分区)
 @onready var star_track_box: HBoxContainer = $RootMargin/MainVBox/BodyHBox/RightObjectivePanel/Margin/VBox/StarTrack
-@onready var ability_slot_label: Label = $RootMargin/MainVBox/BodyHBox/RightObjectivePanel/Margin/VBox/AbilitySlotLabel
+@onready var stage_ability_slot: PanelContainer = $RootMargin/MainVBox/BodyHBox/RightObjectivePanel/Margin/VBox/StageAbilitySlot
+@onready var ability_slot_label: Label = $RootMargin/MainVBox/BodyHBox/RightObjectivePanel/Margin/VBox/StageAbilitySlot/AbilitySlotLabel
 @onready var btn_mode_play: Button = $RootMargin/MainVBox/BodyHBox/RightObjectivePanel/Margin/VBox/ActionsBox/BtnPlayMode
 @onready var btn_mode_craft: Button = $RootMargin/MainVBox/BodyHBox/RightObjectivePanel/Margin/VBox/ActionsBox/BtnCraftMode
 @onready var btn_mode_give: Button = $RootMargin/MainVBox/BodyHBox/RightObjectivePanel/Margin/VBox/ActionsBox/BtnGiveMode
@@ -370,6 +371,16 @@ func refresh_all() -> void:
 			tok.set_token(ResourceToken.TokenType.STAR, now_active)
 			if not prev_active and now_active and is_inside_tree():
 				CardAnimator.pop_star(tok, get_tree())
+
+	# 刷新关卡专属能力卡收集进度 (星 6)
+	if ability_slot_label:
+		var ability_count: int = st.stage_a_abilities_played.size()
+		if ability_count >= 3:
+			ability_slot_label.text = "★ A组能力牌收集: 3/3 (已获星 6)"
+			ability_slot_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
+		else:
+			ability_slot_label.text = "★ A组能力牌收集 (星6): %d/3 张" % ability_count
+			ability_slot_label.add_theme_color_override("font_color", Color(0.75, 0.8, 0.9))
 			
 	if terrain_presenter:
 		terrain_presenter.refresh_terrains(st)
@@ -509,17 +520,27 @@ func _on_highlight_slots_requested(legal_slots: Array) -> void:
 	for r_slot in river_slot_nodes:
 		r_slot.set_legal(false)
 		
+	var stage_legal := false
 	for slot_info in legal_slots:
 		if slot_info is Dictionary:
+			if slot_info.get("is_stage_zone", false) == true:
+				stage_legal = true
 			var is_riv: bool = slot_info.get("is_river", false)
 			var r: int = slot_info.get("row", -1)
 			var s: int = slot_info.get("slot", -1)
 			if is_riv:
 				if s >= 0 and s < river_slot_nodes.size():
 					river_slot_nodes[s].set_legal(true)
-			else:
+			elif not slot_info.get("is_stage_zone", false):
 				if r >= 0 and r < field_slot_nodes.size() and s >= 0 and s < field_slot_nodes[r].size():
 					field_slot_nodes[r][s].set_legal(true)
+
+	if stage_ability_slot:
+		stage_ability_slot.set_legal(stage_legal)
+
+func _on_stage_ability_slot_clicked(card_id: int) -> void:
+	if state_machine:
+		state_machine.play_card_to_stage_zone(card_id)
 
 func _on_feedback_updated(text: String, is_warning: bool) -> void:
 	on_feedback_updated(text, is_warning)
@@ -716,6 +737,8 @@ func _bind_actions() -> void:
 		reset_button.pressed.connect(_on_reset_pressed)
 	if pause_button and not pause_button.pressed.is_connected(_on_pause_pressed):
 		pause_button.pressed.connect(_on_pause_pressed)
+	if stage_ability_slot and not stage_ability_slot.slot_clicked.is_connected(_on_stage_ability_slot_clicked):
+		stage_ability_slot.slot_clicked.connect(_on_stage_ability_slot_clicked)
 	if revival_area and not revival_area.shrine_slot_selected.is_connected(_on_shrine_slot_selected):
 		revival_area.shrine_slot_selected.connect(_on_shrine_slot_selected)
 		
@@ -991,8 +1014,13 @@ func _ensure_nodes() -> void:
 
 	if star_track_box == null:
 		star_track_box = get_node_or_null("RootMargin/MainVBox/BodyHBox/RightObjectivePanel/Margin/VBox/StarTrack") as HBoxContainer
+	if stage_ability_slot == null:
+		stage_ability_slot = get_node_or_null("RootMargin/MainVBox/BodyHBox/RightObjectivePanel/Margin/VBox/StageAbilitySlot") as PanelContainer
 	if ability_slot_label == null:
-		ability_slot_label = get_node_or_null("RootMargin/MainVBox/BodyHBox/RightObjectivePanel/Margin/VBox/AbilitySlotLabel") as Label
+		if stage_ability_slot != null:
+			ability_slot_label = stage_ability_slot.get_node_or_null("AbilitySlotLabel") as Label
+		else:
+			ability_slot_label = get_node_or_null("RootMargin/MainVBox/BodyHBox/RightObjectivePanel/Margin/VBox/AbilitySlotLabel") as Label
 	if btn_mode_play == null:
 		btn_mode_play = get_node_or_null("RootMargin/MainVBox/BodyHBox/RightObjectivePanel/Margin/VBox/ActionsBox/BtnPlayMode") as Button
 	if btn_mode_craft == null:

@@ -118,7 +118,14 @@ func on_slot_clicked(row: int, slot: int, is_river: bool) -> void:
 		return
 		
 	var st := engine.get_state()
-	var dest := PlayCardCommand.DestinationType.RIVER if is_river else PlayCardCommand.DestinationType.FIELD
+	var dest: PlayCardCommand.DestinationType
+	if row == -2:
+		dest = PlayCardCommand.DestinationType.STAGE_ZONE
+	elif is_river:
+		dest = PlayCardCommand.DestinationType.RIVER
+	else:
+		dest = PlayCardCommand.DestinationType.FIELD
+
 	var cmd := PlayCardCommand.new(st.current_seat_id, selected_hand_card_id, dest, row, slot)
 	
 	var res := engine.execute_command(cmd)
@@ -131,6 +138,28 @@ func on_slot_clicked(row: int, slot: int, is_river: bool) -> void:
 		if res.hint_message != "":
 			err_msg += " (" + res.hint_message + ")"
 		feedback_updated.emit("出牌失败: " + err_msg, true)
+
+# 玩家将卡牌打入关卡板块区 (STAGE_ZONE，集结 A 组专属能力牌)
+func play_card_to_stage_zone(card_id: int = -1) -> void:
+	if engine == null or engine.get_state() == null:
+		return
+	var target_card_id := card_id if card_id != -1 else selected_hand_card_id
+	if target_card_id == -1:
+		feedback_updated.emit("请先选中手牌中的专属能力卡！", true)
+		return
+
+	var st := engine.get_state()
+	var cmd := PlayCardCommand.new(st.current_seat_id, target_card_id, PlayCardCommand.DestinationType.STAGE_ZONE)
+	var res := engine.execute_command(cmd)
+	action_executed.emit(cmd, res)
+
+	if res.is_valid:
+		cancel_to_idle()
+	else:
+		var err_msg: String = res.error_message
+		if res.hint_message != "":
+			err_msg += " (" + res.hint_message + ")"
+		feedback_updated.emit("打入关卡区失败: " + err_msg, true)
 
 # 玩家点击了切换到“制作宝石”模式 (BUG-010: 支持自由切换配方与点选解咒神明)
 func start_craft_mode(recipe: StringName = RuleEngine.RECIPE_BASIC_2) -> void:
@@ -325,14 +354,24 @@ func _update_play_mode_highlights() -> void:
 				matching_slots.append({
 					"row": cmd.field_row,
 					"slot": cmd.field_slot,
-					"is_river": false
+					"is_river": false,
+					"is_stage_zone": false
 				})
 			elif cmd.destination == PlayCardCommand.DestinationType.RIVER:
 				# 找到河流的放置槽位
 				matching_slots.append({
 					"row": -1,
 					"slot": st.river_cards.size(),
-					"is_river": true
+					"is_river": true,
+					"is_stage_zone": false
+				})
+			elif cmd.destination == PlayCardCommand.DestinationType.STAGE_ZONE:
+				# 关卡板块区 (STAGE_ZONE) 槽位
+				matching_slots.append({
+					"row": -2,
+					"slot": st.stage_a_abilities_played.size(),
+					"is_river": false,
+					"is_stage_zone": true
 				})
 				
 	highlight_slots_requested.emit(matching_slots)
@@ -345,9 +384,12 @@ func _update_play_mode_highlights() -> void:
 	# 生成详细规则解释反馈
 	var card_info := ""
 	if card and card.definition:
-		var cname := ThemeStyles.get_suit_name_cn(card.definition.primary_color)
-		var csym := ThemeStyles.get_suit_symbol(card.definition.primary_color)
-		card_info = "【%s%s 数值 %d】" % [cname, csym, card.get_effective_number()]
+		if card.definition.card_type == CardDefinition.CardType.ABILITY or card.definition.card_type == CardDefinition.CardType.ETERNAL_SKILL:
+			card_info = "【%s】" % card.definition.description
+		else:
+			var cname := ThemeStyles.get_suit_name_cn(card.definition.primary_color)
+			var csym := ThemeStyles.get_suit_symbol(card.definition.primary_color)
+			card_info = "【%s%s 数值 %d】" % [cname, csym, card.get_effective_number()]
 		
 	if matching_slots.is_empty():
 		# 分析为何不可出牌

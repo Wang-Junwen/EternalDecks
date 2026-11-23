@@ -26,6 +26,17 @@ static func validate_placement(
 	if incoming_card == null:
 		return ValidationResult.failure(&"ERR_INVALID_CARD", "卡牌实例不存在")
 
+	# 1.5 验证卡牌类型 (官方规则 6.1: 只有数字牌、双色牌或稀有牌可打入场地，能力牌严禁放入场地卡槽)
+	if incoming_card.definition == null \
+		or (incoming_card.definition.card_type != CardDefinition.CardType.NUMBER \
+		and incoming_card.definition.card_type != CardDefinition.CardType.DUAL_COLOR \
+		and not incoming_card.is_rare_wild()):
+		return ValidationResult.failure(
+			&"ERR_INVALID_CARD_TYPE",
+			"只有数字牌、双色牌或稀有牌可打入场地，能力牌严禁放入场地卡槽！",
+			"能力牌请打入关卡板块区或弃置区"
+		)
+
 	# 2. 验证行与插槽边界
 	if row < 0 or row >= FieldState.ROWS_COUNT:
 		return ValidationResult.failure(&"ERR_INVALID_ROW", "无效的场域行号: %d" % row)
