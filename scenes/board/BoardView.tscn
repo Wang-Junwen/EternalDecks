@@ -313,6 +313,7 @@ theme_override_constants/separation = 10
 
 [node name="Eternals0" type="HBoxContainer" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row0"]
 layout_mode = 2
+size_flags_vertical = 4
 mouse_filter = 1
 theme_override_constants/separation = 10
 
@@ -343,6 +344,7 @@ theme_override_constants/separation = 10
 
 [node name="Eternals1" type="HBoxContainer" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row1"]
 layout_mode = 2
+size_flags_vertical = 4
 mouse_filter = 1
 theme_override_constants/separation = 10
 
@@ -388,6 +390,7 @@ theme_override_constants/separation = 10
 
 [node name="Eternals2" type="HBoxContainer" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row2"]
 layout_mode = 2
+size_flags_vertical = 4
 mouse_filter = 1
 theme_override_constants/separation = 10
 
