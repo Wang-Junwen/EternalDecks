@@ -101,6 +101,36 @@ class TasksAPI:
             uid = get_user_id_for_agent(str(user_id_or_username))
         return self.client.request("DELETE", f"/tasks/{task_id}/assignees/{uid}")
 
+    def unassign_all(self, task_id: int) -> list:
+        """
+        强制解除任务的所有受理人（确保任务关单或移交时责任人清空）：
+        自动遍历 assignees 并调用 unassign，防止 Admin 或 Agent 长期滞留为责任人。
+        """
+        task = self.get_task(task_id)
+        assignees = task.get("assignees", []) or []
+        removed = []
+        for a in assignees:
+            uid = a.get("id")
+            if uid:
+                self.unassign(task_id, uid)
+                removed.append(a.get("username", str(uid)))
+        return removed
+
+    def archive_and_close_task(self, task_id: int, target_bucket_id: int = 47, project_id: int = 2, view_id: int = 12) -> dict:
+        """
+        【Coordinator 封版归档刚性原子操作】：
+        1. 强制清空任务全部受理人（彻底解除 admin 与研发 agent 挂载）；
+        2. 移入归档泳道（默认 47: 07 已完成）；
+        3. 标记 done = True。
+        """
+        # 1. 强制清空所有受理人
+        self.unassign_all(task_id)
+        # 2. 移入已完成泳道
+        if target_bucket_id:
+            self.move_to_bucket(task_id, target_bucket_id, project_id, view_id)
+        # 3. 标记完成状态
+        return self.update_task(task_id, {"done": True})
+
     def claim_task(self, task_id: int) -> dict:
         """
         专业 Agent 自主认领任务：
