@@ -87,6 +87,7 @@ const TERRAIN_DISPLAY_CONFIG: Dictionary = {
 var engine: GameEngine
 var state_machine: InputStateMachine
 var pause_dialog: PauseDialog
+var _is_restarting: bool = false
 
 # -------------------------------------------------------------
 # 5 大专职 Presenter / Coordinator (高内聚组件化拆解)
@@ -573,6 +574,10 @@ func _on_state_changed(new_state: InputStateMachine.State, context: Dictionary) 
 				tname = target_player.seat_name
 		give_target_label.text = "接收席位: %s" % tname
 
+	var target_slot: int = context.get("target_slot", -1)
+	if revival_area and is_instance_valid(revival_area):
+		revival_area.update_craft_selection(new_state == InputStateMachine.State.CRAFT_MODE, target_slot)
+
 func _on_slot_clicked(row: int, slot: int, is_river: bool) -> void:
 	state_machine.on_slot_clicked(row, slot, is_river)
 
@@ -711,6 +716,8 @@ func _bind_actions() -> void:
 		reset_button.pressed.connect(_on_reset_pressed)
 	if pause_button and not pause_button.pressed.is_connected(_on_pause_pressed):
 		pause_button.pressed.connect(_on_pause_pressed)
+	if revival_area and not revival_area.shrine_slot_selected.is_connected(_on_shrine_slot_selected):
+		revival_area.shrine_slot_selected.connect(_on_shrine_slot_selected)
 		
 	for r_id in recipe_buttons:
 		var btn: Button = recipe_buttons[r_id]
@@ -747,11 +754,21 @@ func _on_btn_confirm_craft_pressed() -> void:
 func _on_btn_confirm_give_pressed() -> void:
 	state_machine.confirm_action()
 
+func _on_shrine_slot_selected(slot_index: int, eternal_id: StringName) -> void:
+	if state_machine and state_machine.current_state == InputStateMachine.State.CRAFT_MODE:
+		var st := engine.get_state() if engine else null
+		if st:
+			var et: EternalState = st.get_eternal(eternal_id)
+			if et and et.status == EternalState.Status.PURIFIED:
+				_on_feedback_updated("该永恒者此前已被净化解咒，无需重复选择。请选择仍在诅咒中的永恒者！", true)
+				return
+		state_machine.select_craft_target_eternal(slot_index, eternal_id)
+
 func _on_reset_pressed() -> void:
-	engine.reset()
-	refresh_all()
-	state_machine.cancel_to_idle()
-	_on_feedback_updated("牌局已重置回到初始状态。", false)
+	if _is_restarting:
+		return
+	_is_restarting = true
+	restart_game_requested.emit()
 
 func _on_pause_pressed() -> void:
 	if pause_dialog == null:
@@ -766,8 +783,10 @@ func _on_pause_resumed() -> void:
 	pass
 
 func _on_pause_restarted() -> void:
+	if _is_restarting:
+		return
+	_is_restarting = true
 	restart_game_requested.emit()
-	_on_reset_pressed()
 
 func _on_pause_return_stage_select() -> void:
 	return_to_stage_select_requested.emit()
