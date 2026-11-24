@@ -45,6 +45,20 @@ func _initialize() -> void:
 	quit(0 if total_failed == 0 else 1)
 
 func _register_suites(suites: Array[TestCase], filter_suite: String) -> void:
+	var user_args: PackedStringArray = OS.get_cmdline_user_args()
+	for arg in user_args:
+		if arg.begins_with("--file="):
+			var file_path := arg.substr("--file=".length())
+			if not file_path.begins_with("res://"):
+				file_path = "res://" + file_path.replace("\\", "/")
+			print(">> 运行单一测试文件: %s" % file_path)
+			var script_res = load(file_path)
+			if script_res != null:
+				var inst = script_res.new()
+				if inst is TestCase:
+					suites.append(inst)
+			return
+
 	var target_dirs: Array[String] = []
 
 	if filter_suite == "core":
