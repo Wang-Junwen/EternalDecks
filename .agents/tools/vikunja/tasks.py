@@ -40,7 +40,12 @@ class TasksAPI:
         """
         安全更新任务基础属性（标题、描述、优先级、是否完成等）：
         自动拉取现有任务数据进行字段合并，绝对防止未传入的 description 或 title 被 Vikunja 后端置空！
+        【硬性门禁拦截】：若试图将 done 置为 True，必须经过 WorkflowGuard.validate_closing 校验！
         """
+        if updates.get("done") is True:
+            from .guard import WorkflowGuard
+            WorkflowGuard.validate_closing(task_id)
+
         current = self.get_task(task_id)
         
         # 保护核心基础字段，绝不丢弃用户原始描述
@@ -76,7 +81,13 @@ class TasksAPI:
         return self.update_task(task_id, {"description": new_desc})
 
     def move_to_bucket(self, task_id: int, bucket_id: int, project_id: int = 2, view_id: int = 12) -> dict:
-        """将任务移动至指定泳道（必须传递 project_view_id 以准确更新泳道映射索引）"""
+        """
+        将任务移动至指定泳道（必须传递 project_view_id 以准确更新泳道映射索引）
+        【硬性门禁拦截】：迁移泳道前强制执行 WorkflowGuard.validate_move_bucket 校验！
+        """
+        from .guard import WorkflowGuard
+        WorkflowGuard.validate_move_bucket(task_id, bucket_id)
+
         return self.client.request(
             "POST",
             f"/projects/{project_id}/views/{view_id}/buckets/{bucket_id}/tasks",
@@ -84,12 +95,19 @@ class TasksAPI:
         )
 
     def assign(self, task_id: int, user_id_or_username) -> dict:
-        """指派任务负责人（支持传入 user_id 或 username 或 role）"""
+        """
+        指派任务负责人（支持传入 user_id 或 username 或 role）
+        【硬性门禁拦截】：若指派给 admin，强制执行 WorkflowGuard.validate_assign_user 校验！
+        """
         from .identity import get_user_id_for_agent
         if isinstance(user_id_or_username, int):
             uid = user_id_or_username
         else:
             uid = get_user_id_for_agent(str(user_id_or_username))
+            
+        from .guard import WorkflowGuard
+        WorkflowGuard.validate_assign_user(task_id, uid)
+
         return self.client.request("PUT", f"/tasks/{task_id}/assignees", {"user_id": uid})
 
     def unassign(self, task_id: int, user_id_or_username) -> dict:
@@ -119,11 +137,15 @@ class TasksAPI:
     def archive_and_close_task(self, task_id: int, target_bucket_id: int = 47, project_id: int = 2, view_id: int = 12) -> dict:
         """
         【Coordinator 封版归档刚性原子操作】：
-        1. 强制清空任务全部受理人（彻底解除 admin 与研发 agent 挂载）；
-        2. 移入主看板归档泳道（默认 47: 07 已完成）；
-        3. 标记 done = True；
-        4. 物理级跨视图同步：同步将任务在所有关联看板（各类过滤器看板、视图）中的泳道推进至 Done。
+        1. 门禁前置校验：强制执行 WorkflowGuard.validate_closing 校验（未见 ADMIN-已验收 坚决拦截）；
+        2. 强制清空任务全部受理人（彻底解除 admin 与研发 agent 挂载）；
+        3. 移入主看板归档泳道（默认 47: 06 已完成）；
+        4. 标记 done = True；
+        5. 物理级跨视图同步：同步将任务在所有关联看板（各类过滤器看板、视图）中的泳道推进至 Done。
         """
+        from .guard import WorkflowGuard
+        WorkflowGuard.validate_closing(task_id)
+
         # 1. 强制清空所有受理人
         self.unassign_all(task_id)
         # 2. 移入主看板已完成泳道

@@ -1,6 +1,8 @@
 """
-workflow.py - 六泳道生命周期流转与敏捷协同业务层 (6 Lanes Edition)
+workflow.py - 六泳道生命周期流转与敏捷协同业务层 (6 Lanes Edition with Hard Guard)
 """
+
+from .guard import WorkflowGuard, WorkflowGuardError
 
 BUCKET_NAME_TO_ID = {
     "待分析": 41,
@@ -32,8 +34,10 @@ class WorkflowAPI:
 
     def safe_move_task(self, task_id: int, target_bucket_id: int, project_id: int = 2, view_id: int = 12) -> dict:
         """
-        具备 WIP Limit 预检的安全流转：
-        如果目标泳道已满且存在 WIP 限制，抛出异常阻断，避免看板拥堵。
+        具备 WIP Limit 预检与硬性门禁的绝对安全流转：
+        1. 检查 WIP Limit；
+        2. 经过 WorkflowGuard 物理门禁拦截；
+        3. 调用底层 tasks.move_to_bucket。
         """
         exceeded, count, limit = self.client.buckets.check_wip_limit(target_bucket_id, project_id, view_id)
         if exceeded:
@@ -86,9 +90,10 @@ class WorkflowAPI:
     def transition_to_qa(self, task_id: int, status_label: str = "QA-READY") -> dict:
         """
         移入 04 QA 验证（检查 WIP: 3）
-        若 status_label == 'QA-READY'，挂载 QA-READY 并转派 qa_agent；
-        若 QA 开始执行，打上 QA-IN-PROGRESS 并认领。
+        【硬性门禁】：必须存在 Dev 的【HANDOFF】提测评论！
         """
+        WorkflowGuard.validate_qa_entry(task_id)
+
         target_bid = BUCKET_NAME_TO_ID["QA 验证"]
         self.safe_move_task(task_id, target_bid)
         
@@ -112,8 +117,10 @@ class WorkflowAPI:
     def transition_to_product_review(self, task_id: int) -> dict:
         """
         移入 05 产品验收（受理人必须且仅能为 admin，打上 ADMIN-待验收）
-        注意：必须经过 Coordinator 门禁核查 (需有 Dev 提测与 QA PASS 证据)
+        【硬性门禁】：必须存在 Dev 的【HANDOFF】提测评论且必须具备 QA-PASS！
         """
+        WorkflowGuard.validate_product_review_entry(task_id)
+
         target_bid = BUCKET_NAME_TO_ID["产品验收"]
         self.safe_move_task(task_id, target_bid)
         
@@ -130,14 +137,9 @@ class WorkflowAPI:
             pass
             
         # 设置受理人为 admin (User ID: 1)
-        task = self.client.tasks.get_task(task_id)
-        for a in task.get("assignees", []) or []:
-            try:
-                self.client.tasks.unassign(task_id, a["id"])
-            except Exception:
-                pass
+        self.client.tasks.unassign_all(task_id)
         try:
-            self.client.tasks.assign_user(task_id, 1)
+            self.client.tasks.assign(task_id, 1)
         except Exception:
             pass
             
@@ -145,19 +147,10 @@ class WorkflowAPI:
 
     def transition_to_done(self, task_id: int) -> dict:
         """
-        移入 06 已完成（必须已获得 Admin 验收或持有 ADMIN-无需验收）
-        操作：解除全部受理人，标记 done = true
+        移入 06 已完成
+        【硬性门禁】：必须获得 Admin 打标 ADMIN-已验收 或持有 ADMIN-无需验收！
+        操作：强制清空全部受理人，标记 done = true
         """
-        target_bid = BUCKET_NAME_TO_ID["已完成"]
-        self.safe_move_task(task_id, target_bid)
-        
-        # 解除全部受理人
-        task = self.client.tasks.get_task(task_id)
-        for a in task.get("assignees", []) or []:
-            try:
-                self.client.tasks.unassign(task_id, a["id"])
-            except Exception:
-                pass
-                
-        self.client.tasks.update_task(task_id, {"done": True})
-        return self.client.tasks.get_task(task_id)
+        WorkflowGuard.validate_closing(task_id)
+
+        return self.client.tasks.archive_and_close_task(task_id, target_bucket_id=BUCKET_NAME_TO_ID["已完成"])
