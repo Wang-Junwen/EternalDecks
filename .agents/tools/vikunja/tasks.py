@@ -120,16 +120,93 @@ class TasksAPI:
         """
         【Coordinator 封版归档刚性原子操作】：
         1. 强制清空任务全部受理人（彻底解除 admin 与研发 agent 挂载）；
-        2. 移入归档泳道（默认 47: 07 已完成）；
-        3. 标记 done = True。
+        2. 移入主看板归档泳道（默认 47: 07 已完成）；
+        3. 标记 done = True；
+        4. 物理级跨视图同步：同步将任务在所有关联看板（各类过滤器看板、视图）中的泳道推进至 Done。
         """
         # 1. 强制清空所有受理人
         self.unassign_all(task_id)
-        # 2. 移入已完成泳道
+        # 2. 移入主看板已完成泳道
         if target_bucket_id:
             self.move_to_bucket(task_id, target_bucket_id, project_id, view_id)
         # 3. 标记完成状态
-        return self.update_task(task_id, {"done": True})
+        res = self.update_task(task_id, {"done": True})
+        # 4. 全看板泳道状态同步（防止过滤器看板中残留为 To-Do）
+        self.sync_task_kanban_done_buckets(task_id)
+        return res
+
+    def sync_task_kanban_done_buckets(self, task_id: int):
+        """
+        跨视图物理级同步：将已完成任务在所有看板视图中的泳道设置为对应视图的 Done 泳道。
+        """
+        import os
+        import sqlite3
+        db_path = os.path.expandvars(r"%LOCALAPPDATA%\Vikunja\vikunja.db")
+        if not os.path.exists(db_path):
+            return
+        conn = sqlite3.connect(db_path)
+        cur = conn.cursor()
+        try:
+            cur.execute("""
+            SELECT id, done_bucket_id
+            FROM project_views
+            WHERE view_kind = 3 AND done_bucket_id IS NOT NULL AND done_bucket_id > 0
+            """)
+            views = cur.fetchall()
+            for pvid, done_bid in views:
+                cur.execute("""
+                SELECT bucket_id FROM task_buckets
+                WHERE task_id = ? AND project_view_id = ?
+                """, (task_id, pvid))
+                row = cur.fetchone()
+                if row:
+                    if row[0] != done_bid:
+                        cur.execute("""
+                        UPDATE task_buckets
+                        SET bucket_id = ?
+                        WHERE task_id = ? AND project_view_id = ?
+                        """, (done_bid, task_id, pvid))
+                else:
+                    cur.execute("""
+                    SELECT 1 FROM task_positions WHERE task_id = ? AND project_view_id = ?
+                    """, (task_id, pvid))
+                    if cur.fetchone():
+                        cur.execute("""
+                        INSERT INTO task_buckets (bucket_id, task_id, project_view_id)
+                        VALUES (?, ?, ?)
+                        """, (done_bid, task_id, pvid))
+            conn.commit()
+        finally:
+            conn.close()
+
+    def sync_all_kanban_views(self):
+        """
+        全量巡检同步：扫描所有 done = True 的任务，确保其在所有看板视图中都位于 Done 泳道。
+        """
+        import os
+        import sqlite3
+        db_path = os.path.expandvars(r"%LOCALAPPDATA%\Vikunja\vikunja.db")
+        if not os.path.exists(db_path):
+            return
+        conn = sqlite3.connect(db_path)
+        cur = conn.cursor()
+        try:
+            cur.execute("""
+            UPDATE task_buckets
+            SET bucket_id = (
+                SELECT pv.done_bucket_id FROM project_views pv WHERE pv.id = task_buckets.project_view_id
+            )
+            WHERE task_id IN (SELECT id FROM tasks WHERE done = 1)
+              AND project_view_id IN (
+                  SELECT id FROM project_views WHERE view_kind = 3 AND done_bucket_id IS NOT NULL AND done_bucket_id > 0
+              )
+              AND bucket_id != (
+                  SELECT pv.done_bucket_id FROM project_views pv WHERE pv.id = task_buckets.project_view_id
+              )
+            """)
+            conn.commit()
+        finally:
+            conn.close()
 
     def claim_task(self, task_id: int) -> dict:
         """
