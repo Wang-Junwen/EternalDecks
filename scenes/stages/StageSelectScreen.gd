@@ -218,8 +218,6 @@ func _on_stage_card_clicked(stage_id: String) -> void:
 		
 	if is_unlocked:
 		open_stage_briefing(stage_id)
-		if stage_details_panel:
-			stage_details_panel.open_for_stage(stage_id)
 
 ## 打开一体化战备与出征指挥台
 func open_stage_briefing(stage_id: String) -> void:

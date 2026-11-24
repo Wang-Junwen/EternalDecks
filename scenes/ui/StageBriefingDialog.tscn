@@ -219,6 +219,7 @@ layout_mode = 2
 theme_override_constants/separation = 8
 
 [node name="NoviceCard" type="Button" parent="MainPanel/Margin/VBox/ContentSplit/Right_DiffPanel/Margin/VBox/DiffCardsVBox"]
+custom_minimum_size = Vector2(0, 58)
 layout_mode = 2
 alignment = 0
 
@@ -227,6 +228,10 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+offset_left = 10.0
+offset_top = 6.0
+offset_right = -10.0
+offset_bottom = -6.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
@@ -257,6 +262,7 @@ theme_override_font_sizes/font_size = 12
 text = "• 地形: 全静态地形 (山脉升序/洞穴降序/营地互斥)  • 资源: 3心心，全额3张神鹿R牌"
 
 [node name="StandardCard" type="Button" parent="MainPanel/Margin/VBox/ContentSplit/Right_DiffPanel/Margin/VBox/DiffCardsVBox"]
+custom_minimum_size = Vector2(0, 58)
 layout_mode = 2
 alignment = 0
 
@@ -265,6 +271,10 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+offset_left = 10.0
+offset_top = 6.0
+offset_right = -10.0
+offset_bottom = -6.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
@@ -295,6 +305,7 @@ theme_override_font_sizes/font_size = 12
 text = "• 地形: 中层固定，下层动态场地牌堆轮换  • 资源: 3心心，保留3张神鹿R牌"
 
 [node name="VeteranCard" type="Button" parent="MainPanel/Margin/VBox/ContentSplit/Right_DiffPanel/Margin/VBox/DiffCardsVBox"]
+custom_minimum_size = Vector2(0, 58)
 layout_mode = 2
 alignment = 0
 
@@ -303,6 +314,10 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+offset_left = 10.0
+offset_top = 6.0
+offset_right = -10.0
+offset_bottom = -6.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
@@ -333,6 +348,7 @@ theme_override_font_sizes/font_size = 12
 text = "• 地形: 中层+下层双动态场地卡堆轮换  • 资源: 严苛压制为 2 心心，保留R牌"
 
 [node name="ExpertCard" type="Button" parent="MainPanel/Margin/VBox/ContentSplit/Right_DiffPanel/Margin/VBox/DiffCardsVBox"]
+custom_minimum_size = Vector2(0, 58)
 layout_mode = 2
 alignment = 0
 
@@ -341,6 +357,10 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+offset_left = 10.0
+offset_top = 6.0
+offset_right = -10.0
+offset_bottom = -6.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
