@@ -95,6 +95,14 @@ var used_recipes: Array:
 # 公共卡牌容器 (只保存 instance_id)
 var river_cards: Array[int] = []          # 生命之河 (容量 5 张，满 5 张触发抽 R 牌并清空)
 var vortex_cards: Array[int] = []         # 弃牌旋涡
+var discard_pile: Array:                  # 官方母本弃牌区 (Discard Pile) 等价门面
+	get:
+		return vortex_cards
+	set(v):
+		vortex_cards.clear()
+		if v is Array:
+			for item in v:
+				vortex_cards.append(int(item))
 var river_rare_deck: Array[int] = []      # 河流奖励堆 (3 张 R 牌，底层 1 张游戏结束牌)
 var rare_river_deck: Array:
 	get:

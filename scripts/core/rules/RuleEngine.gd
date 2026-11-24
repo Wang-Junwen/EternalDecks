@@ -37,6 +37,8 @@ static func validate_command(state: GameState, cmd: GameCommand) -> ValidationRe
 				return validate_play_river(state, play_cmd.seat_id, play_cmd.card_instance_id)
 			PlayCardCommand.DestinationType.STAGE_ZONE:
 				return validate_play_stage_zone(state, play_cmd.seat_id, play_cmd.card_instance_id)
+			PlayCardCommand.DestinationType.VORTEX:
+				return validate_play_vortex(state, play_cmd)
 
 	elif cmd is CraftJewelCommand:
 		var craft_cmd: CraftJewelCommand = cmd as CraftJewelCommand
@@ -146,6 +148,100 @@ static func validate_play_stage_zone(
 		)
 
 	return ValidationResult.success()
+
+# 3.5 校验将能力卡打入弃牌区 (VORTEX)
+static func validate_play_vortex(
+	state: GameState,
+	cmd: PlayCardCommand
+) -> ValidationResult:
+	if cmd == null:
+		return ValidationResult.failure(&"ERR_NULL_COMMAND", "命令不能为空")
+
+	var player: PlayerState = state.get_player(cmd.seat_id)
+	if player == null:
+		return ValidationResult.failure(&"ERR_INVALID_SEAT", "魔像席位无效: %d" % cmd.seat_id)
+
+	if not player.has_card_in_hand(cmd.card_instance_id):
+		return ValidationResult.failure(&"ERR_CARD_NOT_IN_HAND", "所选卡牌不在当前魔像手牌中")
+
+	var inst: CardInstance = state.get_card(cmd.card_instance_id)
+	if inst == null or inst.definition == null:
+		return ValidationResult.failure(&"ERR_INVALID_CARD", "卡牌不存在")
+
+	if inst.definition.card_type != CardDefinition.CardType.ABILITY:
+		return ValidationResult.failure(
+			&"ERR_NOT_ABILITY_CARD",
+			"只有专属能力卡可通过弃牌区通道生效",
+			"普通数字卡或稀有卡请打入场地或河流"
+		)
+
+	# 针对具体能力卡的规则合法性检验
+	match inst.definition.ability_id:
+		&"ABILITY_KRAKEN":
+			if state.river_cards.is_empty():
+				return ValidationResult.failure(
+					&"ERR_RIVER_EMPTY",
+					"生命之河当前无任何卡牌，克拉肯专属能力无法使用",
+					"必须河流中至少有 1 张卡牌时方可发动捞牌"
+				)
+			if not cmd.ability_target_cards.is_empty():
+				for cid in cmd.ability_target_cards:
+					if not state.river_cards.has(cid):
+						return ValidationResult.failure(&"ERR_TARGET_CARD_NOT_IN_RIVER", "选取的卡牌不在当前河流中")
+
+		&"ABILITY_WITCH":
+			if not state.has_unpurified_eternal():
+				return ValidationResult.failure(
+					&"ERR_NO_UNPURIFIED_ETERNAL",
+					"神殿中无任何未供奉的复苏神明，女巫秘术炼成无法使用",
+					"必须先复苏永恒者入驻神殿，方可使用免素材炼宝供奉"
+				)
+			if state.resources.jewel_count <= 0:
+				return ValidationResult.failure(
+					&"ERR_NO_JEWELS_LEFT",
+					"工坊宝石储备已空，无法免费生成宝石"
+				)
+			if cmd.ability_recipe_id != &"":
+				if cmd.ability_recipe_id == RECIPE_8:
+					return ValidationResult.failure(
+						&"ERR_RECIPE_FORBIDDEN",
+						"女巫专属能力严禁选择配方 8 (1・5・9 奇迹合成)！"
+					)
+				if state.used_recipes.has(cmd.ability_recipe_id):
+					return ValidationResult.failure(
+						&"ERR_RECIPE_ALREADY_USED",
+						"所选宝石配方已被使用过"
+					)
+			else:
+				var avail := _get_available_witch_recipes(state)
+				if avail.is_empty():
+					return ValidationResult.failure(
+						&"ERR_NO_AVAILABLE_RECIPES",
+						"配方 1~7 已全部被使用完毕，女巫能力无法继续炼成"
+					)
+
+		&"ABILITY_MEDUSA":
+			if not cmd.ability_target_cards.is_empty():
+				for cid in cmd.ability_target_cards:
+					if cid == cmd.card_instance_id or not state.vortex_cards.has(cid):
+						return ValidationResult.failure(&"ERR_TARGET_NOT_IN_VORTEX", "选取的卡牌不在弃牌漩涡中")
+					var cand_inst := state.get_card(cid)
+					if cand_inst == null or not cand_inst.is_rare_wild():
+						return ValidationResult.failure(&"ERR_TARGET_NOT_RARE_WILD", "美杜莎只能回收万能稀有神鹿卡 (R 牌)")
+
+	return ValidationResult.success()
+
+# 获取女巫可用的配方列表 (排除配方 8)
+static func _get_available_witch_recipes(state: GameState) -> Array[StringName]:
+	var list: Array[StringName] = []
+	var candidates: Array[StringName] = [
+		RECIPE_1, RECIPE_2, RECIPE_3, RECIPE_4,
+		RECIPE_5, RECIPE_6, RECIPE_7
+	]
+	for r in candidates:
+		if not state.used_recipes.has(r):
+			list.append(r)
+	return list
 
 # 4. 校验合成宝石行动 (含官方 8 大配方及 C-02 供奉前置硬约束)
 static func validate_craft_jewel(
@@ -395,14 +491,26 @@ static func get_legal_actions(state: GameState, seat_id: int) -> Array[GameComma
 
 	# --- 1. 枚举打出到场域行动 ---
 	for card_id in hand_cards:
-		for r in range(FieldState.ROWS_COUNT):
-			if state.field.is_row_sealed(r):
-				continue
-			var slot: int = state.field.get_first_empty_slot(r)
-			if slot != -1:
-				var res: ValidationResult = validate_play_field(state, seat_id, card_id, r, slot)
-				if res.is_valid:
-					legal_actions.append(PlayCardCommand.new(seat_id, card_id, PlayCardCommand.DestinationType.FIELD, r, slot))
+		var c_inst: CardInstance = state.get_card(card_id)
+		if c_inst and c_inst.definition and c_inst.definition.ability_id == &"ABILITY_MINOTAUR":
+			for r in range(FieldState.ROWS_COUNT):
+				if state.field.is_row_sealed(r):
+					continue
+				var cap: int = state.field.get_row_capacity(r)
+				for slot in range(cap):
+					if state.field.get_card_at(r, slot) != -1:
+						var res_mino: ValidationResult = validate_play_field(state, seat_id, card_id, r, slot)
+						if res_mino.is_valid:
+							legal_actions.append(PlayCardCommand.new(seat_id, card_id, PlayCardCommand.DestinationType.FIELD, r, slot))
+		else:
+			for r in range(FieldState.ROWS_COUNT):
+				if state.field.is_row_sealed(r):
+					continue
+				var slot: int = state.field.get_first_empty_slot(r)
+				if slot != -1:
+					var res: ValidationResult = validate_play_field(state, seat_id, card_id, r, slot)
+					if res.is_valid:
+						legal_actions.append(PlayCardCommand.new(seat_id, card_id, PlayCardCommand.DestinationType.FIELD, r, slot))
 
 	# --- 2. 枚举打出到河流行动 ---
 	for card_id in hand_cards:
@@ -415,6 +523,37 @@ static func get_legal_actions(state: GameState, seat_id: int) -> Array[GameComma
 		var res_stage: ValidationResult = validate_play_stage_zone(state, seat_id, card_id)
 		if res_stage.is_valid:
 			legal_actions.append(PlayCardCommand.new(seat_id, card_id, PlayCardCommand.DestinationType.STAGE_ZONE))
+
+	# --- 3.5 枚举打出能力牌到弃牌区 (VORTEX) ---
+	for card_id in hand_cards:
+		var inst: CardInstance = state.get_card(card_id)
+		if inst and inst.definition and inst.definition.card_type == CardDefinition.CardType.ABILITY:
+			# 米诺陶打场地置换，不在弃牌区枚举
+			if inst.definition.ability_id == &"ABILITY_MINOTAUR":
+				continue
+
+			# A 组能力牌在关卡 A 期间已优先枚举到 STAGE_ZONE，非关卡 A 期间枚举到 VORTEX
+			if inst.definition.eternal_group == &"A":
+				if state.stage_id != &"STAGE_A_NATURE_STAR":
+					var cmd_ab = PlayCardCommand.new(seat_id, card_id, PlayCardCommand.DestinationType.VORTEX)
+					if validate_play_vortex(state, cmd_ab).is_valid:
+						legal_actions.append(cmd_ab)
+				continue
+
+			# B / C 组能力卡打出到弃牌区
+			var cmd_vortex = PlayCardCommand.new(seat_id, card_id, PlayCardCommand.DestinationType.VORTEX)
+			if inst.definition.ability_id == &"ABILITY_WITCH":
+				var avail_recipes = _get_available_witch_recipes(state)
+				if not avail_recipes.is_empty():
+					cmd_vortex.ability_recipe_id = avail_recipes[0]
+			elif inst.definition.ability_id == &"ABILITY_KRAKEN":
+				var take_count: int = mini(2, state.river_cards.size())
+				for i in range(take_count):
+					cmd_vortex.ability_target_cards.append(state.river_cards[i])
+
+			var res_vortex: ValidationResult = validate_play_vortex(state, cmd_vortex)
+			if res_vortex.is_valid:
+				legal_actions.append(cmd_vortex)
 
 	# --- 4. 枚举合成宝石行动 (若神殿有未解咒神明且有未用配方) ---
 	if state.has_unpurified_eternal() and state.resources.jewel_count > 0:

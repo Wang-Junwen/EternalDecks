@@ -2,6 +2,8 @@
 class_name PlayResolver
 extends RefCounted
 
+const AbilityResolver = preload("res://scripts/core/engine/resolvers/AbilityResolver.gd")
+
 # 执行打牌行动
 static func resolve(
 	state: GameState,
@@ -13,6 +15,11 @@ static func resolve(
 
 	match cmd.destination:
 		PlayCardCommand.DestinationType.FIELD:
+			var placed_card: CardInstance = state.get_card(cmd.card_instance_id)
+			# 若打出的是米诺陶专属能力卡，执行官方场地卡牌置换
+			if placed_card and placed_card.definition and placed_card.definition.ability_id == &"ABILITY_MINOTAUR":
+				return AbilityResolver.resolve_minotaur_swap(state, cmd, event_queue)
+
 			# 1. 移动至场域对应插槽
 			var ok: bool = CardZones.move_card(
 				state,
@@ -24,7 +31,6 @@ static func resolve(
 				return false
 
 			# 同步记录卡牌旋转状态 (BUG-014)
-			var placed_card: CardInstance = state.get_card(cmd.card_instance_id)
 			if placed_card:
 				placed_card.is_rotated = cmd.is_rotated
 
@@ -89,5 +95,9 @@ static func resolve(
 				event_queue.push_stage_ability_check(cmd.seat_id)
 
 			return true
+
+		PlayCardCommand.DestinationType.VORTEX:
+			# 打入弃牌区 (漩涡) 并结算能力卡专属效果
+			return AbilityResolver.resolve_ability(state, cmd, event_queue)
 
 	return false
