@@ -8,9 +8,12 @@ signal slot_clicked(row_index: int, slot_index: int, is_river: bool)
 @export var slot_index: int = -1
 @export var is_river: bool = false
 @export var is_legal: bool = false
+@export var is_special_reward_slot: bool = false
 
 var current_card_view: Control = null
 var current_card_id: int = -1
+var stacked_card_views: Array[Control] = []
+var stack_root: Control = null
 var pulse_tween: Tween
 var is_drag_hovered: bool = false
 
@@ -18,7 +21,16 @@ var is_drag_hovered: bool = false
 @onready var card_holder: CenterContainer = $CardHolder
 @onready var guide_label: Label = $GuideLabel
 
+func _ensure_node_refs() -> void:
+	if bg_panel == null:
+		bg_panel = get_node_or_null("BgPanel") as Panel
+	if card_holder == null:
+		card_holder = get_node_or_null("CardHolder") as CenterContainer
+	if guide_label == null:
+		guide_label = get_node_or_null("GuideLabel") as Label
+
 func _ready() -> void:
+	_ensure_node_refs()
 	custom_minimum_size = ThemeStyles.CARD_SIZE_SLOT
 	size = ThemeStyles.CARD_SIZE_SLOT
 	size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -38,13 +50,25 @@ func setup(p_row: int, p_slot: int, p_is_river: bool = false) -> void:
 	_update_guide_text()
 	_update_style()
 
+func set_as_reward_slot(reward: bool, label_text: String = "✦ R牌池 ✦") -> void:
+	is_special_reward_slot = reward
+	is_legal = false
+	if guide_label != null:
+		guide_label.text = label_text
+	_update_style()
+
 func set_legal(legal: bool) -> void:
+	if is_special_reward_slot:
+		is_legal = false
+		return
 	is_legal = legal
 	_update_style()
 
 # --- OPT-004: 原生拖放接收 (Drag & Drop Receiver) ---
 
 func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
+	if is_special_reward_slot:
+		return false
 	if not (data is Dictionary and data.get("type", "") == "card"):
 		return false
 	if is_occupied():
@@ -79,6 +103,7 @@ func _notification(what: int) -> void:
 				create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT).tween_property(self, "scale", Vector2.ONE, 0.12)
 
 func set_card_view(card_view: Control, p_card_id: int = -1) -> void:
+	_ensure_node_refs()
 	clear_card_view()
 	current_card_id = p_card_id
 	if card_view != null and card_holder != null:
@@ -93,8 +118,57 @@ func set_card_view(card_view: Control, p_card_id: int = -1) -> void:
 		CardAnimator.animate_card_snap_to_slot(card_view, self, get_tree())
 	_update_style()
 
+func set_stacked_card_views(views: Array[Control], offset_step: Vector2 = Vector2(8, -4)) -> void:
+	_ensure_node_refs()
+	clear_card_view()
+	if views.is_empty():
+		_update_style()
+		return
+	if card_holder == null:
+		return
+		
+	stack_root = Control.new()
+	stack_root.name = "StackRoot"
+	stack_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stack_root.custom_minimum_size = ThemeStyles.CARD_SIZE_NORMAL
+	stack_root.size = ThemeStyles.CARD_SIZE_NORMAL
+	card_holder.add_child(stack_root)
+	
+	var count := views.size()
+	# 以居中为基准对称错位排列，避免牌堆偏离槽位中心
+	var base_offset := -offset_step * float(count - 1) * 0.5
+	for i in range(count):
+		var cv := views[i]
+		if cv == null:
+			continue
+		stack_root.add_child(cv)
+		cv.position = base_offset + offset_step * float(i)
+		cv.scale = Vector2.ONE
+		cv.rotation = 0.0
+		cv.z_index = i
+		if cv.has_method("set_interactive"):
+			cv.is_interactive = false
+		stacked_card_views.append(cv)
+		
+	_update_style()
+
+func clear_stacked_card_views() -> void:
+	for cv in stacked_card_views:
+		if cv != null and is_instance_valid(cv):
+			if cv.get_parent():
+				cv.get_parent().remove_child(cv)
+			cv.queue_free()
+	stacked_card_views.clear()
+	if stack_root != null and is_instance_valid(stack_root):
+		if stack_root.get_parent():
+			stack_root.get_parent().remove_child(stack_root)
+		stack_root.queue_free()
+		stack_root = null
+
 func clear_card_view() -> void:
+	_ensure_node_refs()
 	current_card_id = -1
+	clear_stacked_card_views()
 	if card_holder == null:
 		return
 	if current_card_view != null:
@@ -106,20 +180,25 @@ func clear_card_view() -> void:
 	_update_style()
 
 func is_occupied() -> bool:
+	_ensure_node_refs()
 	if card_holder == null:
 		return false
-	return current_card_view != null or card_holder.get_child_count() > 0
+	return current_card_view != null or not stacked_card_views.is_empty() or card_holder.get_child_count() > 0
 
 func _update_guide_text() -> void:
+	_ensure_node_refs()
 	if guide_label == null:
 		return
-	if is_river:
+	if is_special_reward_slot:
+		guide_label.text = "✦ R牌池 ✦"
+	elif is_river:
 		guide_label.text = "河 #%d" % (slot_index + 1)
 	else:
 		guide_label.text = "空槽"
 
 func _update_style() -> void:
-	if not is_inside_tree() or bg_panel == null:
+	_ensure_node_refs()
+	if bg_panel == null:
 		return
 		
 	if pulse_tween and pulse_tween.is_valid():
@@ -127,6 +206,21 @@ func _update_style() -> void:
 		
 	var occupied := is_occupied()
 	guide_label.visible = not occupied
+	
+	if is_special_reward_slot:
+		bg_panel.modulate.a = 1.0
+		mouse_default_cursor_shape = Control.CURSOR_ARROW
+		var sb := StyleBoxFlat.new()
+		sb.set_corner_radius_all(6)
+		sb.set_border_width_all(2)
+		sb.bg_color = Color(0.18, 0.15, 0.10, 0.45) # 专用暗金微光底板
+		sb.border_color = Color(0.83, 0.69, 0.22, 0.75) # 哑光古金边框
+		sb.shadow_color = Color(0.83, 0.69, 0.22, 0.25)
+		sb.shadow_size = 5
+		bg_panel.add_theme_stylebox_override("panel", sb)
+		if guide_label != null:
+			guide_label.add_theme_color_override("font_color", Color(0.95, 0.82, 0.45, 0.85))
+		return
 	
 	if is_legal and not occupied:
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -144,16 +238,22 @@ func _update_style() -> void:
 		bg_panel.add_theme_stylebox_override("panel", sb)
 
 func _on_mouse_entered() -> void:
+	if is_special_reward_slot:
+		return
 	if is_legal and not is_occupied():
 		bg_panel.modulate = Color(1.2, 1.2, 1.2, 1.0)
 		var t := create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		t.tween_property(self, "scale", Vector2(1.05, 1.05), 0.1)
 
 func _on_mouse_exited() -> void:
+	if is_special_reward_slot:
+		return
 	bg_panel.modulate = Color(1.0, 1.0, 1.0, 1.0)
 	var t := create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	t.tween_property(self, "scale", Vector2(1.0, 1.0), 0.1)
 
 func _on_gui_input(event: InputEvent) -> void:
+	if is_special_reward_slot:
+		return # 特殊奖励槽拒斥普通点击落牌
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 		slot_clicked.emit(row_index, slot_index, is_river)

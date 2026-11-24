@@ -54,9 +54,9 @@ func _init() -> void:
 		quit(1)
 		return
 
-	# 检查河流插槽 (6槽)
-	if board_view.river_slot_nodes.size() == 6:
-		print("  [PASS] 生命之河 6 个插槽构建完整")
+	# 检查河流插槽 (5槽: 4普通 + 1奖励)
+	if board_view.river_slot_nodes.size() == 5:
+		print("  [PASS] 生命之河 5 个插槽构建完整 (Slot 0~3 为普通槽，Slot 4 为 R 牌奖励专用槽)")
 	else:
 		print("  [FAIL] 河流插槽数量不符: 实际=%d" % board_view.river_slot_nodes.size())
 		quit(1)

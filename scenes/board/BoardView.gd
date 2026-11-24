@@ -530,7 +530,7 @@ func _on_highlight_slots_requested(legal_slots: Array) -> void:
 			var r: int = slot_info.get("row", -1)
 			var s: int = slot_info.get("slot", -1)
 			if is_riv:
-				if s >= 0 and s < river_slot_nodes.size():
+				if s >= 0 and s < river_slot_nodes.size() and s < 4:
 					river_slot_nodes[s].set_legal(true)
 			elif not slot_info.get("is_stage_zone", false):
 				if r >= 0 and r < field_slot_nodes.size() and s >= 0 and s < field_slot_nodes[r].size():
@@ -643,15 +643,17 @@ func _build_board_static_structure() -> void:
 	
 	_sync_field_slots_width()
 		
-	# 2. 构建生命之河 6 插槽
+	# 2. 构建生命之河 5 插槽 (前 4 格为普通河流槽，第 5 格为 R 牌池专用叠放槽)
 	if river_slots_container:
 		for child in river_slots_container.get_children():
 			child.queue_free()
 		river_slot_nodes.clear()
-		for s in range(6):
+		for s in range(5):
 			var r_slot: CardSlot = PREFAB_CARD_SLOT.instantiate()
 			river_slots_container.add_child(r_slot)
 			r_slot.setup(-1, s, true)
+			if s == 4:
+				r_slot.set_as_reward_slot(true, "✦ R牌池 ✦")
 			r_slot.slot_clicked.connect(_on_slot_clicked)
 			river_slot_nodes.append(r_slot)
 			
@@ -905,7 +907,12 @@ func _on_river_hovered() -> void:
 	var rare_rem: int = 3
 	if engine and engine.get_state():
 		r_count = engine.get_state().river_cards.size()
-		rare_rem = engine.get_state().river_rare_deck.size()
+		var deck: Array = engine.get_state().river_rare_deck
+		rare_rem = 0
+		for cid in deck:
+			var card := engine.get_state().get_card(cid)
+			if card and not card.is_game_over_card():
+				rare_rem += 1
 	var data := TooltipData.build_river_tooltip_data(r_count, rare_rem)
 	data.source_node = river_slots_container
 	show_tooltip(data)
