@@ -67,6 +67,12 @@ func cancel_to_idle() -> void:
 	
 	if engine != null and engine.get_state() != null:
 		var st := engine.get_state()
+		if st.phase == GameState.Phase.AWAITING_REVIVAL_CHOICE:
+			feedback_updated.emit("✦ 【场地填满复苏】请点击选择你要复苏的一位永恒者！", true)
+			return
+		elif st.phase == GameState.Phase.AWAITING_CAMP_REWARD_TARGET:
+			feedback_updated.emit("✦ 【营地奖励】请选择放置营地奖励卡的目标行！", true)
+			return
 		var player := st.get_current_player()
 		var pname := player.seat_name if player else "魔像"
 		feedback_updated.emit("当前轮到【%s】行动。请点击手牌出牌，或选择右侧行动。" % pname, false)

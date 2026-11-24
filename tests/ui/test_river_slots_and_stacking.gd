@@ -301,8 +301,8 @@ func test_rare_slot_hover_fan_out_and_no_slot_border_glow() -> void:
 	# 验证平滑归位到原始错位步长
 	var delta_0_1 := c1.position - c0.position
 	var delta_1_2 := c2.position - c1.position
-	assert_equal(delta_0_1, Vector2(8, -4), "复位收拢后卡牌 1 相对 0 偏移必须完全恢复 Vector2(8, -4)")
-	assert_equal(delta_1_2, Vector2(8, -4), "复位收拢后卡牌 2 相对 1 偏移必须完全恢复 Vector2(8, -4)")
+	assert_true(delta_0_1.is_equal_approx(Vector2(8, -4)), "复位收拢后卡牌 1 相对 0 偏移必须完全恢复 Vector2(8, -4)")
+	assert_true(delta_1_2.is_equal_approx(Vector2(8, -4)), "复位收拢后卡牌 2 相对 1 偏移必须完全恢复 Vector2(8, -4)")
 	assert_equal(c0.rotation, 0.0, "复位后卡牌 0 旋转必须恢复为 0")
 	assert_equal(c1.rotation, 0.0, "复位后卡牌 1 旋转必须恢复为 0")
 	assert_equal(c2.rotation, 0.0, "复位后卡牌 2 旋转必须恢复为 0")
