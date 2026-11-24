@@ -470,7 +470,7 @@ func _create_card_view(card: CardInstance) -> Control:
 	if card == null or card.definition == null:
 		return null
 	var def := card.definition
-	if def.card_type == CardDefinition.CardType.ABILITY or (def.card_type == CardDefinition.CardType.DUAL_COLOR and def.rarity == CardDefinition.Rarity.RARE):
+	if def.card_type == CardDefinition.CardType.ABILITY:
 		var av: AbilityCardView = PREFAB_ABILITY_CARD.instantiate()
 		av.setup_from_instance(card)
 		return av
