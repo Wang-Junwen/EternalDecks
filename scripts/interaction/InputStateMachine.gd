@@ -273,6 +273,28 @@ func play_card_to_stage_zone(card_id: int = -1) -> void:
 			err_msg += " (" + res.hint_message + ")"
 		feedback_updated.emit("打入关卡区失败: " + err_msg, true)
 
+# 玩家将能力卡打入弃牌区 (VORTEX / 漩涡) 即刻触发能力效果
+func play_card_to_vortex(card_id: int = -1) -> void:
+	if engine == null or engine.get_state() == null:
+		return
+	var target_card_id := card_id if card_id != -1 else selected_hand_card_id
+	if target_card_id == -1:
+		feedback_updated.emit("请先选中手牌中的专属能力卡！", true)
+		return
+
+	var st := engine.get_state()
+	var cmd := PlayCardCommand.new(st.current_seat_id, target_card_id, PlayCardCommand.DestinationType.VORTEX)
+	var res := engine.execute_command(cmd)
+	action_executed.emit(cmd, res)
+
+	if res.is_valid:
+		cancel_to_idle()
+	else:
+		var err_msg: String = res.error_message
+		if res.hint_message != "":
+			err_msg += " (" + res.hint_message + ")"
+		feedback_updated.emit("打入弃牌区失败: " + err_msg, true)
+
 # 玩家点击了切换到“制作宝石”模式 (PRD Task #80: 两阶段装配向导与手牌防冲刷)
 func start_craft_mode(recipe: StringName = RuleEngine.RECIPE_BASIC_2) -> void:
 	if engine == null:
@@ -628,6 +650,15 @@ func _update_play_mode_highlights() -> void:
 					"is_river": false,
 					"is_stage_zone": true
 				})
+			elif cmd.destination == PlayCardCommand.DestinationType.VORTEX:
+				# 弃牌区 / 漩涡 (VORTEX) 槽位
+				matching_slots.append({
+					"row": -3,
+					"slot": 0,
+					"is_river": false,
+					"is_stage_zone": false,
+					"is_vortex": true
+				})
 				
 	highlight_slots_requested.emit(matching_slots)
 	
@@ -657,7 +688,15 @@ func _update_play_mode_highlights() -> void:
 			reason = "Medusa 石化凝视生效中：禁止放置绿色卡牌！"
 		feedback_updated.emit("%s %s (可打入河流弃置)" % [card_info, reason], true)
 	else:
-		feedback_updated.emit("已选中手牌 %s，青色光晕槽位为合法放置位置，点击即可出牌。" % card_info, false)
+		var has_vortex := false
+		for ms in matching_slots:
+			if ms.get("is_vortex", false):
+				has_vortex = true
+				break
+		if has_vortex:
+			feedback_updated.emit("已选中能力卡 %s，点击右侧紫色【弃牌区 / 生效槽】即可触发能力！" % card_info, false)
+		else:
+			feedback_updated.emit("已选中手牌 %s，青色光晕槽位为合法放置位置，点击即可出牌。" % card_info, false)
 
 func _update_craft_mode_feedback() -> void:
 	if engine == null:

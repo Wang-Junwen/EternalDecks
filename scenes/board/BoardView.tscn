@@ -1,10 +1,11 @@
-[gd_scene load_steps=10 format=3 uid="uid://c6y7v3x4nmk9p"]
+[gd_scene load_steps=11 format=3 uid="uid://c6y7v3x4nmk9p"]
 
 [ext_resource type="Script" path="res://scenes/board/BoardView.gd" id="1_45dqa"]
 [ext_resource type="PackedScene" uid="uid://dmrevivalarea01" path="res://scenes/board/RevivalAreaView.tscn" id="2_revival"]
 [ext_resource type="PackedScene" uid="uid://terraincardslot01" path="res://scenes/components/TerrainCardSlot.tscn" id="3_terrain_slot"]
 [ext_resource type="PackedScene" uid="uid://univhovertooltip01" path="res://scenes/ui/UniversalHoverTooltip.tscn" id="4_hover_tooltip"]
 [ext_resource type="Script" path="res://scenes/components/StageAbilitySlot.gd" id="5_stageslot"]
+[ext_resource type="Script" path="res://scenes/components/VortexSlot.gd" id="6_vortexslot"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
 bg_color = Color(0.12, 0.13, 0.16, 0.95)
@@ -459,6 +460,19 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.75, 0.8, 0.9, 1)
 theme_override_font_sizes/font_size = 11
 text = "★ A组能力牌收集 (星6): 0/3 张"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="VortexSlot" type="PanelContainer" parent="RootMargin/MainVBox/BodyHBox/RightObjectivePanel/Margin/VBox"]
+layout_mode = 2
+mouse_filter = 0
+script = ExtResource("6_vortexslot")
+
+[node name="VortexSlotLabel" type="Label" parent="RootMargin/MainVBox/BodyHBox/RightObjectivePanel/Margin/VBox/VortexSlot"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.85, 0.75, 0.95, 1)
+theme_override_font_sizes/font_size = 11
+text = "🌀 弃牌区 / 能力生效槽: 0 张"
 horizontal_alignment = 1
 vertical_alignment = 1
 
