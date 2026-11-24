@@ -8,8 +8,11 @@ enum CardType {
 	ABILITY,        # 能力牌
 	ETERNAL_SKILL,  # 永恒者专属牌
 	RARE,           # 河流稀有卡牌 (R 牌)
-	GAME_OVER_CARD  # 河流底层游戏结束牌 (摸到直接判负)
+	GAME_OVER_CARD, # 河流底层游戏结束牌 (摸到直接判负)
+	CAMP_REWARD     # 【新增】第 4 回山脉封印专属营地奖励卡
 }
+
+const CAMP_REWARD_DEF_ID: StringName = &"card_camp_reward"
 
 enum CardColor {
 	NONE,

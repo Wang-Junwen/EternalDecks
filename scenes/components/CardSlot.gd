@@ -16,6 +16,9 @@ var stacked_card_views: Array[Control] = []
 var stack_root: Control = null
 var pulse_tween: Tween
 var is_drag_hovered: bool = false
+var _stacked_base_positions: Array[Vector2] = []
+var _fan_tween: Tween = null
+var is_fan_expanded: bool = false
 
 @onready var bg_panel: Panel = $BgPanel
 @onready var card_holder: CenterContainer = $CardHolder
@@ -54,7 +57,7 @@ func set_as_reward_slot(reward: bool, label_text: String = "✦ R牌池 ✦") ->
 	is_special_reward_slot = reward
 	is_legal = false
 	if reward:
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		mouse_filter = Control.MOUSE_FILTER_STOP
 	else:
 		mouse_filter = Control.MOUSE_FILTER_STOP
 	if guide_label != null:
@@ -68,7 +71,11 @@ func set_legal(legal: bool) -> void:
 	is_legal = legal
 	_update_style()
 
-# --- OPT-004: 原生拖放接收 (Drag & Drop Receiver) ---
+# --- OPT-004: 原生拖放接收与拖拽阻断 (Drag & Drop Defense) ---
+
+func _get_drag_data(_at_position: Vector2) -> Variant:
+	# 严禁卡槽本身或特殊展示槽发起任何拖拽行为
+	return null
 
 func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
 	if is_special_reward_slot or (is_river and slot_index == 5):
@@ -142,6 +149,7 @@ func set_stacked_card_views(views: Array[Control], offset_step: Vector2 = Vector
 	card_holder.add_child(stack_root)
 	
 	var count := views.size()
+	_stacked_base_positions.clear()
 	# 以居中为基准对称错位排列，避免牌堆偏离槽位中心
 	var base_offset := -offset_step * float(count - 1) * 0.5
 	for i in range(count):
@@ -149,9 +157,11 @@ func set_stacked_card_views(views: Array[Control], offset_step: Vector2 = Vector
 		if cv == null:
 			continue
 		stack_root.add_child(cv)
-		cv.position = base_offset + offset_step * float(i)
+		var p := base_offset + offset_step * float(i)
+		cv.position = p
 		cv.scale = Vector2.ONE
 		cv.rotation = 0.0
+		cv.pivot_offset = Vector2(cv.size.x * 0.5, cv.size.y) # 底部中心作为扇形展开锚点
 		cv.z_index = i
 		if "is_interactive" in cv:
 			cv.is_interactive = false
@@ -159,10 +169,15 @@ func set_stacked_card_views(views: Array[Control], offset_step: Vector2 = Vector
 			cv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			_set_node_mouse_filter_recursive(cv, Control.MOUSE_FILTER_IGNORE)
 		stacked_card_views.append(cv)
+		_stacked_base_positions.append(p)
 		
 	_update_style()
 
 func clear_stacked_card_views() -> void:
+	if _fan_tween and _fan_tween.is_valid():
+		_fan_tween.kill()
+	_stacked_base_positions.clear()
+	is_fan_expanded = false
 	for cv in stacked_card_views:
 		if cv != null and is_instance_valid(cv):
 			if cv.get_parent():
@@ -219,15 +234,25 @@ func _update_style() -> void:
 	
 	if is_special_reward_slot:
 		bg_panel.modulate.a = 1.0
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		mouse_filter = Control.MOUSE_FILTER_STOP
 		mouse_default_cursor_shape = Control.CURSOR_ARROW
 		var sb := StyleBoxFlat.new()
 		sb.set_corner_radius_all(6)
-		sb.set_border_width_all(2)
-		sb.bg_color = Color(0.10, 0.12, 0.18, 0.55) # 专用极光暗晶微光底板
-		sb.border_color = ThemeStyles.COLOR_RARE_AURA_CYAN # 极光冰青边框
-		sb.shadow_color = Color(0.22, 0.85, 0.84, 0.3)
-		sb.shadow_size = 6
+		if occupied:
+			# 关键视觉纠偏：当有卡牌叠放时，取消槽位面板外边框发光与阴影
+			# 保持极暗透明底板，无边框、无阴影，视觉上仅保留上层 3 张 Stacked 卡牌自身青色边框流光，杜绝误显第 4 张牌
+			sb.bg_color = Color(0.08, 0.10, 0.14, 0.25)
+			sb.set_border_width_all(0)
+			sb.border_color = Color(0, 0, 0, 0)
+			sb.shadow_size = 0
+			sb.shadow_color = Color(0, 0, 0, 0)
+		else:
+			# 当未放置卡牌（底牌或已取尽）时：暗晶底板，低调空槽边框，无发光阴影
+			sb.bg_color = Color(0.10, 0.12, 0.18, 0.45)
+			sb.set_border_width_all(1)
+			sb.border_color = ThemeStyles.COLOR_SLOT_EMPTY_BORDER
+			sb.shadow_size = 0
+			sb.shadow_color = Color(0, 0, 0, 0)
 		bg_panel.add_theme_stylebox_override("panel", sb)
 		if guide_label != null:
 			guide_label.add_theme_color_override("font_color", ThemeStyles.COLOR_RARE_AURA_CYAN)
@@ -248,8 +273,44 @@ func _update_style() -> void:
 		var sb := ThemeStyles.create_slot_style(false, occupied)
 		bg_panel.add_theme_stylebox_override("panel", sb)
 
+func _set_stacked_fan_out(is_open: bool) -> void:
+	is_fan_expanded = is_open
+	var count := stacked_card_views.size()
+	if count <= 1:
+		return
+		
+	if _fan_tween and _fan_tween.is_valid():
+		_fan_tween.kill()
+		
+	_fan_tween = create_tween().set_parallel(true)
+	
+	if is_open:
+		_fan_tween.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		for i in range(count):
+			var cv := stacked_card_views[i]
+			if cv == null or not is_instance_valid(cv):
+				continue
+			var base_pos: Vector2 = _stacked_base_positions[i] if i < _stacked_base_positions.size() else cv.position
+			var t := (float(i) - float(count - 1) * 0.5) # 对称偏移因子，如 count=3 为 -1.0, 0.0, 1.0
+			var fan_x := t * 10.0
+			var fan_y := -2.0 if abs(t) > 0.01 else -4.0 # 中间微拱
+			var fan_rot := deg_to_rad(t * 4.0)
+			_fan_tween.tween_property(cv, "position", base_pos + Vector2(fan_x, fan_y), 0.20)
+			_fan_tween.tween_property(cv, "rotation", fan_rot, 0.20)
+	else:
+		_fan_tween.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		for i in range(count):
+			var cv := stacked_card_views[i]
+			if cv == null or not is_instance_valid(cv):
+				continue
+			var base_pos: Vector2 = _stacked_base_positions[i] if i < _stacked_base_positions.size() else cv.position
+			_fan_tween.tween_property(cv, "position", base_pos, 0.16)
+			_fan_tween.tween_property(cv, "rotation", 0.0, 0.16)
+
 func _on_mouse_entered() -> void:
 	if is_special_reward_slot:
+		if not stacked_card_views.is_empty():
+			_set_stacked_fan_out(true)
 		return
 	if is_legal and not is_occupied():
 		bg_panel.modulate = Color(1.2, 1.2, 1.2, 1.0)
@@ -258,6 +319,8 @@ func _on_mouse_entered() -> void:
 
 func _on_mouse_exited() -> void:
 	if is_special_reward_slot:
+		if not stacked_card_views.is_empty():
+			_set_stacked_fan_out(false)
 		return
 	bg_panel.modulate = Color(1.0, 1.0, 1.0, 1.0)
 	var t := create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)

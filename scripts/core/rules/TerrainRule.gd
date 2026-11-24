@@ -19,6 +19,10 @@ static func validate_terrain_rule(
 	if incoming_card == null:
 		return ValidationResult.failure(&"ERR_INVALID_CARD", "卡牌实例为空")
 
+	# 【核心规则突变】：若该行该槽位已处于营地卡影响区，直接豁免原地形约束！
+	if state != null and state.field != null and state.field.is_slot_under_camp_rule(row, slot):
+		return ValidationResult.success()
+
 	var terrain: StringName = state.field.get_row_terrain(row) if (state and state.field) else FieldState.TERRAIN_CAMP
 	var in_num: int = incoming_card.get_effective_number()
 

@@ -81,7 +81,8 @@ func test_qa_77_1_river_slot_count_and_dedicated_reward_slot() -> void:
 	assert_true(rare_slot.is_river, "Slot 5 必须标记为 is_river == true")
 	assert_true(rare_slot.is_special_reward_slot, "Slot 5 必须被标记为 is_special_reward_slot == true")
 	assert_false(rare_slot.is_legal, "Slot 5 初始状态下 is_legal 严禁为 true")
-	assert_equal(rare_slot.mouse_filter, Control.MOUSE_FILTER_IGNORE, "Slot 5 必须完全忽略鼠标输入 (纯展台)")
+	assert_equal(rare_slot.mouse_filter, Control.MOUSE_FILTER_STOP, "Slot 5 必须设置为 MOUSE_FILTER_STOP 以支持 Hover 扇形展开并拦截底层点击")
+	assert_true(rare_slot._get_drag_data(Vector2.ZERO) == null, "Slot 5 严禁发起拖拽")
 
 	# 4. 验证 Slot 5 的防御锁定机制：调用 set_legal(true) 依然被拦截
 	rare_slot.set_legal(true)

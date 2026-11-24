@@ -666,7 +666,6 @@ func _build_board_static_structure() -> void:
 			r_slot.setup(-1, s, true)
 			if s == 5:
 				r_slot.set_as_reward_slot(true, "✦ R牌池 ✦")
-				r_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			r_slot.slot_clicked.connect(_on_slot_clicked)
 			river_slot_nodes.append(r_slot)
 			
