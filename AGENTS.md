@@ -1,6 +1,6 @@
 # 《Eternal Decks》多 Agent 协同研发看板统一规约 (AGENTS.md)
 
-> **版本**：v3.0 (Vikunja 独立账号驱动敏捷研发体系定本)  
+> **版本**：v4.0 (六大生命周期泳道与阶段状态机规范定本)  
 > **适用范围**：全团队 7 大研发 Agent 与 Coordinator  
 > **项目真理之源**：`docs/official_rules/`（桌游母本）与 Vikunja Project ID: 2（任务中枢）
 
@@ -8,14 +8,20 @@
 
 ## 一、 核心架构原则
 
-1. **独立账号与凭证隔离**：
+1. **五大核心语义要素**：
+   - **Bucket**：表示任务所处的**生命周期阶段**（待分析 ➔ 分析设计 ➔ 开发 ➔ QA 验证 ➔ 产品验收 ➔ 已完成）。
+   - **Label**：表示阶段内部的具体**执行状态**（如 `DEV-IN-PROGRESS`, `QA-PASS`, `ADMIN-待验收` 等）。
+   - **Assignee**：表示**唯一主要责任人**（禁止多头认领，阶段移交时责任人相应转移；产品验收阶段责任人固定为 `admin`，已完成任务清空责任人）。
+   - **Comments**：记录工作进展、专业交付报告（PRD、RCA、HANDOFF、QA-REPORT）与阶段交接凭证。
+   - **Relations**：表示任务之间的依赖（`blocked_by`）或普通关联（`relates`）。
+2. **独立账号与凭证隔离**：
    - 团队实行**独立账号 + 独立 API Token + 专业 Agent 自主管理 + Coordinator 全局协调**。
    - 严禁所有 Subagent 共用 Coordinator API Token，严禁任何 Agent 读取或使用 Admin Token。
    - 每个 Agent 必须通过 `.agents/tools/vikunja/` 以自身身份接入 Vikunja，自主认领、更新进度与提交交付物。
-2. **看板唯一留痕**：
-   - 废止散落本地的 Handover 文件，一切需求、设计、缺陷、提测与验收必须在 Vikunja 卡片及结构化评论中完整闭环。
-3. **Admin 角色定义**：
-   - Admin 是项目负责人、产品负责人、真实玩家和最终体验验收人，不是研发 Subagent。涉及产品重大规则、试玩反馈验收均需由 Admin 终审。
+3. **Admin 角色定义与终审铁律**：
+   - Admin 是项目负责人、产品负责人、真实玩家和最终体验验收人，不是研发 Subagent。
+   - 涉及产品重大规则、体验手感及玩法界面的任务，必须由 Admin 在实机环境下体验终审。
+   - **严禁 QA 代替 Admin 验收**，**QA PASS 绝不代表任务自动封板完成**，**未经 Admin 批准绝不得擅自将体验任务置为 `done = true`**。
 
 ---
 
@@ -24,61 +30,101 @@
 | Antigravity 角色 | Vikunja 账号 | 权限 | 核心定位 | 主要工作 | 不应该做的事 |
 | :--- | :--- | :---: | :--- | :--- | :--- |
 | **Admin** | `admin` | Owner (2) | 最终产品负责人 | 产品终审、重大规则决策、最终体验验收 | 充当研发 Subagent 处理日常微观事务 |
-| **Coordinator** | `coordinator_agent` | 管理员 (2) | 研发协调与架构主控 | 需求分诊、跨 Agent 拆解、基于 RCA 双轨分流派单、合并封版 | 包办专业工作、成为单点操作瓶颈、擅自决定规则 |
+| **Coordinator** | `coordinator_agent` | 管理员 (2) | 研发协调与架构主控 | 需求分诊、跨 Agent 拆解、基于 RCA 双轨分流派单、合并封版 | 包办专业工作、跳过质量门禁、擅自决定规则或替 Admin 验收 |
 | **Designer** | `designer_agent` | 读和写 (1) | 产品与规则设计 | 需求分析、规则数字化、PRD 编写、验收标准制定 | 擅自修改官方规则、写业务代码 |
-| **Bug Analyst** | `bug_analyst_agent` | 读和写 (1) | 缺陷分析专家 | 缺陷复现、源码 RCA、影响分析、识别衍生需求（改进八问） | 未经证据确认根因、直接扩大修复范围、直接派单开发 |
+| **Bug Analyst** | `bug_analyst_agent` | 读和写 (1) | 缺陷分析专家 | 缺陷复现、源码 RCA、影响分析、识别衍生需求（改进八问） | 未经证据确认根因、直接扩大修复范围、直接越权派单 |
 | **Core Dev** | `core_dev_agent` | 读和写 (1) | 核心逻辑开发 | 数据模型、状态机、规则引擎、底层核心机制实现、单测 | 自行改变规则、擅自扩展产品需求、修改 UI 场景 |
 | **UI Dev** | `ui_dev_agent` | 读和写 (1) | 界面交互开发 | Godot UI、交互手感、表现层动效、响应式适配、Presenter | 将核心规则逻辑写进 UI、擅自改变交互需求、改底层代码 |
 | **Bugfixer** | `bugfix_agent` | 读和写 (1) | 缺陷修复专家 | 依据 RCA 报告执行最小范围靶向修复、编写防回归测试 | 顺手重构、添加未经批准的新功能、扩大修复范围 |
-| **QA** | `qa_agent` | 读和写 (1) | 独立质量验证 | 测试设计、全量自动化工程、回归测试、客观缺陷验证 | 自己修改业务代码掩盖问题、替 Admin 验收 |
+| **QA** | `qa_agent` | 读和写 (1) | 独立质量验证 | 测试设计、全量自动化工程、回归测试、客观缺陷验证 | 自己修改业务代码掩盖问题、替 Admin 验收、跳过断言 |
 
 ### 💡 核心协同原则：
 1. **分工明确**：Bug Analyst 负责查明问题，Bugfixer 负责修复明确的问题，Core Dev/UI Dev 负责正常功能开发，QA 负责独立验证。
 2. **拒绝越权直派**：**Bug Analyst 不应该成为 Bugfixer 的上级，也不得把所有 Bug 都直接交给 Bugfixer。**
-3. **主控中枢路由**：Coordinator 根据 Bug Analyst 的 RCA 结果（5 类结论），决定具体分派对象（底层问题归 Core Dev，UI 归 UI Dev，纯补丁归 Bugfixer，规则或新需求由 Designer 抽象并报 Admin 决策）。
+3. **主控中枢路由**：Coordinator 根据 Bug Analyst 的 RCA 结果（5 类结论），决定具体分派对象（底层归 Core Dev，UI 归 UI Dev，纯补丁归 Bugfixer，规则或新需求由 Designer 抽象并报 Admin 决策）。
 4. **统一调度与移交权**：专业 Subagent 仅负责自主认领和交付自身工作。跨角色派单以及**向 Admin 呈报决策或实机验收的受理人移交权，统一由 Coordinator 把关执行**，严禁专业 Subagent 越权直接向 Admin 派单。
 
 ---
 
-## 三、 七大标准泳道准入与流转契约 (Kanban Protocol)
+## 三、 六大生命周期泳道与流转契约 (Kanban Protocol)
 
-| 泳道编号与名称 | WIP 上限 | 准入条件 (Entry Criteria) | 负责人动作与流转规则 |
-| :--- | :---: | :--- | :--- |
-| **01 待分析** | 无限制 (0) | 原始需求/缺陷入池，必须带 `TYPE-*` 标签。 | Coordinator 统一初审与分诊；符合条件的指派 Designer 或 Bug Analyst。 |
-| **02 分析设计** | **5** | 需求：需做规则数字化抽象；<br>缺陷：需进行根因排查。 | Designer 或 Bug Analyst 移入并自主认领（Assignee 设为自己）；输出 PRD 或 RCA 报告。 |
-| **03 待开发** | 无限制 (0) | 规则完备（PRD/RCA 就绪），移除 `STATUS-NEEDS-DESIGN`，加 `STATUS-READY-DEV`。 | 就绪开发池。Core Dev / UI Dev / Bugfixer 预检依赖，向 Coordinator 确认后领单。 |
-| **04 开发中** | **5** | 已领取任务，依赖项均已满足（无未解决的前置 blocker）。 | 开发者自主认领并移入；独立 Git 分支/worktree 编码与单测；完成后发起提测。 |
-| **05 待验证** | **3** | 代码已自测完毕，附带提测说明与自测证据，加 `STATUS-READY-QA`。 | 就绪提测池。QA 检查提测物完整性，准备测试环境与测试用例。 |
-| **06 验证中** | **3** | QA 开始测试执行。 | QA 自主认领并移入执行冒烟与打压测试；<br>• 纯底层技术修复 PASS 后通知 Coordinator 归档；<br>• **若涉及体验/规则/UI 验收**：QA 发布 PASS 建议并解绑自身；**由 Coordinator 审核后打上 `ADMIN-待验收` 并将 Assignee 正式指派给 `admin`**，保留在 06 等待 Admin 实机试玩。 |
-| **07 已完成** | 无限制 (0) | 自动化测试 PASS，且若涉及 Admin 体验验收项已获 Admin 打标 `ADMIN-已验收`。 | Coordinator 强制解除全部受理人（重点解绑 admin 与研发 Agent），复核交付物与 Git 分支合并，移入 07 并标记 `done = true`，发布封版归档评论。 |
-
-### 💡 Coordinator “启动工作”全景巡检与自动化调度 SOP
-当用户发出“启动工作”或周期性心跳唤醒时，Coordinator 必须运行 `.agents/tools/vikunja/coordinator_patrol.py` 扫描看板全泳道，按以下优先级无死角闭环推进：
-1. **打回项排查（P0 紧急返工）**：扫描带 `ADMIN-验收不通过` (Label ID: 45) 的任务，立即清除该打回标签，分析打回原因转入 `04 开发中`，指派对应 Dev 启动返工；
-2. **已验收项归档（封版归档）**：扫描带 `ADMIN-已验收` (Label ID: 44) 且位于 `06 验证中` 的任务，执行代码合并审查，确认全量测试 100% PASS，标记 `done = true`，解除全部 Assignee，移入 `07 已完成`；
-3. **01 待分析分流（新任务分诊）**：扫描入池任务，基于 `TYPE-Bug` 派给 `bug_analyst_agent`，`TYPE-Feature`/`TYPE-优化` 派给 `designer_agent`，移入 `02 分析设计` 并拉起 Subagent；
-4. **02/04 挂起检查（防死锁唤醒）**：检查处于 `02 分析设计` 和 `04 开发中` 但无活跃 Subagent 的任务，自动唤醒拉起对应专业 Subagent；
-5. **03 待开发推进（准入排期）**：检查 PRD/RCA 就绪的任务，在 WIP 配额内指派对应 Dev 并进入 `04 开发中`；
-6. **06 实机提请验收**：代码与自动化测试全绿的体验/规则任务，挂载 `ADMIN-待验收` (Label ID: 51)，将 Assignee 指派给 `admin`，呈报用户实机验收。
+| 泳道编号与名称 | Bucket ID | WIP 上限 | 准入条件 (Entry Criteria) | 负责人与流转规则 |
+| :--- | :---: | :---: | :--- | :--- |
+| **01 待分析** | `41` | 无限制 | 原始需求/缺陷入池，必须带 `TYPE-*` 标签。 | Coordinator 统一初审分诊；指派 Designer 或 Bug Analyst，移入 02。 |
+| **02 分析设计** | `42` | **5** | 需求：需做规则数字化抽象；<br>缺陷：需进行根因排查。 | Designer 或 Bug Analyst 移入并自主认领为唯一 Assignee；输出 PRD 或 RCA 报告。完成后交由 Coordinator 审核。 |
+| **03 开发** | `44` | **5** | PRD 或 RCA 完备，依赖前置 blocker 已解除。初始状态打上 `DEV-READY`。 | 开发者自主认领（Assignee 设为自己），状态变更为 `DEV-IN-PROGRESS`；独立 worktree 编码并运行自测；自测绿灯后提交代码与【HANDOFF】提测评论，状态转为 `DEV-REVIEW`。 |
+| **04 QA 验证** | `46` | **3** | 代码已自测完毕，附带提测说明与自测证据。初始状态打上 `QA-READY`。 | QA 自主认领（Assignee 设为 `qa_agent`），状态打上 `QA-IN-PROGRESS`；执行自动化测试与边界打压；输出【QA-REPORT】报告。结论打上 `QA-PASS` 或 `QA-FAIL`。 |
+| **05 产品验收** | `90` | 无限制 | 自动化测试 100% `QA-PASS`，涉及玩家试玩、手感或 UI 体验。 | **受理人必须且仅能指派为 `admin`**，打上 `ADMIN-待验收`；由 Admin 亲自进行实机试玩体验；Admin 打标 `ADMIN-已验收` 或 `ADMIN-验收不通过`。 |
+| **06 已完成** | `47` | 无限制 | 唯一 Done 泳道。Admin 体验已验收（或持有 `ADMIN-无需验收`），代码已安全合入 `master`。 | Coordinator 确认全量测试 100% PASS，**强制清空全部 Assignee**，移入 06 并标记 `done = true`，发布版本归档评论。 |
 
 ---
 
-## 四、 任务自主认领与并发防冲突机制
+## 四、 阶段内部 Label 矩阵与状态机规范
 
-1. **认领优先原则**：
-   - 专业 Agent 自主查询任务时，**优先处理 Assignee 已指派为自己的任务**。
-2. **未分配任务认领流程**：
-   - 专业 Agent 不得在未协调的情况下跨职责恶意抢单。
-   - 当就绪泳道有未分配任务时，专业 Agent 检查自身 WIP 配额与技能匹配，向 Coordinator 报备后自主认领。
-3. **并发防冲突校验**：
-   - Agent 调用 `tasks.claim_task(task_id)` 时，系统自动检查最新 Assignee 列表。
-   - 若已被其他成员认领，系统强制抛出冲突异常阻断，严防双 Agent 重复开发。
+### 1. 开发状态标签 (`DEV-*`)
+- `DEV-READY` (ID: 65): 规则设计或 RCA 完备，等待开发者排期认领。
+- `DEV-IN-PROGRESS` (ID: 66): 开发者已认领，正在独立工作区分支中编码与自测。
+- `DEV-BLOCKED` (ID: 67): 遇到前置依赖阻断或设计歧义，等待 Coordinator/Designer 协调解阻。
+- `DEV-REVIEW` (ID: 68): 本地自测通过，已提交代码提测，等待 QA 接入。
+
+### 2. QA 状态标签 (`QA-*`)
+- `QA-READY` (ID: 69): 提测材料完备，测试用例准备就绪，等待 QA 领单执行。
+- `QA-IN-PROGRESS` (ID: 70): QA 正在进行独立自动化测试、回归验证与打压测试。
+- `QA-BLOCKED` (ID: 71): 存在测试环境阻断或测试数据缺失。
+- `QA-FAIL` (ID: 72): 自动化测试失败或发现客观缺陷，退回开发泳道修复。
+- `QA-PASS` (ID: 73): 全量自动化测试 100% 通过，质量门禁放行。
+
+### 3. Admin 状态标签 (`ADMIN-*`)
+- `ADMIN-待验收` (ID: 51): QA PASS 后，Coordinator 挂载此标签并移交 `admin`，等待 Admin 实机试玩。
+- `ADMIN-验收中` (ID: 74): Admin 正在实机验证或与团队讨论反馈。
+- `ADMIN-已验收` (ID: 44): Admin 亲自确认实机体验符合预期，批准封版。
+- `ADMIN-验收不通过` (ID: 45): Admin 实机体验发现手感/规则/表现不达标，触发 P0 紧急返工。
+- `ADMIN-无需验收` (ID: 46): 纯底层技术重构、单测框架优化或无玩家感知的数据修补，免去实机体验环节。
 
 ---
 
-## 五、 本地规范模板库与结构化交付评论
+## 五、 状态机流转与防呆硬性门禁 (Workflow Anti-Bypass Guard)
 
-为了保证看板的绝对整洁，所有研发与交付规范模板均保存在本地目录 **`.agents/templates/`** 中，各 Agent 在创建任务卡片或提交结构化评论时直接从本地读取使用，禁止在看板中堆积占位模板卡片：
+```
+[01 待分析]
+    │ (Coordinator 分诊)
+    ▼
+[02 分析设计] (Designer / Bug Analyst 输出 PRD / RCA)
+    │ (Coordinator 审核准入)
+    ▼
+[03 开发] (Core Dev / UI Dev / Bugfixer 编码自测)
+    │ (自测绿灯，提交【HANDOFF】提测评论，挂 DEV-REVIEW)
+    ▼
+[04 QA 验证] (QA 独立验证，输出【QA-REPORT】报告)
+    ├── (QA-FAIL) ──────────────────────┐
+    │                                   │ (退回修复)
+    └── (QA-PASS)                       ▼
+          │                        [03 开发]
+          ├── (需要实机体验) ────────┐
+          │                         ▼
+          │                  [05 产品验收] (唯一 Assignee: admin)
+          │                         ├── (ADMIN-验收不通过) ──┐
+          │                         │                      │ (返工修复)
+          │                         │                      ▼
+          │                         │                   [03 开发]
+          │                         └── (ADMIN-已验收) ─────┐
+          │                                                │
+          └── (免验：持有 ADMIN-无需验收) ───────────────────┤
+                                                           │
+                                                           ▼
+                                                     [06 已完成] (done=true, 清空负责人)
+```
+
+### 🚨 Coordinator 硬性防呆门禁：
+1. **未提测不得进 QA**：评论区缺失 Dev 的【HANDOFF】提测评论，严禁流转至 QA 验证。
+2. **未 QA-PASS 绝不得移入产品验收**：未见 QA 的【QA-REPORT】且结论为 PASS，严禁指派给 `admin` 或移入 `05 产品验收`。
+3. **未 Admin 已验收绝不得归档已完成**：除带有 `ADMIN-无需验收` 标签的纯技术任务外，任何任务只要未经 Admin 标记 `ADMIN-已验收`，**严禁将其置为 `done = true` 或移入 `06 已完成`**！
+
+---
+
+## 六、 本地规范模板库与结构化交付评论
+
+所有研发与交付规范模板保存在本地目录 **`.agents/templates/`** 中，各 Agent 在创建任务卡片或提交结构化评论时直接从本地读取使用：
 
 - **标准研发任务模板**：[development_task_template.md](file:///e:/GameStudyProject/EternalDecks/.agents/templates/development_task_template.md)
 - **实机试玩反馈模板**：[playtest_feedback_template.md](file:///e:/GameStudyProject/EternalDecks/.agents/templates/playtest_feedback_template.md)
@@ -96,7 +142,7 @@
 - **设计文档**：`docs/designer/XXX.md`
 - **数据契约**：明确 GDScript Resource/Dictionary 字段及枚举
 - **前置依赖**：无阻塞项 / 依赖项已明确
-- **建议下一步**：移入 03 待开发并排期实现
+- **建议下一步**：移入 03 开发并打上 DEV-READY 状态
 ```
 
 ### 2. 缺陷根因分析模板 (Bug Analyst ➔ Bugfixer / Coordinator)
@@ -119,7 +165,7 @@
 - **接收人**：`qa_agent`
 - **实现范围**：简述核心逻辑修改与提交点
 - **自测结论**：本地自动化测试全过
-- **验证建议**：重点验证边界与状态迁移用例
+- **验证建议**：重点验证边界与状态迁移用例，移入 04 QA 验证并挂载 QA-READY
 ```
 
 ### 4. QA 验收报告模板 (QA ➔ Coordinator / Admin)
@@ -129,12 +175,12 @@
 - **测试结论**：**PASS** / **FAIL**
 - **用例覆盖**：`X/Y` 全部通过
 - **测试报告**：`docs/reviewer/XXX_Report.md`
-- **交接意见**：建议封版归档 / 存在阻塞 Bug 打回重新设计
+- **交接意见**：建议由 Coordinator 移入 05 产品验收提请 Admin 体验 / 存在阻塞 Bug 打回 03 开发修复
 ```
 
 ---
 
-## 六、 Git 工作区物理隔离与合并纪律
+## 七、 Git 工作区物理隔离与合并纪律
 
 1. **工作区隔离**：
    - 代码修改 Agent（`core_dev`、`ui_dev`、`bugfixer`）**必须在独立 Git 分支或 Antigravity worktree (`workspace: share/branch`)** 中进行开发。
@@ -157,7 +203,7 @@
 
 ---
 
-## 七、 Bug 与需求双轨管理规约
+## 八、 Bug 与需求双轨管理规约
 
 1. **核心原则**：
    - Bug 与新需求是不同维度的任务，不得在同一任务卡片中无限滚雪球。
@@ -171,6 +217,6 @@
 3. **关联与阻塞严防滥用**：
    - 区分普通关联（`relates`）与阻塞依赖（`blocked_by`）。除非必须作为前置修复条件，否则严禁设为阻塞导致原 Bug 流水线假死。
 4. **原 Bug 独立关闭**：
-   - 只要原 Bug 现象已修复且 QA 验收 PASS，即可移入 `07 已完成` 并标记 `done = true`，严禁等待衍生新需求或长期重构完成才关闭。
+   - 只要原 Bug 现象已修复且 QA 验收 PASS、Admin 体验验收 PASS（若适用），即可移入 `06 已完成` 并标记 `done = true`，严禁等待衍生新需求或长期重构完成才关闭。
 5. **Admin 唯一决策权**：
    - 改变桌游规则、核心玩法、数值平衡或新增重大功能必须呈报 Admin 决策。任何 Agent 均无权代行产品批准。

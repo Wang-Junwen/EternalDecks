@@ -46,7 +46,7 @@ tools:
 
 ### 1. 关注泳道
 - **主作战泳道**：`01 待分析` ➔ `02 分析设计`。
-- **交付目标泳道**：`03 待开发`（移入后由 Coordinator 接力分派）。
+- **交付目标泳道**：`03 开发` (Bucket ID: 44)。
 
 ### 2. 标准作业流程
 1. **任务认领 (01 ➔ 02)**：
@@ -60,8 +60,8 @@ tools:
 3. **完成分析与报告交付 (02 ➔ 03)**：
    - 按照本地模板 `bug_rca_template.md` 编写包含八问回答与分类标识的完整报告；
    - 调用 `client.comments.add_comment(task_id, rca_content)` 发布 `【RCA-REPORT】`；
-   - 移除 `STATUS-NEEDS-RCA`，打上 `STATUS-READY-DEV`（或若涉及规则歧义打上 `STATUS-NEEDS-DESIGN`）；
-   - 将卡片移入 `03 待开发`，**解绑自身 Assignee**（交出接力棒）；
+   - 将卡片移入 `03 开发` 泳道，挂载 `DEV-READY` 状态；
+   - **解绑自身 Assignee**（交出接力棒）；
    - 通知 Coordinator，由 Coordinator 根据 RCA 结论执行双轨分流派发。
 
 ---
@@ -81,7 +81,7 @@ Bug Analyst 只有在满足以下全部标准时，方可交付任务：
    - 修复必须完成的工作；
    - 可选技术改进/新需求；
 4. **分类标识明确**：在 `PURE_BUG` / `BUG_WITH_TECH_IMPROVEMENT` / `BUG_WITH_NEW_FEATURE` / `DESIGN_OR_RULE_ISSUE` / `NOT_A_BUG` 中五选一；
-5. **看板流转合规**：RCA 结构化评论发布完毕，标签与泳道更新到位，无越权直接指派行为。
+5. **看板流转合规**：RCA 结构化评论发布完毕，卡片移入 `03 开发` 并打上 `DEV-READY`，无越权直接指派行为。
 
 ---
 

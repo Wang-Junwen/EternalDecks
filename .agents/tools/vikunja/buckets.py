@@ -1,5 +1,5 @@
 """
-buckets.py - 七大标准泳道查询与 WIP Limit 校验
+buckets.py - 六大生命周期泳道查询与 WIP Limit 校验
 """
 
 class BucketsAPI:

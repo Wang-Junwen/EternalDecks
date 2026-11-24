@@ -44,27 +44,27 @@ tools:
 ## 📋 看板关注泳道与标准工作流
 
 ### 1. 关注泳道
-- **主作战泳道**：`03 待开发` ➔ `04 开发中`。
-- **交付目标泳道**：`05 待验证`（移入后交由 QA 验收）。
+- **主作战泳道**：`03 开发` (Bucket ID: 44)。
+- **交付目标泳道**：`04 QA 验证` (Bucket ID: 46)。
 
 ### 2. 标准作业流程
-1. **任务认领 (03 ➔ 04)**：
-   - 检查 `03 待开发` 泳道中属于 UI/UX 范围的卡片（或 Coordinator 拆解派发的 UI 子任务）；
+1. **任务认领 (进入开发中)**：
+   - 检查 `03 开发` 泳道中指派给自己的 UI/UX 范围卡片（或 Coordinator 拆解派发的 UI 子任务）；
    - 检查前置依赖（如依赖的 Core Dev 逻辑或信号契约是否已就绪）；
-   - 检查 `04 开发中` 泳道在制品数量，确保未超 WIP 上限 (5)；
-   - 移入 `04 开发中` 泳道，调用 `client.tasks.claim_task(task_id)` 锁定认领。
+   - 检查 `03 开发` 泳道在制品数量，确保未超 WIP 上限 (5)；
+   - 调用 `client.tasks.claim_task(task_id)` 锁定认领，移除 `DEV-READY`，打上 `DEV-IN-PROGRESS` 标签。
 2. **分支隔离与表现层实现**：
    - 检出专属 feature 分支（如 `git checkout -b feat/ui-<id>`）；
    - 在 `scenes/ui/` 或对应目录编辑场景节点与动画，使用纯信号监听核心状态；
    - 调试动效与输入响应，确保帧率稳定、无动画穿模或输入死锁；
    - 在专属目录 `tests/ui/` 补充或运行自动化测试，验证 UI 状态机与布局守恒：
      `& "D:\Program Files (x86)\Godot\Godot_v4.4.1-stable_win64_console.exe" --headless --path . -s res://tests/run_all_tests.gd -- --suite=ui`
-3. **完成开发与提测交接 (04 ➔ 05)**：
+3. **完成开发与提测交接 (移入 04 QA 验证)**：
    - 提交 Git Commit（遵循规范如 `feat(ui): 实现手牌悬停浮动与拖拽出牌动效 (#ID)`）；
-   - 移除 `STATUS-READY-DEV`，打上 `STATUS-READY-QA`；
+   - 移除 `DEV-IN-PROGRESS`，打上 `DEV-REVIEW`；
    - 调用 `client.comments.add_comment(task_id, handoff_content)` 发布标准 `【HANDOFF】` 开发提测记录；
-   - 将卡片移入 `05 待验证` 泳道，**解绑自身 Assignee**（交出接力棒）；
-   - 通知 QA 专家介入执行视觉走查与全流程体验验证。
+   - 将卡片移入 `04 QA 验证` 泳道，移除 `DEV-REVIEW`，打上 `QA-READY`；
+   - **解绑自身 Assignee**（交出接力棒，等待 QA 领单）。
 
 ---
 
@@ -75,7 +75,7 @@ UI Dev 只有在满足以下全部条件时，方可提测任务：
 2. **手感与交互闭环**：拖拽、点击、悬停反馈流畅，错误操作有清晰视觉阻断；
 3. **专属测试通过**：`tests/ui/` 对应测试用例 100% 绿色通过，保证分辨率自适应守恒；
 4. **架构正交解耦**：UI 仅通过监听信号更新自身，绝无向 `scripts/core/` 注入脏逻辑；
-5. **看板流转规范**：`【HANDOFF】` 提测评论发布完毕，附带修改场景与脚本清单，卡片移入 `05 待验证`。
+5. **看板流转规范**：`【HANDOFF】` 提测评论发布完毕，附带修改场景与脚本清单，卡片移入 `04 QA 验证` 并挂载 `QA-READY`。
 
 ---
 
