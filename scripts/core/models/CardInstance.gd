@@ -47,7 +47,11 @@ func _init(p_id: int = 0, p_def: CardDefinition = null, p_owner: int = -1) -> vo
 
 # 检查是否为万能稀有神鹿卡 (R 牌)
 func is_rare_wild() -> bool:
-	return definition != null and definition.is_rare_wild()
+	if definition != null and definition.is_rare_wild():
+		return true
+	if definition != null and definition.ability_id == &"ABILITY_MINOTAUR" and current_zone == Zone.FIELD:
+		return true
+	return false
 
 # 获取卡牌左半侧边缘物理颜色 (打出时与左侧卡牌右边缘相接)
 func get_left_color() -> CardDefinition.CardColor:

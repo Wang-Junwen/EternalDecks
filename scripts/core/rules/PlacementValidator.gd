@@ -26,6 +26,10 @@ static func validate_placement(
 	if incoming_card == null:
 		return ValidationResult.failure(&"ERR_INVALID_CARD", "卡牌实例不存在")
 
+	# 1.4 若为米诺陶专属能力卡，官方母本允许与场上已有卡牌置换 (留场视为 Wild R 牌)
+	if incoming_card.definition and incoming_card.definition.ability_id == &"ABILITY_MINOTAUR":
+		return validate_minotaur_swap(state, seat_id, card_instance_id, row, slot)
+
 	# 1.5 验证卡牌类型 (官方规则 6.1: 只有数字牌、双色牌或稀有牌可打入场地，能力牌严禁放入场地卡槽)
 	if incoming_card.definition == null \
 		or (incoming_card.definition.card_type != CardDefinition.CardType.NUMBER \
@@ -135,3 +139,38 @@ static func _get_card_colors(card: CardInstance) -> Array[CardDefinition.CardCol
 			if not result.has(col):
 				result.append(col)
 	return result
+
+# 验证米诺陶专属能力卡与场上已有卡牌置换 (母本规则：置换后米诺陶留场视作 Wild R 牌，原卡回手)
+static func validate_minotaur_swap(
+	state: GameState,
+	seat_id: int,
+	card_instance_id: int,
+	row: int,
+	slot: int
+) -> ValidationResult:
+	var player: PlayerState = state.get_player(seat_id)
+	if player == null:
+		return ValidationResult.failure(&"ERR_INVALID_SEAT", "魔像席位无效: %d" % seat_id)
+
+	if not player.has_card_in_hand(card_instance_id):
+		return ValidationResult.failure(&"ERR_CARD_NOT_IN_HAND", "所选卡牌不在当前魔像手牌中")
+
+	var incoming_card: CardInstance = state.get_card(card_instance_id)
+	if incoming_card == null or incoming_card.definition == null or incoming_card.definition.ability_id != &"ABILITY_MINOTAUR":
+		return ValidationResult.failure(&"ERR_NOT_MINOTAUR_ABILITY", "仅米诺陶专属能力卡可与场上卡牌交换")
+
+	if row < 0 or row >= FieldState.ROWS_COUNT:
+		return ValidationResult.failure(&"ERR_INVALID_ROW", "无效的场域行号: %d" % row)
+
+	if state.field.is_row_sealed(row):
+		return ValidationResult.failure(&"ERR_ROW_SEALED", "该行已被玄武岩石门永久封印锁死，无法置换卡牌")
+
+	var capacity: int = state.field.get_row_capacity(row)
+	if slot < 0 or slot >= capacity:
+		return ValidationResult.failure(&"ERR_INVALID_SLOT", "无效的插槽序号: %d" % slot)
+
+	var target_card_id: int = state.field.get_card_at(row, slot)
+	if target_card_id == -1:
+		return ValidationResult.failure(&"ERR_NO_CARD_TO_SWAP", "目标插槽为空，米诺陶能力卡只能与已有卡牌置换")
+
+	return ValidationResult.success()

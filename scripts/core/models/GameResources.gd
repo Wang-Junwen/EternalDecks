@@ -57,6 +57,10 @@ func refresh_heart(amount: int = 1) -> int:
 		available_hearts += refreshed
 	return refreshed
 
+# 兼容别名：恢复已消耗心心
+func restore_heart(amount: int = 1) -> int:
+	return refresh_heart(amount)
+
 # 恢复所有已消耗的心心 (用于洞穴第 4 回封印奖励)
 func restore_all_hearts() -> int:
 	var count: int = spent_hearts
