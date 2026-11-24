@@ -155,6 +155,39 @@ def scan_all_lanes():
     conn.close()
     return report
 
+def check_workflow_guard(task_id: int, new_bucket_id: Optional[int] = None, target_assignees: Optional[List[str]] = None, target_labels: Optional[List[int]] = None):
+    """
+    工作流防呆硬性门禁 (Workflow Anti-Bypass Guard):
+    1. 严禁从未经验证的泳道直接将任务指派给 admin！
+    2. 指派给 admin 提请实机验收前，必须同时满足：
+       a. 存在 Dev 的【HANDOFF】开发提测评论；
+       b. 存在 QA (qa_agent, author_id=8) 的【QA-REPORT】验收评论且为 PASS；
+    3. 凡违反上述门禁者，强制抛出异常阻断，严禁任何人或脚本跳级！
+    """
+    conn = get_db_connection()
+    c = conn.cursor()
+    
+    is_promoting_to_admin = False
+    if target_assignees and "admin" in target_assignees:
+        is_promoting_to_admin = True
+    if target_labels and LABEL_MAP["ADMIN_PENDING"] in target_labels:
+        is_promoting_to_admin = True
+        
+    if is_promoting_to_admin:
+        # 门禁 1: 必须存在 Dev 的提测评论
+        c.execute("SELECT id FROM task_comments WHERE task_id = ? AND (comment LIKE '%【HANDOFF】%' OR comment LIKE '%提测%')", (task_id,))
+        if not c.fetchone():
+            conn.close()
+            raise PermissionError(f"[WORKFLOW-GUARD] 任务 #{task_id} 评论区缺失开发人员的【HANDOFF】提测评论，严禁越权移交提测！")
+            
+        # 门禁 2: 必须存在 QA (author_id=8) 的验收评论且结论为 PASS
+        c.execute("SELECT id FROM task_comments WHERE task_id = ? AND author_id = 8 AND comment LIKE '%【QA-REPORT】%' AND comment LIKE '%PASS%'", (task_id,))
+        if not c.fetchone():
+            conn.close()
+            raise PermissionError(f"[WORKFLOW-GUARD] 任务 #{task_id} 尚未经过 QA 独立验收或未见 QA PASS 报告，严禁跨级派单给 admin！")
+            
+    conn.close()
+
 def update_task_bucket(task_id: int, new_bucket_id: int):
     conn = get_db_connection()
     c = conn.cursor()
@@ -170,6 +203,7 @@ def remove_label(task_id: int, label_id: int):
     conn.close()
 
 def add_label(task_id: int, label_id: int):
+    check_workflow_guard(task_id, target_labels=[label_id])
     conn = get_db_connection()
     c = conn.cursor()
     c.execute("INSERT OR IGNORE INTO label_tasks (task_id, label_id, created) VALUES (?, ?, datetime('now'))", (task_id, label_id))
@@ -177,6 +211,7 @@ def add_label(task_id: int, label_id: int):
     conn.close()
 
 def set_assignees(task_id: int, user_names: List[str]):
+    check_workflow_guard(task_id, target_assignees=user_names)
     conn = get_db_connection()
     c = conn.cursor()
     c.execute("DELETE FROM task_assignees WHERE task_id = ?", (task_id,))
