@@ -127,6 +127,7 @@ func set_card_view(card_view: Control, p_card_id: int = -1) -> void:
 		if is_special_reward_slot:
 			card_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			_set_node_mouse_filter_recursive(card_view, Control.MOUSE_FILTER_IGNORE)
+			_adjust_card_style_in_reward_slot(card_view, false)
 		scale = Vector2.ONE
 		# 落入槽位瞬间播放微撞击反馈动画
 		CardAnimator.animate_card_snap_to_slot(card_view, self, get_tree())
@@ -168,10 +169,34 @@ func set_stacked_card_views(views: Array[Control], offset_step: Vector2 = Vector
 		if is_special_reward_slot:
 			cv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			_set_node_mouse_filter_recursive(cv, Control.MOUSE_FILTER_IGNORE)
+			var is_bottom := (i < count - 1)
+			_adjust_card_style_in_reward_slot(cv, is_bottom)
 		stacked_card_views.append(cv)
 		_stacked_base_positions.append(p)
 		
 	_update_style()
+
+func _adjust_card_style_in_reward_slot(cv: Control, is_bottom: bool) -> void:
+	if cv.has_method("set_suppress_aura_glow"):
+		cv.set_suppress_aura_glow(true, is_bottom)
+	var c_bg := cv.get_node_or_null("BgPanel") as Panel
+	if c_bg == null:
+		return
+	var c_sb := c_bg.get_theme_stylebox("panel")
+	if c_sb is StyleBoxFlat:
+		var new_sb: StyleBoxFlat = c_sb.duplicate()
+		if is_bottom:
+			# 下层卡牌：彻底剔除彩色外发光扩散，shadow_size 归 0，严禁向外散射青色光晕
+			new_sb.shadow_size = 0
+			new_sb.shadow_color = Color(0, 0, 0, 0)
+			new_sb.set_expand_margin_all(0)
+		else:
+			# 顶层（或单张）卡牌：消除大范围蓝绿色发光扩散，采用紧致内敛的微深色投影
+			new_sb.shadow_color = Color(0, 0, 0, 0.45)
+			new_sb.shadow_size = 2
+			new_sb.shadow_offset = Vector2(0, 2)
+			new_sb.set_expand_margin_all(0)
+		c_bg.add_theme_stylebox_override("panel", new_sb)
 
 func clear_stacked_card_views() -> void:
 	if _fan_tween and _fan_tween.is_valid():
@@ -239,25 +264,31 @@ func _update_style() -> void:
 		var sb := StyleBoxFlat.new()
 		sb.set_corner_radius_all(6)
 		if occupied:
-			# 关键视觉纠偏：当有卡牌叠放时，取消槽位面板外边框发光与阴影
-			# 保持极暗透明底板，无边框、无阴影，视觉上仅保留上层 3 张 Stacked 卡牌自身青色边框流光，杜绝误显第 4 张牌
-			sb.bg_color = Color(0.08, 0.10, 0.14, 0.25)
+			# 关键视觉纠偏 (Admin 实机高亮异常返工治理)：
+			# 当 Slot 5 内部有叠放卡牌（3 张或 1 张 R 牌）时，底座 Slot 的边框宽度 (border_width)、
+			# 外发光扩散 (shadow_size / expand_margin) 必须彻底归零并隐藏，确保底座槽位 100% 视觉隐形！
+			bg_panel.visible = false
+			sb.bg_color = Color(0, 0, 0, 0)
 			sb.set_border_width_all(0)
 			sb.border_color = Color(0, 0, 0, 0)
 			sb.shadow_size = 0
 			sb.shadow_color = Color(0, 0, 0, 0)
+			sb.set_expand_margin_all(0)
 		else:
-			# 当未放置卡牌（底牌或已取尽）时：暗晶底板，低调空槽边框，无发光阴影
+			# 当未放置卡牌（底牌或已取尽）时：恢复可见，暗晶底板，低调空槽边框，无发光阴影
+			bg_panel.visible = true
 			sb.bg_color = Color(0.10, 0.12, 0.18, 0.45)
 			sb.set_border_width_all(1)
 			sb.border_color = ThemeStyles.COLOR_SLOT_EMPTY_BORDER
 			sb.shadow_size = 0
 			sb.shadow_color = Color(0, 0, 0, 0)
+			sb.set_expand_margin_all(0)
 		bg_panel.add_theme_stylebox_override("panel", sb)
 		if guide_label != null:
 			guide_label.add_theme_color_override("font_color", ThemeStyles.COLOR_RARE_AURA_CYAN)
 		return
 	
+	bg_panel.visible = true
 	if is_legal and not occupied:
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		var sb := ThemeStyles.create_slot_style(true, false)

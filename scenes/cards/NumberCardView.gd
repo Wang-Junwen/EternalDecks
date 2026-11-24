@@ -16,6 +16,8 @@ var is_interactive: bool = true
 var base_pos_y: float = 0.0
 var hover_tween: Tween
 var is_rotating: bool = false
+var suppress_aura_glow: bool = false
+var is_stacked_bottom: bool = false
 
 @onready var bg_panel: Panel = $BgPanel
 @onready var corner_num_label: Label = $Margin/Content/TopBar/CornerNumLabel
@@ -225,6 +227,11 @@ func _update_view() -> void:
 	_update_style()
 	queue_redraw()
 
+func set_suppress_aura_glow(suppress: bool, p_is_bottom: bool = false) -> void:
+	suppress_aura_glow = suppress
+	is_stacked_bottom = p_is_bottom
+	_update_style()
+
 func _update_style() -> void:
 	if bg_panel == null:
 		return
@@ -240,6 +247,17 @@ func _update_style() -> void:
 		if is_selected:
 			sb.shadow_color = Color(0.35, 0.95, 1.0, 0.8)
 			sb.shadow_size = 10
+		elif is_stacked_bottom:
+			# 叠放在底层的卡牌：彻底剔除彩色外发光扩散，shadow_size 归 0，杜绝多层叠加产生刺眼粗边框
+			sb.shadow_size = 0
+			sb.shadow_color = Color(0, 0, 0, 0)
+			sb.set_expand_margin_all(0)
+		elif suppress_aura_glow:
+			# 槽位展示态顶层卡牌：消除大范围刺眼蓝绿色光晕扩散，采用内敛紧致深色微投影
+			sb.shadow_color = Color(0, 0, 0, 0.45)
+			sb.shadow_size = 2
+			sb.shadow_offset = Vector2(0, 2)
+			sb.set_expand_margin_all(0)
 		else:
 			sb.shadow_color = Color(0.22, 0.85, 0.84, 0.45)
 			sb.shadow_size = 7
