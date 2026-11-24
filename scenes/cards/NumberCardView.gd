@@ -56,9 +56,19 @@ func setup(p_id: int, p_num: int, p_color: CardDefinition.CardColor, p_sec_color
 	_update_view()
 
 func set_selected(selected: bool) -> void:
+	if is_selected == selected:
+		return
 	is_selected = selected
 	_update_style()
+	_update_selected_offset()
 	queue_redraw()
+
+func _update_selected_offset() -> void:
+	if hover_tween and hover_tween.is_valid():
+		hover_tween.kill()
+	hover_tween = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	var target_y := base_pos_y - (20.0 if is_selected else 0.0)
+	hover_tween.tween_property(self, "position:y", target_y, 0.12)
 
 # --- OPT-004: 原生拖拽支持 (Drag & Drop) ---
 
@@ -239,14 +249,15 @@ func _update_style() -> void:
 	var border_color: Color = Color(0, 0, 0, 0.15)
 	var border_width: int = 1
 	if is_selected:
-		border_color = ThemeStyles.COLOR_HIGHLIGHT_SELECT
+		# PRD Task #80: 破空亮天蓝 (Sky Cyan)
+		border_color = ThemeStyles.COLOR_ACTIVE_CARD_CYAN
 		border_width = 3
 		
 	sb = ThemeStyles.create_card_base_style(ThemeStyles.COLOR_IVORY_PAPER, border_color, 6)
 	sb.set_border_width_all(border_width)
 	if is_selected:
-		sb.shadow_color = Color(1.0, 0.82, 0.4, 0.6)
-		sb.shadow_size = 8
+		sb.shadow_color = Color(0.22, 0.74, 0.97, 0.75) # #38BDF8 天蓝外轮廓
+		sb.shadow_size = 12
 	bg_panel.add_theme_stylebox_override("panel", sb)
 
 func _draw() -> void:

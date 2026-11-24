@@ -1,4 +1,4 @@
-# 魔像席位面板组件 (展示席位名称、手牌数、牌库数、激活高亮、支持传牌交互点击)
+# 魔像席位面板组件 (PRD Task #80: 帝皇金行动席位与定向翡翠脉冲传牌目标席位)
 class_name PlayerSeatPanel
 extends Control
 
@@ -12,22 +12,69 @@ signal seat_clicked(seat_id: int)
 @export var is_targetable: bool = false
 
 var pulse_tween: Tween
+var arrow_tween: Tween
+var hover_tween: Tween
 
 @onready var bg_panel: Panel = $BgPanel
 @onready var name_label: Label = $Margin/VBox/NameLabel
 @onready var turn_indicator: Label = $Margin/VBox/TurnIndicator
 @onready var stats_label: Label = $Margin/VBox/StatsLabel
 
+# PRD Task #80: 头部皇冠挂件与传牌动态指针组件
+var crown_badge: Label = null
+var target_pointer_arrow: Control = null
+var arrow_label: Label = null
+
 func _ready() -> void:
 	custom_minimum_size = Vector2(140, 85)
 	size = Vector2(140, 85)
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	
+	_create_badge_and_arrow_nodes()
 	
 	gui_input.connect(_on_gui_input)
 	mouse_entered.connect(_on_mouse_entered)
 	mouse_exited.connect(_on_mouse_exited)
 	
 	_update_view()
+
+func _create_badge_and_arrow_nodes() -> void:
+	# 1. 顶部金色皇冠挂件 👑 【当前回合】
+	if crown_badge == null:
+		crown_badge = Label.new()
+		crown_badge.name = "CrownBadge"
+		crown_badge.text = "👑 【当前回合】"
+		crown_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		crown_badge.add_theme_font_size_override("font_size", 11)
+		crown_badge.add_theme_color_override("font_color", Color(1.0, 0.84, 0.0, 1.0)) # #FFD700
+		crown_badge.set_anchors_preset(Control.PRESET_TOP_WIDE)
+		crown_badge.offset_top = -22.0
+		crown_badge.offset_bottom = -2.0
+		crown_badge.visible = false
+		crown_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(crown_badge)
+		
+	# 2. 传牌目标动态光标组件 TargetPointerArrow
+	if target_pointer_arrow == null:
+		target_pointer_arrow = Control.new()
+		target_pointer_arrow.name = "TargetPointerArrow"
+		target_pointer_arrow.set_anchors_preset(Control.PRESET_TOP_WIDE)
+		target_pointer_arrow.offset_top = -26.0
+		target_pointer_arrow.offset_bottom = -2.0
+		target_pointer_arrow.visible = false
+		target_pointer_arrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		
+		arrow_label = Label.new()
+		arrow_label.name = "ArrowLabel"
+		arrow_label.text = "▼ 点击传牌给TA"
+		arrow_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		arrow_label.add_theme_font_size_override("font_size", 11)
+		arrow_label.add_theme_color_override("font_color", Color(0.0, 1.0, 0.53, 1.0)) # #00FF88
+		arrow_label.set_anchors_preset(Control.PRESET_FULL_RECT)
+		arrow_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		target_pointer_arrow.add_child(arrow_label)
+		
+		add_child(target_pointer_arrow)
 
 func setup(p_seat_id: int, p_name: String) -> void:
 	seat_id = p_seat_id
@@ -51,11 +98,11 @@ func _update_view() -> void:
 	stats_label.text = "手牌: %d  |  牌库: %d" % [hand_count, deck_count]
 	
 	if is_active_turn:
-		turn_indicator.text = "▶ 当前行动 ◀"
-		turn_indicator.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
+		turn_indicator.text = "▶ 掌权行动 ◀"
+		turn_indicator.add_theme_color_override("font_color", Color(1.0, 0.84, 0.0))
 	elif is_targetable:
 		turn_indicator.text = "【点击传牌】"
-		turn_indicator.add_theme_color_override("font_color", Color(0.2, 0.9, 0.6))
+		turn_indicator.add_theme_color_override("font_color", Color(0.0, 1.0, 0.53))
 	else:
 		turn_indicator.text = "待命中"
 		turn_indicator.add_theme_color_override("font_color", Color(0.5, 0.55, 0.6))
@@ -63,55 +110,96 @@ func _update_view() -> void:
 	_update_style()
 
 func _exit_tree() -> void:
+	_kill_tweens()
+
+func _kill_tweens() -> void:
 	if pulse_tween and pulse_tween.is_valid():
 		pulse_tween.kill()
 		pulse_tween = null
+	if arrow_tween and arrow_tween.is_valid():
+		arrow_tween.kill()
+		arrow_tween = null
+	if hover_tween and hover_tween.is_valid():
+		hover_tween.kill()
+		hover_tween = null
 
 func _update_style() -> void:
 	if bg_panel == null or not is_inside_tree():
 		return
 		
-	if pulse_tween and pulse_tween.is_valid():
-		pulse_tween.kill()
-		pulse_tween = null
-		
+	_kill_tweens()
+	
 	var sb := StyleBoxFlat.new()
 	sb.set_corner_radius_all(6)
-	sb.set_border_width_all(2)
 	
+	# 控制头部挂件显示
+	if crown_badge:
+		crown_badge.visible = is_active_turn
+	if target_pointer_arrow:
+		target_pointer_arrow.visible = is_targetable
+		
 	if is_active_turn:
-		sb.bg_color = Color(0.18, 0.20, 0.26, 0.95)
-		sb.border_color = ThemeStyles.COLOR_HIGHLIGHT_SELECT
-		sb.shadow_color = Color(1.0, 0.82, 0.4, 0.5)
-		sb.shadow_size = 8
+		# PRD Task #80: 尊贵帝皇金 (Imperial Gold)
+		sb.bg_color = Color(0.18, 0.16, 0.12, 0.98) # 金色底衬微光
+		sb.border_color = ThemeStyles.COLOR_ACTIVE_SEAT_GOLD # #FFD700 纯正亮金
+		sb.set_border_width_all(3)
+		sb.shadow_color = Color(1.0, 0.75, 0.0, 0.6) # 金色暖光外泛
+		sb.shadow_size = 14
 		mouse_default_cursor_shape = Control.CURSOR_ARROW
+		bg_panel.modulate.a = 1.0
+		
 	elif is_targetable:
-		sb.bg_color = Color(0.12, 0.22, 0.20, 0.95)
-		sb.border_color = ThemeStyles.COLOR_HIGHLIGHT_LEGAL
-		sb.shadow_color = Color(0.02, 0.84, 0.63, 0.5)
-		sb.shadow_size = 6
+		# PRD Task #80: 定向翡翠绿 (Emerald Pulse)
+		sb.bg_color = Color(0.08, 0.20, 0.16, 0.95)
+		sb.border_color = ThemeStyles.COLOR_GIVE_TARGET_EMERALD # #00FF88
+		sb.set_border_width_all(3)
+		sb.shadow_color = Color(0.0, 1.0, 0.53, 0.6)
+		sb.shadow_size = 20
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		
-		# 传牌目标提示脉冲
+		# 翡翠扫描波脉冲
 		pulse_tween = create_tween().set_loops()
-		pulse_tween.tween_property(bg_panel, "modulate:a", 0.7, 0.4)
-		pulse_tween.tween_property(bg_panel, "modulate:a", 1.0, 0.4)
+		pulse_tween.tween_property(bg_panel, "modulate:a", 0.6, 0.35)
+		pulse_tween.tween_property(bg_panel, "modulate:a", 1.0, 0.35)
+		
+		# 指针箭头上下跳动 (0.5s 周期)
+		if target_pointer_arrow:
+			target_pointer_arrow.position.y = -26.0
+			arrow_tween = create_tween().set_loops()
+			arrow_tween.tween_property(target_pointer_arrow, "position:y", -32.0, 0.25).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+			arrow_tween.tween_property(target_pointer_arrow, "position:y", -26.0, 0.25).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+			
 	else:
+		# 普通闲置态
 		bg_panel.modulate.a = 1.0
 		sb.bg_color = Color(0.12, 0.14, 0.17, 0.85)
 		sb.border_color = Color(0.25, 0.28, 0.35, 0.5)
+		sb.set_border_width_all(2)
 		sb.shadow_color = Color(0, 0, 0, 0.3)
 		sb.shadow_size = 3
 		mouse_default_cursor_shape = Control.CURSOR_ARROW
+		scale = Vector2(1.0, 1.0)
 		
 	bg_panel.add_theme_stylebox_override("panel", sb)
 
 func _on_mouse_entered() -> void:
 	if is_targetable:
-		bg_panel.modulate = Color(1.2, 1.2, 1.2, 1.0)
+		# PRD Task #80: 鼠标移入时席位微放大 1.03x，光标手势高亮
+		if hover_tween and hover_tween.is_valid():
+			hover_tween.kill()
+		hover_tween = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		hover_tween.tween_property(self, "scale", Vector2(1.03, 1.03), 0.1)
+		if target_pointer_arrow:
+			target_pointer_arrow.position.y = -22.0
 
 func _on_mouse_exited() -> void:
-	bg_panel.modulate = Color(1.0, 1.0, 1.0, 1.0)
+	if is_targetable:
+		if hover_tween and hover_tween.is_valid():
+			hover_tween.kill()
+		hover_tween = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		hover_tween.tween_property(self, "scale", Vector2(1.0, 1.0), 0.1)
+		if target_pointer_arrow:
+			target_pointer_arrow.position.y = -26.0
 
 func _on_gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:

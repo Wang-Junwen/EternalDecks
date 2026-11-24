@@ -396,6 +396,16 @@ func refresh_all() -> void:
 		workshop_presenter.refresh_resources(st)
 	_refresh_seats()
 
+	# PRD Task #80: 校验制作宝石主按钮可用性前置守卫 (无未解咒神明时置灰并提示)
+	if btn_mode_craft:
+		var has_unpurified := st.has_unpurified_eternal()
+		if not has_unpurified:
+			btn_mode_craft.disabled = true
+			btn_mode_craft.tooltip_text = "【无法合成】神殿中没有需要供奉解除诅咒的永恒者。"
+		else:
+			btn_mode_craft.disabled = false
+			btn_mode_craft.tooltip_text = "【制作宝石】消耗手牌素材打入河流合成宝石，并供奉解除神明诅咒。"
+
 # -------------------------------------------------------------
 # 场域插槽与石门圈数刷新
 # -------------------------------------------------------------
@@ -566,16 +576,18 @@ func _on_state_changed(new_state: InputStateMachine.State, context: Dictionary) 
 		btn_confirm_craft.visible = (new_state == InputStateMachine.State.CRAFT_MODE)
 
 	var selected_card_id: int = context.get("selected_card_id", -1)
+	var selected_cards: Array = context.get("selected_cards", [])
 	var craft_cards: Array = context.get("selected_cards", [])
 	var give_card_id: int = context.get("give_card_id", -1)
 	var extra_card_id: int = context.get("extra_discard", -1)
 	var active_recipe: StringName = context.get("active_recipe", &"")
 	var target_seat: int = context.get("target_seat", -1)
+	var craft_stage: int = context.get("craft_stage", 1)
 
 	for cid in hand_card_nodes:
 		var node = hand_card_nodes[cid]
 		if is_instance_valid(node) and node.has_method("set_selected"):
-			var is_sel: bool = (cid == selected_card_id) or craft_cards.has(cid) or (cid == give_card_id) or (cid == extra_card_id)
+			var is_sel: bool = (cid == selected_card_id) or selected_cards.has(cid) or craft_cards.has(cid) or (cid == give_card_id) or (cid == extra_card_id)
 			node.set_selected(is_sel)
 		
 	if workshop_presenter and engine:
@@ -598,7 +610,7 @@ func _on_state_changed(new_state: InputStateMachine.State, context: Dictionary) 
 
 	var target_slot: int = context.get("target_slot", -1)
 	if revival_area and is_instance_valid(revival_area):
-		revival_area.update_craft_selection(new_state == InputStateMachine.State.CRAFT_MODE, target_slot)
+		revival_area.update_craft_selection(new_state == InputStateMachine.State.CRAFT_MODE, target_slot, craft_stage)
 
 func _on_slot_clicked(row: int, slot: int, is_river: bool) -> void:
 	state_machine.on_slot_clicked(row, slot, is_river)
@@ -760,17 +772,34 @@ func _on_recipe_action_button_pressed(btn: Button) -> void:
 	if r_id != &"":
 		_on_recipe_button_pressed(r_id)
 
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_ESCAPE:
+			if state_machine and state_machine.current_state != InputStateMachine.State.IDLE:
+				state_machine.cancel_action()
+				get_viewport().set_input_as_handled()
+	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
+		if state_machine and state_machine.current_state != InputStateMachine.State.IDLE:
+			state_machine.cancel_action()
+			get_viewport().set_input_as_handled()
+
 func _on_btn_play_pressed() -> void:
 	state_machine.cancel_to_idle()
 
 func _on_btn_craft_pressed() -> void:
+	if engine and engine.get_state() and not engine.get_state().has_unpurified_eternal():
+		var err_msg := "【无法合成】神殿中没有需要供奉解除诅咒的永恒者。"
+		_on_feedback_updated(err_msg, true)
+		if state_machine:
+			state_machine.feedback_updated.emit(err_msg, true)
+		return
 	state_machine.start_craft_mode(RuleEngine.RECIPE_BASIC_2)
 
 func _on_btn_give_pressed() -> void:
 	state_machine.start_give_mode()
 
 func _on_btn_cancel_pressed() -> void:
-	state_machine.cancel_to_idle()
+	state_machine.cancel_action()
 
 func _on_recipe_button_pressed(r_id: StringName) -> void:
 	state_machine.start_craft_mode(r_id)

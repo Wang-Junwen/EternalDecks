@@ -14,8 +14,18 @@ signal highlight_slots_requested(legal_slots: Array) # Array[{row: int, slot: in
 signal feedback_updated(text: String, is_warning: bool)
 signal action_executed(cmd: GameCommand, result: ValidationResult)
 
+# PRD Task #80: 两阶段供奉与传牌增强信号
+signal craft_stage2_consecration_requested(recipe_id: StringName, available_eternals: Array[StringName])
+signal give_target_highlight_requested(eligible_seat_ids: Array[int])
+signal hand_selection_updated(selected_cards: Array[int])
+
 var engine: GameEngine
 var current_state: State = State.IDLE
+
+# PRD Task #80: 两阶段宝石供奉与手牌驻留
+var craft_stage: int = 1 # 1: 炼金装配阶段; 2: 强制神殿供奉锁定阶段
+var is_consecration_locked: bool = false
+var selected_hand_cards: Array[int] = []
 
 # 交互上下文数据
 var selected_hand_card_id: int = -1
@@ -37,10 +47,13 @@ func set_engine(p_engine: GameEngine) -> void:
 	engine = p_engine
 	cancel_to_idle()
 
-# 进入空闲状态
+# 进入空闲状态 (重置全部，出牌或供奉完成时调用)
 func cancel_to_idle() -> void:
 	current_state = State.IDLE
+	craft_stage = 1
+	is_consecration_locked = false
 	selected_hand_card_id = -1
+	selected_hand_cards.clear()
 	selected_craft_cards.clear()
 	selected_appease_curse = &""
 	selected_craft_shrine_slot = -1
@@ -50,12 +63,53 @@ func cancel_to_idle() -> void:
 	
 	highlight_slots_requested.emit([])
 	state_changed.emit(current_state, {})
+	hand_selection_updated.emit([])
 	
 	if engine != null and engine.get_state() != null:
 		var st := engine.get_state()
 		var player := st.get_current_player()
 		var pname := player.seat_name if player else "魔像"
 		feedback_updated.emit("当前轮到【%s】行动。请点击手牌出牌，或选择右侧行动。" % pname, false)
+
+# PRD Task #80: 安全撤销当前行动 (ESC / 右键 / 取消按钮，保留手牌浮起选中状态)
+func cancel_action() -> void:
+	if is_consecration_locked:
+		feedback_updated.emit("【供奉锁定】宝石已诞生，必须选择神明供奉，不可撤销！", true)
+		return
+		
+	var preserved_cards: Array[int] = []
+	if not selected_craft_cards.is_empty():
+		preserved_cards = selected_craft_cards.duplicate()
+	elif not selected_hand_cards.is_empty():
+		preserved_cards = selected_hand_cards.duplicate()
+	elif selected_hand_card_id != -1:
+		preserved_cards = [selected_hand_card_id]
+		
+	current_state = State.IDLE
+	craft_stage = 1
+	is_consecration_locked = false
+	selected_craft_cards.clear()
+	selected_give_target_seat = -1
+	selected_give_extra_card = -1
+	selected_craft_shrine_slot = -1
+	selected_craft_eternal_id = &""
+	selected_appease_curse = &""
+	
+	selected_hand_cards = preserved_cards
+	selected_hand_card_id = preserved_cards[-1] if not preserved_cards.is_empty() else -1
+	
+	highlight_slots_requested.emit([])
+	state_changed.emit(current_state, {
+		"selected_cards": selected_hand_cards,
+		"selected_card_id": selected_hand_card_id
+	})
+	hand_selection_updated.emit(selected_hand_cards)
+	
+	if engine != null and engine.get_state() != null:
+		var st := engine.get_state()
+		var player := st.get_current_player()
+		var pname := player.seat_name if player else "魔像"
+		feedback_updated.emit("已撤销行动。手牌保持选中，请选择出牌位置或重新选择操作。", false)
 
 # 玩家点击了手牌
 func on_hand_card_clicked(instance_id: int) -> void:
@@ -69,29 +123,57 @@ func on_hand_card_clicked(instance_id: int) -> void:
 		
 	match current_state:
 		State.IDLE, State.PLAY_MODE:
-			# 如果点击同一张牌，取消选择
-			if selected_hand_card_id == instance_id and current_state == State.PLAY_MODE:
+			# 支持单选与多选手牌（防冲刷与灵活出牌）
+			if selected_hand_cards.has(instance_id):
+				selected_hand_cards.erase(instance_id)
+				if selected_hand_card_id == instance_id:
+					selected_hand_card_id = selected_hand_cards[-1] if not selected_hand_cards.is_empty() else -1
+			else:
+				# 最多允许选中 3 张手牌素材
+				if selected_hand_cards.size() >= 3:
+					selected_hand_cards.pop_front()
+				selected_hand_cards.append(instance_id)
+				selected_hand_card_id = instance_id
+				
+			if selected_hand_cards.is_empty():
 				cancel_to_idle()
 				return
 				
-			selected_hand_card_id = instance_id
 			current_state = State.PLAY_MODE
+			hand_selection_updated.emit(selected_hand_cards)
 			_update_play_mode_highlights()
 			
 		State.CRAFT_MODE:
-			# 在制宝模式下选择/反选材料手牌
+			# 阶段二神殿锁定期间：阻断手牌点击输入！
+			if is_consecration_locked or craft_stage == 2:
+				feedback_updated.emit("【供奉锁定】请在神殿中点击选择一位未净化的永恒者进行供奉！", true)
+				return
+				
+			# 阶段一：在制宝模式下选择/反选材料手牌
 			if selected_craft_cards.has(instance_id):
 				selected_craft_cards.erase(instance_id)
+				if selected_hand_cards.has(instance_id):
+					selected_hand_cards.erase(instance_id)
 			else:
 				var max_needed := get_recipe_required_card_count(selected_craft_recipe)
 				if selected_craft_cards.size() >= max_needed:
-					selected_craft_cards.pop_front()
+					var removed = selected_craft_cards.pop_front()
+					selected_hand_cards.erase(removed)
 				selected_craft_cards.append(instance_id)
-				
+				if not selected_hand_cards.has(instance_id):
+					selected_hand_cards.append(instance_id)
+					
+			selected_hand_card_id = selected_craft_cards[-1] if not selected_craft_cards.is_empty() else -1
+			hand_selection_updated.emit(selected_craft_cards)
+			
 			state_changed.emit(current_state, {
 				"selected_cards": selected_craft_cards,
 				"recipe": selected_craft_recipe,
-				"appease": selected_appease_curse
+				"appease": selected_appease_curse,
+				"target_slot": selected_craft_shrine_slot,
+				"target_eternal": selected_craft_eternal_id,
+				"craft_stage": craft_stage,
+				"is_locked": is_consecration_locked
 			})
 			_update_craft_mode_feedback()
 			
@@ -100,15 +182,22 @@ func on_hand_card_clicked(instance_id: int) -> void:
 			var has_skel_curse: bool = st.is_curse_active(CurseFilter.CURSE_SKELETON_GIVE_TAX)
 			if selected_hand_card_id == -1 or selected_hand_card_id == instance_id:
 				selected_hand_card_id = instance_id
+				selected_hand_cards = [selected_hand_card_id]
 			elif has_skel_curse:
 				selected_give_extra_card = instance_id
+			else:
+				# 切换选中的待传卡牌
+				selected_hand_card_id = instance_id
+				selected_hand_cards = [selected_hand_card_id]
 				
+			hand_selection_updated.emit(selected_hand_cards)
 			state_changed.emit(current_state, {
 				"give_card_id": selected_hand_card_id,
 				"target_seat": selected_give_target_seat,
 				"extra_discard": selected_give_extra_card
 			})
 			_update_give_mode_feedback()
+			_emit_give_target_highlights()
 
 # 玩家点击了插槽 (场域或生命之河)
 func on_slot_clicked(row: int, slot: int, is_river: bool) -> void:
@@ -127,7 +216,6 @@ func on_slot_clicked(row: int, slot: int, is_river: bool) -> void:
 		dest = PlayCardCommand.DestinationType.FIELD
 
 	var cmd := PlayCardCommand.new(st.current_seat_id, selected_hand_card_id, dest, row, slot)
-	
 	var res := engine.execute_command(cmd)
 	action_executed.emit(cmd, res)
 	
@@ -161,62 +249,107 @@ func play_card_to_stage_zone(card_id: int = -1) -> void:
 			err_msg += " (" + res.hint_message + ")"
 		feedback_updated.emit("打入关卡区失败: " + err_msg, true)
 
-# 玩家点击了切换到“制作宝石”模式 (BUG-010: 支持自由切换配方与点选解咒神明)
+# 玩家点击了切换到“制作宝石”模式 (PRD Task #80: 两阶段装配向导与手牌防冲刷)
 func start_craft_mode(recipe: StringName = RuleEngine.RECIPE_BASIC_2) -> void:
 	if engine == null:
 		return
 	var st := engine.get_state()
-	if st.is_game_over:
+	if st == null or st.is_game_over:
 		return
 
 	current_state = State.CRAFT_MODE
-	selected_hand_card_id = -1
-	selected_craft_cards.clear()
+	craft_stage = 1
+	is_consecration_locked = false
 	selected_craft_recipe = recipe
 	selected_appease_curse = &""
 	selected_craft_shrine_slot = -1
 	selected_craft_eternal_id = &""
 
-	# 若神殿中恰好仅有 1 位神明，UI 界面自动高亮预选该神座，方便玩家操作
+	# PRD Task #80: 智能手牌吸附与防冲刷 (保留已选手牌作为素材候选)
+	var candidates: Array[int] = []
+	if not selected_craft_cards.is_empty():
+		candidates = selected_craft_cards.duplicate()
+	elif not selected_hand_cards.is_empty():
+		candidates = selected_hand_cards.duplicate()
+	elif selected_hand_card_id != -1:
+		candidates = [selected_hand_card_id]
+
+	# 智能配方匹配：若玩家未选特定配方，检测已选手牌是否刚好契合某配方
+	if recipe == RuleEngine.RECIPE_BASIC_2 and not candidates.is_empty():
+		var matched_recipe := _detect_matching_recipe(candidates)
+		if matched_recipe != &"":
+			selected_craft_recipe = matched_recipe
+
+	var needed := get_recipe_required_card_count(selected_craft_recipe)
+	selected_craft_cards.clear()
+	for cid in candidates:
+		if selected_craft_cards.size() < needed and not selected_craft_cards.has(cid):
+			selected_craft_cards.append(cid)
+			
+	selected_hand_cards = selected_craft_cards.duplicate()
+	selected_hand_card_id = selected_craft_cards[-1] if not selected_craft_cards.is_empty() else -1
+
+	# 若神殿中恰好仅有 1 位神明，UI 界面自动预选该神座，方便玩家操作
 	if st and st.revival_shrine.size() == 1:
 		selected_craft_shrine_slot = 0
 		selected_craft_eternal_id = st.revival_shrine[0]
 		selected_appease_curse = selected_craft_eternal_id
 	
 	highlight_slots_requested.emit([])
+	hand_selection_updated.emit(selected_craft_cards)
 	state_changed.emit(current_state, {
 		"selected_cards": selected_craft_cards,
 		"recipe": selected_craft_recipe,
 		"appease": selected_appease_curse,
 		"target_slot": selected_craft_shrine_slot,
-		"target_eternal": selected_craft_eternal_id
+		"target_eternal": selected_craft_eternal_id,
+		"craft_stage": craft_stage,
+		"is_locked": is_consecration_locked
 	})
 	_update_craft_mode_feedback()
 
-# 玩家在制宝模式下显式选择/点击供奉解咒目标神座 (BUG-010: 自由指定解咒神明)
+# 玩家在制宝模式下显式选择/点击供奉解咒目标神座 (支持 Stage 1 与 Stage 2 闭环)
 func select_craft_target_eternal(slot_index: int, eternal_id: StringName) -> void:
 	selected_craft_shrine_slot = slot_index
 	selected_craft_eternal_id = eternal_id
 	selected_appease_curse = eternal_id
+	
 	state_changed.emit(current_state, {
 		"selected_cards": selected_craft_cards,
 		"recipe": selected_craft_recipe,
 		"target_slot": selected_craft_shrine_slot,
 		"target_eternal": selected_craft_eternal_id,
-		"appease": selected_appease_curse
+		"appease": selected_appease_curse,
+		"craft_stage": craft_stage,
+		"is_locked": is_consecration_locked
 	})
 	_update_craft_mode_feedback()
+	
+	# PRD Task #80: 若已在 Stage 2 锁定态，玩家点击神明即完成供奉解咒！
+	if is_consecration_locked or craft_stage == 2:
+		confirm_craft_jewel()
 
 # 玩家切换配方或安抚目标
 func set_craft_parameters(recipe: StringName, appease_curse: StringName = &"") -> void:
+	if is_consecration_locked:
+		return
 	selected_craft_recipe = recipe
 	selected_appease_curse = appease_curse
+	
+	# 根据新配方调整素材容量
+	var needed := get_recipe_required_card_count(selected_craft_recipe)
+	while selected_craft_cards.size() > needed:
+		var removed = selected_craft_cards.pop_back()
+		selected_hand_cards.erase(removed)
+		
 	state_changed.emit(current_state, {
 		"selected_cards": selected_craft_cards,
 		"recipe": selected_craft_recipe,
 		"target_slot": selected_craft_shrine_slot,
 		"target_eternal": selected_craft_eternal_id,
-		"appease": selected_appease_curse
+		"appease": selected_appease_curse,
+		"craft_stage": craft_stage,
+		"is_locked": is_consecration_locked
 	})
 	_update_craft_mode_feedback()
 
@@ -230,22 +363,62 @@ func confirm_action() -> void:
 		_:
 			pass
 
-# 提交制作宝石
+# 提交制作宝石 (PRD Task #80: 两阶段神殿供奉向导)
 func confirm_craft_jewel() -> void:
 	if current_state != State.CRAFT_MODE or engine == null:
 		return
 	var st := engine.get_state()
-	
+	if st == null:
+		return
+		
+	var needed := get_recipe_required_card_count(selected_craft_recipe)
+	if selected_craft_cards.size() < needed:
+		feedback_updated.emit("素材不足: 当前配方需要选定 %d 张素材手牌（当前仅选 %d 张）。" % [needed, selected_craft_cards.size()], true)
+		return
+		
+	if not st.has_unpurified_eternal():
+		feedback_updated.emit("合成失败: 神殿中没有需要供奉解除诅咒的永恒者！", true)
+		return
+		
+	# 检查供奉目标：若尚未指定解咒神明，推进进入 Stage 2 强制神殿供奉锁定
+	var has_target := (selected_craft_shrine_slot >= 0 or selected_craft_eternal_id != &"")
+	if not has_target and st.revival_shrine.size() == 1:
+		selected_craft_shrine_slot = 0
+		selected_craft_eternal_id = st.revival_shrine[0]
+		selected_appease_curse = selected_craft_eternal_id
+		has_target = true
+		
+	if not has_target:
+		# PRD Task #80: 进入阶段二：强制神殿供奉锁定 (不可逆)
+		craft_stage = 2
+		is_consecration_locked = true
+		
+		# 收集所有未净化的永恒者
+		var available_eternals: Array[StringName] = []
+		for et_id in st.revival_shrine:
+			var et: EternalState = st.get_eternal(et_id)
+			if et and et.status != EternalState.Status.PURIFIED:
+				available_eternals.append(et_id)
+				
+		craft_stage2_consecration_requested.emit(selected_craft_recipe, available_eternals)
+		state_changed.emit(current_state, {
+			"selected_cards": selected_craft_cards,
+			"recipe": selected_craft_recipe,
+			"craft_stage": craft_stage,
+			"is_locked": true,
+			"available_eternals": available_eternals
+		})
+		feedback_updated.emit("【供奉宝石】请先在顶部神殿中点击选择要解除诅咒的永恒者！", false)
+		return
+		
+	# 已指定解咒神明，正式提交执行核心命令
 	var target_param: Variant = -1
 	if selected_craft_shrine_slot >= 0:
 		target_param = selected_craft_shrine_slot
 	elif selected_craft_eternal_id != &"":
 		target_param = selected_craft_eternal_id
-	elif st and st.revival_shrine.size() == 1:
-		target_param = 0
 	else:
-		feedback_updated.emit("合成失败: 请先在顶部神殿中点击选择要解除诅咒的永恒者！", true)
-		return
+		target_param = 0
 		
 	var cmd := CraftJewelCommand.new(
 		st.current_seat_id,
@@ -260,7 +433,7 @@ func confirm_craft_jewel() -> void:
 	else:
 		feedback_updated.emit("合成失败: %s" % res.error_message, true)
 
-# 玩家点击了切换到“传递卡牌”模式
+# 玩家点击了切换到“传递卡牌”模式 (PRD Task #80: 手牌防冲刷与顺滑流转)
 func start_give_mode() -> void:
 	if engine == null:
 		return
@@ -272,17 +445,37 @@ func start_give_mode() -> void:
 		return
 		
 	current_state = State.GIVE_MODE
-	selected_hand_card_id = -1
 	selected_give_target_seat = -1
 	selected_give_extra_card = -1
 	
+	# PRD Task #80: 智能手牌吸附与防冲刷
+	var candidates: Array[int] = []
+	if not selected_hand_cards.is_empty():
+		candidates = selected_hand_cards.duplicate()
+	elif selected_hand_card_id != -1:
+		candidates = [selected_hand_card_id]
+		
+	if candidates.size() == 1:
+		selected_hand_card_id = candidates[0]
+		selected_hand_cards = [selected_hand_card_id]
+	elif candidates.size() > 1:
+		# 若选了多张，优雅降级保留最后选中的那 1 张，其余手牌平滑落回
+		selected_hand_card_id = candidates[-1]
+		selected_hand_cards = [selected_hand_card_id]
+		feedback_updated.emit("已为您选定待传递手牌，请指定接收队友席位。", false)
+	else:
+		selected_hand_card_id = -1
+		selected_hand_cards = []
+		
 	highlight_slots_requested.emit([])
+	hand_selection_updated.emit(selected_hand_cards)
 	state_changed.emit(current_state, {
 		"give_card_id": selected_hand_card_id,
 		"target_seat": selected_give_target_seat,
 		"extra_discard": selected_give_extra_card
 	})
 	_update_give_mode_feedback()
+	_emit_give_target_highlights()
 
 # 玩家在传牌模式下选择了目标席位
 func set_give_target_seat(seat_id: int) -> void:
@@ -338,6 +531,44 @@ func request_appease_curse(curse_or_et_id: StringName) -> void:
 
 # --- 内部辅助与高亮计算 ---
 
+func _emit_give_target_highlights() -> void:
+	if engine == null or engine.get_state() == null:
+		return
+	var st := engine.get_state()
+	var cur_seat := st.current_seat_id
+	var eligibles: Array[int] = []
+	for p in st.players:
+		if p.seat_id != cur_seat:
+			eligibles.append(p.seat_id)
+	give_target_highlight_requested.emit(eligibles)
+
+func _detect_matching_recipe(cards: Array[int]) -> StringName:
+	if engine == null or engine.get_state() == null:
+		return &""
+	var st := engine.get_state()
+	if cards.size() == 1:
+		var c := st.get_card(cards[0])
+		if c and (c.get_effective_number() == 1 or c.get_effective_number() == 9):
+			return RuleEngine.RECIPE_5
+	elif cards.size() == 2:
+		var c1 := st.get_card(cards[0])
+		var c2 := st.get_card(cards[1])
+		if c1 and c2 and c1.get_effective_number() == c2.get_effective_number():
+			return RuleEngine.RECIPE_6
+		return RuleEngine.RECIPE_1
+	elif cards.size() == 3:
+		var c1 := st.get_card(cards[0])
+		var c2 := st.get_card(cards[1])
+		var c3 := st.get_card(cards[2])
+		if c1 and c2 and c3:
+			var nums := [c1.get_effective_number(), c2.get_effective_number(), c3.get_effective_number()]
+			nums.sort()
+			if nums == [1, 5, 9]:
+				return RuleEngine.RECIPE_8
+			if nums[0] == nums[1] and nums[1] == nums[2]:
+				return RuleEngine.RECIPE_7
+	return &""
+
 func _update_play_mode_highlights() -> void:
 	if engine == null or selected_hand_card_id == -1:
 		highlight_slots_requested.emit([])
@@ -358,7 +589,7 @@ func _update_play_mode_highlights() -> void:
 					"is_stage_zone": false
 				})
 			elif cmd.destination == PlayCardCommand.DestinationType.RIVER:
-				# 找到河流的放置槽位 (前 5 格 Slot 0~4 为普通河流槽，Slot 5 为 R 牌奖励展示展台)
+				# 找到河流的放置槽位 (前 5 格 Slot 0~4 为普通河流槽，Slot 5 为 R 牌奖励专用展台)
 				matching_slots.append({
 					"row": -1,
 					"slot": mini(st.river_cards.size(), 4),
@@ -378,6 +609,7 @@ func _update_play_mode_highlights() -> void:
 	
 	state_changed.emit(current_state, {
 		"selected_card_id": selected_hand_card_id,
+		"selected_cards": selected_hand_cards,
 		"legal_slots": matching_slots
 	})
 	
@@ -428,7 +660,9 @@ func _update_craft_mode_feedback() -> void:
 	else:
 		target_hint = "【已指定解咒目标: %s】" % (selected_craft_eternal_id if selected_craft_eternal_id != &"" else ("神座 %d" % selected_craft_shrine_slot))
 
-	if current < needed:
+	if craft_stage == 2 or is_consecration_locked:
+		feedback_updated.emit("【Stage 2 神殿供奉锁定】宝石已诞生！请在神殿中点击选择一位未净化的永恒者供奉解咒！", false)
+	elif current < needed:
 		var extra_hint := ""
 		if selected_craft_recipe == RuleEngine.RECIPE_8:
 			extra_hint = "（合成可同时获得 1 宝石与 ★黄金星 4）"
@@ -455,7 +689,7 @@ func _update_give_mode_feedback() -> void:
 	if selected_hand_card_id == -1:
 		feedback_updated.emit("【传牌模式】消耗 1 颗心心：请先在手牌中选择要传递的卡牌。", false)
 	elif selected_give_target_seat == -1:
-		feedback_updated.emit("【传牌模式】已选传递牌，请点击要传递的目标魔像席位（Golem A/B/C）。", false)
+		feedback_updated.emit("【传牌模式】已选传递牌，请点击绿色指示箭头的目标队友席位（▼ 点击传牌给TA）。", false)
 	elif has_skel_curse and selected_give_extra_card == -1:
 		feedback_updated.emit("【传牌模式】Skeleton 骨冢重压生效：必须额外选择 1 张手牌弃入河流！", true)
 	else:

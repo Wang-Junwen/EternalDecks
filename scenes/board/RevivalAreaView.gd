@@ -20,6 +20,7 @@ var engine: GameEngine = null
 var slot_panels: Array[PanelContainer] = []
 var _craft_mode_active: bool = false
 var _selected_slot_index: int = -1
+var _craft_stage: int = 1
 
 const ROMAN_NUMS: Array[String] = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX"]
 
@@ -253,10 +254,11 @@ func refresh_view() -> void:
 
 	_update_slot_highlights()
 
-## 宝石合成模式下的选人高亮协同 (BUG-067: 支持点选神明解除诅咒)
-func update_craft_selection(in_craft_mode: bool, selected_slot: int) -> void:
+## 宝石合成模式下的选人高亮协同 (PRD Task #80: 支持 Stage 1 与 Stage 2 圣光呼唤)
+func update_craft_selection(in_craft_mode: bool, selected_slot: int, craft_stage: int = 1) -> void:
 	_craft_mode_active = in_craft_mode
 	_selected_slot_index = selected_slot
+	_craft_stage = craft_stage
 	_update_slot_highlights()
 
 func _update_slot_highlights() -> void:
@@ -280,13 +282,27 @@ func _update_slot_highlights() -> void:
 		sb.set_corner_radius_all(6)
 
 		if _craft_mode_active:
-			if i == _selected_slot_index:
+			if _craft_stage == 2:
+				# PRD Task #80: Stage 2 强制神殿供奉锁定，未净化永恒者进入【圣光呼唤态】(#A7F3D0 / #6EE7B7)
+				sb.bg_color = Color(0.10, 0.22, 0.16, 0.98)
+				sb.border_color = Color(0.65, 0.95, 0.80, 1.0) # #A7F3D0 神圣圣光白绿
+				sb.set_border_width_all(3)
+				sb.shadow_color = Color(0.43, 0.91, 0.72, 0.75) # #6EE7B7 圣光光晕
+				sb.shadow_size = 14
+				slot_p.scale = Vector2(1.05, 1.05)
+				slot_p.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+				if name_lbl:
+					name_lbl.text = "✦ 圣光呼唤 · 点击供奉解咒 ✦"
+					name_lbl.add_theme_color_override("font_color", Color(0.65, 0.95, 0.80))
+			elif i == _selected_slot_index:
 				# 选中的解咒目标：金光璀璨高亮
 				sb.bg_color = Color(0.28, 0.18, 0.08, 0.98)
 				sb.border_color = Color(1.0, 0.88, 0.25, 1.0)
 				sb.set_border_width_all(3)
 				sb.shadow_color = Color(1.0, 0.85, 0.2, 0.45)
 				sb.shadow_size = 6
+				slot_p.scale = Vector2(1.0, 1.0)
+				slot_p.mouse_default_cursor_shape = Control.CURSOR_ARROW
 				if name_lbl:
 					name_lbl.text = "✦【已选定解咒目标】✦"
 					name_lbl.add_theme_color_override("font_color", Color(1.0, 0.9, 0.3))
@@ -297,6 +313,8 @@ func _update_slot_highlights() -> void:
 				sb.set_border_width_all(2)
 				sb.shadow_color = Color(0.95, 0.5, 0.1, 0.2)
 				sb.shadow_size = 3
+				slot_p.scale = Vector2(1.0, 1.0)
+				slot_p.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 				if name_lbl:
 					name_lbl.text = "▲【%s】(点击选择解咒)" % et.curse_name
 					name_lbl.add_theme_color_override("font_color", Color(1.0, 0.6, 0.4))
@@ -305,6 +323,8 @@ func _update_slot_highlights() -> void:
 			sb.bg_color = Color(0.18, 0.10, 0.10, 0.95)
 			sb.border_color = Color(0.95, 0.4, 0.3, 0.9)
 			sb.set_border_width_all(2)
+			slot_p.scale = Vector2(1.0, 1.0)
+			slot_p.mouse_default_cursor_shape = Control.CURSOR_ARROW
 			if name_lbl:
 				name_lbl.text = "▲【%s】生效中" % et.curse_name
 				name_lbl.add_theme_color_override("font_color", Color(0.95, 0.35, 0.35))

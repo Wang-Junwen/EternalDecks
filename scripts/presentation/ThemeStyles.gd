@@ -29,6 +29,13 @@ const COLOR_HIGHLIGHT_WARN  := Color("#ef476f") # 非法操作警示 (珊瑚红)
 const COLOR_HIGHLIGHT_SELECT:= Color("#ffd166") # 选中光影 (暖金黄)
 const COLOR_SLOT_EMPTY_BORDER:= Color(0.35, 0.38, 0.44, 0.4) # 空槽虚影框
 
+# PRD Task #80: 五维视觉高亮层级系统专属色板
+const COLOR_ACTIVE_SEAT_GOLD     := Color("#FFD700") # 1. 当前行动玩家：尊贵帝皇金 (Imperial Gold)
+const COLOR_GIVE_TARGET_EMERALD  := Color("#00FF88") # 2. 传牌目标玩家：定向翡翠绿 (Emerald Pulse)
+const COLOR_ACTIVE_CARD_CYAN     := Color("#38BDF8") # 3. 选中手牌：破空亮天蓝 (Sky Cyan)
+const COLOR_RECIPE_FORGE_AMBER   := Color("#F97316") # 4. 激活配方槽位：炼金熔金红 (Forge Amber)
+const COLOR_CONSEC_HOLY_MINT     := Color("#A7F3D0") # 5. 可供奉永恒者：神圣圣光白绿 (Holy Consec)
+
 # 稀有万能长角神鹿 (R牌) 专属全息极光星钻色板 (彻底与红蓝绿黄紫五色区分，防视觉混淆)
 const COLOR_RARE_BG            := Color("#10131c") # 深邃星夜暗晶基底 (在浅白手牌中极为醒目且尊贵)
 const COLOR_RARE_DIAMOND_WHITE := Color("#f8faff") # 星钻纯白强反差主光 (中心大字 "R" 与四角)
