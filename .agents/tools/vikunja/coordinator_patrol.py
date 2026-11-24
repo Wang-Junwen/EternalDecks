@@ -49,16 +49,17 @@ LABEL_MAP = {
     "ADMIN_APPROVED": 44    # ADMIN-已验收
 }
 
-# 用户 ID 映射
+# 用户 ID 映射 (根据 users 表真实 ID 对齐)
 USER_MAP = {
     "admin": 1,
     "coordinator_agent": 2,
     "designer_agent": 3,
-    "bug_analyst_agent": 4,
-    "core_dev_agent": 5,
-    "ui_dev_agent": 6,
-    "bugfix_agent": 7,
-    "qa_agent": 8
+    "dev_agent": 4,
+    "qa_agent": 5,
+    "core_dev_agent": 6,
+    "ui_dev_agent": 7,
+    "bug_analyst_agent": 8,
+    "bugfix_agent": 9
 }
 
 def get_db_connection():
