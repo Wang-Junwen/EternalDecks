@@ -52,6 +52,15 @@
 | **06 验证中** | **3** | QA 开始测试执行。 | QA 自主认领并移入执行冒烟与打压测试；<br>• 纯底层技术修复 PASS 后通知 Coordinator 归档；<br>• **若涉及体验/规则/UI 验收**：QA 发布 PASS 建议并解绑自身；**由 Coordinator 审核后打上 `ADMIN-待验收` 并将 Assignee 正式指派给 `admin`**，保留在 06 等待 Admin 实机试玩。 |
 | **07 已完成** | 无限制 (0) | 自动化测试 PASS，且若涉及 Admin 体验验收项已获 Admin 打标 `ADMIN-已验收`。 | Coordinator 强制解除全部受理人（重点解绑 admin 与研发 Agent），复核交付物与 Git 分支合并，移入 07 并标记 `done = true`，发布封版归档评论。 |
 
+### 💡 Coordinator “启动工作”全景巡检与自动化调度 SOP
+当用户发出“启动工作”或周期性心跳唤醒时，Coordinator 必须运行 `.agents/tools/vikunja/coordinator_patrol.py` 扫描看板全泳道，按以下优先级无死角闭环推进：
+1. **打回项排查（P0 紧急返工）**：扫描带 `ADMIN-验收不通过` (Label ID: 45) 的任务，立即清除该打回标签，分析打回原因转入 `04 开发中`，指派对应 Dev 启动返工；
+2. **已验收项归档（封版归档）**：扫描带 `ADMIN-已验收` (Label ID: 44) 且位于 `06 验证中` 的任务，执行代码合并审查，确认全量测试 100% PASS，标记 `done = true`，解除全部 Assignee，移入 `07 已完成`；
+3. **01 待分析分流（新任务分诊）**：扫描入池任务，基于 `TYPE-Bug` 派给 `bug_analyst_agent`，`TYPE-Feature`/`TYPE-优化` 派给 `designer_agent`，移入 `02 分析设计` 并拉起 Subagent；
+4. **02/04 挂起检查（防死锁唤醒）**：检查处于 `02 分析设计` 和 `04 开发中` 但无活跃 Subagent 的任务，自动唤醒拉起对应专业 Subagent；
+5. **03 待开发推进（准入排期）**：检查 PRD/RCA 就绪的任务，在 WIP 配额内指派对应 Dev 并进入 `04 开发中`；
+6. **06 实机提请验收**：代码与自动化测试全绿的体验/规则任务，挂载 `ADMIN-待验收` (Label ID: 51)，将 Assignee 指派给 `admin`，呈报用户实机验收。
+
 ---
 
 ## 四、 任务自主认领与并发防冲突机制
