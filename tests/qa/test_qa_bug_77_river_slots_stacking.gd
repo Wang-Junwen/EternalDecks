@@ -52,19 +52,19 @@ func _create_test_board() -> Dictionary:
 	return {"board": board, "engine": engine}
 
 # ==============================================================================
-# 场景 1: 河流插槽总数严格为 5 个与 Slot 4 专属奖励槽属性核验
+# 场景 1: 河流插槽总数严格为 6 个 (5+1 架构) 与 Slot 5 专属奖励展台属性核验
 # ==============================================================================
 func test_qa_77_1_river_slot_count_and_dedicated_reward_slot() -> void:
-	print("  >>> [QA-77-1] 河流插槽总数严格为 5 个与 Slot 4 专用奖励槽属性核验")
+	print("  >>> [QA-77-1] 河流插槽总数严格为 6 个 (5+1 架构) 与 Slot 5 专用奖励展台属性核验")
 	var fixture = await _create_test_board()
 	var board: BoardView = fixture["board"]
 
-	# 1. 严格断言河流槽位数量为 5，杜绝历史 6 个槽位缺陷
-	assert_equal(board.river_slot_nodes.size(), 5, "河流区必须严格包含 5 个 CardSlot 节点 (绝不再是 6 个)")
-	assert_equal(board.river_slots_container.get_child_count(), 5, "river_slots_container 的直接子节点总数必须为 5")
+	# 1. 严格断言河流槽位数量为 6 (5 个流水空槽 + 1 个独立 R 牌奖励展示槽)
+	assert_equal(board.river_slot_nodes.size(), 6, "河流区必须严格包含 6 个 CardSlot 节点 (5 普通 + 1 独立展台)")
+	assert_equal(board.river_slots_container.get_child_count(), 6, "river_slots_container 的直接子节点总数必须为 6")
 
-	# 2. 验证 Slot 0 ~ 3 为普通河流卡槽
-	for i in range(4):
+	# 2. 验证 Slot 0 ~ 4 为普通河流卡槽
+	for i in range(5):
 		var slot: CardSlot = board.river_slot_nodes[i]
 		assert_true(slot != null, "Slot %d 必须有效存在" % i)
 		assert_equal(slot.row_index, -1, "Slot %d 的 row_index 必须为 -1" % i)
@@ -73,24 +73,24 @@ func test_qa_77_1_river_slot_count_and_dedicated_reward_slot() -> void:
 		assert_false(slot.is_special_reward_slot, "Slot %d 绝不能被标记为特殊奖励展示槽" % i)
 		assert_equal(slot.custom_minimum_size, ThemeStyles.CARD_SIZE_SLOT, "Slot %d 尺寸必须符合标准卡槽规范" % i)
 
-	# 3. 验证 Slot 4 专属 R 牌奖励展示槽
-	var rare_slot: CardSlot = board.river_slot_nodes[4]
-	assert_true(rare_slot != null, "Slot 4 专用展示槽必须有效存在")
-	assert_equal(rare_slot.row_index, -1, "Slot 4 的 row_index 必须为 -1")
-	assert_equal(rare_slot.slot_index, 4, "Slot 4 的 slot_index 必须为 4")
-	assert_true(rare_slot.is_river, "Slot 4 必须标记为 is_river == true")
-	assert_true(rare_slot.is_special_reward_slot, "Slot 4 必须被标记为 is_special_reward_slot == true")
-	assert_false(rare_slot.is_legal, "Slot 4 初始状态下 is_legal 严禁为 true")
+	# 3. 验证 Slot 5 专属 R 牌奖励展示展台
+	var rare_slot: CardSlot = board.river_slot_nodes[5]
+	assert_true(rare_slot != null, "Slot 5 专用展示槽必须有效存在")
+	assert_equal(rare_slot.row_index, -1, "Slot 5 的 row_index 必须为 -1")
+	assert_equal(rare_slot.slot_index, 5, "Slot 5 的 slot_index 必须为 5")
+	assert_true(rare_slot.is_river, "Slot 5 必须标记为 is_river == true")
+	assert_true(rare_slot.is_special_reward_slot, "Slot 5 必须被标记为 is_special_reward_slot == true")
+	assert_false(rare_slot.is_legal, "Slot 5 初始状态下 is_legal 严禁为 true")
+	assert_equal(rare_slot.mouse_filter, Control.MOUSE_FILTER_IGNORE, "Slot 5 必须完全忽略鼠标输入 (纯展台)")
 
-	# 4. 验证 Slot 4 的防御锁定机制：调用 set_legal(true) 依然被拦截
+	# 4. 验证 Slot 5 的防御锁定机制：调用 set_legal(true) 依然被拦截
 	rare_slot.set_legal(true)
-	assert_false(rare_slot.is_legal, "Slot 4 在强制调用 set_legal(true) 后仍必须坚挺防御保持 false")
+	assert_false(rare_slot.is_legal, "Slot 5 在强制调用 set_legal(true) 后仍必须坚挺防御保持 false")
 
 	# 5. 验证河流容量与提示文字
 	assert_true(board.river_count_label != null, "river_count_label 必须有效")
-	assert_true(board.river_count_label.text.contains("河流:"), "容量标签必须包含 '河流:' 前缀")
-	assert_true(board.river_count_label.text.contains("/4"), "容量标签必须明确分子分母为 /4 (上限4张普通牌)")
-	assert_true(board.river_count_label.text.contains("第5格为奖励"), "容量标签必须清晰向玩家提示第 5 格为奖励槽")
+	assert_true(board.river_count_label.text.contains("容量:"), "容量标签必须包含 '容量:' 前缀")
+	assert_true(board.river_count_label.text.contains("/ 5"), "容量标签必须明确分子分母为 / 5 (上限5张普通流水牌)")
 
 	await _unmount_and_free(board)
 
@@ -98,15 +98,15 @@ func test_qa_77_1_river_slot_count_and_dedicated_reward_slot() -> void:
 # 场景 2: 状态机高亮与拖拽出牌全防御打压 (State Machine Highlighting & Drop Defense)
 # ==============================================================================
 func test_qa_77_2_input_state_machine_highlight_and_drop_defense() -> void:
-	print("  >>> [QA-77-2] 状态机出牌高亮与拖放交互对 Slot 4 的绝对防御打压")
+	print("  >>> [QA-77-2] 状态机出牌高亮与拖放交互对 Slot 5 的绝对防御打压")
 	var fixture = await _create_test_board()
 	var board: BoardView = fixture["board"]
 	var engine: GameEngine = fixture["engine"]
 	var st: GameState = engine.get_state()
 	var sm := board.state_machine
-	var rare_slot: CardSlot = board.river_slot_nodes[4]
+	var rare_slot: CardSlot = board.river_slot_nodes[5]
 
-	# 1. 拖拽接收防御打压：各种数据类型尝试 drop 进 Slot 4 均必须被严格拦截
+	# 1. 拖拽接收防御打压：各种数据类型尝试 drop 进 Slot 5 均必须被严格拦截
 	var test_payloads: Array[Variant] = [
 		{"type": "card", "card_id": 101},
 		{"type": "card", "card_id": 999},
@@ -119,15 +119,15 @@ func test_qa_77_2_input_state_machine_highlight_and_drop_defense() -> void:
 	]
 	for payload in test_payloads:
 		var can_drop: bool = rare_slot._can_drop_data(Vector2.ZERO, payload)
-		assert_false(can_drop, "Slot 4 必须拒绝任何形式的拖拽吸附 (payload: %s)" % str(payload))
+		assert_false(can_drop, "Slot 5 必须拒绝任何形式的拖拽吸附 (payload: %s)" % str(payload))
 
-	# 2. 模拟河流从 0 张到 4 张状态，验证选牌进入出牌模式时高亮绝对不波及 Slot 4
+	# 2. 模拟河流从 0 张到 5 张状态，验证选牌进入出牌模式时高亮绝对不波及 Slot 5
 	st.river_cards.clear()
 	var hand_cards := st.get_current_player().hand
 	assert_true(hand_cards.size() > 0, "当前玩家必须有手牌用于测试")
 	var hand_card_id: int = hand_cards[0]
 
-	for river_len in range(5):
+	for river_len in range(6):
 		st.river_cards.clear()
 		for n in range(river_len):
 			st.river_cards.append(1000 + n)
@@ -136,39 +136,39 @@ func test_qa_77_2_input_state_machine_highlight_and_drop_defense() -> void:
 		sm.on_hand_card_clicked(hand_card_id)
 		await board.get_tree().process_frame
 
-		# 验证 Slot 4 绝对不高亮
-		assert_false(rare_slot.is_legal, "河流卡牌数为 %d 时，Slot 4 绝不可被高亮 (is_legal 必须为 false)" % river_len)
+		# 验证 Slot 5 绝对不高亮
+		assert_false(rare_slot.is_legal, "河流卡牌数为 %d 时，Slot 5 绝不可被高亮 (is_legal 必须为 false)" % river_len)
 
-		# 验证普通河流槽高亮符合预期 (0~3 张时依次高亮 0~3 槽，满 4 张时打入第 5 张触发满溢高亮在 Slot 3)
-		var expected_slot_idx: int = mini(river_len, 3)
+		# 验证普通河流槽高亮符合预期 (0~4 张时依次高亮 0~4 槽，满 5 张时打入第 6 张触发满溢高亮在 Slot 4)
+		var expected_slot_idx: int = mini(river_len, 4)
 		var target_slot: CardSlot = board.river_slot_nodes[expected_slot_idx]
 		assert_true(target_slot.is_legal, "河流卡牌数为 %d 时，目标普通卡槽 Slot %d 必须高亮可放" % [river_len, expected_slot_idx])
 
 		sm.cancel_to_idle()
 
-	# 3. 边界恶意调用：直接向 Slot 4 触发 slot_clicked 信号，验证系统防崩溃
-	rare_slot.slot_clicked.emit(-1, 4, true)
+	# 3. 边界恶意调用：直接向 Slot 5 触发 slot_clicked 信号，验证系统防崩溃
+	rare_slot.slot_clicked.emit(-1, 5, true)
 	await board.get_tree().process_frame
-	assert_true(board.is_inside_tree(), "向 Slot 4 触发点击信号后系统必须安全稳定，无崩溃")
+	assert_true(board.is_inside_tree(), "向 Slot 5 触发点击信号后系统必须安全稳定，无崩溃")
 
 	await _unmount_and_free(board)
 
 # ==============================================================================
-# 场景 3: Slot 4 错位叠放 3 张古金 R✦ 卡牌视觉几何与图层深度核验
+# 场景 3: Slot 5 错位叠放 3 张极光星钻 R✦ 卡牌视觉几何与图层深度核验
 # ==============================================================================
 func test_qa_77_3_stacked_rare_cards_visual_geometry_and_styling() -> void:
-	print("  >>> [QA-77-3] Slot 4 错位叠放 3 张古金 R✦ 卡牌视觉几何与图层深度核验")
+	print("  >>> [QA-77-3] Slot 5 错位叠放 3 张极光星钻 R✦ 卡牌视觉几何与图层深度核验")
 	var fixture = await _create_test_board()
 	var board: BoardView = fixture["board"]
 	var engine: GameEngine = fixture["engine"]
 	var st: GameState = engine.get_state()
-	var rare_slot: CardSlot = board.river_slot_nodes[4]
+	var rare_slot: CardSlot = board.river_slot_nodes[5]
 
 	board.refresh_all()
 	await board.get_tree().process_frame
 
 	# 1. 验证叠放卡牌数量
-	assert_equal(rare_slot.stacked_card_views.size(), 3, "Slot 4 初始必须错位叠放展示 3 张 R 牌")
+	assert_equal(rare_slot.stacked_card_views.size(), 3, "Slot 5 初始必须错位叠放展示 3 张 R 牌")
 	assert_true(rare_slot.is_occupied(), "存在叠放卡牌时 is_occupied() 必须为 true")
 
 	# 2. 验证 StackRoot 容器挂载与属性
@@ -176,11 +176,6 @@ func test_qa_77_3_stacked_rare_cards_visual_geometry_and_styling() -> void:
 	assert_equal(rare_slot.stack_root.mouse_filter, Control.MOUSE_FILTER_IGNORE, "StackRoot 的 mouse_filter 必须设为 IGNORE 确保交互穿透")
 
 	# 3. 验证 3 张叠放卡牌的对称错位几何位置
-	# 偏移步长为 offset_step = Vector2(8, -4)，count = 3
-	# base_offset = -Vector2(8, -4) * (3-1) * 0.5 = Vector2(-8, 4)
-	# card_0.pos = Vector2(-8, 4)
-	# card_1.pos = Vector2(0, 0)
-	# card_2.pos = Vector2(8, -4)
 	var c0: Control = rare_slot.stacked_card_views[0]
 	var c1: Control = rare_slot.stacked_card_views[1]
 	var c2: Control = rare_slot.stacked_card_views[2]
@@ -198,7 +193,7 @@ func test_qa_77_3_stacked_rare_cards_visual_geometry_and_styling() -> void:
 	assert_equal(c1.z_index, 1, "中层卡牌 z_index 应为 1")
 	assert_equal(c2.z_index, 2, "顶层卡牌 z_index 应为 2")
 
-	# 5. 验证每张卡牌的母本 R✦ 尊贵视觉规范 (Task #75 成果守恒)
+	# 5. 验证每张卡牌的母本 R✦ 尊贵视觉规范 (Task #75 成果守恒：极光星钻配色)
 	for i in range(3):
 		var cv = rare_slot.stacked_card_views[i]
 		assert_true(cv is NumberCardView, "叠放卡牌视图 %d 必须为 NumberCardView 类型" % i)
@@ -209,24 +204,27 @@ func test_qa_77_3_stacked_rare_cards_visual_geometry_and_styling() -> void:
 		assert_equal(ncv.bottom_num_label.text, "R", "叠放卡牌 %d 右下角角标必须为 'R'" % i)
 		assert_equal(ncv.corner_suit_label.text, "✦", "叠放卡牌 %d 花色图腾必须为星芒 '✦'" % i)
 		assert_equal(ncv.bottom_suit_label.text, "✦", "叠放卡牌 %d 底部花色图腾必须为星芒 '✦'" % i)
+		# 验证专属极光配色
+		assert_equal(ncv.corner_num_label.get_theme_color("font_color"), ThemeStyles.COLOR_RARE_DIAMOND_WHITE, "叠放卡牌 %d 数值必须为星钻银白" % i)
+		assert_equal(ncv.corner_suit_label.get_theme_color("font_color"), ThemeStyles.COLOR_RARE_AURA_CYAN, "叠放卡牌 %d 图腾必须为极光冰青" % i)
 
 	await _unmount_and_free(board)
 
 # ==============================================================================
-# 场景 4: 河流满溢抽牌、Slot 4 动态刷新递减与终局底牌暴露
+# 场景 4: 河流满溢抽牌、Slot 5 动态刷新递减与终局底牌暴露
 # ==============================================================================
 func test_qa_77_4_river_overflow_draw_and_dynamic_refresh() -> void:
-	print("  >>> [QA-77-4] 真实河流满溢抽牌、Slot 4 数量实时递减与终局底牌暴露打压")
+	print("  >>> [QA-77-4] 真实河流满溢抽牌、Slot 5 数量实时递减与终局底牌暴露打压")
 	var fixture = await _create_test_board()
 	var board: BoardView = fixture["board"]
 	var engine: GameEngine = fixture["engine"]
 	var st: GameState = engine.get_state()
-	var rare_slot: CardSlot = board.river_slot_nodes[4]
+	var rare_slot: CardSlot = board.river_slot_nodes[5]
 
-	# 步骤 1: 连续打入 4 张卡牌填满前 4 格河流槽
+	# 步骤 1: 连续打入 5 张卡牌填满前 5 格河流槽
 	st.river_cards.clear()
 	var river_test_card_ids: Array[int] = []
-	for n in range(4):
+	for n in range(5):
 		var def := CardDefinition.new()
 		def.card_id = StringName("QA_RIVER_OVERFLOW_CARD_%d" % n)
 		def.primary_color = CardDefinition.CardColor.RED
@@ -238,11 +236,11 @@ func test_qa_77_4_river_overflow_draw_and_dynamic_refresh() -> void:
 	board.refresh_all()
 	await board.get_tree().process_frame
 
-	for s in range(4):
+	for s in range(5):
 		assert_true(board.river_slot_nodes[s].is_occupied(), "Slot %d 必须已容纳卡牌" % s)
 		assert_equal(board.river_slot_nodes[s].current_card_id, river_test_card_ids[s], "Slot %d 卡牌 ID 必须对应" % s)
 
-	assert_true(board.river_count_label.text.contains("4/4"), "打入 4 张牌后河流容量标签应展示 4/4")
+	assert_true(board.river_count_label.text.contains("5 / 5"), "打入 5 张牌后河流容量标签应展示 5 / 5")
 
 	# 步骤 2: 模拟满溢溢流，河流抽走第 1 张 R 牌 (触发 river_rare_deck.pop_front)
 	var drawn_r_id: int = st.river_rare_deck.pop_front()
@@ -250,13 +248,12 @@ func test_qa_77_4_river_overflow_draw_and_dynamic_refresh() -> void:
 	board.refresh_all()
 	await board.get_tree().process_frame
 
-	# 验证前 4 格河流槽已清空
-	for s in range(4):
+	# 验证前 5 格河流槽已清空
+	for s in range(5):
 		assert_false(board.river_slot_nodes[s].is_occupied(), "满溢清空后 Slot %d 必须恢复为空" % s)
 
-	# 验证 Slot 4 实时重绘为 2 张叠放
-	assert_equal(rare_slot.stacked_card_views.size(), 2, "抽走 1 张 R 牌后 Slot 4 必须实时重绘为 2 张叠放")
-	# 2 张牌时对称偏移：base_offset = -Vector2(8, -4) * 0.5 = Vector2(-4, 2)
+	# 验证 Slot 5 实时重绘为 2 张叠放
+	assert_equal(rare_slot.stacked_card_views.size(), 2, "抽走 1 张 R 牌后 Slot 5 必须实时重绘为 2 张叠放")
 	assert_equal(rare_slot.stacked_card_views[0].position, Vector2(-4, 2), "2 张时第 0 张卡牌局部位置应为 Vector2(-4, 2)")
 	assert_equal(rare_slot.stacked_card_views[1].position, Vector2(4, -2), "2 张时第 1 张卡牌局部位置应为 Vector2(4, -2)")
 	assert_equal(rare_slot.stacked_card_views[1].position - rare_slot.stacked_card_views[0].position, Vector2(8, -4), "2 张时步长仍为 Vector2(8, -4)")
@@ -267,7 +264,7 @@ func test_qa_77_4_river_overflow_draw_and_dynamic_refresh() -> void:
 	board.refresh_all()
 	await board.get_tree().process_frame
 
-	assert_equal(rare_slot.stacked_card_views.size(), 1, "再抽走 1 张 R 牌后 Slot 4 必须实时重绘为 1 张")
+	assert_equal(rare_slot.stacked_card_views.size(), 1, "再抽走 1 张 R 牌后 Slot 5 必须实时重绘为 1 张")
 	assert_equal(rare_slot.stacked_card_views[0].position, Vector2(0, 0), "仅剩 1 张时位置居中于原点 Vector2(0, 0)")
 	assert_true(board.river_rare_preview.text.contains("1张"), "R牌池预览标签应实时显示 1张")
 
@@ -293,19 +290,19 @@ func test_qa_77_4_river_overflow_draw_and_dynamic_refresh() -> void:
 	await _unmount_and_free(board)
 
 # ==============================================================================
-# 场景 5: 动效隔离打压：满溢清空动效严禁误吸/销毁 Slot 4 奖励牌
+# 场景 5: 动效隔离打压：满溢清空动效严禁误吸/销毁 Slot 5 奖励牌
 # ==============================================================================
 func test_qa_77_5_river_clear_animation_isolation_defense() -> void:
-	print("  >>> [QA-77-5] 动效隔离打压：满溢清空动效严禁误吸/销毁 Slot 4 奖励牌")
+	print("  >>> [QA-77-5] 动效隔离打压：满溢清空动效严禁误吸/销毁 Slot 5 奖励牌")
 	var fixture = await _create_test_board()
 	var board: BoardView = fixture["board"]
 	var engine: GameEngine = fixture["engine"]
 	var st: GameState = engine.get_state()
-	var rare_slot: CardSlot = board.river_slot_nodes[4]
+	var rare_slot: CardSlot = board.river_slot_nodes[5]
 
-	# 准备前 4 格河流卡牌
+	# 准备前 5 格河流卡牌
 	st.river_cards.clear()
-	for n in range(4):
+	for n in range(5):
 		var def := CardDefinition.new()
 		def.card_id = StringName("QA_ANIM_CARD_%d" % n)
 		def.primary_color = CardDefinition.CardColor.BLUE
@@ -316,11 +313,11 @@ func test_qa_77_5_river_clear_animation_isolation_defense() -> void:
 	board.refresh_all()
 	await board.get_tree().process_frame
 
-	# 记录清空动效前 Slot 4 中叠放卡牌引用的有效性
+	# 记录清空动效前 Slot 5 中叠放卡牌引用的有效性
 	var pre_stack_count := rare_slot.stacked_card_views.size()
-	assert_equal(pre_stack_count, 3, "清空动效触发前 Slot 4 应有 3 张叠放卡牌")
+	assert_equal(pre_stack_count, 3, "清空动效触发前 Slot 5 应有 3 张叠放卡牌")
 	var stack_card_0: Control = rare_slot.stacked_card_views[0]
-	assert_true(is_instance_valid(stack_card_0), "Slot 4 卡牌 0 实例在动画前必须有效")
+	assert_true(is_instance_valid(stack_card_0), "Slot 5 卡牌 0 实例在动画前必须有效")
 
 	# 触发生命之河奖励清空动效 (BoardRiverPresenter.on_river_bonus_triggered)
 	var river_pres: BoardRiverPresenter = board.river_presenter
@@ -330,9 +327,9 @@ func test_qa_77_5_river_clear_animation_isolation_defense() -> void:
 	river_pres.on_river_bonus_triggered(101)
 	await board.get_tree().process_frame
 
-	# 验证 Slot 4 中的卡牌绝对未被加入清空动效的 Tween 队列中，其父节点依旧在 StackRoot 下且未被 queue_free
-	assert_true(is_instance_valid(stack_card_0), "清空动效过程中 Slot 4 卡牌实例绝对不得被误销毁！")
-	assert_equal(rare_slot.stacked_card_views.size(), 3, "动效触发过程中 Slot 4 的叠放数量必须稳固保持为 3")
+	# 验证 Slot 5 中的卡牌绝对未被加入清空动效的 Tween 队列中，其父节点依旧在 StackRoot 下且未被 queue_free
+	assert_true(is_instance_valid(stack_card_0), "清空动效过程中 Slot 5 卡牌实例绝对不得被误销毁！")
+	assert_equal(rare_slot.stacked_card_views.size(), 3, "动效触发过程中 Slot 5 的叠放数量必须稳固保持为 3")
 
 	await _unmount_and_free(board)
 
@@ -345,14 +342,14 @@ func test_qa_77_6_rapid_refresh_and_overload_stress_test() -> void:
 	var board: BoardView = fixture["board"]
 	var engine: GameEngine = fixture["engine"]
 	var st: GameState = engine.get_state()
-	var rare_slot: CardSlot = board.river_slot_nodes[4]
+	var rare_slot: CardSlot = board.river_slot_nodes[5]
 
 	# 1. 50 次极速往复刷新压力测试：检验无子节点累加与无内存泄露
 	for i in range(50):
 		board.refresh_all()
 
 	await board.get_tree().process_frame
-	assert_equal(rare_slot.stacked_card_views.size(), 3, "50 次高速刷新后 Slot 4 依然精准维护 3 张叠放牌")
+	assert_equal(rare_slot.stacked_card_views.size(), 3, "50 次高速刷新后 Slot 5 依然精准维护 3 张叠放牌")
 	assert_equal(rare_slot.card_holder.get_child_count(), 1, "card_holder 中只能有且仅有 1 个 StackRoot 容器，严禁产生孤儿节点残留")
 	assert_equal(rare_slot.stack_root.get_child_count(), 3, "StackRoot 下只能有且仅有 3 个卡牌视图子节点，绝不累加")
 
@@ -369,7 +366,7 @@ func test_qa_77_6_rapid_refresh_and_overload_stress_test() -> void:
 	board.refresh_all()
 	await board.get_tree().process_frame
 
-	assert_equal(rare_slot.stacked_card_views.size(), 3, "即使 R 牌池有 8 张牌，Slot 4 也最多错位叠放展示前 3 张")
+	assert_equal(rare_slot.stacked_card_views.size(), 3, "即使 R 牌池有 8 张牌，Slot 5 也最多错位叠放展示前 3 张")
 	assert_true(board.river_rare_preview.text.contains("8张"), "头部文本应诚实提示实际总数 8张")
 
 	# 3. 频繁跨度变异：3张 -> 0张 -> 2张 -> 1张 -> 0张
@@ -385,7 +382,7 @@ func test_qa_77_6_rapid_refresh_and_overload_stress_test() -> void:
 			st.river_rare_deck.append(inst.instance_id)
 		board.refresh_all()
 		await board.get_tree().process_frame
-		assert_equal(rare_slot.stacked_card_views.size(), target_count, "变异至 %d 张时 Slot 4 视图数量必须严格对齐 %d" % [target_count, target_count])
+		assert_equal(rare_slot.stacked_card_views.size(), target_count, "变异至 %d 张时 Slot 5 视图数量必须严格对齐 %d" % [target_count, target_count])
 
 	await _unmount_and_free(board)
 

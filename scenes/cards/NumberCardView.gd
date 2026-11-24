@@ -77,8 +77,13 @@ func _get_drag_data(_at_position: Vector2) -> Variant:
 	
 	var preview_panel := Panel.new()
 	preview_panel.size = size
-	var sb := ThemeStyles.create_card_base_style(ThemeStyles.COLOR_IVORY_PAPER, ThemeStyles.COLOR_GOLD_ACCENT, 6)
-	sb.shadow_color = Color(0, 0, 0, 0.45)
+	var sb: StyleBoxFlat
+	if is_rare_wild:
+		sb = ThemeStyles.create_rare_card_base_style(ThemeStyles.COLOR_RARE_AURA_CYAN, 6)
+		sb.shadow_color = Color(0.22, 0.85, 0.84, 0.6)
+	else:
+		sb = ThemeStyles.create_card_base_style(ThemeStyles.COLOR_IVORY_PAPER, ThemeStyles.COLOR_GOLD_ACCENT, 6)
+		sb.shadow_color = Color(0, 0, 0, 0.45)
 	sb.shadow_size = 12
 	preview_panel.add_theme_stylebox_override("panel", sb)
 	preview.add_child(preview_panel)
@@ -86,7 +91,7 @@ func _get_drag_data(_at_position: Vector2) -> Variant:
 	var center_lbl := Label.new()
 	if is_rare_wild:
 		center_lbl.text = "R✦"
-		center_lbl.add_theme_color_override("font_color", ThemeStyles.COLOR_GOLD_ACCENT)
+		center_lbl.add_theme_color_override("font_color", ThemeStyles.COLOR_RARE_DIAMOND_WHITE)
 	else:
 		center_lbl.text = "%s%s" % [str(number_value), ThemeStyles.get_suit_symbol(primary_color)]
 		center_lbl.add_theme_color_override("font_color", ThemeStyles.get_suit_color(primary_color))
@@ -145,23 +150,24 @@ func _update_view() -> void:
 		return
 		
 	if is_rare_wild:
-		var gold_col: Color = ThemeStyles.COLOR_GOLD_ACCENT
+		var white_col: Color = ThemeStyles.COLOR_RARE_DIAMOND_WHITE
+		var cyan_col: Color = ThemeStyles.COLOR_RARE_AURA_CYAN
 		var rare_text: String = "R"
 		var deer_sym: String = "✦"
 		
 		corner_num_label.text = rare_text
-		corner_num_label.add_theme_color_override("font_color", gold_col)
+		corner_num_label.add_theme_color_override("font_color", white_col)
 		
 		corner_suit_label.text = deer_sym
-		corner_suit_label.add_theme_color_override("font_color", gold_col)
+		corner_suit_label.add_theme_color_override("font_color", cyan_col)
 		
 		center_num_label.text = rare_text
-		center_num_label.add_theme_color_override("font_color", gold_col)
+		center_num_label.add_theme_color_override("font_color", white_col)
 		
 		bottom_suit_label.text = deer_sym
-		bottom_suit_label.add_theme_color_override("font_color", gold_col)
+		bottom_suit_label.add_theme_color_override("font_color", cyan_col)
 		bottom_num_label.text = rare_text
-		bottom_num_label.add_theme_color_override("font_color", gold_col)
+		bottom_num_label.add_theme_color_override("font_color", white_col)
 		
 		tooltip_text = "【稀有卡牌】万能长角神鹿 (R牌)\n✦ 万能通配：可作为任意数字 (1~9) 与任意五色卡牌打入场地或用于宝石合成"
 		_update_style()
@@ -203,30 +209,44 @@ func _update_view() -> void:
 func _update_style() -> void:
 	if bg_panel == null:
 		return
+	var sb: StyleBoxFlat
+	if is_rare_wild:
+		var border_color := ThemeStyles.COLOR_RARE_AURA_CYAN
+		var border_width := 2
+		if is_selected:
+			border_color = Color(1.0, 1.0, 1.0, 0.95)
+			border_width = 3
+		sb = ThemeStyles.create_rare_card_base_style(border_color, 6)
+		sb.set_border_width_all(border_width)
+		if is_selected:
+			sb.shadow_color = Color(0.35, 0.95, 1.0, 0.8)
+			sb.shadow_size = 10
+		else:
+			sb.shadow_color = Color(0.22, 0.85, 0.84, 0.45)
+			sb.shadow_size = 7
+		bg_panel.add_theme_stylebox_override("panel", sb)
+		return
+
 	var border_color: Color = Color(0, 0, 0, 0.15)
 	var border_width: int = 1
 	if is_selected:
 		border_color = ThemeStyles.COLOR_HIGHLIGHT_SELECT
 		border_width = 3
-	elif is_rare_wild:
-		border_color = ThemeStyles.COLOR_GOLD_ACCENT
-		border_width = 2
 		
-	var sb := ThemeStyles.create_card_base_style(ThemeStyles.COLOR_IVORY_PAPER, border_color, 6)
+	sb = ThemeStyles.create_card_base_style(ThemeStyles.COLOR_IVORY_PAPER, border_color, 6)
 	sb.set_border_width_all(border_width)
 	if is_selected:
 		sb.shadow_color = Color(1.0, 0.82, 0.4, 0.6)
 		sb.shadow_size = 8
-	elif is_rare_wild:
-		sb.shadow_color = Color(0.95, 0.78, 0.25, 0.5)
-		sb.shadow_size = 7
 	bg_panel.add_theme_stylebox_override("panel", sb)
 
 func _draw() -> void:
-	# 万能神鹿 R 牌：绘制内圈雅致古金边框
+	# 万能神鹿 R 牌：绘制极光幻彩双层边框与星钻流光
 	if is_rare_wild:
 		var inner_rect := Rect2(Vector2(3, 3), size - Vector2(6, 6))
-		draw_rect(inner_rect, Color(0.95, 0.78, 0.25, 0.35), false, 1.2)
+		draw_rect(inner_rect, ThemeStyles.COLOR_RARE_AURA_MAGENTA, false, 1.2)
+		draw_line(Vector2(size.x * 0.35, 2), Vector2(size.x * 0.65, 2), ThemeStyles.COLOR_RARE_AURA_CYAN, 1.5)
+		draw_line(Vector2(size.x * 0.35, size.y - 2), Vector2(size.x * 0.65, size.y - 2), ThemeStyles.COLOR_RARE_AURA_MAGENTA, 1.5)
 		
 	# 双色牌支持：绘制右上角对角对切色块与金线
 	elif secondary_color != CardDefinition.CardColor.NONE:
@@ -242,8 +262,8 @@ func _draw() -> void:
 		
 	# 选中状态下向四周投射微弱色彩束光晕
 	if is_selected:
-		var col: Color = ThemeStyles.COLOR_GOLD_ACCENT if is_rare_wild else ThemeStyles.get_suit_color(primary_color)
-		col.a = 0.15
+		var col: Color = ThemeStyles.COLOR_RARE_AURA_CYAN if is_rare_wild else ThemeStyles.get_suit_color(primary_color)
+		col.a = 0.2
 		draw_rect(Rect2(Vector2.ZERO, size), col, false, 2.0)
 
 func _on_mouse_entered() -> void:

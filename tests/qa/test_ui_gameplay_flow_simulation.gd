@@ -160,13 +160,18 @@ func test_ui_play_card_and_clear_row_flow() -> void:
 	assert_equal(board.state_machine.current_state, InputStateMachine.State.IDLE, "打牌完成后回到 IDLE")
 
 	# 3. 模拟填满山脉行第 4 张卡牌触发清行
-	st.field.set_card_at(0, 0, 101)
-	st.field.set_card_at(0, 1, 102)
-	st.field.set_card_at(0, 2, 103)
-	st.field.set_card_at(0, 3, 104)
+	for s in range(4):
+		var sim_def := CardDefinition.new()
+		sim_def.card_id = StringName("SIM_FILL_CARD_%d" % s)
+		sim_def.primary_color = CardDefinition.CardColor.RED
+		sim_def.number_value = s + 1
+		var sim_inst := st.create_card_instance(sim_def, -1)
+		st.field.set_card_at(0, s, sim_inst.instance_id)
 
-	# 驱动清行结算
-	engine.lifecycle.check_and_trigger_row_clear(0)
+	# 驱动清行与永恒者复苏扩容结算
+	var et_id: StringName = st.row_eternal_stacks[0][0] if not st.row_eternal_stacks[0].is_empty() else &""
+	if et_id != &"":
+		ActionResolver.perform_eternal_revival(st, 0, et_id, 0, engine.events)
 	board.refresh_all()
 	await tree.process_frame
 

@@ -29,6 +29,12 @@ const COLOR_HIGHLIGHT_WARN  := Color("#ef476f") # 非法操作警示 (珊瑚红)
 const COLOR_HIGHLIGHT_SELECT:= Color("#ffd166") # 选中光影 (暖金黄)
 const COLOR_SLOT_EMPTY_BORDER:= Color(0.35, 0.38, 0.44, 0.4) # 空槽虚影框
 
+# 稀有万能长角神鹿 (R牌) 专属全息极光星钻色板 (彻底与红蓝绿黄紫五色区分，防视觉混淆)
+const COLOR_RARE_BG            := Color("#10131c") # 深邃星夜暗晶基底 (在浅白手牌中极为醒目且尊贵)
+const COLOR_RARE_DIAMOND_WHITE := Color("#f8faff") # 星钻纯白强反差主光 (中心大字 "R" 与四角)
+const COLOR_RARE_AURA_CYAN     := Color("#38d9d6") # 极光冰青电光 (边框、星芒 ✦ 与外层流光)
+const COLOR_RARE_AURA_MAGENTA  := Color("#c77dff") # 幻彩星晶紫 (内层微光边框与双色极光交织)
+
 # 获取花色对应的颜色
 static func get_suit_color(color_enum: CardDefinition.CardColor) -> Color:
 	match color_enum:
@@ -68,6 +74,18 @@ static func create_card_base_style(bg_color: Color = COLOR_IVORY_PAPER, border_c
 	sb.border_color = border_color
 	sb.shadow_color = Color(0, 0, 0, 0.35)
 	sb.shadow_size = 5
+	sb.shadow_offset = Vector2(0, 3)
+	return sb
+
+# 创建万能长角神鹿 R 牌专属极光星钻 StyleBoxFlat (黑晶全息质感)
+static func create_rare_card_base_style(border_color: Color = COLOR_RARE_AURA_CYAN, radius: int = 6) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = COLOR_RARE_BG
+	sb.set_corner_radius_all(radius)
+	sb.set_border_width_all(2)
+	sb.border_color = border_color
+	sb.shadow_color = Color(0.22, 0.85, 0.84, 0.45)
+	sb.shadow_size = 8
 	sb.shadow_offset = Vector2(0, 3)
 	return sb
 

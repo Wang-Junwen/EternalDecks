@@ -530,7 +530,7 @@ func _on_highlight_slots_requested(legal_slots: Array) -> void:
 			var r: int = slot_info.get("row", -1)
 			var s: int = slot_info.get("slot", -1)
 			if is_riv:
-				if s >= 0 and s < river_slot_nodes.size() and s < 4:
+				if s >= 0 and s < river_slot_nodes.size() and s < 5:
 					river_slot_nodes[s].set_legal(true)
 			elif not slot_info.get("is_stage_zone", false):
 				if r >= 0 and r < field_slot_nodes.size() and s >= 0 and s < field_slot_nodes[r].size():
@@ -643,17 +643,18 @@ func _build_board_static_structure() -> void:
 	
 	_sync_field_slots_width()
 		
-	# 2. 构建生命之河 5 插槽 (前 4 格为普通河流槽，第 5 格为 R 牌池专用叠放槽)
+	# 2. 构建生命之河 6 插槽 (前 5 格 Slot 0~4 为普通河流卡槽，第 6 格 Slot 5 为独立 R 牌池展示展台)
 	if river_slots_container:
 		for child in river_slots_container.get_children():
 			child.queue_free()
 		river_slot_nodes.clear()
-		for s in range(5):
+		for s in range(6):
 			var r_slot: CardSlot = PREFAB_CARD_SLOT.instantiate()
 			river_slots_container.add_child(r_slot)
 			r_slot.setup(-1, s, true)
-			if s == 4:
+			if s == 5:
 				r_slot.set_as_reward_slot(true, "✦ R牌池 ✦")
+				r_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			r_slot.slot_clicked.connect(_on_slot_clicked)
 			river_slot_nodes.append(r_slot)
 			

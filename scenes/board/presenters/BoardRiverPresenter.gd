@@ -26,8 +26,8 @@ func refresh_river(state: GameState) -> void:
 		return
 	var r_cards := state.river_cards
 
-	# 1. 刷新前 4 格普通河流槽 (Slot 0 ~ 3)
-	for s in range(mini(river_slot_nodes.size(), 4)):
+	# 1. 刷新前 5 格普通河流槽 (Slot 0 ~ 4)
+	for s in range(mini(river_slot_nodes.size(), 5)):
 		var r_slot: CardSlot = river_slot_nodes[s]
 		if s < r_cards.size():
 			var cid := r_cards[s]
@@ -39,14 +39,14 @@ func refresh_river(state: GameState) -> void:
 			if r_slot.current_card_id != -1 or r_slot.is_occupied():
 				r_slot.clear_card_view()
 
-	# 2. 刷新第 5 格 R 牌池专属展示槽 (Slot 4)
-	if river_slot_nodes.size() > 4:
-		var rare_slot: CardSlot = river_slot_nodes[4]
+	# 2. 刷新第 6 格 R 牌池专属展示展台 (Slot 5)
+	if river_slot_nodes.size() > 5:
+		var rare_slot: CardSlot = river_slot_nodes[5]
 		_refresh_rare_slot(rare_slot, state)
 			
 	# 3. 刷新容量标签与预览提示
 	if river_count_label:
-		river_count_label.text = "河流: %d/4 (第5格为奖励)" % mini(r_cards.size(), 4)
+		river_count_label.text = "容量: %d / 5" % mini(r_cards.size(), 5)
 	if river_rare_preview:
 		var rare_count := 0
 		var has_game_over := false
@@ -116,8 +116,8 @@ func on_river_bonus_triggered(_drawn_card_id: int) -> void:
 	if view == null or not view.is_inside_tree():
 		return
 	var valid_views: Array[Control] = []
-	# 仅收集前 4 格普通河流卡牌执行清空漩涡动效，严禁将 Slot 4 奖励牌吸入漩涡
-	for s in range(mini(river_slot_nodes.size(), 4)):
+	# 仅收集前 5 格普通河流卡牌执行清空漩涡动效，严禁将 Slot 5 奖励牌吸入漩涡
+	for s in range(mini(river_slot_nodes.size(), 5)):
 		var slot := river_slot_nodes[s]
 		if slot.current_card_view != null and slot.current_card_view.is_inside_tree():
 			valid_views.append(slot.current_card_view)
