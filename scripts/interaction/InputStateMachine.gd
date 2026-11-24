@@ -2,6 +2,8 @@
 class_name InputStateMachine
 extends RefCounted
 
+const PlayCampRewardCommand = preload("res://scripts/core/commands/PlayCampRewardCommand.gd")
+
 enum State {
 	IDLE,
 	PLAY_MODE,
@@ -207,6 +209,22 @@ func on_hand_card_clicked(instance_id: int) -> void:
 
 # 玩家点击了插槽 (场域或生命之河)
 func on_slot_clicked(row: int, slot: int, is_river: bool) -> void:
+	if engine != null and engine.get_state() != null:
+		var st_check := engine.get_state()
+		if st_check.phase == GameState.Phase.AWAITING_CAMP_REWARD_TARGET:
+			if row >= 0 and row < FieldState.ROWS_COUNT:
+				var camp_cmd := PlayCampRewardCommand.new(st_check.pending_camp_reward_seat, row)
+				var camp_res := engine.execute_command(camp_cmd)
+				action_executed.emit(camp_cmd, camp_res)
+				if camp_res.is_valid:
+					cancel_to_idle()
+				else:
+					var err_msg: String = camp_res.error_message
+					if camp_res.hint_message != "":
+						err_msg += " (" + camp_res.hint_message + ")"
+					feedback_updated.emit("放置营地奖励卡失败: " + err_msg, true)
+				return
+
 	if current_state != State.PLAY_MODE or selected_hand_card_id == -1:
 		return
 	if engine == null:

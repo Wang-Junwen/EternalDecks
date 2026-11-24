@@ -116,6 +116,12 @@ static func _process_cascade_events(
 				if events_hub:
 					events_hub.terrain_changed.emit(row, new_t, old_t, remaining)
 
+			EventQueue.EventType.CAMP_REWARD_TRIGGERED:
+				var seat: int = event.params.get("seat_id", -1)
+				var camp_id: int = event.params.get("camp_card_id", -1)
+				if events_hub:
+					events_hub.camp_reward_triggered.emit(seat, camp_id)
+
 		# 胜利判定优先
 		if state.is_victory:
 			break

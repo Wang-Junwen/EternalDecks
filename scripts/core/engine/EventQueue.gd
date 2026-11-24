@@ -9,7 +9,8 @@ enum EventType {
 	RIVER_CHECK,              # 河流卡牌数检测 (>= 5 张触发抽 R 牌/判负并清空)
 	STAGE_ABILITY_CHECK,      # A 组能力牌集结检测 (打入关卡板块区，满 3 张激活星 6)
 	RECIPE_8_ACHIEVED,        # 1・5・9 奇迹合成达成 (激活星 4)
-	CURSE_APPEASED            # 永恒者诅咒被宝石供奉净化
+	CURSE_APPEASED,           # 永恒者诅咒被宝石供奉净化
+	CAMP_REWARD_TRIGGERED     # 上层山脉第4回清行触发营地奖励卡放置
 }
 
 class CascadeEvent extends RefCounted:
@@ -77,6 +78,12 @@ func push_recipe_8_achieved() -> void:
 func push_curse_appeased(eternal_id: StringName) -> void:
 	push_event(CascadeEvent.new(EventType.CURSE_APPEASED, {
 		"eternal_id": eternal_id
+	}))
+
+func push_camp_reward_triggered(seat_id: int, camp_card_id: int) -> void:
+	push_event(CascadeEvent.new(EventType.CAMP_REWARD_TRIGGERED, {
+		"seat_id": seat_id,
+		"camp_card_id": camp_card_id
 	}))
 
 # 弹出下一个待处理事件

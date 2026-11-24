@@ -56,11 +56,15 @@ var lake_states: Array[Dictionary] = [
 ## 每行营地卡所在的物理槽位索引（-1 表示该行当前无营地卡）
 var row_camp_slots: Array[int] = [-1, -1, -1]
 
+## 场地右上端预置的实体营地奖励卡牌 ID
+var reward_camp_card_id: int = -1
+
 func _init() -> void:
 	reset()
 
 # 重置场域所有插槽与封印状态
 func reset() -> void:
+	reward_camp_card_id = -1
 	grid.clear()
 	for r in range(ROWS_COUNT):
 		var row_slots: Array[int] = []
@@ -309,7 +313,8 @@ func serialize() -> Dictionary:
 		"row_terrains": row_terrains.duplicate(),
 		"terrain_decks": decks_data,
 		"lake_states": lake_states.duplicate(true),
-		"row_camp_slots": row_camp_slots.duplicate()
+		"row_camp_slots": row_camp_slots.duplicate(),
+		"reward_camp_card_id": reward_camp_card_id
 	}
 
 # 反序列化
@@ -370,3 +375,5 @@ func deserialize(data: Dictionary) -> void:
 			row_camp_slots.append(int(cs))
 	else:
 		row_camp_slots = [-1, -1, -1]
+
+	reward_camp_card_id = int(data.get("reward_camp_card_id", -1))
