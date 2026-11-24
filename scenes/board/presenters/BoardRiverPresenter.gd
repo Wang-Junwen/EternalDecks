@@ -1,4 +1,4 @@
-# 生命之河表现调度器 (负责河流插槽、溢流抽 R 牌动效与漩涡弃牌)
+# 生命之河表现调度器 (负责河流插槽、R 牌错位叠放展示、溢流抽 R 牌动效与漩涡弃牌)
 class_name BoardRiverPresenter
 extends RefCounted
 
@@ -25,7 +25,9 @@ func refresh_river(state: GameState) -> void:
 	if state == null:
 		return
 	var r_cards := state.river_cards
-	for s in range(river_slot_nodes.size()):
+
+	# 1. 刷新前 4 格普通河流槽 (Slot 0 ~ 3)
+	for s in range(mini(river_slot_nodes.size(), 4)):
 		var r_slot: CardSlot = river_slot_nodes[s]
 		if s < r_cards.size():
 			var cid := r_cards[s]
@@ -36,17 +38,87 @@ func refresh_river(state: GameState) -> void:
 		else:
 			if r_slot.current_card_id != -1 or r_slot.is_occupied():
 				r_slot.clear_card_view()
-			
-	if river_count_label:
-		river_count_label.text = "容量: %d / 5" % r_cards.size()
-	if river_rare_preview:
-		river_rare_preview.text = "R牌池: %d张 (底牌: 游戏结束)" % state.river_rare_deck.size()
 
-func on_river_bonus_triggered(drawn_card_id: int) -> void:
+	# 2. 刷新第 5 格 R 牌池专属展示槽 (Slot 4)
+	if river_slot_nodes.size() > 4:
+		var rare_slot: CardSlot = river_slot_nodes[4]
+		_refresh_rare_slot(rare_slot, state)
+			
+	# 3. 刷新容量标签与预览提示
+	if river_count_label:
+		river_count_label.text = "河流: %d/4 (第5格为奖励)" % mini(r_cards.size(), 4)
+	if river_rare_preview:
+		var rare_count := 0
+		var has_game_over := false
+		for cid in state.river_rare_deck:
+			var card := state.get_card(cid)
+			if card != null:
+				if card.is_game_over_card():
+					has_game_over = true
+				else:
+					rare_count += 1
+		if rare_count > 0:
+			river_rare_preview.text = "R牌池: %d张%s" % [rare_count, " (底牌: 游戏结束)" if has_game_over else ""]
+		elif has_game_over:
+			river_rare_preview.text = "R牌池已空 (底牌: 💀游戏结束)"
+		else:
+			river_rare_preview.text = "R牌池已空"
+
+func _refresh_rare_slot(slot: CardSlot, state: GameState) -> void:
+	if slot == null:
+		return
+	if not slot.is_special_reward_slot:
+		slot.set_as_reward_slot(true, "✦ R牌池 ✦")
+
+	var rare_cards: Array[CardInstance] = []
+	var has_game_over := false
+	for cid in state.river_rare_deck:
+		var card := state.get_card(cid)
+		if card != null:
+			if card.is_game_over_card():
+				has_game_over = true
+			else:
+				rare_cards.append(card)
+
+	# 最多取前 3 张展示
+	var display_cards: Array[CardInstance] = []
+	for i in range(mini(rare_cards.size(), 3)):
+		display_cards.append(rare_cards[i])
+
+	if display_cards.is_empty():
+		slot.clear_card_view()
+		if has_game_over:
+			slot.set_as_reward_slot(true, "💀 底牌: 终局")
+		else:
+			slot.set_as_reward_slot(true, "✦ 已取尽 ✦")
+		return
+
+	# 检查是否需要重新构建叠放视图
+	var need_rebuild := false
+	if slot.stacked_card_views.size() != display_cards.size():
+		need_rebuild = true
+	else:
+		for i in range(display_cards.size()):
+			var cv := slot.stacked_card_views[i]
+			if cv.get("card_instance_id") != display_cards[i].instance_id:
+				need_rebuild = true
+				break
+
+	if need_rebuild:
+		var views: Array[Control] = []
+		for card in display_cards:
+			var cv := view.create_card_view_for_instance(card)
+			if cv != null:
+				views.append(cv)
+		slot.set_stacked_card_views(views, Vector2(8, -4))
+
+func on_river_bonus_triggered(_drawn_card_id: int) -> void:
 	if view == null or not view.is_inside_tree():
 		return
 	var valid_views: Array[Control] = []
-	for slot in river_slot_nodes:
+	# 仅收集前 4 格普通河流卡牌执行清空漩涡动效，严禁将 Slot 4 奖励牌吸入漩涡
+	for s in range(mini(river_slot_nodes.size(), 4)):
+		var slot := river_slot_nodes[s]
 		if slot.current_card_view != null and slot.current_card_view.is_inside_tree():
 			valid_views.append(slot.current_card_view)
 			

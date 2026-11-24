@@ -358,10 +358,10 @@ func _update_play_mode_highlights() -> void:
 					"is_stage_zone": false
 				})
 			elif cmd.destination == PlayCardCommand.DestinationType.RIVER:
-				# 找到河流的放置槽位
+				# 找到河流的放置槽位 (前 4 格为普通河流槽，Slot 4 为 R 牌奖励专用槽)
 				matching_slots.append({
 					"row": -1,
-					"slot": st.river_cards.size(),
+					"slot": mini(st.river_cards.size(), 3),
 					"is_river": true,
 					"is_stage_zone": false
 				})

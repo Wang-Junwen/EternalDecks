@@ -53,7 +53,7 @@ func test_ui_initialization() -> void:
 	
 	assert_true(board.field_slot_nodes.size() == 3, "场域应有 3 行插槽")
 	assert_true(board.field_slot_nodes[0].size() == 4, "每行应有 4 个插槽")
-	assert_true(board.river_slot_nodes.size() == 6, "河流应有 6 个插槽")
+	assert_true(board.river_slot_nodes.size() == 5, "河流应严格为 5 个插槽 (Slot 0~3 为普通河流槽，Slot 4 为 R 牌奖励专用槽)")
 	assert_true(board.hand_card_nodes.size() == 3, "初始手牌数量应为 3 张")
 	
 	await _unmount_and_free(board)
