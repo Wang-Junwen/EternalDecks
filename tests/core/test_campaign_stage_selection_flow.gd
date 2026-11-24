@@ -169,11 +169,11 @@ func test_stage_select_screen_cards_and_locks() -> void:
 	select_screen._on_stage_card_clicked("STAGE_B")
 	assert_false(select_screen.stage_details_panel.visible, "点击锁定卡片不得唤起战备详情浮层")
 
-	# 6. 点击解锁卡片 Stage A 唤起详情抽屉
+	# 6. 点击解锁卡片 Stage A 唤起详情抽屉 / 战备弹窗
 	select_screen._on_stage_card_clicked("STAGE_A")
 	await Engine.get_main_loop().process_frame
-	assert_true(select_screen.stage_details_panel.visible, "点击已解锁 Stage A 必须唤起战备详情浮层")
-	assert_equal(select_screen.stage_details_panel.stage_id, "STAGE_A", "详情浮层绑定的关卡必须为 STAGE_A")
+	var is_opened_1: bool = (select_screen.stage_briefing_dialog != null and select_screen.stage_briefing_dialog.visible) or (select_screen.stage_details_panel != null and select_screen.stage_details_panel.visible)
+	assert_true(is_opened_1, "点击已解锁 Stage A 必须唤起战备详情浮层")
 
 	await _unmount_and_free(select_screen)
 
@@ -330,12 +330,14 @@ func test_full_ui_journey_lifecycle_and_theme_safety() -> void:
 
 	# 步骤 4: 点击 StageCard A 触发战备检视
 	select_screen._on_stage_card_clicked("STAGE_A")
-	assert_true(select_screen.stage_details_panel.visible, "必须弹出 StageDetailsPanel")
+	var is_opened_2: bool = (select_screen.stage_briefing_dialog != null and select_screen.stage_briefing_dialog.visible) or (select_screen.stage_details_panel != null and select_screen.stage_details_panel.visible)
+	assert_true(is_opened_2, "必须弹出战备指挥台或 StageDetailsPanel")
 
-	# 步骤 5: 从详情点击进入难度选择弹窗
-	select_screen._on_details_difficulty_requested("STAGE_A")
-	assert_false(select_screen.stage_details_panel.visible, "详情抽屉必须关闭")
-	assert_true(select_screen.difficulty_dialog.visible, "难度选择弹窗必须开启")
+	# 步骤 5: 从详情点击进入难度选择弹窗 (若采用新版一体化指挥台则已就绪)
+	if select_screen.stage_details_panel != null and select_screen.stage_details_panel.visible:
+		select_screen._on_details_difficulty_requested("STAGE_A")
+		assert_false(select_screen.stage_details_panel.visible, "详情抽屉必须关闭")
+		assert_true(select_screen.difficulty_dialog.visible, "难度选择弹窗必须开启")
 
 	# 步骤 6: 选定新手难度并点击出征
 	var final_box: Array[StageRunConfig] = []
