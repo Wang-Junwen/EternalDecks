@@ -1,53 +1,452 @@
 {
-  "schema_version": "1.0",
+  "schema_version": "2.0",
+  "groups": {
+    "A": {
+      "name": "天界与自然",
+      "en_name": "Sky & Nature",
+      "theme_color": "#38BDF8",
+      "row_index": 0,
+      "terrain": "上层山脉地貌"
+    },
+    "B": {
+      "name": "幽冥与死灵",
+      "en_name": "Nether & Undead",
+      "theme_color": "#C084FC",
+      "row_index": 1,
+      "terrain": "中层洞穴地貌"
+    },
+    "C": {
+      "name": "深渊与巨兽",
+      "en_name": "Abyss & Behemoths",
+      "theme_color": "#FB923C",
+      "row_index": 2,
+      "terrain": "下层营地地貌"
+    }
+  },
   "eternals": [
     {
-      "eternal_id": "ET_PHOENIX",
-      "name": "Phoenix (凤凰)",
+      "id": "ET_PHOENIX",
+      "code": "A-1",
+      "name": "凤凰",
+      "en_name": "Phoenix",
+      "title": "烈焰涅槃之神",
+      "group": "A",
       "row_index": 0,
+      "theme_color": "#38BDF8",
       "curse": {
-        "curse_id": "CURSE_PHOENIX_EVEN",
-        "name": "灰烬禁制",
-        "description": "所有席位禁止向场域放置偶数数值的卡牌。",
-        "affected_zone": "FIELD",
-        "restriction_type": "BAN_EVEN_NUMBERS"
+        "rule": "禁止在场地区域出数字 1",
+        "description": "浴火的羽翼焚尽了一切初始，全场所有玩家禁止向场地放置数值为 1 的任何卡牌。",
+        "icon": "[ 1 ❌ ]",
+        "forbidden_numbers": [1],
+        "forbidden_colors": [],
+        "forbid_rare_cards": false,
+        "affected_zone": "FIELD"
       },
-      "deck_size": 8,
-      "reward_stars": 1,
-      "appease_cost_jewels": 1
+      "revival_reward": "★ 1 星",
+      "ability": {
+        "id": "ABILITY_PHOENIX",
+        "name": "不死火鸟之羽",
+        "description": "在关卡 A 打出至关卡区，集齐 3 张 A 组能力卡立即获 1 星！"
+      },
+      "deck": [
+        {"color": "GREEN", "num": 3},
+        {"color": "RED", "num": 6},
+        {"color": "YELLOW", "num": 6},
+        {"color": "RED", "num": 7},
+        {"color": "RED", "num": 8},
+        {"color": "RED", "num": 8},
+        {"color": "PURPLE", "num": 9},
+        {"type": "ABILITY", "ability": "ABILITY_PHOENIX", "name": "不死火鸟之羽"}
+      ]
     },
     {
-      "eternal_id": "ET_SKELETON",
-      "name": "Skeleton (骷髅)",
+      "id": "ET_MERMAID",
+      "code": "A-2",
+      "name": "美人鱼",
+      "en_name": "Mermaid",
+      "title": "潮汐碧浪之灵",
+      "group": "A",
+      "row_index": 0,
+      "theme_color": "#38BDF8",
+      "curse": {
+        "rule": "禁止在场地区域出数字 4",
+        "description": "潮汐之音迷乱了心智，全场所有玩家禁止向场地放置数值为 4 的任何卡牌。",
+        "icon": "[ 4 ❌ ]",
+        "forbidden_numbers": [4],
+        "forbidden_colors": [],
+        "forbid_rare_cards": false,
+        "affected_zone": "FIELD"
+      },
+      "revival_reward": "★ 1 星",
+      "ability": {
+        "id": "ABILITY_MERMAID",
+        "name": "海妖潮汐之泪",
+        "description": "在关卡 A 打出至关卡区，集齐 3 张 A 组能力卡立即获 1 星！"
+      },
+      "deck": [
+        {"color": "BLUE", "num": 1},
+        {"color": "GREEN", "num": 2},
+        {"color": "RED", "num": 5},
+        {"color": "RED", "num": 5},
+        {"color": "BLUE", "num": 6},
+        {"color": "BLUE", "num": 7},
+        {"color": "BLUE", "num": 7},
+        {"type": "ABILITY", "ability": "ABILITY_MERMAID", "name": "海妖潮汐之泪"}
+      ]
+    },
+    {
+      "id": "ET_KING",
+      "code": "A-3",
+      "name": "国王",
+      "en_name": "King",
+      "title": "荣耀王权之尊",
+      "group": "A",
+      "row_index": 0,
+      "theme_color": "#38BDF8",
+      "curse": {
+        "rule": "禁止在场地区域出数字 6",
+        "description": "帝王的敕令封锁了中庸，全场所有玩家禁止向场地放置数值为 6 的任何卡牌。",
+        "icon": "[ 6 ❌ ]",
+        "forbidden_numbers": [6],
+        "forbidden_colors": [],
+        "forbid_rare_cards": false,
+        "affected_zone": "FIELD"
+      },
+      "revival_reward": "★ 1 星",
+      "ability": {
+        "id": "ABILITY_KING",
+        "name": "先王统御王权",
+        "description": "在关卡 A 打出至关卡区，集齐 3 张 A 组能力卡立即获 1 星！"
+      },
+      "deck": [
+        {"color": "YELLOW", "num": 1},
+        {"color": "RED", "num": 3},
+        {"color": "GREEN", "num": 4},
+        {"color": "YELLOW", "num": 5},
+        {"color": "YELLOW", "num": 8},
+        {"color": "YELLOW", "num": 9},
+        {"color": "YELLOW", "num": 9},
+        {"type": "ABILITY", "ability": "ABILITY_KING", "name": "先王统御王权"}
+      ]
+    },
+    {
+      "id": "ET_FAIRY",
+      "code": "A-4",
+      "name": "妖精",
+      "en_name": "Fairy",
+      "title": "苍穹幻光之精灵",
+      "group": "A",
+      "row_index": 0,
+      "theme_color": "#38BDF8",
+      "curse": {
+        "rule": "禁止在场地区域出数字 9",
+        "description": "妖精的迷雾掩盖了巅峰，全场所有玩家禁止向场地放置数值为 9 的任何卡牌。",
+        "icon": "[ 9 ❌ ]",
+        "forbidden_numbers": [9],
+        "forbidden_colors": [],
+        "forbid_rare_cards": false,
+        "affected_zone": "FIELD"
+      },
+      "revival_reward": "★ 1 星",
+      "ability": {
+        "id": "ABILITY_FAIRY",
+        "name": "妖精幻境之尘",
+        "description": "在关卡 A 打出至关卡区，集齐 3 张 A 组能力卡立即获 1 星！"
+      },
+      "deck": [
+        {"color": "BLUE", "num": 1},
+        {"color": "BLUE", "num": 1},
+        {"color": "GREEN", "num": 2},
+        {"color": "RED", "num": 3},
+        {"color": "GREEN", "num": 6},
+        {"color": "BLUE", "num": 7},
+        {"color": "YELLOW", "num": 8},
+        {"type": "ABILITY", "ability": "ABILITY_FAIRY", "name": "妖精幻境之尘"}
+      ]
+    },
+    {
+      "id": "ET_GHOST",
+      "code": "B-1",
+      "name": "幽灵",
+      "en_name": "Ghost",
+      "title": "冥府虚妄之灵",
+      "group": "B",
       "row_index": 1,
+      "theme_color": "#C084FC",
       "curse": {
-        "curse_id": "CURSE_SKELETON_GIVE_TAX",
-        "name": "骨冢重压",
-        "description": "执行传牌行动时，必须额外弃置 1 张手牌打入河流。",
-        "affected_zone": "HAND_TO_RIVER",
-        "restriction_type": "GIVE_CARD_EXTRA_DISCARD"
+        "rule": "禁止在场地区域出数字 5 和 7",
+        "description": "死灵游荡于缝隙，全场所有玩家禁止向场地放置数值为 5 和 7 的卡牌。",
+        "icon": "[ 5 7 ❌ ]",
+        "forbidden_numbers": [5, 7],
+        "forbidden_colors": [],
+        "forbid_rare_cards": false,
+        "affected_zone": "FIELD"
       },
-      "deck_size": 8,
-      "reward_stars": 1,
-      "appease_cost_jewels": 1
+      "revival_reward": "🎴 抽牌奖励",
+      "ability": {
+        "id": "ABILITY_GHOST",
+        "name": "摄魂洞察",
+        "description": "揭示所有玩家手牌，全队自由讨论手牌；单人模式下所有次要魔像各免费抽 1 张牌。"
+      },
+      "deck": [
+        {"color": "GREEN", "num": 2},
+        {"color": "PURPLE", "num": 2},
+        {"color": "PURPLE", "num": 3},
+        {"color": "GREEN", "num": 6},
+        {"color": "GREEN", "num": 8},
+        {"color": "PURPLE", "num": 9},
+        {"type": "RARE", "wild": true, "name": "万能神鹿 R 牌"},
+        {"type": "ABILITY", "ability": "ABILITY_GHOST", "name": "摄魂洞察"}
+      ]
     },
     {
-      "eternal_id": "ET_MEDUSA",
-      "name": "Medusa (美杜莎)",
-      "row_index": 2,
+      "id": "ET_SKELETON",
+      "code": "B-2",
+      "name": "骷髅",
+      "en_name": "Skeleton",
+      "title": "不朽白骨统领",
+      "group": "B",
+      "row_index": 1,
+      "theme_color": "#C084FC",
       "curse": {
-        "curse_id": "CURSE_MEDUSA_GREEN",
-        "name": "石化凝视",
-        "description": "禁止向场域放置绿色 (Green) 卡牌。",
-        "affected_zone": "FIELD",
-        "restriction_type": "BAN_COLOR",
-        "restriction_params": {
-          "banned_color": "GREEN"
-        }
+        "rule": "禁止在场地区域出数字 2 和 8",
+        "description": "枯骨敲响了丧钟，全场所有玩家禁止向场地放置数值为 2 和 8 的卡牌。",
+        "icon": "[ 2 8 ❌ ]",
+        "forbidden_numbers": [2, 8],
+        "forbidden_colors": [],
+        "forbid_rare_cards": false,
+        "affected_zone": "FIELD"
       },
-      "deck_size": 8,
-      "reward_stars": 1,
-      "appease_cost_jewels": 1
+      "revival_reward": "+🤍 恢复1心",
+      "ability": {
+        "id": "ABILITY_SKELETON",
+        "name": "亡者复苏之骨",
+        "description": "恢复 1 个已消耗的心心（将 1 个消耗的心心恢复为可用状态）。"
+      },
+      "deck": [
+        {"color": "PURPLE", "num": 1},
+        {"color": "YELLOW", "num": 3},
+        {"color": "YELLOW", "num": 4},
+        {"color": "PURPLE", "num": 4},
+        {"color": "PURPLE", "num": 7},
+        {"color": "YELLOW", "num": 9},
+        {"type": "RARE", "wild": true, "name": "万能神鹿 R 牌"},
+        {"type": "ABILITY", "ability": "ABILITY_SKELETON", "name": "亡者复苏之骨"}
+      ]
+    },
+    {
+      "id": "ET_WITCH",
+      "code": "B-3",
+      "name": "女巫",
+      "en_name": "Witch",
+      "title": "秘术炼金魔女",
+      "group": "B",
+      "row_index": 1,
+      "theme_color": "#C084FC",
+      "curse": {
+        "rule": "禁止打出稀有卡牌 (R 牌)",
+        "description": "邪恶的秘药封锁了奇迹，全场所有玩家禁止在场地区域打出稀有卡牌 (R 牌)。",
+        "icon": "[ R 牌 ❌ ]",
+        "forbidden_numbers": [],
+        "forbidden_colors": [],
+        "forbid_rare_cards": true,
+        "affected_zone": "FIELD"
+      },
+      "revival_reward": "💎 免费宝石",
+      "ability": {
+        "id": "ABILITY_WITCH",
+        "name": "炼金秘药之釜",
+        "description": "不使用任何手牌，免费合成任意 1 个宝石并供奉解咒（配方 8 除外）。"
+      },
+      "deck": [
+        {"color": "BLUE", "num": 2},
+        {"color": "PURPLE", "num": 3},
+        {"color": "YELLOW", "num": 4},
+        {"color": "PURPLE", "num": 5},
+        {"color": "PURPLE", "num": 6},
+        {"color": "BLUE", "num": 7},
+        {"color": "PURPLE", "num": 8},
+        {"type": "ABILITY", "ability": "ABILITY_WITCH", "name": "炼金秘药之釜"}
+      ]
+    },
+    {
+      "id": "ET_VAMPIRE",
+      "code": "B-4",
+      "name": "吸血鬼",
+      "en_name": "Vampire",
+      "title": "猩红暗夜伯爵",
+      "group": "B",
+      "row_index": 1,
+      "theme_color": "#C084FC",
+      "curse": {
+        "rule": "禁止打出紫色卡牌",
+        "description": "暗夜的诅咒笼罩了虚空，全场所有玩家禁止向场地放置紫色卡牌。",
+        "icon": "[ ⬣ 紫 ❌ ]",
+        "forbidden_numbers": [],
+        "forbidden_colors": ["PURPLE"],
+        "forbid_rare_cards": false,
+        "affected_zone": "FIELD"
+      },
+      "revival_reward": "★ 1 星",
+      "ability": {
+        "id": "",
+        "name": "狂暴真祖（双R牌）",
+        "description": "吸血鬼无专属能力卡，但专属牌库中包含 2 张万能神鹿稀有卡 (R 牌)！"
+      },
+      "deck": [
+        {"color": "BLUE", "num": 1},
+        {"color": "BLUE", "num": 3},
+        {"color": "RED", "num": 3},
+        {"color": "RED", "num": 3},
+        {"color": "GREEN", "num": 5},
+        {"color": "YELLOW", "num": 8},
+        {"type": "RARE", "wild": true, "name": "万能神鹿 R 牌"},
+        {"type": "RARE", "wild": true, "name": "万能神鹿 R 牌"}
+      ]
+    },
+    {
+      "id": "ET_MEDUSA",
+      "code": "C-1",
+      "name": "美杜莎",
+      "en_name": "Medusa",
+      "title": "蛇发石化女皇",
+      "group": "C",
+      "row_index": 2,
+      "theme_color": "#FB923C",
+      "curse": {
+        "rule": "禁止打出红色与红绿双色卡",
+        "description": "石化凝视剥夺了烈火的生机，全场所有玩家禁止向场地放置红色卡牌及红绿双色卡牌。",
+        "icon": "[ ▲ 红 ❌ ]",
+        "forbidden_numbers": [],
+        "forbidden_colors": ["RED"],
+        "forbid_rare_cards": false,
+        "forbid_red_green_dual": true,
+        "affected_zone": "FIELD"
+      },
+      "revival_reward": "🌀 回收卡牌",
+      "ability": {
+        "id": "ABILITY_MEDUSA",
+        "name": "石化之眸",
+        "description": "从弃牌旋涡中将任意 1 张稀有卡 (R 牌) 放回生命之河奖励区。"
+      },
+      "deck": [
+        {"color": "YELLOW", "num": 1},
+        {"color": "GREEN", "num": 2},
+        {"color": "YELLOW", "num": 3},
+        {"color": "YELLOW", "num": 4},
+        {"color": "BLUE", "num": 6},
+        {"color": "YELLOW", "num": 8},
+        {"color": "YELLOW", "num": 8},
+        {"type": "ABILITY", "ability": "ABILITY_MEDUSA", "name": "石化之眸"}
+      ]
+    },
+    {
+      "id": "ET_MINOTAUR",
+      "code": "C-2",
+      "name": "米诺陶",
+      "en_name": "Minotaur",
+      "title": "迷宫狂暴牛魔",
+      "group": "C",
+      "row_index": 2,
+      "theme_color": "#FB923C",
+      "curse": {
+        "rule": "禁止打出蓝色与蓝黄双色卡",
+        "description": "迷宫的巨力撕碎了流水，全场所有玩家禁止向场地放置蓝色卡牌及蓝黄双色卡牌。",
+        "icon": "[ ◆ 蓝 ❌ ]",
+        "forbidden_numbers": [],
+        "forbidden_colors": ["BLUE"],
+        "forbid_rare_cards": false,
+        "forbid_blue_yellow_dual": true,
+        "affected_zone": "FIELD"
+      },
+      "revival_reward": "↔ 卡牌位移",
+      "ability": {
+        "id": "ABILITY_MINOTAUR",
+        "name": "蛮牛撼地置换",
+        "description": "将此卡与场上任意已有数字卡置换，原卡回手，米诺陶留场视为万能神鹿 R 牌（严禁与营地奖励卡置换）。"
+      },
+      "deck": [
+        {"color": "RED", "num": 1},
+        {"color": "GREEN", "num": 2},
+        {"color": "RED", "num": 4},
+        {"color": "RED", "num": 4},
+        {"color": "RED", "num": 5},
+        {"color": "RED", "num": 9},
+        {"color": "RED", "num": 9},
+        {"type": "ABILITY", "ability": "ABILITY_MINOTAUR", "name": "蛮牛撼地置换"}
+      ]
+    },
+    {
+      "id": "ET_KRAKEN",
+      "code": "C-3",
+      "name": "克拉肯",
+      "en_name": "Kraken",
+      "title": "深海巨触魔神",
+      "group": "C",
+      "row_index": 2,
+      "theme_color": "#FB923C",
+      "curse": {
+        "rule": "禁止打出绿色与红绿双色卡",
+        "description": "海渊的触须绞碎了大地，全场所有玩家禁止向场地放置绿色卡牌及红绿双色卡牌。",
+        "icon": "[ ✚ 绿 ❌ ]",
+        "forbidden_numbers": [],
+        "forbidden_colors": ["GREEN"],
+        "forbid_rare_cards": false,
+        "forbid_red_green_dual": true,
+        "affected_zone": "FIELD"
+      },
+      "revival_reward": "≈ 河流强化",
+      "ability": {
+        "id": "ABILITY_KRAKEN",
+        "name": "深渊巨触捞取",
+        "description": "从生命之河中将任意 2 张卡牌拿入手牌。"
+      },
+      "deck": [
+        {"color": "YELLOW", "num": 2},
+        {"color": "BLUE", "num": 4},
+        {"color": "YELLOW", "num": 5},
+        {"color": "YELLOW", "num": 5},
+        {"color": "YELLOW", "num": 7},
+        {"color": "YELLOW", "num": 7},
+        {"color": "YELLOW", "num": 9},
+        {"type": "ABILITY", "ability": "ABILITY_KRAKEN", "name": "深渊巨触捞取"}
+      ]
+    },
+    {
+      "id": "ET_MUMMY",
+      "code": "C-4",
+      "name": "木乃伊",
+      "en_name": "Mummy",
+      "title": "沙漠金棺法老",
+      "group": "C",
+      "row_index": 2,
+      "theme_color": "#FB923C",
+      "curse": {
+        "rule": "禁止打出黄色与蓝黄双色卡",
+        "description": "死寂的黄沙掩埋了日轮，全场所有玩家禁止向场地放置黄色卡牌及蓝黄双色卡牌。",
+        "icon": "[ ● 黄 ❌ ]",
+        "forbidden_numbers": [],
+        "forbidden_colors": ["YELLOW"],
+        "forbid_rare_cards": false,
+        "forbid_blue_yellow_dual": true,
+        "affected_zone": "FIELD"
+      },
+      "revival_reward": "🎴 掠取抽牌",
+      "ability": {
+        "id": "ABILITY_MUMMY",
+        "name": "法老亡魂引渡",
+        "description": "从任意玩家牌库连续抽取 3 张卡牌加入当前手牌。"
+      },
+      "deck": [
+        {"color": "BLUE", "num": 1},
+        {"color": "RED", "num": 1},
+        {"color": "GREEN", "num": 3},
+        {"color": "RED", "num": 5},
+        {"color": "BLUE", "num": 6},
+        {"color": "BLUE", "num": 7},
+        {"color": "YELLOW", "num": 8},
+        {"type": "ABILITY", "ability": "ABILITY_MUMMY", "name": "法老亡魂引渡"}
+      ]
     }
   ]
 }
