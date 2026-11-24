@@ -8,8 +8,9 @@ enum GameMode {
 }
 
 enum Phase {
-	NORMAL,                  # 正常回合行动阶段
-	AWAITING_REVIVAL_CHOICE  # 挂起态：等待打出末张卡牌的玩家自由选择复苏神明
+	NORMAL,                      # 正常回合行动阶段
+	AWAITING_REVIVAL_CHOICE,     # 挂起态：等待打出末张卡牌的玩家自由选择复苏神明
+	AWAITING_CAMP_REWARD_TARGET  # 挂起态：等待山脉第4回清行后放置营地奖励卡
 }
 
 # 元数据与生命周期
@@ -19,6 +20,10 @@ var phase: Phase = Phase.NORMAL
 var pending_revival_row: int = -1
 var pending_revival_candidates: Array[StringName] = []
 var pending_revival_seat: int = -1
+## 挂起的待放置营地奖励卡 instance_id (-1 表示无待放置营地卡)
+var pending_camp_reward_card_id: int = -1
+## 营地奖励卡必须由该席位玩家打出
+var pending_camp_reward_seat: int = -1
 var run_config: StageRunConfig = null # 当前对局运行上下文配置
 var difficulty: StageRunConfig.Difficulty:
 	get:
@@ -328,6 +333,11 @@ func verify_state_invariants() -> Dictionary:
 			container_counts[id] = container_counts.get(id, 0) + 1
 			locations[id] = "Eternal %s Deck" % String(et.eternal_id)
 
+	# 6. 挂起的待打出营地奖励卡
+	if pending_camp_reward_card_id > 0:
+		container_counts[pending_camp_reward_card_id] = container_counts.get(pending_camp_reward_card_id, 0) + 1
+		locations[pending_camp_reward_card_id] = "PendingCampReward"
+
 	var violated_cards: Array[int] = []
 	for inst_id in container_counts.keys():
 		var c: int = container_counts[inst_id]
@@ -388,6 +398,8 @@ func serialize() -> Dictionary:
 		"pending_revival_row": pending_revival_row,
 		"pending_revival_candidates": pending_revival_candidates.map(func(c): return String(c)),
 		"pending_revival_seat": pending_revival_seat,
+		"pending_camp_reward_card_id": pending_camp_reward_card_id,
+		"pending_camp_reward_seat": pending_camp_reward_seat,
 		"turn_count": turn_count,
 		"current_seat_id": current_seat_id,
 		"is_game_over": is_game_over,
@@ -418,6 +430,8 @@ func deserialize(data: Dictionary) -> void:
 	phase = data.get("phase", Phase.NORMAL) as Phase
 	pending_revival_row = int(data.get("pending_revival_row", -1))
 	pending_revival_seat = int(data.get("pending_revival_seat", -1))
+	pending_camp_reward_card_id = int(data.get("pending_camp_reward_card_id", -1))
+	pending_camp_reward_seat = int(data.get("pending_camp_reward_seat", -1))
 	pending_revival_candidates.clear()
 	for c_str in data.get("pending_revival_candidates", []):
 		pending_revival_candidates.append(StringName(c_str))

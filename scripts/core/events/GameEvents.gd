@@ -13,6 +13,8 @@ signal eternal_revival_choice_requested(row_index: int, candidate_ids: Array[Str
 signal eternal_awakened(eternal_id: StringName, row_index: int)
 signal eternal_curse_activated(curse_id: StringName, eternal_id: StringName)
 signal eternal_curse_appeased(curse_id: StringName)
+signal camp_reward_triggered(triggering_seat: int, camp_card_id: int)
+signal camp_reward_placed(seat_id: int, target_row: int, slot: int, card_id: int)
 
 # 资源与河流事件
 signal resources_changed(available_hearts: int, spent_hearts: int, jewels: int, stars: int)

@@ -3,6 +3,8 @@ class_name ActionResolver
 extends RefCounted
 
 const ChooseRevivalEternalCommand = preload("res://scripts/core/commands/ChooseRevivalEternalCommand.gd")
+const PlayCampRewardCommand = preload("res://scripts/core/commands/PlayCampRewardCommand.gd")
+const CardFactory = preload("res://scripts/core/models/CardFactory.gd")
 
 # 调度执行命令并处理所有级联连锁反应
 static func execute_command_transactional(
@@ -33,6 +35,8 @@ static func execute_command_transactional(
 		resolve_ok = InsightResolver.resolve(state, cmd as UseInsightCommand, event_queue)
 	elif cmd is ChooseRevivalEternalCommand:
 		resolve_ok = _resolve_choose_revival(state, cmd as ChooseRevivalEternalCommand, events_hub, event_queue)
+	elif cmd is PlayCampRewardCommand:
+		resolve_ok = _resolve_play_camp_reward(state, cmd as PlayCampRewardCommand, events_hub, event_queue)
 
 	if not resolve_ok:
 		tx.rollback()
@@ -232,11 +236,26 @@ static func _handle_row_completed(
 		# 发放第 4 回封印专属奖励
 		match row_index:
 			FieldState.ROW_MOUNTAIN:
-				# 上层行封印奖励 (BUG-012): 获得【营地场地卡】，将中层洞窟（Row 1）替换为营地，彻底解除严格降序死局
-				var old_terrain: StringName = state.field.get_row_terrain(FieldState.ROW_CAVE)
-				state.field.set_row_terrain(FieldState.ROW_CAVE, FieldState.TERRAIN_CAMP)
-				if events_hub:
-					events_hub.terrain_changed.emit(FieldState.ROW_CAVE, FieldState.TERRAIN_CAMP, old_terrain, 0)
+				# 官方母本定本 (Task #81): 生成营地卡实体并挂起状态机进入强制选行交互
+				var camp_def: CardDefinition = CardFactory.get_camp_reward_definition()
+				var camp_inst: CardInstance = state.create_card_instance(camp_def)
+
+				# 检查是否有未封印且未满的可用行 (EDGE-02 / EDGE-03)
+				var has_valid_row: bool = false
+				for r in range(FieldState.ROWS_COUNT):
+					if r != FieldState.ROW_MOUNTAIN and not state.field.is_row_sealed(r) and not state.field.is_row_full(r):
+						has_valid_row = true
+						break
+
+				if has_valid_row:
+					state.phase = GameState.Phase.AWAITING_CAMP_REWARD_TARGET
+					state.pending_camp_reward_card_id = camp_inst.instance_id
+					state.pending_camp_reward_seat = triggering_seat
+					if events_hub:
+						events_hub.camp_reward_triggered.emit(triggering_seat, camp_inst.instance_id)
+				else:
+					# EDGE-03 极限兜底：无可落位行，营地卡直接移入弃牌漩涡销毁，解除挂起
+					CardZones.move_card(state, camp_inst.instance_id, CardInstance.Zone.VORTEX)
 			FieldState.ROW_CAVE:
 				# 中层行封印奖励: 恢复全队所有已消耗的心心
 				state.resources.restore_all_hearts()
@@ -297,6 +316,73 @@ static func _shuffle_array(arr: Array, rng: RandomNumberGenerator) -> void:
 		var tmp = arr[i]
 		arr[i] = arr[j]
 		arr[j] = tmp
+
+# 解析玩家放置营地奖励卡命令 (Task #81)
+static func _resolve_play_camp_reward(
+	state: GameState,
+	cmd: PlayCampRewardCommand,
+	events_hub: GameEvents,
+	event_queue: EventQueue
+) -> bool:
+	if cmd == null:
+		return false
+
+	var camp_card_id: int = state.pending_camp_reward_card_id
+	if camp_card_id <= 0:
+		return false
+
+	var target_row: int = cmd.target_row
+	var empty_slot: int = state.field.get_first_empty_slot(target_row)
+	if empty_slot == -1:
+		return false
+
+	# 1. 移动至场域目标槽位
+	var ok: bool = CardZones.move_card(
+		state,
+		camp_card_id,
+		CardInstance.Zone.FIELD,
+		{"row": target_row, "slot": empty_slot}
+	)
+	if not ok:
+		return false
+
+	# 2. 标记该行的营地突变槽位
+	state.field.set_row_camp_slot(target_row, empty_slot)
+
+	# 3. 清理待决营地卡状态
+	state.pending_camp_reward_card_id = -1
+	state.pending_camp_reward_seat = -1
+
+	# 4. 派发营地卡落位事件
+	if events_hub:
+		events_hub.camp_reward_placed.emit(cmd.seat_id, target_row, empty_slot, camp_card_id)
+
+	# 5. 检查是否恰好占满行末槽 (触发清行/复苏)
+	if state.field.is_row_trigger_slot(target_row, empty_slot):
+		var stack: Array = state.row_eternal_stacks[target_row] if (target_row >= 0 and target_row < 3) else []
+		if not stack.is_empty():
+			# 尚有未复苏神明：提取候选
+			var candidates: Array[StringName] = []
+			for sid in stack:
+				candidates.append(sid)
+
+			# 挂起进入等待选择复苏神明状态
+			state.phase = GameState.Phase.AWAITING_REVIVAL_CHOICE
+			state.pending_revival_row = target_row
+			state.pending_revival_candidates = candidates
+			state.pending_revival_seat = cmd.seat_id
+			if event_queue:
+				event_queue.push_revival_choice_requested(target_row, candidates)
+		else:
+			# 该行 3 位永恒者已全部复苏完毕，进入第 4 回封门时序
+			state.field.complete_and_seal_row(target_row)
+			if event_queue:
+				event_queue.push_row_completed(target_row, cmd.seat_id)
+			state.phase = GameState.Phase.NORMAL
+	else:
+		state.phase = GameState.Phase.NORMAL
+
+	return true
 
 # 兼容旧测试辅助方法
 static func check_all_eternals_purified_milestone(state: GameState) -> bool:

@@ -45,6 +45,10 @@ func _init(p_id: int = 0, p_def: CardDefinition = null, p_owner: int = -1) -> vo
 	if p_id > 0:
 		_active_instances[p_id] = weakref(self)
 
+# 检查是否为营地奖励卡
+func is_camp_reward() -> bool:
+	return definition != null and definition.card_type == CardDefinition.CardType.CAMP_REWARD
+
 # 检查是否为万能稀有神鹿卡 (R 牌)
 func is_rare_wild() -> bool:
 	if definition != null and definition.is_rare_wild():
@@ -55,7 +59,7 @@ func is_rare_wild() -> bool:
 
 # 获取卡牌左半侧边缘物理颜色 (打出时与左侧卡牌右边缘相接)
 func get_left_color() -> CardDefinition.CardColor:
-	if definition == null:
+	if definition == null or is_camp_reward():
 		return CardDefinition.CardColor.NONE
 	if is_rare_wild():
 		return CardDefinition.CardColor.NONE
@@ -65,7 +69,7 @@ func get_left_color() -> CardDefinition.CardColor:
 
 # 获取卡牌右半侧边缘物理颜色 (打出时与右侧卡牌左边缘相接)
 func get_right_color() -> CardDefinition.CardColor:
-	if definition == null:
+	if definition == null or is_camp_reward():
 		return CardDefinition.CardColor.NONE
 	if is_rare_wild():
 		return CardDefinition.CardColor.NONE
@@ -75,7 +79,7 @@ func get_right_color() -> CardDefinition.CardColor:
 
 # 获取经过临时修饰器修正后的实际数值
 func get_effective_number() -> int:
-	if definition == null:
+	if definition == null or is_camp_reward():
 		return 0
 	var val: int = definition.number_value
 	for mod in modifiers:
@@ -85,7 +89,7 @@ func get_effective_number() -> int:
 
 # 检查是否包含指定颜色
 func has_color(color: CardDefinition.CardColor) -> bool:
-	if definition == null:
+	if definition == null or is_camp_reward():
 		return false
 	if definition.primary_color == color or definition.secondary_color == color:
 		return true

@@ -3,6 +3,7 @@ class_name TurnLifecycleManager
 extends RefCounted
 
 const ChooseRevivalEternalCommand = preload("res://scripts/core/commands/ChooseRevivalEternalCommand.gd")
+const PlayCampRewardCommand = preload("res://scripts/core/commands/PlayCampRewardCommand.gd")
 
 var state: GameState
 var events_hub: GameEvents
@@ -40,8 +41,14 @@ func execute_action(cmd: GameCommand) -> ValidationResult:
 	if cmd is ChooseRevivalEternalCommand and cmd.seat_id < 0:
 		cmd.seat_id = state.pending_revival_seat if state.pending_revival_seat >= 0 else state.current_seat_id
 
+	# 若为营地奖励卡命令且未显式指定席位，默认匹配挂起触发席位或当前席位
+	if cmd is PlayCampRewardCommand and cmd.seat_id < 0:
+		cmd.seat_id = state.pending_camp_reward_seat if state.pending_camp_reward_seat >= 0 else state.current_seat_id
+
 	# 单人魔像模式下：沟通圆片为各魔像的即时免费技能，允许任何魔像在任何时候跨回合使用 (BUG-023)
 	if cmd is UseInsightCommand and state.game_mode == GameState.GameMode.SOLO_GOLEMS:
+		pass
+	elif (cmd is ChooseRevivalEternalCommand and cmd.seat_id == state.pending_revival_seat) or (cmd is PlayCampRewardCommand and cmd.seat_id == state.pending_camp_reward_seat):
 		pass
 	elif cmd.seat_id != state.current_seat_id:
 		return ValidationResult.failure(&"ERR_WRONG_SEAT", "非当前行动席位提交的命令")
@@ -67,6 +74,10 @@ func execute_action(cmd: GameCommand) -> ValidationResult:
 
 	# 若状态机进入等待玩家选择复苏挂起态，暂停后续手牌补足与席位轮转，等待玩家提交 ChooseRevivalEternalCommand
 	if state.phase == GameState.Phase.AWAITING_REVIVAL_CHOICE:
+		return res
+
+	# 若状态机进入等待放置营地奖励卡挂起态，暂停后续手牌补足与席位轮转，等待玩家提交 PlayCampRewardCommand
+	if state.phase == GameState.Phase.AWAITING_CAMP_REWARD_TARGET:
 		return res
 
 	# 步骤 5: 补足手牌至当前席位专属上限 (魔像 A 补至 3, 魔像 B/C 补至 2; 多人模式补至 3)

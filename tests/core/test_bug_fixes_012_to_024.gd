@@ -36,7 +36,7 @@ func _create_card(state: GameState, seat_id: int, num: int, col: CardDefinition.
 	return inst
 
 # -----------------------------------------------------------------------------
-# 【BUG-012】验证山脉第 4 回封门奖励营地场地卡替换中层洞穴行
+# 【BUG-012】验证山脉第 4 回封门奖励生成营地奖励卡实体并挂起状态机 (Task #81 官方母本定本)
 # -----------------------------------------------------------------------------
 func test_bug_012_mountain_fourth_lap_seals_and_replaces_cave_with_camp() -> void:
 	var engine := _create_test_env()
@@ -50,8 +50,10 @@ func test_bug_012_mountain_fourth_lap_seals_and_replaces_cave_with_camp() -> voi
 	state.field.complete_and_seal_row(FieldState.ROW_MOUNTAIN)
 	ActionResolver._handle_row_completed(state, FieldState.ROW_MOUNTAIN, 0, null)
 
-	# 验证中层行被替换为营地场地卡
-	assert_equal(state.field.get_row_terrain(FieldState.ROW_CAVE), FieldState.TERRAIN_CAMP, "BUG-012: 山脉第 4 回封印后中层行必须被替换为营地")
+	# 验证 Task #81 官方定本：生成待放置营地奖励卡实体并挂起状态机，不机械永久替换洞穴地形
+	assert_true(state.pending_camp_reward_card_id > 0, "BUG-012 / Task #81: 山脉第 4 回封印必须生成营地奖励卡实体")
+	assert_equal(state.phase, GameState.Phase.AWAITING_CAMP_REWARD_TARGET, "状态机必须挂起进入 AWAITING_CAMP_REWARD_TARGET")
+	assert_equal(state.pending_camp_reward_seat, 0, "营地卡获得席位必须为触发席位 0")
 	# 验证绝无塞入伪造的黄色 5 号牌
 	assert_equal(state.players[0].draw_pile.size(), deck_before_size, "BUG-012: 牌库中绝不可塞入伪造的黄色 5 号普通牌")
 

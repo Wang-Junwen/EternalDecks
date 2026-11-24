@@ -3,6 +3,7 @@ class_name RuleEngine
 extends RefCounted
 
 const ChooseRevivalEternalCommand = preload("res://scripts/core/commands/ChooseRevivalEternalCommand.gd")
+const PlayCampRewardCommand = preload("res://scripts/core/commands/PlayCampRewardCommand.gd")
 
 # 官方 8 大宝石配方常量 (每配方整局限用 1 次)
 const RECIPE_1: StringName = &"RECIPE_1" # 任意 2 手牌
@@ -55,6 +56,10 @@ static func validate_command(state: GameState, cmd: GameCommand) -> ValidationRe
 	elif cmd is ChooseRevivalEternalCommand:
 		var choose_cmd: ChooseRevivalEternalCommand = cmd as ChooseRevivalEternalCommand
 		return validate_choose_revival(state, choose_cmd)
+
+	elif cmd is PlayCampRewardCommand:
+		var camp_cmd: PlayCampRewardCommand = cmd as PlayCampRewardCommand
+		return PlacementValidator.validate_camp_reward_placement(state, camp_cmd.seat_id, camp_cmd.target_row)
 
 	return ValidationResult.failure(&"ERR_UNKNOWN_COMMAND_TYPE", "未知的命令类型")
 
@@ -480,6 +485,14 @@ static func get_legal_actions(state: GameState, seat_id: int) -> Array[GameComma
 		if state.pending_revival_seat < 0 or state.pending_revival_seat == seat_id:
 			for et_id in state.pending_revival_candidates:
 				legal_actions.append(ChooseRevivalEternalCommand.new(state.pending_revival_row, et_id, seat_id))
+		return legal_actions
+
+	# 若当前处于等待营地奖励卡放置挂起态，唯一合法的行动为 PlayCampRewardCommand
+	if state.phase == GameState.Phase.AWAITING_CAMP_REWARD_TARGET:
+		if state.pending_camp_reward_seat < 0 or state.pending_camp_reward_seat == seat_id:
+			for r in range(FieldState.ROWS_COUNT):
+				if PlacementValidator.validate_camp_reward_placement(state, seat_id, r).is_valid:
+					legal_actions.append(PlayCampRewardCommand.new(seat_id, r))
 		return legal_actions
 
 	var player: PlayerState = state.get_player(seat_id)

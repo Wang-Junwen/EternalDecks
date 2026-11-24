@@ -53,6 +53,9 @@ var lake_states: Array[Dictionary] = [
 	{"pending": true, "last_color": -1}
 ]
 
+## 每行营地卡所在的物理槽位索引（-1 表示该行当前无营地卡）
+var row_camp_slots: Array[int] = [-1, -1, -1]
+
 func _init() -> void:
 	reset()
 
@@ -74,6 +77,27 @@ func reset() -> void:
 		{"pending": true, "last_color": -1},
 		{"pending": true, "last_color": -1}
 	]
+	row_camp_slots = [-1, -1, -1]
+
+## 获取指定行营地卡所在插槽索引 (-1 表示该行无营地卡)
+func get_row_camp_slot(row: int) -> int:
+	if row < 0 or row >= ROWS_COUNT:
+		return -1
+	return row_camp_slots[row]
+
+## 设置指定行营地卡插槽
+func set_row_camp_slot(row: int, slot: int) -> void:
+	if row >= 0 and row < ROWS_COUNT:
+		row_camp_slots[row] = slot
+
+## 判断指定槽位是否处于营地规则覆盖区 (营地卡自身及右侧后续所有槽位)
+func is_slot_under_camp_rule(row: int, slot: int) -> bool:
+	if row < 0 or row >= ROWS_COUNT:
+		return false
+	var camp_slot: int = row_camp_slots[row]
+	if camp_slot == -1:
+		return false
+	return slot >= camp_slot
 
 # 获取指定行当前卡槽容量 (4 ➔ 5 ➔ 6 格)
 func get_row_capacity(row: int) -> int:
@@ -154,6 +178,7 @@ func complete_and_clear_row(row: int) -> Array[int]:
 			cleared_cards.append(cid)
 		grid[row][s] = -1
 
+	row_camp_slots[row] = -1 # 彻底注销营地卡槽位，恢复原地形
 	row_laps[row] += 1
 	return cleared_cards
 
@@ -283,7 +308,8 @@ func serialize() -> Dictionary:
 		"row_sealed": row_sealed.duplicate(),
 		"row_terrains": row_terrains.duplicate(),
 		"terrain_decks": decks_data,
-		"lake_states": lake_states.duplicate(true)
+		"lake_states": lake_states.duplicate(true),
+		"row_camp_slots": row_camp_slots.duplicate()
 	}
 
 # 反序列化
@@ -337,3 +363,10 @@ func deserialize(data: Dictionary) -> void:
 			{"pending": true, "last_color": -1},
 			{"pending": true, "last_color": -1}
 		]
+
+	if data.has("row_camp_slots"):
+		row_camp_slots.clear()
+		for cs in data.get("row_camp_slots", [-1, -1, -1]):
+			row_camp_slots.append(int(cs))
+	else:
+		row_camp_slots = [-1, -1, -1]
