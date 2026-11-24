@@ -128,10 +128,12 @@ func test_qa_74_2_stage_ability_slot_high_frequency_switching() -> void:
 
 	# 快速来回切换 6 次：数字牌 -> 能力牌 -> 数字牌 -> 能力牌 -> 数字牌 -> 取消
 	for cycle in range(3):
+		board_view.state_machine.cancel_to_idle()
 		# 1. 选中普通数字牌
 		board_view.state_machine.on_hand_card_clicked(num_card.instance_id)
 		assert_false(board_view.stage_ability_slot.is_legal, "选中数字牌时关卡插槽绝不能高亮 (Cycle %d)" % cycle)
 		
+		board_view.state_machine.cancel_to_idle()
 		# 2. 选中能力牌
 		board_view.state_machine.on_hand_card_clicked(ab_card.instance_id)
 		assert_true(board_view.stage_ability_slot.is_legal, "选中能力牌时关卡插槽必须被激活高亮 (Cycle %d)" % cycle)
