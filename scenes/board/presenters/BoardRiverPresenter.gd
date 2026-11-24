@@ -109,6 +109,9 @@ func _refresh_rare_slot(slot: CardSlot, state: GameState) -> void:
 		for card in display_cards:
 			var cv := view.create_card_view_for_instance(card)
 			if cv != null:
+				if "is_interactive" in cv:
+					cv.is_interactive = false
+				cv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				views.append(cv)
 		slot.set_stacked_card_views(views, Vector2(8, -4))
 

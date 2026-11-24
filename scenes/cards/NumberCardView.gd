@@ -66,6 +66,15 @@ func _get_drag_data(_at_position: Vector2) -> Variant:
 	if not is_interactive or is_rotating:
 		return null
 		
+	# 严防槽位或展台卡牌拖拽：回溯父级，若属于奖励展台或河流槽位，绝对禁止拖拽
+	var p: Node = get_parent()
+	while p != null:
+		if p.get("is_special_reward_slot") == true:
+			return null
+		if p.name == "RiverSlot" or p.name.begins_with("RiverSlot"):
+			return null
+		p = p.get_parent()
+		
 	# 点击激活状态机进入出牌/选中态（若尚未选中才激活，严防重复发射导致反选取消，BUG-006）
 	if not is_selected:
 		card_clicked.emit(self)

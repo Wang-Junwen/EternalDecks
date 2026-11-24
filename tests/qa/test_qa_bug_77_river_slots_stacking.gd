@@ -208,6 +208,11 @@ func test_qa_77_3_stacked_rare_cards_visual_geometry_and_styling() -> void:
 		assert_equal(ncv.corner_num_label.get_theme_color("font_color"), ThemeStyles.COLOR_RARE_DIAMOND_WHITE, "叠放卡牌 %d 数值必须为星钻银白" % i)
 		assert_equal(ncv.corner_suit_label.get_theme_color("font_color"), ThemeStyles.COLOR_RARE_AURA_CYAN, "叠放卡牌 %d 图腾必须为极光冰青" % i)
 
+		# 验证防御拖拽与事件穿透：绝不可触发拖拽，mouse_filter 必须为 IGNORE
+		assert_false(ncv.is_interactive, "叠放卡牌 %d 必须禁用交互 (is_interactive == false)" % i)
+		assert_equal(ncv.mouse_filter, Control.MOUSE_FILTER_IGNORE, "叠放卡牌 %d 必须完全忽略鼠标事件" % i)
+		assert_equal(ncv._get_drag_data(Vector2.ZERO), null, "叠放卡牌 %d 拖拽数据必须严格返回 null (严禁拖拽)" % i)
+
 	await _unmount_and_free(board)
 
 # ==============================================================================
