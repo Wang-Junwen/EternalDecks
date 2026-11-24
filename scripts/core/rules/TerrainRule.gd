@@ -25,6 +25,7 @@ static func validate_terrain_rule(
 
 	var terrain: StringName = state.field.get_row_terrain(row) if (state and state.field) else FieldState.TERRAIN_CAMP
 	var in_num: int = incoming_card.get_effective_number()
+	var prev_inferred_num: int = get_inferred_number_at_slot(state, row, slot - 1) if (slot > 0 and state != null) else (prev_card.get_effective_number() if prev_card else 0)
 
 	match terrain:
 		FieldState.TERRAIN_CAMP:
@@ -32,27 +33,27 @@ static func validate_terrain_rule(
 			return ValidationResult.success()
 
 		FieldState.TERRAIN_MOUNTAIN:
-			# 山脉：严格升序 (首槽不限制，非首槽必须严格单调递增；R 牌万能通配且极值 9 右侧破限免检)
+			# 山脉：严格升序 (首槽不限制，非首槽必须严格单调递增；R 牌出牌瞬间免检，但落地后推导为法定数值约束后续卡牌)
 			if incoming_card.is_rare_wild():
 				return ValidationResult.success()
 			if slot > 0 and prev_card != null:
-				if not prev_card.is_rare_wild() and in_num <= prev_card.get_effective_number():
+				if in_num <= prev_inferred_num:
 					return ValidationResult.failure(
 						&"ERR_MOUNTAIN_NOT_ASC",
 						"违反山脉地形规则（必须递增）",
-						"新放置卡牌的数值必须严格大于左侧卡牌"
+						"新放置卡牌数值必须严格大于左侧卡牌（当前需大于 %d）" % prev_inferred_num
 					)
 
 		FieldState.TERRAIN_CAVE:
-			# 洞穴：严格降序 (首槽不限制，非首槽必须严格单调递减；R 牌万能通配且极值 1 右侧破限免检)
+			# 洞穴：严格降序 (首槽不限制，非首槽必须严格单调递减；R 牌出牌瞬间免检，但落地后推导为法定数值约束后续卡牌)
 			if incoming_card.is_rare_wild():
 				return ValidationResult.success()
 			if slot > 0 and prev_card != null:
-				if not prev_card.is_rare_wild() and in_num >= prev_card.get_effective_number():
+				if in_num >= prev_inferred_num:
 					return ValidationResult.failure(
 						&"ERR_CAVE_NOT_DESC",
 						"违反洞穴地形规则（必须递减）",
-						"新放置卡牌的数值必须严格小于左侧卡牌"
+						"新放置卡牌数值必须严格小于左侧卡牌（当前需小于 %d）" % prev_inferred_num
 					)
 
 		FieldState.TERRAIN_GRASSLAND:
@@ -275,3 +276,39 @@ static func _get_expected_lake_colors(
 			expected_results.append(nxt)
 
 	return expected_results
+
+## 推导指定插槽上卡牌落地后的法定代表数值 (R 牌万能推导)
+static func get_inferred_number_at_slot(state: GameState, row: int, slot: int) -> int:
+	if state == null or state.field == null or slot < 0:
+		return 0
+	var card_id: int = state.field.get_card_at(row, slot)
+	if card_id == -1:
+		return 0
+	var card: CardInstance = state.get_card(card_id)
+	if card == null:
+		return 0
+	if not card.is_rare_wild():
+		return card.get_effective_number()
+
+	# 卡牌是 R 牌，根据地形和前序上下文推导其落地数值
+	var terrain: StringName = state.field.get_row_terrain(row)
+	if terrain == FieldState.TERRAIN_MOUNTAIN:
+		if slot == 0:
+			return 1
+		else:
+			var prev_val: int = get_inferred_number_at_slot(state, row, slot - 1)
+			return mini(prev_val + 1, 9)
+	elif terrain == FieldState.TERRAIN_CAVE:
+		if slot == 0:
+			return 9
+		else:
+			var prev_val: int = get_inferred_number_at_slot(state, row, slot - 1)
+			return maxi(prev_val - 1, 1)
+	elif terrain == FieldState.TERRAIN_DESERT:
+		if slot == 0:
+			return 1
+		else:
+			var prev_val: int = get_inferred_number_at_slot(state, row, slot - 1)
+			return prev_val + 1
+	else:
+		return card.get_effective_number()
