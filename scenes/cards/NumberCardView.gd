@@ -9,6 +9,7 @@ signal card_rotated(card_view: NumberCardView)
 @export var number_value: int = 1
 @export var primary_color: CardDefinition.CardColor = CardDefinition.CardColor.RED
 @export var secondary_color: CardDefinition.CardColor = CardDefinition.CardColor.NONE
+@export var is_rare_wild: bool = false
 
 var is_selected: bool = false
 var is_interactive: bool = true
@@ -40,13 +41,15 @@ func setup_from_instance(card: CardInstance) -> void:
 	if card == null or card.definition == null:
 		return
 	card_instance_id = card.instance_id
+	is_rare_wild = card.is_rare_wild()
 	number_value = card.get_effective_number()
 	primary_color = card.definition.primary_color
 	secondary_color = card.definition.secondary_color
 	_update_view()
 
-func setup(p_id: int, p_num: int, p_color: CardDefinition.CardColor, p_sec_color: CardDefinition.CardColor = CardDefinition.CardColor.NONE) -> void:
+func setup(p_id: int, p_num: int, p_color: CardDefinition.CardColor, p_sec_color: CardDefinition.CardColor = CardDefinition.CardColor.NONE, p_is_rare_wild: bool = false) -> void:
 	card_instance_id = p_id
+	is_rare_wild = p_is_rare_wild
 	number_value = p_num
 	primary_color = p_color
 	secondary_color = p_sec_color
@@ -81,8 +84,12 @@ func _get_drag_data(_at_position: Vector2) -> Variant:
 	preview.add_child(preview_panel)
 	
 	var center_lbl := Label.new()
-	center_lbl.text = "%s%s" % [str(number_value), ThemeStyles.get_suit_symbol(primary_color)]
-	center_lbl.add_theme_color_override("font_color", ThemeStyles.get_suit_color(primary_color))
+	if is_rare_wild:
+		center_lbl.text = "R✦"
+		center_lbl.add_theme_color_override("font_color", ThemeStyles.COLOR_GOLD_ACCENT)
+	else:
+		center_lbl.text = "%s%s" % [str(number_value), ThemeStyles.get_suit_symbol(primary_color)]
+		center_lbl.add_theme_color_override("font_color", ThemeStyles.get_suit_color(primary_color))
 	center_lbl.add_theme_font_size_override("font_size", 20)
 	center_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	center_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -109,8 +116,8 @@ func rotate_colors(animated: bool = true) -> void:
 	if is_rotating:
 		return
 		
-	if secondary_color == CardDefinition.CardColor.NONE:
-		# 单色牌产生弹性左右阻尼摆动 (Wobble)
+	if is_rare_wild or secondary_color == CardDefinition.CardColor.NONE:
+		# 单色牌与万能神鹿 R 牌产生弹性左右阻尼摆动 (Wobble)
 		if animated and is_inside_tree():
 			CardAnimator.wobble_card(self, get_tree())
 		return
@@ -135,6 +142,30 @@ func rotate_colors(animated: bool = true) -> void:
 
 func _update_view() -> void:
 	if not is_inside_tree() or bg_panel == null:
+		return
+		
+	if is_rare_wild:
+		var gold_col: Color = ThemeStyles.COLOR_GOLD_ACCENT
+		var rare_text: String = "R"
+		var deer_sym: String = "✦"
+		
+		corner_num_label.text = rare_text
+		corner_num_label.add_theme_color_override("font_color", gold_col)
+		
+		corner_suit_label.text = deer_sym
+		corner_suit_label.add_theme_color_override("font_color", gold_col)
+		
+		center_num_label.text = rare_text
+		center_num_label.add_theme_color_override("font_color", gold_col)
+		
+		bottom_suit_label.text = deer_sym
+		bottom_suit_label.add_theme_color_override("font_color", gold_col)
+		bottom_num_label.text = rare_text
+		bottom_num_label.add_theme_color_override("font_color", gold_col)
+		
+		tooltip_text = "【稀有卡牌】万能长角神鹿 (R牌)\n✦ 万能通配：可作为任意数字 (1~9) 与任意五色卡牌打入场地或用于宝石合成"
+		_update_style()
+		queue_redraw()
 		return
 		
 	var main_col: Color = ThemeStyles.get_suit_color(primary_color)
@@ -177,17 +208,28 @@ func _update_style() -> void:
 	if is_selected:
 		border_color = ThemeStyles.COLOR_HIGHLIGHT_SELECT
 		border_width = 3
+	elif is_rare_wild:
+		border_color = ThemeStyles.COLOR_GOLD_ACCENT
+		border_width = 2
 		
 	var sb := ThemeStyles.create_card_base_style(ThemeStyles.COLOR_IVORY_PAPER, border_color, 6)
 	sb.set_border_width_all(border_width)
 	if is_selected:
 		sb.shadow_color = Color(1.0, 0.82, 0.4, 0.6)
 		sb.shadow_size = 8
+	elif is_rare_wild:
+		sb.shadow_color = Color(0.95, 0.78, 0.25, 0.5)
+		sb.shadow_size = 7
 	bg_panel.add_theme_stylebox_override("panel", sb)
 
 func _draw() -> void:
+	# 万能神鹿 R 牌：绘制内圈雅致古金边框
+	if is_rare_wild:
+		var inner_rect := Rect2(Vector2(3, 3), size - Vector2(6, 6))
+		draw_rect(inner_rect, Color(0.95, 0.78, 0.25, 0.35), false, 1.2)
+		
 	# 双色牌支持：绘制右上角对角对切色块与金线
-	if secondary_color != CardDefinition.CardColor.NONE:
+	elif secondary_color != CardDefinition.CardColor.NONE:
 		var sec_col: Color = ThemeStyles.get_suit_color(secondary_color)
 		sec_col.a = 0.32
 		var tri := PackedVector2Array([
@@ -200,8 +242,8 @@ func _draw() -> void:
 		
 	# 选中状态下向四周投射微弱色彩束光晕
 	if is_selected:
-		var col := ThemeStyles.get_suit_color(primary_color)
-		col.a = 0.12
+		var col: Color = ThemeStyles.COLOR_GOLD_ACCENT if is_rare_wild else ThemeStyles.get_suit_color(primary_color)
+		col.a = 0.15
 		draw_rect(Rect2(Vector2.ZERO, size), col, false, 2.0)
 
 func _on_mouse_entered() -> void:
