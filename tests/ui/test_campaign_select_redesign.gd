@@ -153,7 +153,8 @@ func test_single_path_streamlined_embark_flow() -> void:
 	# 2. 验证横向暗金滚动条规范
 	var h_bar := select_screen.stage_carousel.get_h_scroll_bar()
 	assert_not_null(h_bar, "画卷滚动容器必须包含横向滚动条")
-	assert_equal(h_bar.custom_minimum_size.y, 6.0, "横向滚动条轨道高度必须严格遵循 PRD 6px 扁平暗金规格")
+	assert_equal(select_screen.stage_carousel.horizontal_scroll_mode, ScrollContainer.SCROLL_MODE_SHOW_NEVER, "水平滚动模式必须强制为 SCROLL_MODE_SHOW_NEVER 彻底隐形")
+	assert_false(h_bar.visible, "横向滚动条必须彻底隐藏不可见，杜绝任何丑陋滚动条露面")
 	
 	# 3. 点击 Stage A 卡片，直通呼出一体化 StageBriefingDialog
 	var card_a: StageCard = select_screen.card_nodes["STAGE_A"]
