@@ -21,7 +21,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 0
-color = Color(0, 0, 0, 0.75)
+color = Color(0.02, 0.03, 0.06, 0.88)
 
 [node name="CenterContainer" type="CenterContainer" parent="."]
 layout_mode = 1
@@ -33,7 +33,7 @@ grow_vertical = 2
 mouse_filter = 2
 
 [node name="Panel" type="Panel" parent="CenterContainer"]
-custom_minimum_size = Vector2(580, 360)
+custom_minimum_size = Vector2(880, 560)
 layout_mode = 2
 mouse_filter = 1
 
@@ -45,45 +45,136 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-theme_override_constants/margin_left = 32
+theme_override_constants/margin_left = 36
 theme_override_constants/margin_top = 28
-theme_override_constants/margin_right = 32
+theme_override_constants/margin_right = 36
 theme_override_constants/margin_bottom = 28
 
 [node name="VBox" type="VBoxContainer" parent="CenterContainer/Panel/Margin"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 12
 alignment = 1
 
 [node name="TitleLabel" type="Label" parent="CenterContainer/Panel/Margin/VBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 24
-text = "★ 战 役 胜 利 ★"
+theme_override_font_sizes/font_size = 28
+text = "★ 永恒辉映 · 战役大捷 ★"
 horizontal_alignment = 1
 
 [node name="BannerLabel" type="Label" parent="CenterContainer/Panel/Margin/VBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 14
-text = "✦ NATURE STAR 封 印 解 除 ✦"
+theme_override_font_sizes/font_size = 16
+text = "✦ 自然之星 (Stage A) · 战役大捷 ✦"
 horizontal_alignment = 1
 
-[node name="DescLabel" type="Label" parent="CenterContainer/Panel/Margin/VBox"]
-custom_minimum_size = Vector2(500, 56)
+[node name="AchievementPanel" type="PanelContainer" parent="CenterContainer/Panel/Margin/VBox"]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_colors/font_color = Color(0.85, 0.85, 0.85, 1)
-theme_override_font_sizes/font_size = 13
-text = "三位魔像默契协同，成功收集全部 4 颗自然之星！"
+
+[node name="DescLabel" type="Label" parent="CenterContainer/Panel/Margin/VBox/AchievementPanel"]
+custom_minimum_size = Vector2(760, 64)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.95, 0.96, 1)
+theme_override_font_sizes/font_size = 15
+text = "在炼金术士的精密指引下，阿尔法、贝塔、伽马三台魔像默契共鸣，成功收集全部 4 颗黄金自然之星！沉睡的森林重新焕发生机！"
 horizontal_alignment = 1
 vertical_alignment = 1
 autowrap_mode = 3
 
+[node name="StatsMatrix" type="HBoxContainer" parent="CenterContainer/Panel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="TargetBox" type="VBoxContainer" parent="CenterContainer/Panel/Margin/VBox/StatsMatrix"]
+custom_minimum_size = Vector2(170, 60)
+layout_mode = 2
+theme_override_constants/separation = 4
+alignment = 1
+
+[node name="TitleLabel" type="Label" parent="CenterContainer/Panel/Margin/VBox/StatsMatrix/TargetBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.6, 0.65, 0.72, 1)
+theme_override_font_sizes/font_size = 12
+text = "战役目标"
+horizontal_alignment = 1
+
+[node name="ValLabel" type="Label" parent="CenterContainer/Panel/Margin/VBox/StatsMatrix/TargetBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "★ 4/4"
+horizontal_alignment = 1
+
+[node name="TurnsBox" type="VBoxContainer" parent="CenterContainer/Panel/Margin/VBox/StatsMatrix"]
+custom_minimum_size = Vector2(170, 60)
+layout_mode = 2
+theme_override_constants/separation = 4
+alignment = 1
+
+[node name="TitleLabel" type="Label" parent="CenterContainer/Panel/Margin/VBox/StatsMatrix/TurnsBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.6, 0.65, 0.72, 1)
+theme_override_font_sizes/font_size = 12
+text = "耗费回合"
+horizontal_alignment = 1
+
+[node name="ValLabel" type="Label" parent="CenterContainer/Panel/Margin/VBox/StatsMatrix/TurnsBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "15 回合"
+horizontal_alignment = 1
+
+[node name="DiffBox" type="VBoxContainer" parent="CenterContainer/Panel/Margin/VBox/StatsMatrix"]
+custom_minimum_size = Vector2(170, 60)
+layout_mode = 2
+theme_override_constants/separation = 4
+alignment = 1
+
+[node name="TitleLabel" type="Label" parent="CenterContainer/Panel/Margin/VBox/StatsMatrix/DiffBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.6, 0.65, 0.72, 1)
+theme_override_font_sizes/font_size = 12
+text = "战役难度"
+horizontal_alignment = 1
+
+[node name="ValLabel" type="Label" parent="CenterContainer/Panel/Margin/VBox/StatsMatrix/DiffBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "新手"
+horizontal_alignment = 1
+
+[node name="RankBox" type="VBoxContainer" parent="CenterContainer/Panel/Margin/VBox/StatsMatrix"]
+custom_minimum_size = Vector2(170, 60)
+layout_mode = 2
+theme_override_constants/separation = 4
+alignment = 1
+
+[node name="TitleLabel" type="Label" parent="CenterContainer/Panel/Margin/VBox/StatsMatrix/RankBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.6, 0.65, 0.72, 1)
+theme_override_font_sizes/font_size = 12
+text = "综合评级"
+horizontal_alignment = 1
+
+[node name="ValLabel" type="Label" parent="CenterContainer/Panel/Margin/VBox/StatsMatrix/RankBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "RANK S\n至臻神契"
+horizontal_alignment = 1
+
 [node name="StatsLabel" type="Label" parent="CenterContainer/Panel/Margin/VBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.7, 0.75, 0.8, 1)
+theme_override_colors/font_color = Color(0.58, 0.64, 0.72, 1)
 theme_override_font_sizes/font_size = 13
-text = "共历经 12 回合 | 收集星星: 4/4"
+text = "★ 战役目标: 收集黄金星星 4/4 | 耗费回合: 15 回合 | 战役难度: 新手"
+horizontal_alignment = 1
+
+[node name="UnlockNoticeLabel" type="Label" parent="CenterContainer/Panel/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.22, 0.74, 0.97, 1)
+theme_override_font_sizes/font_size = 14
+text = "🔓 新战役解锁：【Stage B - 幽灵镇】暗金锁链已粉碎，可随时前往挑战！"
 horizontal_alignment = 1
 
 [node name="ButtonHBox" type="HBoxContainer" parent="CenterContainer/Panel/Margin/VBox"]
@@ -92,13 +183,19 @@ theme_override_constants/separation = 16
 alignment = 1
 
 [node name="RestartBtn" type="Button" parent="CenterContainer/Panel/Margin/VBox/ButtonHBox"]
-custom_minimum_size = Vector2(180, 42)
+custom_minimum_size = Vector2(180, 44)
 layout_mode = 2
 theme_override_font_sizes/font_size = 15
-text = "再战一局"
+text = "↺ 再战一局"
 
 [node name="StageSelectBtn" type="Button" parent="CenterContainer/Panel/Margin/VBox/ButtonHBox"]
-custom_minimum_size = Vector2(180, 42)
+custom_minimum_size = Vector2(180, 44)
 layout_mode = 2
 theme_override_font_sizes/font_size = 15
-text = "返回关卡选择 🗺"
+text = "🗺 关卡大地图"
+
+[node name="NextStageBtn" type="Button" parent="CenterContainer/Panel/Margin/VBox/ButtonHBox"]
+custom_minimum_size = Vector2(220, 44)
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "⚔ 前往下一关卡 (Stage B)"

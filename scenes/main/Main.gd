@@ -116,6 +116,11 @@ func start_gameplay(stage_id: String, seed_val: int = 0) -> void:
 	add_child(game_over_dialog)
 	game_over_dialog.restart_requested.connect(func(): start_gameplay(stage_id, randi()))
 	game_over_dialog.stage_select_requested.connect(show_stage_select_screen)
+	game_over_dialog.next_stage_requested.connect(func(nxt_id: String):
+		if current_run_config != null:
+			current_run_config.stage_id = StringName(nxt_id)
+		start_gameplay(nxt_id, randi())
+	)
 
 func _on_game_victory(_reason: String) -> void:
 	if engine:
@@ -125,9 +130,11 @@ func _on_game_victory(_reason: String) -> void:
 		# 持久化存档
 		router.record_stage_victory(router.current_stage_id, stars, turns)
 		if game_over_dialog:
-			game_over_dialog.show_victory(turns, stars)
+			var ctx := SettlementContext.create_context(true, current_run_config, turns, stars)
+			game_over_dialog.show_victory_context(ctx)
 
 func _on_game_defeat(_seat: int, reason: String) -> void:
 	if game_over_dialog and engine:
 		var st := engine.get_state()
-		game_over_dialog.show_defeat(reason, st.turn_count)
+		var ctx := SettlementContext.create_context(false, current_run_config, st.turn_count, 0, reason)
+		game_over_dialog.show_defeat_context(ctx)

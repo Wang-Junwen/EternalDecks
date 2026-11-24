@@ -17,8 +17,14 @@ var id: StringName:
 	set(v):
 		eternal_id = StringName(v)
 var eternal_name: String = ""
+var code: String = ""                   # 阵营代码 (如 "A-1", "B-2")
+var title: String = ""                  # 神圣尊号 (如 "烈焰涅槃之神")
+var en_name: String = ""                # 英文名称 (如 "Phoenix")
 var group: StringName = &""             # 组别: &"A", &"B", &"C"
 var row_index: int = 0
+var theme_color: Color = Color.WHITE    # 阵营统一基准主题色
+var curse_icon: String = ""             # 诅咒简标 (如 "[ 1 ❌ ]")
+var revival_reward: String = ""         # 复苏达成奖励说明 (如 "★ 1 星")
 var status: Status = Status.UNREVIVED
 var shrine_slot: int = -1               # 入驻复苏神殿的神座索引 (0~8 对应 Slot 1~9)，未入驻为 -1
 
@@ -96,6 +102,32 @@ func _init(p_id: StringName = &"", p_name: String = "", p_group_or_row = &"", p_
 	forbid_red_green_dual = false
 	forbid_blue_yellow_dual = false
 	exclusive_deck = []
+	sync_from_database()
+
+## 从权威元数据库同步补齐元数据
+func sync_from_database() -> void:
+	if eternal_id == &"":
+		return
+	var meta: Dictionary = EternalDatabase.get_eternal(eternal_id)
+	if meta.is_empty():
+		return
+	if code == "":
+		code = meta.get("code", "")
+	if title == "":
+		title = meta.get("title", "")
+	if en_name == "":
+		en_name = meta.get("en_name", "")
+	if eternal_name == "":
+		eternal_name = meta.get("name", "")
+	if group == &"":
+		group = meta.get("group", &"")
+	theme_color = meta.get("theme_color", Color.WHITE)
+	if curse_icon == "":
+		curse_icon = meta.get("curse_icon", "")
+	if revival_reward == "":
+		revival_reward = meta.get("revival_reward", "")
+	if curse_description == "":
+		curse_description = meta.get("curse_description", "")
 
 # 诅咒是否处于激活生效状态 (已入驻神殿且未被宝石供奉)
 func is_curse_active() -> bool:
@@ -127,10 +159,15 @@ func serialize() -> Dictionary:
 
 	return {
 		"eternal_id": String(eternal_id),
+		"code": code,
+		"title": title,
+		"en_name": en_name,
 		"eternal_name": eternal_name,
 		"curse_name": curse_name,
 		"curse": curse_name,
 		"curse_id": String(curse_id),
+		"curse_icon": curse_icon,
+		"revival_reward": revival_reward,
 		"group": String(group),
 		"row_index": row_index,
 		"status": int(status),
@@ -147,9 +184,14 @@ func serialize() -> Dictionary:
 # 反序列化
 func deserialize(data: Dictionary) -> void:
 	eternal_id = StringName(data.get("eternal_id", ""))
+	code = data.get("code", "")
+	title = data.get("title", "")
+	en_name = data.get("en_name", "")
 	eternal_name = data.get("eternal_name", "")
 	curse_name = data.get("curse_name", data.get("curse", eternal_name + " 之诅"))
 	curse_id = StringName(data.get("curse_id", ""))
+	curse_icon = data.get("curse_icon", "")
+	revival_reward = data.get("revival_reward", "")
 	group = StringName(data.get("group", ""))
 	row_index = data.get("row_index", 0)
 	status = data.get("status", Status.UNREVIVED) as Status
@@ -170,3 +212,5 @@ func deserialize(data: Dictionary) -> void:
 	exclusive_deck.clear()
 	for id in data.get("exclusive_deck", []):
 		exclusive_deck.append(int(id))
+	
+	sync_from_database()
