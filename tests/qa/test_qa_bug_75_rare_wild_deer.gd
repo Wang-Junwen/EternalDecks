@@ -149,13 +149,14 @@ func test_qa_75_2_authentic_r_sparkle_visual_styling() -> void:
 	assert_equal(view.corner_suit_label.text, "✦", "左上角花色必须精准呈现星芒 ✦")
 	assert_equal(view.bottom_suit_label.text, "✦", "右下角花色必须精准呈现星芒 ✦")
 
-	# 3. 古金文字主题色核验
-	var gold_col: Color = ThemeStyles.COLOR_GOLD_ACCENT
-	assert_equal(view.corner_num_label.get_theme_color("font_color"), gold_col, "左上角字母 R 必须使用古金色")
-	assert_equal(view.corner_suit_label.get_theme_color("font_color"), gold_col, "左上角星芒 ✦ 必须使用古金色")
-	assert_equal(view.center_num_label.get_theme_color("font_color"), gold_col, "中心字母 R 必须使用古金色")
-	assert_equal(view.bottom_num_label.get_theme_color("font_color"), gold_col, "右下角字母 R 必须使用古金色")
-	assert_equal(view.bottom_suit_label.get_theme_color("font_color"), gold_col, "右下角星芒 ✦ 必须使用古金色")
+	# 3. 极光星钻与冰青主题色核验 (Task #75 返工：彻底杜绝偏黄古金与黄色混淆)
+	var white_col: Color = ThemeStyles.COLOR_RARE_DIAMOND_WHITE
+	var cyan_col: Color = ThemeStyles.COLOR_RARE_AURA_CYAN
+	assert_equal(view.corner_num_label.get_theme_color("font_color"), white_col, "左上角字母 R 必须使用星钻耀白色")
+	assert_equal(view.corner_suit_label.get_theme_color("font_color"), cyan_col, "左上角星芒 ✦ 必须使用极光冰青色")
+	assert_equal(view.center_num_label.get_theme_color("font_color"), white_col, "中心字母 R 必须使用星钻耀白色")
+	assert_equal(view.bottom_num_label.get_theme_color("font_color"), white_col, "右下角字母 R 必须使用星钻耀白色")
+	assert_equal(view.bottom_suit_label.get_theme_color("font_color"), cyan_col, "右下角星芒 ✦ 必须使用极光冰青色")
 
 	# 4. 专属 Tooltip 必须符合桌游母本规范说明
 	assert_true(view.tooltip_text.contains("【稀有卡牌】万能长角神鹿 (R牌)"), "Tooltip 标题必须包含【稀有卡牌】万能长角神鹿 (R牌)")
@@ -166,18 +167,18 @@ func test_qa_75_2_authentic_r_sparkle_visual_styling() -> void:
 	# 5. 边框样式与选中高亮生命周期
 	var sb = view.bg_panel.get_theme_stylebox("panel") as StyleBoxFlat
 	assert_true(sb != null, "bg_panel 必须应用 StyleBoxFlat")
-	assert_equal(sb.border_color, gold_col, "未选中态下边框色必须为古金色")
-	assert_equal(sb.border_width_left, 2, "未选中态下金色边框宽度必须为 2")
+	assert_equal(sb.border_color, cyan_col, "未选中态下边框色必须为极光冰青色")
+	assert_equal(sb.border_width_left, 2, "未选中态下极光边框宽度必须为 2")
 
 	# 选中状态切换
 	view.set_selected(true)
 	var sb_selected = view.bg_panel.get_theme_stylebox("panel") as StyleBoxFlat
-	assert_equal(sb_selected.border_color, ThemeStyles.COLOR_HIGHLIGHT_SELECT, "选中后边框色必须切换为高亮色")
+	assert_equal(sb_selected.border_color, Color(1.0, 1.0, 1.0, 0.95), "选中后边框色必须切换为极光高亮纯白色")
 	assert_equal(sb_selected.border_width_left, 3, "选中后边框宽度必须变为 3")
 
 	view.set_selected(false)
 	var sb_restored = view.bg_panel.get_theme_stylebox("panel") as StyleBoxFlat
-	assert_equal(sb_restored.border_color, gold_col, "取消选中后边框色必须恢复为古金色")
+	assert_equal(sb_restored.border_color, cyan_col, "取消选中后边框色必须恢复为极光冰青色")
 
 	await _unmount_and_free(view)
 

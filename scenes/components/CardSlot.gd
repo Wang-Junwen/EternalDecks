@@ -53,12 +53,16 @@ func setup(p_row: int, p_slot: int, p_is_river: bool = false) -> void:
 func set_as_reward_slot(reward: bool, label_text: String = "✦ R牌池 ✦") -> void:
 	is_special_reward_slot = reward
 	is_legal = false
+	if reward:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+	else:
+		mouse_filter = Control.MOUSE_FILTER_STOP
 	if guide_label != null:
 		guide_label.text = label_text
 	_update_style()
 
 func set_legal(legal: bool) -> void:
-	if is_special_reward_slot:
+	if is_special_reward_slot or (is_river and slot_index == 5):
 		is_legal = false
 		return
 	is_legal = legal
@@ -67,7 +71,7 @@ func set_legal(legal: bool) -> void:
 # --- OPT-004: 原生拖放接收 (Drag & Drop Receiver) ---
 
 func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
-	if is_special_reward_slot:
+	if is_special_reward_slot or (is_river and slot_index == 5):
 		return false
 	if not (data is Dictionary and data.get("type", "") == "card"):
 		return false
@@ -209,17 +213,18 @@ func _update_style() -> void:
 	
 	if is_special_reward_slot:
 		bg_panel.modulate.a = 1.0
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		mouse_default_cursor_shape = Control.CURSOR_ARROW
 		var sb := StyleBoxFlat.new()
 		sb.set_corner_radius_all(6)
 		sb.set_border_width_all(2)
-		sb.bg_color = Color(0.18, 0.15, 0.10, 0.45) # 专用暗金微光底板
-		sb.border_color = Color(0.83, 0.69, 0.22, 0.75) # 哑光古金边框
-		sb.shadow_color = Color(0.83, 0.69, 0.22, 0.25)
-		sb.shadow_size = 5
+		sb.bg_color = Color(0.10, 0.12, 0.18, 0.55) # 专用极光暗晶微光底板
+		sb.border_color = ThemeStyles.COLOR_RARE_AURA_CYAN # 极光冰青边框
+		sb.shadow_color = Color(0.22, 0.85, 0.84, 0.3)
+		sb.shadow_size = 6
 		bg_panel.add_theme_stylebox_override("panel", sb)
 		if guide_label != null:
-			guide_label.add_theme_color_override("font_color", Color(0.95, 0.82, 0.45, 0.85))
+			guide_label.add_theme_color_override("font_color", ThemeStyles.COLOR_RARE_AURA_CYAN)
 		return
 	
 	if is_legal and not occupied:

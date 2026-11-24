@@ -64,6 +64,23 @@ func test_rare_wild_card_creation_and_rendering() -> void:
 	assert_equal(num_view.corner_suit_label.text, "✦", "花色标识必须为尊贵星芒 ✦")
 	assert_equal(num_view.bottom_suit_label.text, "✦", "底部花色标识必须为尊贵星芒 ✦")
 	
+	# Task #75 返工专项：颜色彻底与黄色及五色区分，采用专属全息极光星钻
+	var font_color: Color = num_view.corner_num_label.get_theme_color("font_color")
+	assert_equal(font_color, ThemeStyles.COLOR_RARE_DIAMOND_WHITE, "R 牌数值文字必须为星钻耀白强反差主光")
+	assert_true(font_color != ThemeStyles.COLOR_SUIT_YELLOW, "R 牌文字颜色绝对不能等于黄色手牌颜色")
+	assert_true(font_color != ThemeStyles.COLOR_GOLD_ACCENT, "R 牌文字颜色彻底弃用偏黄古金")
+	
+	var suit_color: Color = num_view.corner_suit_label.get_theme_color("font_color")
+	assert_equal(suit_color, ThemeStyles.COLOR_RARE_AURA_CYAN, "R 牌图腾标识必须为极光冰青电光")
+	assert_true(suit_color != ThemeStyles.COLOR_SUIT_YELLOW, "R 牌图腾标识绝对不能等于黄色手牌颜色")
+	
+	# 验证卡牌背景底板为独立暗夜全息底色，彻底区别于浅白羊皮纸
+	var sb_style: StyleBox = num_view.bg_panel.get_theme_stylebox("panel")
+	assert_true(sb_style is StyleBoxFlat, "底板样式必须为 StyleBoxFlat")
+	if sb_style is StyleBoxFlat:
+		assert_equal(sb_style.bg_color, ThemeStyles.COLOR_RARE_BG, "R 牌底板必须为深邃星夜暗晶色，杜绝与浅白羊皮纸混淆")
+		assert_equal(sb_style.border_color, ThemeStyles.COLOR_RARE_AURA_CYAN, "R 牌边框必须为极光冰青色")
+	
 	# 验证 Tooltip 规范
 	assert_true(num_view.tooltip_text.contains("【稀有卡牌】万能长角神鹿 (R牌)"), "Tooltip 必须包含稀有卡牌规范标题")
 	assert_true(num_view.tooltip_text.contains("万能通配"), "Tooltip 必须说明万能通配效果")
