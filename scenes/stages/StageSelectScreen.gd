@@ -105,7 +105,20 @@ func _init_buttons() -> void:
 
 func _init_scroll_bar() -> void:
 	if stage_carousel:
-		ThemeStyles.apply_gold_scroll_container_theme(stage_carousel)
+		# 彻底隐藏丑陋的滚动条：遵循游戏大作沉浸式规范，严禁任何桌面级滚动条露出
+		stage_carousel.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+		stage_carousel.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+		var h_bar := stage_carousel.get_h_scroll_bar()
+		if h_bar:
+			h_bar.visible = false
+			h_bar.modulate.a = 0.0
+			h_bar.custom_minimum_size = Vector2.ZERO
+		var v_bar := stage_carousel.get_v_scroll_bar()
+		if v_bar:
+			v_bar.visible = false
+			v_bar.modulate.a = 0.0
+			v_bar.custom_minimum_size = Vector2.ZERO
+			
 		if not stage_carousel.gui_input.is_connected(_on_stage_carousel_gui_input):
 			stage_carousel.gui_input.connect(_on_stage_carousel_gui_input)
 

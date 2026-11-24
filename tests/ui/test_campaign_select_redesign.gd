@@ -17,6 +17,7 @@ func run_tests() -> void:
 	await test_stage_card_locked_shake_and_hint()
 	await test_stage_briefing_dialog_master_lore_and_diff_matrix()
 	await test_single_path_streamlined_embark_flow()
+	await test_scrollbar_completely_hidden_and_clean_presentation()
 
 func _mount_scene(node: Node) -> Node:
 	var tree := Engine.get_main_loop() as SceneTree
@@ -193,3 +194,29 @@ func test_single_path_streamlined_embark_flow() -> void:
 	assert_true(final_cfg.dynamic_terrain_bottom, "资深模式必须开启下层动态地形")
 	
 	await _unmount_and_free(select_screen)
+
+## 5. 验证滚动条彻底隐藏与极简纯净呈现 (遵从 Admin 审美纠偏，严禁任何丑陋滚动条露面)
+func test_scrollbar_completely_hidden_and_clean_presentation() -> void:
+	print("  >>> 子测试 5: ScrollContainer 滚动条彻底隐形与纯净视觉核验")
+	var select_screen: StageSelectScreen = PREFAB_STAGE_SELECT.instantiate()
+	await _mount_scene(select_screen)
+	
+	assert_true(select_screen.stage_carousel != null, "stage_carousel 必须有效")
+	assert_equal(select_screen.stage_carousel.horizontal_scroll_mode, ScrollContainer.SCROLL_MODE_SHOW_NEVER, "水平滚动模式必须强制为 SCROLL_MODE_SHOW_NEVER")
+	assert_equal(select_screen.stage_carousel.vertical_scroll_mode, ScrollContainer.SCROLL_MODE_SHOW_NEVER, "垂直滚动模式必须强制为 SCROLL_MODE_SHOW_NEVER")
+	
+	var h_bar = select_screen.stage_carousel.get_h_scroll_bar()
+	if h_bar:
+		assert_false(h_bar.visible, "水平滚动条可视性必须强制为 false，严禁暴露")
+		assert_equal(h_bar.modulate.a, 0.0, "水平滚动条透明度必须为 0.0 完全隐形")
+		
+	# 验证依然支持鼠标滚轮平滑驱动横向滚动
+	var init_scroll = select_screen.stage_carousel.scroll_horizontal
+	var wheel_down = InputEventMouseButton.new()
+	wheel_down.button_index = MOUSE_BUTTON_WHEEL_DOWN
+	wheel_down.pressed = true
+	select_screen._on_stage_carousel_gui_input(wheel_down)
+	assert_equal(select_screen.stage_carousel.scroll_horizontal, init_scroll + 70, "隐藏滚动条后鼠标滚轮仍应能平滑横向滚动画卷")
+	
+	await _unmount_and_free(select_screen)
+
