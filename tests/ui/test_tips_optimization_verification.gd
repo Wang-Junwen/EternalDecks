@@ -152,15 +152,15 @@ func test_tooltip_height_hard_cap_180px() -> void:
 
 	var tree := Engine.get_main_loop() as SceneTree
 
-	# 测试 1: 永恒者复苏入驻态 (Section 1 专属牌库 + Section 2 场地诅咒 + Section 3 专属能力卡)
+	# 测试 1: 永恒者大版面图鉴 Tips (Task #73 定本规范: 视窗扩容至 420px × 500px 以上，字号 22sp/14sp，2x4 牌库色块网格)
 	var et_data := TooltipData.build_eternal_tooltip_data("A-1")
 	tooltip.display(et_data, Vector2(500, 300))
 	await tree.process_frame
 	await tree.process_frame
 
 	print("    - 永恒者 A-1 浮窗尺寸: 宽 %.1f px, 高 %.1f px" % [tooltip.size.x, tooltip.size.y])
-	assert_true(tooltip.size.x >= UniversalHoverTooltip.MIN_WIDTH and tooltip.size.x <= UniversalHoverTooltip.MAX_WIDTH + 10.0, "永恒者浮窗宽度必须在 240px ~ 270px 规范区间内 (实际: %.1f)" % tooltip.size.x)
-	assert_true(tooltip.size.y <= 180.0, "【BUG 曝光】根据 SPEC-UX-20261123-01 规范第 2.1 节，永恒者 Hover 浮窗高度严禁超过 180px！(实际: %.1f px)" % tooltip.size.y)
+	assert_true(tooltip.size.x >= UniversalHoverTooltip.ETERNAL_WIDTH - 1.0, "永恒者浮窗宽度必须达到 420px 大版面标准 (实际: %.1f)" % tooltip.size.x)
+	assert_true(tooltip.size.y >= 500.0, "根据 Task #73 PRD 规范，永恒者 Hover 浮窗高度必须扩容至 >= 500px！(实际: %.1f px)" % tooltip.size.y)
 
 	# 测试 2: 黄金星进度透视 (6 大途径)
 	var star_data := TooltipData.build_star_tooltip_data(1, 4, [0])

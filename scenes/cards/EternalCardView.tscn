@@ -1,4 +1,4 @@
-[gd_scene load_steps=3 format=3 uid="uid://bkncwe18r3fma"]
+[gd_scene load_steps=5 format=3 uid="uid://bkncwe18r3fma"]
 
 [ext_resource type="Script" path="res://scenes/cards/EternalCardView.gd" id="1_45dqa"]
 
@@ -16,7 +16,27 @@ corner_radius_bottom_left = 6
 shadow_color = Color(0, 0, 0, 0.6)
 shadow_size = 8
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_aura"]
+bg_color = Color(1, 1, 1, 0.04)
+corner_radius_top_left = 32
+corner_radius_top_right = 32
+corner_radius_bottom_right = 32
+corner_radius_bottom_left = 32
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_footer"]
+bg_color = Color(0.05, 0.06, 0.08, 0.92)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.2, 0.24, 0.3, 0.6)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
 [node name="EternalCardView" type="Control"]
+clip_contents = true
 custom_minimum_size = Vector2(114, 158)
 layout_mode = 3
 anchors_preset = 0
@@ -44,24 +64,121 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-theme_override_constants/margin_left = 6
-theme_override_constants/margin_top = 8
-theme_override_constants/margin_right = 6
-theme_override_constants/margin_bottom = 6
+theme_override_constants/margin_left = 4
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 4
+theme_override_constants/margin_bottom = 4
 
 [node name="Content" type="VBoxContainer" parent="Margin"]
 layout_mode = 2
 mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="HeaderHBox" type="HBoxContainer" parent="Margin/Content"]
+custom_minimum_size = Vector2(0, 18)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="NameLabel" type="Label" parent="Margin/Content/HeaderHBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.92549, 0.909804, 0.882353, 1)
+theme_override_font_sizes/font_size = 11
+text = "凤凰"
+text_overrun_behavior = 3
+
+[node name="CodeBadge" type="Label" parent="Margin/Content/HeaderHBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.22, 0.74, 0.97, 1)
+theme_override_font_sizes/font_size = 10
+text = "A-1"
+horizontal_alignment = 2
+
+[node name="PortraitBox" type="CenterContainer" parent="Margin/Content"]
+custom_minimum_size = Vector2(106, 80)
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="AuraBackdrop" type="Panel" parent="Margin/Content/PortraitBox"]
+custom_minimum_size = Vector2(68, 68)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_aura")
+
+[node name="PortraitIcon" type="Label" parent="Margin/Content/PortraitBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 46
+text = "🔥"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="RuleFooterPanel" type="PanelContainer" parent="Margin/Content"]
+custom_minimum_size = Vector2(106, 44)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_footer")
+
+[node name="FooterMargin" type="MarginContainer" parent="Margin/Content/RuleFooterPanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 3
+theme_override_constants/margin_top = 2
+theme_override_constants/margin_right = 3
+theme_override_constants/margin_bottom = 2
+
+[node name="FooterHBox" type="HBoxContainer" parent="Margin/Content/RuleFooterPanel/FooterMargin"]
+layout_mode = 2
+mouse_filter = 2
 theme_override_constants/separation = 4
 
-[node name="NameLabel" type="Label" parent="Margin/Content"]
+[node name="MiniChipsGrid" type="GridContainer" parent="Margin/Content/RuleFooterPanel/FooterMargin/FooterHBox"]
+custom_minimum_size = Vector2(58, 38)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.92549, 0.909804, 0.882353, 1)
-theme_override_font_sizes/font_size = 14
-text = "Phoenix"
+mouse_filter = 2
+theme_override_constants/h_separation = 2
+theme_override_constants/v_separation = 2
+columns = 4
+
+[node name="VSeparator" type="VSeparator" parent="Margin/Content/RuleFooterPanel/FooterMargin/FooterHBox"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="CurseConceSlot" type="CenterContainer" parent="Margin/Content/RuleFooterPanel/FooterMargin/FooterHBox"]
+custom_minimum_size = Vector2(34, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="CurseView" type="VBoxContainer" parent="Margin/Content/RuleFooterPanel/FooterMargin/FooterHBox/CurseConceSlot"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 0
+alignment = 1
+
+[node name="CurseNumLabel" type="Label" parent="Margin/Content/RuleFooterPanel/FooterMargin/FooterHBox/CurseConceSlot/CurseView"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.4, 0.4, 1)
+theme_override_font_sizes/font_size = 11
+text = "1 ❌"
+horizontal_alignment = 1
+
+[node name="PurgedView" type="VBoxContainer" parent="Margin/Content/RuleFooterPanel/FooterMargin/FooterHBox/CurseConceSlot"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 0
+alignment = 1
+
+[node name="PurgedIconLabel" type="Label" parent="Margin/Content/RuleFooterPanel/FooterMargin/FooterHBox/CurseConceSlot/PurgedView"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.2, 0.9, 0.5, 1)
+theme_override_font_sizes/font_size = 11
+text = "💎✔"
 horizontal_alignment = 1
 
 [node name="DeckBox" type="CenterContainer" parent="Margin/Content"]
+visible = false
 layout_mode = 2
 mouse_filter = 2
 
@@ -72,6 +189,7 @@ theme_override_font_sizes/font_size = 11
 text = "专属牌: 8/8"
 
 [node name="StatusBox" type="HBoxContainer" parent="Margin/Content"]
+visible = false
 layout_mode = 2
 mouse_filter = 2
 alignment = 1
@@ -88,8 +206,8 @@ theme_override_font_sizes/font_size = 12
 text = "沉睡中"
 
 [node name="CurseBox" type="CenterContainer" parent="Margin/Content"]
+visible = false
 layout_mode = 2
-size_flags_vertical = 3
 mouse_filter = 2
 
 [node name="CurseSummaryLabel" type="Label" parent="Margin/Content/CurseBox"]
@@ -118,7 +236,6 @@ anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
 offset_left = 8.0
-offset_top = 0.0
 offset_right = 188.0
 offset_bottom = 100.0
 mouse_filter = 2
