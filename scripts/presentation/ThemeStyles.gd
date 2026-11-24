@@ -161,3 +161,59 @@ static func apply_button_theme(btn: Button) -> void:
 	btn.add_theme_color_override("font_disabled_color", Color(0.5, 0.5, 0.5))
 	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 
+# 为 ScrollContainer 应用 6px 扁平暗金轨与胶囊滑块主题 (PRD 3.2 规范)
+static func apply_gold_scroll_container_theme(scroll_container: ScrollContainer) -> void:
+	if scroll_container == null:
+		return
+	var h_bar := scroll_container.get_h_scroll_bar()
+	if h_bar:
+		apply_gold_h_scrollbar_theme(h_bar)
+
+# 为 HScrollBar 应用 6px 扁平暗金样式 (PRD 3.2 规范)
+static func apply_gold_h_scrollbar_theme(h_bar: HScrollBar) -> void:
+	if h_bar == null:
+		return
+	h_bar.custom_minimum_size.y = 6
+	
+	# 轨道 (Scroll Track): 暗夜曜石深蓝 Color("#0A0E17", 0.6)，圆角 3px，无边框
+	var track_sb := StyleBoxFlat.new()
+	track_sb.bg_color = Color(0.04, 0.05, 0.09, 0.6) # #0A0E17, 0.6
+	track_sb.set_corner_radius_all(3)
+	track_sb.content_margin_top = 0
+	track_sb.content_margin_bottom = 0
+	track_sb.content_margin_left = 0
+	track_sb.content_margin_right = 0
+	
+	# 滑块默认态 (Grabber): 扁平古金胶囊块 Color("#785B28", 0.8)，圆角 3px
+	var grabber_sb := StyleBoxFlat.new()
+	grabber_sb.bg_color = Color(0.47, 0.36, 0.16, 0.8) # #785B28, 0.8
+	grabber_sb.set_corner_radius_all(3)
+	
+	# 滑块 Hover态: 高亮流金 Color("#F59E0B", 0.95)，圆角 3px
+	var grabber_hl_sb := StyleBoxFlat.new()
+	grabber_hl_sb.bg_color = Color(0.96, 0.62, 0.04, 0.95) # #F59E0B, 0.95
+	grabber_hl_sb.set_corner_radius_all(3)
+	
+	# 滑块按下态: 暗金琥珀 Color("#B45309", 1.0)，圆角 3px
+	var grabber_press_sb := StyleBoxFlat.new()
+	grabber_press_sb.bg_color = Color(0.71, 0.33, 0.04, 1.0) # #B45309, 1.0
+	grabber_press_sb.set_corner_radius_all(3)
+	
+	h_bar.add_theme_stylebox_override("scroll", track_sb)
+	h_bar.add_theme_stylebox_override("scroll_focus", track_sb)
+	h_bar.add_theme_stylebox_override("grabber", grabber_sb)
+	h_bar.add_theme_stylebox_override("grabber_highlight", grabber_hl_sb)
+	h_bar.add_theme_stylebox_override("grabber_pressed", grabber_press_sb)
+	
+	# 两端步进箭头完全隐藏 (设为空图像，尺寸为 0)
+	var empty_img := Image.create(1, 1, false, Image.FORMAT_RGBA8)
+	empty_img.fill(Color(0, 0, 0, 0))
+	var empty_tex := ImageTexture.create_from_image(empty_img)
+	h_bar.add_theme_icon_override("decrement", empty_tex)
+	h_bar.add_theme_icon_override("decrement_highlight", empty_tex)
+	h_bar.add_theme_icon_override("decrement_pressed", empty_tex)
+	h_bar.add_theme_icon_override("increment", empty_tex)
+	h_bar.add_theme_icon_override("increment_highlight", empty_tex)
+	h_bar.add_theme_icon_override("increment_pressed", empty_tex)
+
+

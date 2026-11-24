@@ -115,8 +115,11 @@ func set_card_view(card_view: Control, p_card_id: int = -1) -> void:
 		card_holder.add_child(card_view)
 		card_view.scale = Vector2.ONE
 		card_view.rotation = 0.0
-		if card_view.has_method("set_interactive"):
+		if "is_interactive" in card_view:
 			card_view.is_interactive = false
+		if is_special_reward_slot:
+			card_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_set_node_mouse_filter_recursive(card_view, Control.MOUSE_FILTER_IGNORE)
 		scale = Vector2.ONE
 		# 落入槽位瞬间播放微撞击反馈动画
 		CardAnimator.animate_card_snap_to_slot(card_view, self, get_tree())
@@ -150,8 +153,11 @@ func set_stacked_card_views(views: Array[Control], offset_step: Vector2 = Vector
 		cv.scale = Vector2.ONE
 		cv.rotation = 0.0
 		cv.z_index = i
-		if cv.has_method("set_interactive"):
+		if "is_interactive" in cv:
 			cv.is_interactive = false
+		if is_special_reward_slot:
+			cv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_set_node_mouse_filter_recursive(cv, Control.MOUSE_FILTER_IGNORE)
 		stacked_card_views.append(cv)
 		
 	_update_style()
@@ -256,6 +262,13 @@ func _on_mouse_exited() -> void:
 	bg_panel.modulate = Color(1.0, 1.0, 1.0, 1.0)
 	var t := create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	t.tween_property(self, "scale", Vector2(1.0, 1.0), 0.1)
+
+func _set_node_mouse_filter_recursive(node: Node, filter_mode: int) -> void:
+	if node is Control:
+		node.mouse_filter = filter_mode
+	for child in node.get_children():
+		_set_node_mouse_filter_recursive(child, filter_mode)
+
 
 func _on_gui_input(event: InputEvent) -> void:
 	if is_special_reward_slot:

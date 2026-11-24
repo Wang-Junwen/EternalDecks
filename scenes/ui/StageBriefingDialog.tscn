@@ -1,0 +1,401 @@
+[gd_scene load_steps=2 format=3 uid="uid://dmstagebriefingdlg01"]
+
+[ext_resource type="Script" path="res://scenes/ui/StageBriefingDialog.gd" id="1_briefing"]
+
+[node name="StageBriefingDialog" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+script = ExtResource("1_briefing")
+
+[node name="Overlay" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.02, 0.03, 0.05, 0.85)
+
+[node name="MainPanel" type="Panel" parent="."]
+custom_minimum_size = Vector2(1240, 720)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -620.0
+offset_top = -360.0
+offset_right = 620.0
+offset_bottom = 360.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Margin" type="MarginContainer" parent="MainPanel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 28
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 28
+theme_override_constants/margin_bottom = 20
+
+[node name="VBox" type="VBoxContainer" parent="MainPanel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="HeaderBar" type="HBoxContainer" parent="MainPanel/Margin/VBox"]
+layout_mode = 2
+
+[node name="StageTitleLabel" type="Label" parent="MainPanel/Margin/VBox/HeaderBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.96, 0.62, 0.04, 1)
+theme_override_font_sizes/font_size = 24
+text = "⚔ 关卡战备与出征指挥台 - 【STAGE_A: 自然之星】"
+vertical_alignment = 1
+
+[node name="CloseButton" type="Button" parent="MainPanel/Margin/VBox/HeaderBar"]
+custom_minimum_size = Vector2(44, 38)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "✕"
+
+[node name="ContentSplit" type="HBoxContainer" parent="MainPanel/Margin/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 28
+
+[node name="Left_IntelPanel" type="PanelContainer" parent="MainPanel/Margin/VBox/ContentSplit"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.22
+
+[node name="Margin" type="MarginContainer" parent="MainPanel/Margin/VBox/ContentSplit/Left_IntelPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 16
+
+[node name="Scroll" type="ScrollContainer" parent="MainPanel/Margin/VBox/ContentSplit/Left_IntelPanel/Margin"]
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="VBox" type="VBoxContainer" parent="MainPanel/Margin/VBox/ContentSplit/Left_IntelPanel/Margin/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 14
+
+[node name="IntelTitle" type="Label" parent="MainPanel/Margin/VBox/ContentSplit/Left_IntelPanel/Margin/Scroll/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.22, 0.74, 0.97, 1)
+theme_override_font_sizes/font_size = 18
+text = "【官方战役情报与战场机制】"
+
+[node name="BgLoreLabel" type="Label" parent="MainPanel/Margin/VBox/ContentSplit/Left_IntelPanel/Margin/Scroll/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.85, 0.88, 0.95, 1)
+theme_override_font_sizes/font_size = 14
+text = "【世界观背景】
+探险者为探寻人类寿命缩短之谜，前往永恒世界..."
+autowrap_mode = 3
+
+[node name="ObjectiveLabel" type="Label" parent="MainPanel/Margin/VBox/ContentSplit/Left_IntelPanel/Margin/Scroll/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.75, 0.2, 1)
+theme_override_font_sizes/font_size = 14
+text = "【核心获胜条件】
+夺取 4 颗黄金星星 (全场共有 6 大夺星途径，达成任 4 项即获胜)"
+autowrap_mode = 3
+
+[node name="WaysToStarPanel" type="PanelContainer" parent="MainPanel/Margin/VBox/ContentSplit/Left_IntelPanel/Margin/Scroll/VBox"]
+layout_mode = 2
+
+[node name="WaysMargin" type="MarginContainer" parent="MainPanel/Margin/VBox/ContentSplit/Left_IntelPanel/Margin/Scroll/VBox/WaysToStarPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 8
+
+[node name="WaysVBox" type="VBoxContainer" parent="MainPanel/Margin/VBox/ContentSplit/Left_IntelPanel/Margin/Scroll/VBox/WaysToStarPanel/WaysMargin"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="WaysTitle" type="Label" parent="MainPanel/Margin/VBox/ContentSplit/Left_IntelPanel/Margin/Scroll/VBox/WaysToStarPanel/WaysMargin/WaysVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96, 0.82, 0.35, 1)
+theme_override_font_sizes/font_size = 13
+text = "★ 官方权威 6 大夺星途径 (达成任 4 项获胜):"
+
+[node name="Way1" type="Label" parent="MainPanel/Margin/VBox/ContentSplit/Left_IntelPanel/Margin/Scroll/VBox/WaysToStarPanel/WaysMargin/WaysVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.85, 0.85, 0.9, 1)
+theme_override_font_sizes/font_size = 12
+text = "1. ⭐ 神座前排解咒: 为复苏区第 1、2、3 个永恒者成功供奉宝石"
+
+[node name="Way2" type="Label" parent="MainPanel/Margin/VBox/ContentSplit/Left_IntelPanel/Margin/Scroll/VBox/WaysToStarPanel/WaysMargin/WaysVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.85, 0.85, 0.9, 1)
+theme_override_font_sizes/font_size = 12
+text = "2. ⭐ 神座中排解咒: 为复苏区第 4、5、6 个永恒者成功供奉宝石"
+
+[node name="Way3" type="Label" parent="MainPanel/Margin/VBox/ContentSplit/Left_IntelPanel/Margin/Scroll/VBox/WaysToStarPanel/WaysMargin/WaysVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.85, 0.85, 0.9, 1)
+theme_override_font_sizes/font_size = 12
+text = "3. ⭐ 唤醒全员功绩: 成功复苏全部 9 个永恒者 (无需宝石，唤醒即得)"
+
+[node name="Way4" type="Label" parent="MainPanel/Margin/VBox/ContentSplit/Left_IntelPanel/Margin/Scroll/VBox/WaysToStarPanel/WaysMargin/WaysVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.85, 0.85, 0.9, 1)
+theme_override_font_sizes/font_size = 12
+text = "4. ⭐ 炼金奇迹工坊: 使用 1・5・9 稀有配方合成宝石 (得宝石与星星)"
+
+[node name="Way5" type="Label" parent="MainPanel/Margin/VBox/ContentSplit/Left_IntelPanel/Margin/Scroll/VBox/WaysToStarPanel/WaysMargin/WaysVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.85, 0.85, 0.9, 1)
+theme_override_font_sizes/font_size = 12
+text = "5. ⭐ 下层行四回大捷: 完成下层行 (营地) 的第 4 回挑战"
+
+[node name="Way6" type="Label" parent="MainPanel/Margin/VBox/ContentSplit/Left_IntelPanel/Margin/Scroll/VBox/WaysToStarPanel/WaysMargin/WaysVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.85, 0.85, 0.9, 1)
+theme_override_font_sizes/font_size = 12
+text = "6. ⭐ 远古传承共鸣: 将 3 张 A 组永恒者专属能力卡打入关卡板块"
+
+[node name="EternalsLabel" type="Label" parent="MainPanel/Margin/VBox/ContentSplit/Left_IntelPanel/Margin/Scroll/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.85, 0.88, 0.95, 1)
+theme_override_font_sizes/font_size = 13
+text = "【登场永恒者阵容 (Eternals)】
+• 上层：A 组永恒者 (凤凰/美人鱼/国王/妖精 随机 3 位)
+• 中层：B 组永恒者 (幽灵/骷髅/女巫/吸血鬼 随机 3 位)
+• 下层：C 组永恒者 (美杜莎/米诺陶/克拉肯/木乃伊 随机 3 位)"
+autowrap_mode = 3
+
+[node name="MechanicsLabel" type="Label" parent="MainPanel/Margin/VBox/ContentSplit/Left_IntelPanel/Margin/Scroll/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.85, 0.88, 0.95, 1)
+theme_override_font_sizes/font_size = 13
+text = "【核心战场地形与机制】
+• 基础三行地形：上层山脉(升序) / 中层洞穴(降序) / 下层营地(相邻异色异数)
+• A组专属能力卡打到关卡板块，满 3 张得星
+• 第 4 回清行触发强大清行奖励"
+autowrap_mode = 3
+
+[node name="Right_DiffPanel" type="PanelContainer" parent="MainPanel/Margin/VBox/ContentSplit"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Margin" type="MarginContainer" parent="MainPanel/Margin/VBox/ContentSplit/Right_DiffPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 14
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 14
+
+[node name="VBox" type="VBoxContainer" parent="MainPanel/Margin/VBox/ContentSplit/Right_DiffPanel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="DiffTitle" type="Label" parent="MainPanel/Margin/VBox/ContentSplit/Right_DiffPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.22, 0.74, 0.97, 1)
+theme_override_font_sizes/font_size = 18
+text = "【出征难度阶梯选择】"
+
+[node name="DiffCardsVBox" type="VBoxContainer" parent="MainPanel/Margin/VBox/ContentSplit/Right_DiffPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="NoviceCard" type="Button" parent="MainPanel/Margin/VBox/ContentSplit/Right_DiffPanel/Margin/VBox/DiffCardsVBox"]
+layout_mode = 2
+alignment = 0
+
+[node name="VBox" type="VBoxContainer" parent="MainPanel/Margin/VBox/ContentSplit/Right_DiffPanel/Margin/VBox/DiffCardsVBox/NoviceCard"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="HBox" type="HBoxContainer" parent="MainPanel/Margin/VBox/ContentSplit/Right_DiffPanel/Margin/VBox/DiffCardsVBox/NoviceCard/VBox"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Title" type="Label" parent="MainPanel/Margin/VBox/ContentSplit/Right_DiffPanel/Margin/VBox/DiffCardsVBox/NoviceCard/VBox/HBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.06, 0.73, 0.51, 1)
+theme_override_font_sizes/font_size = 18
+text = "🌿 新手模式 (NOVICE)"
+
+[node name="Tag" type="Label" parent="MainPanel/Margin/VBox/ContentSplit/Right_DiffPanel/Margin/VBox/DiffCardsVBox/NoviceCard/VBox/HBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.65, 0.85, 0.75, 1)
+theme_override_font_sizes/font_size = 12
+text = "【官方推荐 • M1标准基准】"
+horizontal_alignment = 2
+
+[node name="Desc" type="Label" parent="MainPanel/Margin/VBox/ContentSplit/Right_DiffPanel/Margin/VBox/DiffCardsVBox/NoviceCard/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.8, 0.85, 0.9, 1)
+theme_override_font_sizes/font_size = 12
+text = "• 地形: 全静态地形 (山脉升序/洞穴降序/营地互斥)  • 资源: 3心心，全额3张神鹿R牌"
+
+[node name="StandardCard" type="Button" parent="MainPanel/Margin/VBox/ContentSplit/Right_DiffPanel/Margin/VBox/DiffCardsVBox"]
+layout_mode = 2
+alignment = 0
+
+[node name="VBox" type="VBoxContainer" parent="MainPanel/Margin/VBox/ContentSplit/Right_DiffPanel/Margin/VBox/DiffCardsVBox/StandardCard"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="HBox" type="HBoxContainer" parent="MainPanel/Margin/VBox/ContentSplit/Right_DiffPanel/Margin/VBox/DiffCardsVBox/StandardCard/VBox"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Title" type="Label" parent="MainPanel/Margin/VBox/ContentSplit/Right_DiffPanel/Margin/VBox/DiffCardsVBox/StandardCard/VBox/HBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.22, 0.74, 0.97, 1)
+theme_override_font_sizes/font_size = 18
+text = "💧 标准模式 (STANDARD)"
+
+[node name="Tag" type="Label" parent="MainPanel/Margin/VBox/ContentSplit/Right_DiffPanel/Margin/VBox/DiffCardsVBox/StandardCard/VBox/HBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.65, 0.85, 0.95, 1)
+theme_override_font_sizes/font_size = 12
+text = "【动态地形 • 官方进阶挑战】"
+horizontal_alignment = 2
+
+[node name="Desc" type="Label" parent="MainPanel/Margin/VBox/ContentSplit/Right_DiffPanel/Margin/VBox/DiffCardsVBox/StandardCard/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.8, 0.85, 0.9, 1)
+theme_override_font_sizes/font_size = 12
+text = "• 地形: 中层固定，下层动态场地牌堆轮换  • 资源: 3心心，保留3张神鹿R牌"
+
+[node name="VeteranCard" type="Button" parent="MainPanel/Margin/VBox/ContentSplit/Right_DiffPanel/Margin/VBox/DiffCardsVBox"]
+layout_mode = 2
+alignment = 0
+
+[node name="VBox" type="VBoxContainer" parent="MainPanel/Margin/VBox/ContentSplit/Right_DiffPanel/Margin/VBox/DiffCardsVBox/VeteranCard"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="HBox" type="HBoxContainer" parent="MainPanel/Margin/VBox/ContentSplit/Right_DiffPanel/Margin/VBox/DiffCardsVBox/VeteranCard/VBox"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Title" type="Label" parent="MainPanel/Margin/VBox/ContentSplit/Right_DiffPanel/Margin/VBox/DiffCardsVBox/VeteranCard/VBox/HBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96, 0.62, 0.04, 1)
+theme_override_font_sizes/font_size = 18
+text = "⚡ 资深模式 (VETERAN)"
+
+[node name="Tag" type="Label" parent="MainPanel/Margin/VBox/ContentSplit/Right_DiffPanel/Margin/VBox/DiffCardsVBox/VeteranCard/VBox/HBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.95, 0.85, 0.65, 1)
+theme_override_font_sizes/font_size = 12
+text = "【严苛压制 • 双层地形轮换】"
+horizontal_alignment = 2
+
+[node name="Desc" type="Label" parent="MainPanel/Margin/VBox/ContentSplit/Right_DiffPanel/Margin/VBox/DiffCardsVBox/VeteranCard/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.8, 0.85, 0.9, 1)
+theme_override_font_sizes/font_size = 12
+text = "• 地形: 中层+下层双动态场地卡堆轮换  • 资源: 严苛压制为 2 心心，保留R牌"
+
+[node name="ExpertCard" type="Button" parent="MainPanel/Margin/VBox/ContentSplit/Right_DiffPanel/Margin/VBox/DiffCardsVBox"]
+layout_mode = 2
+alignment = 0
+
+[node name="VBox" type="VBoxContainer" parent="MainPanel/Margin/VBox/ContentSplit/Right_DiffPanel/Margin/VBox/DiffCardsVBox/ExpertCard"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="HBox" type="HBoxContainer" parent="MainPanel/Margin/VBox/ContentSplit/Right_DiffPanel/Margin/VBox/DiffCardsVBox/ExpertCard/VBox"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Title" type="Label" parent="MainPanel/Margin/VBox/ContentSplit/Right_DiffPanel/Margin/VBox/DiffCardsVBox/ExpertCard/VBox/HBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.94, 0.27, 0.27, 1)
+theme_override_font_sizes/font_size = 18
+text = "🔥 专业模式 (EXPERT)"
+
+[node name="Tag" type="Label" parent="MainPanel/Margin/VBox/ContentSplit/Right_DiffPanel/Margin/VBox/DiffCardsVBox/ExpertCard/VBox/HBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.95, 0.65, 0.65, 1)
+theme_override_font_sizes/font_size = 12
+text = "【极限试炼 • 剔除万能R牌】"
+horizontal_alignment = 2
+
+[node name="Desc" type="Label" parent="MainPanel/Margin/VBox/ContentSplit/Right_DiffPanel/Margin/VBox/DiffCardsVBox/ExpertCard/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.8, 0.85, 0.9, 1)
+theme_override_font_sizes/font_size = 12
+text = "• 地形: 双动态场地轮换  • 资源: 2心心，剔除全部神鹿R牌(换为紫色星星卡)，零万能容错"
+
+[node name="ReadinessSummaryLabel" type="Label" parent="MainPanel/Margin/VBox/ContentSplit/Right_DiffPanel/Margin/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_colors/font_color = Color(0.85, 0.88, 0.95, 1)
+theme_override_font_sizes/font_size = 13
+text = "【出征战备参数动态摘要】
+• 初始生命: 3 颗心心代币
+• 宝石工坊: 初始储备 6 颗宝石
+• 河流 R 牌池: 全额 3 张万能神鹿
+• 战场地形: 全场三行静态地形"
+autowrap_mode = 3
+
+[node name="BottomBar" type="HBoxContainer" parent="MainPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 20
+alignment = 2
+
+[node name="ReturnButton" type="Button" parent="MainPanel/Margin/VBox/BottomBar"]
+custom_minimum_size = Vector2(160, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "◀ 返回关卡选择"
+
+[node name="EmbarkButton" type="Button" parent="MainPanel/Margin/VBox/BottomBar"]
+custom_minimum_size = Vector2(280, 52)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.92, 0.45, 1)
+theme_override_font_sizes/font_size = 20
+text = "⚔ 立即出征 (EMBARK)"

@@ -1,6 +1,7 @@
-[gd_scene load_steps=2 format=3 uid="uid://cx6q8stageselect"]
+[gd_scene load_steps=3 format=3 uid="uid://cx6q8stageselect"]
 
 [ext_resource type="Script" path="res://scenes/stages/StageSelectScreen.gd" id="1_stageselect"]
+[ext_resource type="PackedScene" uid="uid://dmstagebriefingdlg01" path="res://scenes/ui/StageBriefingDialog.tscn" id="2_briefing"]
 
 [node name="StageSelectScreen" type="Control"]
 layout_mode = 3
@@ -40,37 +41,43 @@ text = "◀ 返回模式选择"
 [node name="TitleLabel" type="Label" parent="TopBar"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 28
 theme_override_colors/font_color = Color(0.9, 0.82, 0.55, 1)
-text = "⚔ 战 役 征 途 (CAMPAIGN MAP) ⚔"
+theme_override_font_sizes/font_size = 28
+text = "⚔ 永恒战役大地图 (CAMPAIGN MAP) ⚔"
 horizontal_alignment = 1
 
-[node name="SettingsPlaceholder" type="Control" parent="TopBar"]
-custom_minimum_size = Vector2(140, 0)
+[node name="ModeLabel" type="Label" parent="TopBar"]
 layout_mode = 2
+theme_override_colors/font_color = Color(0.8, 0.85, 0.95, 1)
+theme_override_font_sizes/font_size = 14
+text = "🔮 单人探索 (3魔像)"
+horizontal_alignment = 2
 
 [node name="StageCarousel" type="ScrollContainer" parent="."]
+custom_minimum_size = Vector2(1180, 420)
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -560.0
-offset_top = -200.0
-offset_right = 560.0
-offset_bottom = 180.0
+offset_left = -590.0
+offset_top = -210.0
+offset_right = 590.0
+offset_bottom = 210.0
 grow_horizontal = 2
 grow_vertical = 2
+vertical_scroll_mode = 0
 
 [node name="StageContainer" type="HBoxContainer" parent="StageCarousel"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
-theme_override_constants/separation = 24
+theme_override_constants/separation = 32
 alignment = 1
 
 [node name="BriefingPanel" type="PanelContainer" parent="."]
+visible = false
 layout_mode = 1
 anchors_preset = 12
 anchor_top = 1.0
@@ -95,13 +102,17 @@ theme_override_constants/separation = 20
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 16
-text = "【STAGE A - 自然之星】\n探索古老森林与沉睡的永恒者。达成4颗黄金星星唤醒自然之力。\n• 目标: 夺取 4 颗黄金星星 | 难度: ★☆☆☆☆"
+text = "【STAGE A - 自然之星】"
 vertical_alignment = 1
 
 [node name="StartButton" type="Button" parent="BriefingPanel/VBoxContainer"]
 custom_minimum_size = Vector2(220, 60)
 layout_mode = 2
 size_flags_vertical = 4
-theme_override_font_sizes/font_size = 20
 theme_override_colors/font_color = Color(1, 0.9, 0.4, 1)
+theme_override_font_sizes/font_size = 20
 text = "⚔ 立即出征 (START)"
+
+[node name="StageBriefingDialog" parent="." instance=ExtResource("2_briefing")]
+visible = false
+layout_mode = 1

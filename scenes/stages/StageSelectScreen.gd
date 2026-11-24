@@ -2,82 +2,98 @@ class_name StageSelectScreen
 extends Control
 
 ## 战役选关大地图 (Campaign Stage Selection)
-## 遵循 PRD 与工程设计规约，呈现 Stage A ~ Stage F 六大关卡展台卡片，暗金锁链封印拦截，战备检视与难度选择闭环
+## 遵循 PRD-079 重构规约，呈现 Stage A ~ Stage F 六大关卡画卷展台，暗金扁平滚动条，一体化战备与出征指挥台单链路直通
 
 signal stage_started(stage_id: String)
 signal embark_requested(config: StageRunConfig)
 signal returned_to_title()
 
 const PREFAB_STAGE_CARD := preload("res://scenes/stages/StageCard.tscn")
+const PREFAB_STAGE_BRIEFING := preload("res://scenes/ui/StageBriefingDialog.tscn")
 const PREFAB_STAGE_DETAILS := preload("res://scenes/ui/StageDetailsPanel.tscn")
 const PREFAB_DIFFICULTY_DLG := preload("res://scenes/ui/DifficultyDialog.tscn")
-const StageDetailsPanelScript := preload("res://scenes/ui/StageDetailsPanel.gd")
-const DifficultyDialogScript := preload("res://scenes/ui/DifficultyDialog.gd")
 
-@onready var title_label: Label = $TopBar/TitleLabel
-@onready var stage_container: HBoxContainer = $StageCarousel/StageContainer
-@onready var briefing_label: Label = $BriefingPanel/VBoxContainer/BriefingLabel
-@onready var start_btn: Button = $BriefingPanel/VBoxContainer/StartButton
-@onready var back_btn: Button = $TopBar/BackButton
+@onready var title_label: Label = $TopBar/TitleLabel if has_node("TopBar/TitleLabel") else null
+@onready var stage_container: HBoxContainer = $StageCarousel/StageContainer if has_node("StageCarousel/StageContainer") else null
+@onready var stage_carousel: ScrollContainer = $StageCarousel if has_node("StageCarousel") else null
+@onready var back_btn: Button = $TopBar/BackButton if has_node("TopBar/BackButton") else null
 @onready var mode_label: Label = $TopBar/ModeLabel if has_node("TopBar/ModeLabel") else null
+
+# 兼容性节点引用 (隐藏保留，防旧单测破损)
+@onready var briefing_panel: Control = get_node_or_null("BriefingPanel") as Control
+@onready var briefing_label: Label = get_node_or_null("BriefingPanel/VBoxContainer/BriefingLabel") as Label
+@onready var start_btn: Button = get_node_or_null("BriefingPanel/VBoxContainer/StartButton") as Button
 
 var router: SceneRouter = null
 var current_run_config: StageRunConfig = null
 var selected_stage_id: String = "STAGE_A"
 var card_nodes: Dictionary = {} # stage_id -> StageCard
 
-# 弹窗与抽屉引用
-var stage_details_panel: Control = null
-var difficulty_dialog: Control = null
+# 一体化战备与出征指挥台 (PRD-079 新核心)
+var stage_briefing_dialog: StageBriefingDialog = null
+
+# 兼容性弹窗引用 (向下兼容旧接口)
+var stage_details_panel: StageDetailsPanel = null
+var difficulty_dialog: DifficultyDialog = null
 
 func _ready() -> void:
 	if router == null:
 		router = SceneRouter.new()
 	_ensure_components()
 	_init_buttons()
+	_init_scroll_bar()
 	_build_stage_cards()
 	_update_briefing(selected_stage_id)
 	_update_mode_display()
+	
+	# PRD 明确规范：大地图不呈现割裂的常驻出征按钮
+	if briefing_panel:
+		briefing_panel.visible = false
 
 func _ensure_components() -> void:
 	if title_label == null and has_node("TopBar/TitleLabel"):
 		title_label = $TopBar/TitleLabel
 	if stage_container == null and has_node("StageCarousel/StageContainer"):
 		stage_container = $StageCarousel/StageContainer
+	if stage_carousel == null and has_node("StageCarousel"):
+		stage_carousel = $StageCarousel
+	if briefing_panel == null and has_node("BriefingPanel"):
+		briefing_panel = $BriefingPanel
 	if briefing_label == null and has_node("BriefingPanel/VBoxContainer/BriefingLabel"):
 		briefing_label = $BriefingPanel/VBoxContainer/BriefingLabel
 	if start_btn == null and has_node("BriefingPanel/VBoxContainer/StartButton"):
 		start_btn = $BriefingPanel/VBoxContainer/StartButton
 	if back_btn == null and has_node("TopBar/BackButton"):
 		back_btn = $TopBar/BackButton
+	if mode_label == null and has_node("TopBar/ModeLabel"):
+		mode_label = $TopBar/ModeLabel
 
-	# 确保战备详情浮层
+	# 确保一体化战备与出征指挥台
+	if stage_briefing_dialog == null:
+		stage_briefing_dialog = get_node_or_null("StageBriefingDialog") as StageBriefingDialog
+		if stage_briefing_dialog == null:
+			stage_briefing_dialog = PREFAB_STAGE_BRIEFING.instantiate()
+			add_child(stage_briefing_dialog)
+		if not stage_briefing_dialog.embark_requested.is_connected(_on_briefing_embark_requested):
+			stage_briefing_dialog.embark_requested.connect(_on_briefing_embark_requested)
+
+	# 确保兼容性战备详情浮层
 	if stage_details_panel == null:
-		stage_details_panel = get_node_or_null("StageDetailsPanel") as Control
+		stage_details_panel = get_node_or_null("StageDetailsPanel") as StageDetailsPanel
 		if stage_details_panel == null:
 			stage_details_panel = PREFAB_STAGE_DETAILS.instantiate()
 			add_child(stage_details_panel)
 		if not stage_details_panel.difficulty_requested.is_connected(_on_details_difficulty_requested):
 			stage_details_panel.difficulty_requested.connect(_on_details_difficulty_requested)
 
-	# 确保难度选择弹窗
+	# 确保兼容性难度选择弹窗
 	if difficulty_dialog == null:
-		difficulty_dialog = get_node_or_null("DifficultyDialog") as Control
+		difficulty_dialog = get_node_or_null("DifficultyDialog") as DifficultyDialog
 		if difficulty_dialog == null:
 			difficulty_dialog = PREFAB_DIFFICULTY_DLG.instantiate()
 			add_child(difficulty_dialog)
 		if not difficulty_dialog.embark_confirmed.is_connected(_on_difficulty_embark_confirmed):
 			difficulty_dialog.embark_confirmed.connect(_on_difficulty_embark_confirmed)
-
-	# 确保模式指示文本
-	if mode_label == null:
-		mode_label = get_node_or_null("TopBar/ModeLabel") as Label
-		if mode_label == null and has_node("TopBar"):
-			mode_label = Label.new()
-			mode_label.name = "ModeLabel"
-			mode_label.add_theme_font_size_override("font_size", 14)
-			mode_label.add_theme_color_override("font_color", Color(0.8, 0.85, 0.95))
-			$TopBar.add_child(mode_label)
 
 func _init_buttons() -> void:
 	if back_btn and not back_btn.pressed.is_connected(_on_back_pressed):
@@ -86,6 +102,22 @@ func _init_buttons() -> void:
 	if start_btn and not start_btn.pressed.is_connected(_on_start_pressed):
 		start_btn.pressed.connect(_on_start_pressed)
 		ThemeStyles.apply_button_theme(start_btn)
+
+func _init_scroll_bar() -> void:
+	if stage_carousel:
+		ThemeStyles.apply_gold_scroll_container_theme(stage_carousel)
+		if not stage_carousel.gui_input.is_connected(_on_stage_carousel_gui_input):
+			stage_carousel.gui_input.connect(_on_stage_carousel_gui_input)
+
+## 支持鼠标滚轮在画卷上平滑横向漫游 (PRD 3.2 规范)
+func _on_stage_carousel_gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed:
+		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			stage_carousel.scroll_horizontal = max(0, stage_carousel.scroll_horizontal - 70)
+			get_viewport().set_input_as_handled()
+		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			stage_carousel.scroll_horizontal += 70
+			get_viewport().set_input_as_handled()
 
 ## 外部传入当前运行配置 (单人/多人模式与人数)
 func set_run_config(config: StageRunConfig) -> void:
@@ -160,12 +192,11 @@ func _get_stage_difficulty_stars(stage_id: String) -> int:
 		"STAGE_F": return 5
 		_: return 1
 
-## 点击关卡卡片交互
+## 点击关卡卡片交互 (单链路选关流: 点击卡片全域直通 StageBriefingDialog)
 func _on_stage_card_clicked(stage_id: String) -> void:
 	selected_stage_id = stage_id
 	_update_briefing(stage_id)
 	
-	# 如果已解锁，直接唤起右侧战备详情侧边栏/浮层
 	var is_unlocked := false
 	if router != null:
 		is_unlocked = router.is_stage_unlocked(stage_id)
@@ -173,7 +204,24 @@ func _on_stage_card_clicked(stage_id: String) -> void:
 		is_unlocked = (stage_id == "STAGE_A")
 		
 	if is_unlocked:
-		open_stage_details(stage_id)
+		open_stage_briefing(stage_id)
+		if stage_details_panel:
+			stage_details_panel.open_for_stage(stage_id)
+
+## 打开一体化战备与出征指挥台
+func open_stage_briefing(stage_id: String) -> void:
+	_ensure_components()
+	if stage_briefing_dialog:
+		stage_briefing_dialog.open_for_stage(stage_id, current_run_config)
+
+## 战备指挥台确认出征
+func _on_briefing_embark_requested(config: StageRunConfig) -> void:
+	current_run_config = config
+	selected_stage_id = config.stage_id if config.stage_id != "" else selected_stage_id
+	if router != null:
+		router.select_stage(selected_stage_id)
+	embark_requested.emit(config)
+	stage_started.emit(selected_stage_id)
 
 func _update_briefing(stage_id: String) -> void:
 	var meta: Dictionary = CampaignProgress.STAGE_METADATA.get(stage_id, {})
@@ -184,36 +232,37 @@ func _update_briefing(stage_id: String) -> void:
 		is_unlocked = (stage_id == "STAGE_A")
 	
 	if briefing_label:
-		briefing_label.text = "【%s - %s】\n%s\n• 核心目标: 夺取 %d 颗黄金星星 | 阶梯难度: %s" % [
+		var target_desc = "夺取 %d 颗黄金星星" % meta.get("target_stars", 4) if stage_id == "STAGE_A" else "收集 4 把钥匙"
+		briefing_label.text = "【%s - %s】\n%s\n• 核心目标: %s | 阶梯难度: %s" % [
 			stage_id,
 			meta.get("title", stage_id),
 			meta.get("description", ""),
-			meta.get("target_stars", 4),
+			target_desc,
 			"★".repeat(_get_stage_difficulty_stars(stage_id))
 		]
 	if start_btn:
 		start_btn.disabled = not is_unlocked
 		start_btn.text = "⚔ 立即出征 (START)" if is_unlocked else "🔒 关卡封印中"
 
-## 打开战备详情检视浮层
+## 兼容性：打开战备详情检视浮层
 func open_stage_details(stage_id: String) -> void:
 	_ensure_components()
 	if stage_details_panel:
 		stage_details_panel.open_for_stage(stage_id)
 
-## 从战备详情跳转至难度选择弹窗
+## 兼容性：从战备详情跳转至难度选择弹窗
 func _on_details_difficulty_requested(stage_id: String) -> void:
 	if stage_details_panel:
 		stage_details_panel.close_dialog()
 	open_difficulty_dialog(stage_id)
 
-## 打开难度选择弹窗
+## 兼容性：打开难度选择弹窗
 func open_difficulty_dialog(stage_id: String) -> void:
 	_ensure_components()
 	if difficulty_dialog:
 		difficulty_dialog.open_for_stage(stage_id, current_run_config)
 
-## 底部按钮点击：直接出征转场并进入对局
+## 兼容性：底部按钮点击 (直接出征转场并进入对局)
 func _on_start_pressed() -> void:
 	var is_unlocked := false
 	if router != null:
@@ -230,7 +279,7 @@ func _on_start_pressed() -> void:
 		embark_requested.emit(cfg)
 		stage_started.emit(selected_stage_id)
 
-## 难度选择完成并确认立即出征
+## 兼容性：难度选择完成并确认立即出征
 func _on_difficulty_embark_confirmed(config: StageRunConfig) -> void:
 	current_run_config = config
 	if router != null:

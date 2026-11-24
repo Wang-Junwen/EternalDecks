@@ -262,13 +262,16 @@ func _update_content() -> void:
 	title_label.text = "⚔ 关卡战备检视 - 【%s: %s】" % [stage_id, title_str]
 	
 	if stage_id == "STAGE_A":
-		row0_label.text = "• 上层 (行 0): 🔥 凤凰 (Phoenix)\n  常驻场地诅咒: ▲ 禁止打出数字 1 (供奉宝石消解)\n  关联永恒者: 凤凰、美人鱼、国王、妖精"
-		row1_label.text = "• 中层 (行 1): 🧜 美人鱼 (Mermaid)\n  常驻场地诅咒: ▲ 禁止打出奇数牌\n  关联永恒者: 幽灵、骷髅、女巫、吸血鬼"
-		row2_label.text = "• 下层 (行 2): 👑 国王 (King)\n  常驻场地诅咒: ▲ 卡牌数值必须严格大于上一张\n  关联永恒者: 美杜莎、牛头怪、海怪、木乃伊"
-		objective_label.text = "★ 核心获胜条件: 全场夺取 4 颗黄金星星 (共 6 条夺星途径)\n  - 唤醒 3 行神殿神像各颁发 1 颗 (共 3 颗)\n  - 配方 8 (1・5・9 奇迹合成) 额外获得 1 颗\n  - 第 4 回封门完成或特殊献祭额外获得 2 颗"
+		row0_label.text = "• 上层 (行 0): 🔥 凤凰 (Phoenix)\n  登场阵容: A 组永恒者 (凤凰、美人鱼、国王、妖精 随机 3 位)\n  场地地形: 山脉 (卡牌升序排列，山脉高处禁止放置数字 1)"
+		row1_label.text = "• 中层 (行 1): 🧜 美人鱼 (Mermaid)\n  登场阵容: B 组永恒者 (幽灵、骷髅、女巫、吸血鬼 随机 3 位)\n  场地地形: 洞穴 (卡牌降序排列，水流湍急禁止打出奇数牌)"
+		row2_label.text = "• 下层 (行 2): 👑 国王 (King)\n  登场阵容: C 组永恒者 (美杜莎、米诺陶、克拉肯、木乃伊 随机 3 位)\n  场地地形: 营地 (相邻异色异数，守卫威严严格大于上一张)"
+		objective_label.text = "★ 核心获胜条件: 全场夺取 4 颗黄金星星 (全场共有 6 大夺星途径，达成任 4 项即获胜)\n  - 为复苏区前排/中排供奉宝石\n  - 唤醒全部 9 位永恒者 / 炼金奇迹工坊 (1・5・9 合成)\n  - 完成下层行第 4 回挑战 / 专属能力卡共鸣满 3 张"
+		mechanics_label.text = "⚙ 官方母本战场机制:\n  • 基础三行地形: 上层山脉 / 中层洞穴 / 下层营地\n  • 专属能力卡打到关卡板块，满 3 张得星\n  • 第 4 回清行触发强大清行奖励 (上层营地卡/中层回心/下层得星)"
 	else:
-		var desc = meta.get("description", "探索世界并战胜诅咒。")
-		objective_label.text = "★ 核心目标: 夺取 4 颗黄金星星\n  %s" % desc
+		var desc = meta.get("description", "探索世界并唤醒永恒者。")
+		var target_str = "夺取 4 颗黄金星星" if stage_id == "STAGE_A" else "收集 4 把钥匙"
+		objective_label.text = "★ 核心目标: %s\n  %s" % [target_str, desc]
+		mechanics_label.text = "⚙ 官方母本战场机制: 严格依循官方实体说明书母本规约"
 
 func _on_select_diff_pressed() -> void:
 	difficulty_requested.emit(stage_id)
