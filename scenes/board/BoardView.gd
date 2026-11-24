@@ -23,6 +23,7 @@ const BoardRiverPresenter = preload("res://scenes/board/presenters/BoardRiverPre
 const BoardWorkshopPresenter = preload("res://scenes/board/presenters/BoardWorkshopPresenter.gd")
 const BoardHandPresenter = preload("res://scenes/board/presenters/BoardHandPresenter.gd")
 const BoardRevivalCoordinator = preload("res://scenes/board/presenters/BoardRevivalCoordinator.gd")
+const VortexInspectDialog = preload("res://scenes/ui/VortexInspectDialog.gd")
 
 # 地形卡展示配置与样式映射 (对齐官方 10 大场地与进阶动态轮换规则)
 const TERRAIN_DISPLAY_CONFIG: Dictionary = {
@@ -87,6 +88,7 @@ const TERRAIN_DISPLAY_CONFIG: Dictionary = {
 var engine: GameEngine
 var state_machine: InputStateMachine
 var pause_dialog: PauseDialog
+var vortex_inspect_dialog: VortexInspectDialog = null
 var _is_restarting: bool = false
 
 # -------------------------------------------------------------
@@ -384,6 +386,8 @@ func refresh_all() -> void:
 		else:
 			ability_slot_label.text = "★ A组能力牌收集 (星6): %d/3 张" % ability_count
 			ability_slot_label.add_theme_color_override("font_color", Color(0.75, 0.8, 0.9))
+		if stage_ability_slot and stage_ability_slot.has_method("update_progress"):
+			stage_ability_slot.update_progress(ability_count, 3)
 
 	# 刷新弃牌区 / 漩涡卡牌数量与 R 牌提示 (Task #76 / #91)
 	if vortex_slot_label:
@@ -580,6 +584,15 @@ func _on_vortex_slot_clicked(card_id: int) -> void:
 	if state_machine:
 		state_machine.play_card_to_vortex(card_id)
 
+func _on_vortex_inspect_requested() -> void:
+	open_vortex_inspect()
+
+func open_vortex_inspect(p_select_mode: bool = false, p_filter_rare_only: bool = false) -> void:
+	if vortex_inspect_dialog == null:
+		vortex_inspect_dialog = VortexInspectDialog.new()
+		add_child(vortex_inspect_dialog)
+	vortex_inspect_dialog.open_dialog(engine, p_select_mode, p_filter_rare_only)
+
 func _on_feedback_updated(text: String, is_warning: bool) -> void:
 	on_feedback_updated(text, is_warning)
 
@@ -642,8 +655,29 @@ func _on_state_changed(new_state: InputStateMachine.State, context: Dictionary) 
 func _on_slot_clicked(row: int, slot: int, is_river: bool) -> void:
 	state_machine.on_slot_clicked(row, slot, is_river)
 
-func _on_action_executed(_cmd: GameCommand, result: ValidationResult) -> void:
+func _on_action_executed(cmd: GameCommand, result: ValidationResult) -> void:
 	if result.is_valid:
+		if cmd is CraftJewelCommand:
+			# Task #83: 触发宝石飞向受赠永恒者与神座净化爆发动效
+			var target_node: Control = null
+			var slot_idx: int = cmd.target_shrine_slot
+			if slot_idx < 0 and cmd.chosen_eternal_id != &"" and engine and engine.get_state():
+				slot_idx = engine.get_state().revival_shrine.find(cmd.chosen_eternal_id)
+			if slot_idx >= 0 and revival_area and slot_idx < revival_area.slot_panels.size():
+				target_node = revival_area.slot_panels[slot_idx]
+			
+			var start_pos: Vector2 = btn_confirm_craft.global_position if (btn_confirm_craft and btn_confirm_craft.is_inside_tree()) else global_position
+			CardAnimator.animate_jewel_fly_and_purify(
+				start_pos,
+				target_node,
+				self,
+				get_tree(),
+				0.35,
+				func(): refresh_all()
+			)
+			_refresh_field()
+			return
+
 		refresh_all()
 	else:
 		_on_feedback_updated("操作失败: %s" % result.error_message, true)
@@ -783,6 +817,8 @@ func _bind_actions() -> void:
 		stage_ability_slot.slot_clicked.connect(_on_stage_ability_slot_clicked)
 	if vortex_slot and not vortex_slot.slot_clicked.is_connected(_on_vortex_slot_clicked):
 		vortex_slot.slot_clicked.connect(_on_vortex_slot_clicked)
+	if vortex_slot and not vortex_slot.inspect_requested.is_connected(_on_vortex_inspect_requested):
+		vortex_slot.inspect_requested.connect(_on_vortex_inspect_requested)
 	if revival_area and not revival_area.shrine_slot_selected.is_connected(_on_shrine_slot_selected):
 		revival_area.shrine_slot_selected.connect(_on_shrine_slot_selected)
 		

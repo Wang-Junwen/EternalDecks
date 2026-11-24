@@ -248,3 +248,51 @@ static func animate_terrain_highlight(card_node: Control, tree: SceneTree) -> vo
 	card_node.modulate = Color(1.4, 1.3, 0.8, 1.0) # 亮金高光
 	highlight_tween.tween_property(card_node, "modulate", Color(1.0, 1.0, 1.0, 1.0), 0.45)
 
+# 11. 合成宝石飞向神殿永恒者并展示净化解咒动效 (Task #83)
+static func animate_jewel_fly_and_purify(
+	start_pos: Vector2,
+	target_node: Control,
+	parent_container: Node,
+	tree: SceneTree,
+	duration: float = 0.38,
+	on_finished: Callable = Callable()
+) -> void:
+	if parent_container == null or tree == null or not parent_container.is_inside_tree():
+		if on_finished.is_valid():
+			on_finished.call()
+		return
+
+	var jewel_fx := Label.new()
+	jewel_fx.text = "💎"
+	jewel_fx.add_theme_font_size_override("font_size", 28)
+	jewel_fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	jewel_fx.z_index = 100
+	jewel_fx.global_position = start_pos - Vector2(14, 14)
+	jewel_fx.scale = Vector2(0.6, 0.6)
+	jewel_fx.pivot_offset = Vector2(14, 14)
+	parent_container.add_child(jewel_fx)
+
+	var target_pos := target_node.global_position + (target_node.size * 0.5) if (target_node and target_node.is_inside_tree()) else Vector2(960, 100)
+
+	var tween: Tween = tree.create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tween.bind_node(jewel_fx)
+	tween.tween_property(jewel_fx, "global_position", target_pos - Vector2(14, 14), duration)
+	tween.tween_property(jewel_fx, "scale", Vector2(1.3, 1.3), duration * 0.5)
+	tween.chain().tween_property(jewel_fx, "scale", Vector2(2.0, 2.0), 0.15)
+	tween.parallel().tween_property(jewel_fx, "modulate:a", 0.0, 0.15)
+
+	# 击中解咒反馈
+	tween.chain().tween_callback(func():
+		if target_node != null and target_node.is_inside_tree():
+			var hit_tween: Tween = tree.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			hit_tween.bind_node(target_node)
+			target_node.modulate = Color(1.8, 2.0, 1.5, 1.0) # 翡翠神圣爆光
+			hit_tween.tween_property(target_node, "scale", Vector2(1.08, 1.08), 0.12)
+			hit_tween.tween_property(target_node, "scale", Vector2(1.0, 1.0), 0.18)
+			hit_tween.parallel().tween_property(target_node, "modulate", Color(1.0, 1.0, 1.0, 1.0), 0.3)
+		if jewel_fx != null and is_instance_valid(jewel_fx):
+			jewel_fx.queue_free()
+		if on_finished.is_valid():
+			on_finished.call()
+	)
+

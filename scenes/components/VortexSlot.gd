@@ -1,8 +1,9 @@
-# 战场弃牌区与能力卡生效插槽 (继承 PanelContainer，支持高亮光晕脉冲、点击与原生拖拽接收)
+# 战场弃牌区与能力卡生效插槽 (继承 PanelContainer，支持高亮光晕脉冲、点击检视与原生拖拽接收, Task #76 / #91)
 class_name VortexSlot
 extends PanelContainer
 
 signal slot_clicked(card_id: int)
+signal inspect_requested()
 
 @export var is_legal: bool = false
 
@@ -52,18 +53,24 @@ func _update_style() -> void:
 		pulse_tween = create_tween().set_loops()
 		pulse_tween.tween_property(self, "modulate:a", 0.75, 0.6).set_trans(Tween.TRANS_SINE)
 		pulse_tween.tween_property(self, "modulate:a", 1.0, 0.6).set_trans(Tween.TRANS_SINE)
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	else:
 		add_theme_stylebox_override("panel", style_normal)
 		modulate = Color.WHITE
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 
 func _on_gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		accept_event()
+		scale = Vector2(0.96, 0.96)
+		var tw := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_property(self, "scale", Vector2.ONE, 0.15)
+		
 		if is_legal:
-			accept_event()
-			scale = Vector2(0.96, 0.96)
-			var tw := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-			tw.tween_property(self, "scale", Vector2.ONE, 0.15)
 			slot_clicked.emit(-1)
+		else:
+			# Task #91: 常态下点击展开弃牌区检视视窗
+			inspect_requested.emit()
 
 # 原生拖放支持
 func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
