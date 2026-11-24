@@ -14,6 +14,7 @@ func run_tests() -> void:
 	await test_rare_cards_decrement_and_game_over_card()
 	await test_river_slots_0_to_3_normal_flow()
 	await test_card_slot_component_stacking_offsets()
+	await test_rare_slot_hover_fan_out_and_no_slot_border_glow()
 
 func _mount_scene(node: Node) -> Node:
 	var tree := Engine.get_main_loop() as SceneTree
@@ -60,7 +61,8 @@ func test_river_slot_count_and_special_slot() -> void:
 	var rare_slot: CardSlot = board.river_slot_nodes[5]
 	assert_true(rare_slot.is_special_reward_slot, "Slot 5 必须标记为特殊展示槽 (is_special_reward_slot)")
 	assert_false(rare_slot.is_legal, "Slot 5 严禁标记为合法可出牌槽位")
-	assert_equal(rare_slot.mouse_filter, Control.MOUSE_FILTER_IGNORE, "Slot 5 必须完全忽略鼠标输入 (纯展台)")
+	assert_equal(rare_slot.mouse_filter, Control.MOUSE_FILTER_STOP, "Slot 5 必须设置为 MOUSE_FILTER_STOP 以捕获悬浮扇形交互并拦截底层点击")
+	assert_true(rare_slot._get_drag_data(Vector2.ZERO) == null, "Slot 5 坚决禁止发起任何拖拽行为")
 
 	# 验证 Slot 5 拒斥普通玩家落牌拖拽
 	var drop_allowed: bool = rare_slot._can_drop_data(Vector2.ZERO, {"type": "card", "card_id": 101})
@@ -235,3 +237,77 @@ func test_card_slot_component_stacking_offsets() -> void:
 	assert_false(slot.is_occupied(), "清空后 is_occupied 必须为 false")
 
 	await _unmount_and_free(slot)
+
+# ------------------------------------------------------------------------------
+# 6. 验证 Admin 打回返工项：Slot 5 槽位面板取消发光边框 & 悬浮扇形展开平滑收拢微动效
+# ------------------------------------------------------------------------------
+func test_rare_slot_hover_fan_out_and_no_slot_border_glow() -> void:
+	print("  >>> 子测试 6: Slot 5 底层槽位无发光边框 & 鼠标悬浮扇形轻晃展开与复位收拢微动效")
+	var fixture = await _create_test_board()
+	var board = fixture["board"]
+	board.refresh_all()
+	var rare_slot: CardSlot = board.river_slot_nodes[5]
+
+	# 1. 验证底层槽位外边框发光取消 (层级视觉纠偏)
+	assert_true(rare_slot.is_occupied(), "Slot 5 当前有叠放卡牌")
+	var panel_sb := rare_slot.bg_panel.get_theme_stylebox("panel") as StyleBoxFlat
+	assert_true(panel_sb != null, "Slot 5 必须挂载 StyleBoxFlat")
+	if panel_sb != null:
+		assert_equal(panel_sb.shadow_size, 0, "叠放状态下底层槽位面板 shadow_size 必须为 0，绝对禁止发光光晕！")
+		assert_equal(panel_sb.border_width_left, 0, "叠放状态下底层槽位外边框宽度必须为 0，杜绝与卡牌混淆！")
+		assert_equal(panel_sb.border_width_top, 0, "叠放状态下底层槽位外边框宽度必须为 0")
+
+	# 2. 验证仅上层 3 张卡牌自身保留青色边框
+	assert_equal(rare_slot.stacked_card_views.size(), 3, "必须有 3 张叠放卡牌")
+	for i in range(3):
+		var cv := rare_slot.stacked_card_views[i]
+		if cv is NumberCardView:
+			var card_sb := cv.bg_panel.get_theme_stylebox("panel") as StyleBoxFlat
+			if card_sb != null:
+				assert_equal(card_sb.border_color, ThemeStyles.COLOR_RARE_AURA_CYAN, "卡牌 %d 必须保持极光冰青边框" % i)
+
+	# 3. 初始未悬浮状态
+	assert_false(rare_slot.is_fan_expanded, "初始状态扇形展开应为 false")
+	var c0 := rare_slot.stacked_card_views[0]
+	var c1 := rare_slot.stacked_card_views[1]
+	var c2 := rare_slot.stacked_card_views[2]
+	assert_equal(c0.rotation, 0.0, "初始卡牌 0 旋转应为 0")
+	assert_equal(c1.rotation, 0.0, "初始卡牌 1 旋转应为 0")
+	assert_equal(c2.rotation, 0.0, "初始卡牌 2 旋转应为 0")
+
+	# 4. 模拟鼠标悬浮 (mouse_entered) -> 触发扇形展开
+	rare_slot._on_mouse_entered()
+	assert_true(rare_slot.is_fan_expanded, "mouse_entered 后 is_fan_expanded 必须为 true")
+
+	# 等待 Tween 展开完成
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree != null:
+		await tree.create_timer(0.25).timeout
+
+	# 验证扇形微动效呈现：两翼展开，X 轴错开更大，旋转角度呈现扇面
+	assert_true(c0.position.x < c1.position.x, "卡牌 0 展开后 X 应位于卡牌 1 左侧")
+	assert_true(c1.position.x < c2.position.x, "卡牌 1 展开后 X 应位于卡牌 2 左侧")
+	assert_true(c0.rotation < -0.02, "卡牌 0 展开后应有负向旋转角度 (向左倾斜)")
+	assert_true(c2.rotation > 0.02, "卡牌 2 展开后应有正向旋转角度 (向右倾斜)")
+	assert_true(abs(c1.rotation) < 0.02, "中间卡牌 1 旋转角度接近 0")
+
+	# 5. 模拟鼠标移出 (mouse_exited) -> 触发平滑收拢复位
+	rare_slot._on_mouse_exited()
+	assert_false(rare_slot.is_fan_expanded, "mouse_exited 后 is_fan_expanded 必须为 false")
+
+	if tree != null:
+		await tree.create_timer(0.22).timeout
+
+	# 验证平滑归位到原始错位步长
+	var delta_0_1 := c1.position - c0.position
+	var delta_1_2 := c2.position - c1.position
+	assert_equal(delta_0_1, Vector2(8, -4), "复位收拢后卡牌 1 相对 0 偏移必须完全恢复 Vector2(8, -4)")
+	assert_equal(delta_1_2, Vector2(8, -4), "复位收拢后卡牌 2 相对 1 偏移必须完全恢复 Vector2(8, -4)")
+	assert_equal(c0.rotation, 0.0, "复位后卡牌 0 旋转必须恢复为 0")
+	assert_equal(c1.rotation, 0.0, "复位后卡牌 1 旋转必须恢复为 0")
+	assert_equal(c2.rotation, 0.0, "复位后卡牌 2 旋转必须恢复为 0")
+
+	# 6. 严防拖拽发起
+	assert_true(rare_slot._get_drag_data(Vector2.ZERO) == null, "即便处于 Hover 扇形状态，Slot 5 也严禁发起拖拽！")
+
+	await _unmount_and_free(board)
