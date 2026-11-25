@@ -3,10 +3,10 @@
 [ext_resource type="Script" path="res://scenes/board/RevivalAreaView.gd" id="1_revival"]
 
 [node name="RevivalAreaView" type="PanelContainer"]
-custom_minimum_size = Vector2(0, 130)
+custom_minimum_size = Vector2(0, 196)
 anchors_preset = 10
 anchor_right = 1.0
-offset_bottom = 130.0
+offset_bottom = 196.0
 grow_horizontal = 2
 mouse_filter = 1
 script = ExtResource("1_revival")

@@ -40,8 +40,9 @@ func run() -> void:
 	assert_equal(view.slot_panels.size(), 9, "必须严格包含 9 个神座槽位")
 	for i in range(9):
 		var p: PanelContainer = view.slot_panels[i]
-		assert_true(p.custom_minimum_size.x >= 150.0, "槽位宽度必须达到卡牌化标准 (>=150px)")
-		assert_true(p.custom_minimum_size.y >= 100.0, "槽位高度必须达到卡牌化标准 (>=100px)")
+		assert_true(p.custom_minimum_size.x >= 105.0, "槽位宽度必须达到竖向卡牌标准 (>=105px)")
+		assert_true(p.custom_minimum_size.y >= 140.0, "槽位高度必须达到竖向卡牌标准 (>=140px)")
+		assert_true(p.custom_minimum_size.y > p.custom_minimum_size.x, "槽位必须呈现竖向卡牌比例")
 		var totem_lbl: Label = p.find_child("TotemIcon", true, false) as Label
 		assert_not_null(totem_lbl, "槽位必须包含图腾符号节点 TotemIcon")
 		var title_lbl: Label = p.find_child("SlotTitle", true, false) as Label
