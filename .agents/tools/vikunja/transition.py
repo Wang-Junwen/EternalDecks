@@ -45,6 +45,13 @@ def cmd_check(args):
     print(f"  是否存在 QA-PASS: {'✔ 是' if WorkflowGuard.has_qa_pass(snap) else '❌ 否'}")
     print(f"  是否持有 ADMIN-已验收: {'✔ 是' if WorkflowGuard.is_admin_approved(snap) else '❌ 否'}")
     print(f"  是否持有 ADMIN-无需验收: {'✔ 是' if WorkflowGuard.is_admin_exempt(snap) else '❌ 否'}")
+    violations = WorkflowGuard.validate_task_compliance(task_id)
+    if violations:
+        print("  合规性状态: ❌ 存在违规")
+        for v in violations:
+            print(f"    - {v}")
+    else:
+        print("  合规性状态: ✔ 100% 合规")
     print("=" * 60)
 
 

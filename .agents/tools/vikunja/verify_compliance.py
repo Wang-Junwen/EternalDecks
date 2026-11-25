@@ -47,49 +47,7 @@ def run_full_compliance_check() -> int:
 
     for r in tasks:
         task_id = r["id"]
-        title = r["title"]
-        b_id = r["bucket_id"]
-        b_title = r["bucket_title"]
-        snap = WorkflowGuard.get_task_snapshot(task_id)
-
-        # 检查 1: 关单门禁 (处于 06 已完成 或 done = true)
-        if b_id == LANE_DONE or snap["done"]:
-            approved = WorkflowGuard.is_admin_approved(snap)
-            exempt = WorkflowGuard.is_admin_exempt(snap)
-            qa_pass = WorkflowGuard.has_qa_pass(snap)
-
-            if not approved and not (exempt and qa_pass):
-                violations.append(
-                    f"🚨 [关单违规] 任务 #{task_id} '{title}' 位于【{b_title}】或 done=true，但既无 ADMIN-已验收，亦不符合免验条件！"
-                )
-
-            # 处于已完成泳道的任务必须清空全部受理人
-            if b_id == LANE_DONE and len(snap["assignees"]) > 0:
-                violations.append(
-                    f"🚨 [责任人残留] 已完成任务 #{task_id} '{title}' 未清空受理人！当前受理人 IDs: {snap['assignees']}"
-                )
-
-        # 检查 2: 产品验收门禁 (处于 05 产品验收)
-        if b_id == LANE_PRODUCT:
-            if not WorkflowGuard.has_qa_pass(snap):
-                violations.append(
-                    f"🚨 [越权验收] 任务 #{task_id} '{title}' 位于【产品验收】，但尚未获得 QA-PASS 验收！"
-                )
-            if not WorkflowGuard.has_dev_handoff(snap):
-                violations.append(
-                    f"🚨 [缺失提测] 任务 #{task_id} '{title}' 位于【产品验收】，但评论区缺失开发提测评论！"
-                )
-            if USER_ADMIN not in snap["assignees"]:
-                violations.append(
-                    f"⚠️ [受理人异常] 产品验收任务 #{task_id} '{title}' 受理人非 admin！"
-                )
-
-        # 检查 3: Admin 受理人隔离门禁 (非产品验收阶段严禁挂载 admin)
-        if b_id != LANE_PRODUCT and b_id != LANE_DONE:
-            if USER_ADMIN in snap["assignees"]:
-                violations.append(
-                    f"🚨 [越权派单] 研发阶段任务 #{task_id} '{title}' 位于【{b_title}】，但受理人被非法指派为 admin！"
-                )
+        violations.extend(WorkflowGuard.validate_task_compliance(task_id))
 
     if violations:
         print(f"\n❌ 巡检失败！共发现 {len(violations)} 项工作流违规行为：\n")

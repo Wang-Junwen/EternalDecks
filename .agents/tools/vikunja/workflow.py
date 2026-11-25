@@ -2,7 +2,7 @@
 workflow.py - 六泳道生命周期流转与敏捷协同业务层 (6 Lanes Edition with Hard Guard)
 """
 
-from .guard import WorkflowGuard, WorkflowGuardError
+from .guard import WorkflowGuard, WorkflowGuardError, FORBIDDEN_STALE_TAGS_AT_PRODUCT
 
 BUCKET_NAME_TO_ID = {
     "待分析": 41,
@@ -32,6 +32,27 @@ class WorkflowAPI:
                 return bid
         raise ValueError(f"未知泳道名称: {bucket_name}")
 
+    def _remove_existing_labels(self, task_id: int, label_titles_or_ids: list) -> None:
+        """精确移除任务上当前确实存在的指定标签，避免盲目 try/except pass"""
+        snap = WorkflowGuard.get_task_snapshot(task_id)
+        existing_ids = set(snap["labels"].keys())
+        for item in label_titles_or_ids:
+            if isinstance(item, int):
+                if item in existing_ids:
+                    self.client.labels.remove_label_by_id(task_id, item)
+            else:
+                lbl = self.client.labels.get_label_by_title(item)
+                if lbl["id"] in existing_ids:
+                    self.client.labels.remove_label_by_id(task_id, lbl["id"])
+
+    def _assert_post_compliance(self, task_id: int) -> None:
+        """流转后置硬性断言：只要有任何一项合规违规，立即抛异常阻断"""
+        violations = WorkflowGuard.validate_task_compliance(task_id)
+        if violations:
+            raise WorkflowGuardError(
+                f"[POST-CHECK-FAIL] 任务 #{task_id} 流转后未通过合规性终检：\n" + "\n".join(violations)
+            )
+
     def safe_move_task(self, task_id: int, target_bucket_id: int, project_id: int = 2, view_id: int = 12) -> dict:
         """
         具备 WIP Limit 预检与硬性门禁的绝对安全流转：
@@ -51,6 +72,7 @@ class WorkflowAPI:
         target_bid = BUCKET_NAME_TO_ID["分析设计"]
         self.safe_move_task(task_id, target_bid)
         self.client.tasks.claim_task(task_id)
+        self._assert_post_compliance(task_id)
         return self.client.tasks.get_task(task_id)
 
     def transition_to_dev(self, task_id: int, status_label: str = "DEV-READY") -> dict:
@@ -62,29 +84,20 @@ class WorkflowAPI:
         target_bid = BUCKET_NAME_TO_ID["开发"]
         self.safe_move_task(task_id, target_bid)
         
-        # 清理旧开发/QA标签
-        for l in ["DEV-READY", "DEV-IN-PROGRESS", "DEV-BLOCKED", "DEV-REVIEW", "STATUS-NEEDS-DESIGN", "STATUS-READY-DEV"]:
-            try:
-                self.client.labels.remove_label_from_task(task_id, l)
-            except Exception:
-                pass
-                
-        try:
-            self.client.labels.add_label_to_task(task_id, status_label)
-        except Exception:
-            pass
+        # 精确清理旧开发/前置状态标签
+        self._remove_existing_labels(
+            task_id,
+            ["DEV-READY", "DEV-IN-PROGRESS", "DEV-BLOCKED", "DEV-REVIEW", "STATUS-NEEDS-DESIGN", "STATUS-NEEDS-RCA", "STATUS-READY-DEV"]
+        )
+        # 强制挂载目标状态标签（严禁静默吞异常）
+        self.client.labels.add_label_to_task(task_id, status_label)
 
         if status_label == "DEV-IN-PROGRESS":
             self.client.tasks.claim_task(task_id)
         elif status_label == "DEV-READY":
-            # 释放设计阶段负责人，进入就绪待开发状态
-            task = self.client.tasks.get_task(task_id)
-            for a in task.get("assignees", []) or []:
-                try:
-                    self.client.tasks.unassign(task_id, a["id"])
-                except Exception:
-                    pass
-                    
+            self.client.tasks.unassign_all(task_id)
+
+        self._assert_post_compliance(task_id)
         return self.client.tasks.get_task(task_id)
 
     def transition_to_qa(self, task_id: int, status_label: str = "QA-READY") -> dict:
@@ -97,21 +110,20 @@ class WorkflowAPI:
         target_bid = BUCKET_NAME_TO_ID["QA 验证"]
         self.safe_move_task(task_id, target_bid)
         
-        # 清理开发完成标签并设置 QA 标签
-        for l in ["QA-READY", "QA-IN-PROGRESS", "QA-BLOCKED", "QA-FAIL", "QA-PASS", "STATUS-READY-QA"]:
-            try:
-                self.client.labels.remove_label_from_task(task_id, l)
-            except Exception:
-                pass
-                
-        try:
-            self.client.labels.add_label_to_task(task_id, status_label)
-        except Exception:
-            pass
+        # 精确清理开发过程标签与旧 QA 标签
+        self._remove_existing_labels(
+            task_id,
+            ["DEV-READY", "DEV-IN-PROGRESS", "DEV-BLOCKED", "DEV-REVIEW", "QA-READY", "QA-IN-PROGRESS", "QA-BLOCKED", "QA-FAIL", "QA-PASS", "STATUS-READY-QA"]
+        )
+        # 强制挂载 QA 状态标签（严禁静默吞异常）
+        self.client.labels.add_label_to_task(task_id, status_label)
 
         if status_label == "QA-IN-PROGRESS":
             self.client.tasks.claim_task(task_id)
-            
+        elif status_label == "QA-READY":
+            self.client.tasks.unassign_all(task_id)
+
+        self._assert_post_compliance(task_id)
         return self.client.tasks.get_task(task_id)
 
     def transition_to_product_review(self, task_id: int) -> dict:
@@ -124,25 +136,23 @@ class WorkflowAPI:
         target_bid = BUCKET_NAME_TO_ID["产品验收"]
         self.safe_move_task(task_id, target_bid)
         
-        # 移除可能残留的验收中/不通过标签
-        for l in ["ADMIN-验收中", "ADMIN-验收不通过"]:
-            try:
-                self.client.labels.remove_label_from_task(task_id, l)
-            except Exception:
-                pass
-                
-        try:
-            self.client.labels.add_label_to_task(task_id, "ADMIN-待验收")
-        except Exception:
-            pass
+        # 精确清理全部过时过程标签及残留 Admin 状态标签
+        stale_ids = list(FORBIDDEN_STALE_TAGS_AT_PRODUCT)
+        self._remove_existing_labels(task_id, stale_ids + ["ADMIN-验收中", "ADMIN-验收不通过"])
+
+        # 确保挂有 QA-PASS (ID: 73) 与 ADMIN-待验收 (ID: 51)，严禁静默吞异常
+        snap = WorkflowGuard.get_task_snapshot(task_id)
+        if 73 not in snap["labels"]:
+            self.client.labels.add_label_by_id(task_id, 73)
+        if 51 not in snap["labels"]:
+            self.client.labels.add_label_by_id(task_id, 51)
             
-        # 设置受理人为 admin (User ID: 1)
+        # 设置唯一受理人为 admin (User ID: 1)，严禁静默吞异常
         self.client.tasks.unassign_all(task_id)
-        try:
-            self.client.tasks.assign(task_id, 1)
-        except Exception:
-            pass
-            
+        self.client.tasks.assign(task_id, 1)
+
+        # 后置硬性合规检查：确保「等待我试玩验收」视图一定能看到该卡片
+        self._assert_post_compliance(task_id)
         return self.client.tasks.get_task(task_id)
 
     def transition_to_done(self, task_id: int) -> dict:
@@ -153,4 +163,6 @@ class WorkflowAPI:
         """
         WorkflowGuard.validate_closing(task_id)
 
-        return self.client.tasks.archive_and_close_task(task_id, target_bucket_id=BUCKET_NAME_TO_ID["已完成"])
+        res = self.client.tasks.archive_and_close_task(task_id, target_bucket_id=BUCKET_NAME_TO_ID["已完成"])
+        self._assert_post_compliance(task_id)
+        return res

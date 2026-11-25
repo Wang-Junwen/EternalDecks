@@ -28,12 +28,26 @@ TAG_ADMIN_REVIEWING = 74  # ADMIN-验收中
 
 TAG_DEV_READY = 65        # DEV-READY
 TAG_DEV_IN_PROGRESS = 66  # DEV-IN-PROGRESS
+TAG_DEV_BLOCKED = 67      # DEV-BLOCKED
 TAG_DEV_REVIEW = 68       # DEV-REVIEW
 
 TAG_QA_READY = 69         # QA-READY
 TAG_QA_IN_PROGRESS = 70   # QA-IN-PROGRESS
+TAG_QA_BLOCKED = 71       # QA-BLOCKED
 TAG_QA_FAIL = 72          # QA-FAIL
 TAG_QA_PASS = 73          # QA-PASS
+
+TAG_STATUS_NEEDS_DESIGN = 48
+TAG_STATUS_NEEDS_RCA = 49
+TAG_STATUS_READY_DEV = 60
+TAG_STATUS_READY_QA = 61
+
+# 在产品验收及以后阶段严禁残留的过时过程标签 ID 集合
+FORBIDDEN_STALE_TAGS_AT_PRODUCT = {
+    TAG_DEV_READY, TAG_DEV_IN_PROGRESS, TAG_DEV_BLOCKED, TAG_DEV_REVIEW,
+    TAG_QA_READY, TAG_QA_IN_PROGRESS, TAG_QA_BLOCKED, TAG_QA_FAIL,
+    TAG_STATUS_NEEDS_DESIGN, TAG_STATUS_NEEDS_RCA, TAG_STATUS_READY_DEV, TAG_STATUS_READY_QA,
+}
 
 # 用户 ID
 USER_ADMIN = 1
@@ -234,3 +248,67 @@ class WorkflowGuard:
             if LANE_PRODUCT not in current_bids:
                 # 检查是否满足进入产品验收门禁
                 cls.validate_product_review_entry(task_id, snap)
+
+    @classmethod
+    def validate_task_compliance(cls, task_id: int) -> list:
+        """
+        单任务全维度状态合规校验（可用于流转后置断言与全盘巡检）。
+        返回违规描述列表，空列表代表 100% 合规。
+        """
+        snap = cls.get_task_snapshot(task_id)
+        bids = snap["bucket_ids"]
+        title = snap["title"]
+        violations = []
+
+        if not bids:
+            violations.append(f"🚨 [无泳道] 任务 #{task_id} '{title}' 未归属任何有效泳道！")
+            return violations
+
+        b_id = bids[0]
+
+        # 1. 06 已完成 或 done=True
+        if b_id == LANE_DONE or snap["done"]:
+            approved = cls.is_admin_approved(snap)
+            exempt = cls.is_admin_exempt(snap)
+            qa_pass = cls.has_qa_pass(snap)
+            if not approved and not (exempt and qa_pass):
+                violations.append(
+                    f"🚨 [关单违规] 任务 #{task_id} '{title}' 位于已完成或 done=true，但既无 ADMIN-已验收，亦不符合免验条件！"
+                )
+            if b_id == LANE_DONE and len(snap["assignees"]) > 0:
+                violations.append(
+                    f"🚨 [责任人残留] 已完成任务 #{task_id} '{title}' 未清空受理人！当前: {snap['assignees']}"
+                )
+
+        # 2. 05 产品验收
+        if b_id == LANE_PRODUCT and not snap["done"]:
+            if not cls.has_qa_pass(snap):
+                violations.append(
+                    f"🚨 [越权验收] 任务 #{task_id} '{title}' 位于【产品验收】，但尚未获得 QA-PASS！"
+                )
+            if not cls.has_dev_handoff(snap):
+                violations.append(
+                    f"🚨 [缺失提测] 任务 #{task_id} '{title}' 位于【产品验收】，但评论区缺失开发提测评论！"
+                )
+            if TAG_ADMIN_PENDING not in snap["labels"] and TAG_ADMIN_REVIEWING not in snap["labels"] and TAG_ADMIN_APPROVED not in snap["labels"] and TAG_ADMIN_REJECTED not in snap["labels"]:
+                violations.append(
+                    f"🚨 [缺失验收标签] 产品验收任务 #{task_id} '{title}' 缺失 ADMIN-待验收 (ID:51) 等 Admin 状态标签，将导致『等待我试玩验收』视图不可见！"
+                )
+            if snap["assignees"] != [USER_ADMIN]:
+                violations.append(
+                    f"🚨 [受理人异常] 产品验收任务 #{task_id} '{title}' 受理人必须且仅能为 admin (ID:1)，当前: {snap['assignees']}！"
+                )
+            stale = [snap["labels"][lid] for lid in FORBIDDEN_STALE_TAGS_AT_PRODUCT if lid in snap["labels"]]
+            if stale:
+                violations.append(
+                    f"🚨 [过时标签残留] 产品验收任务 #{task_id} '{title}' 仍残留过时过程标签: {stale}！"
+                )
+
+        # 3. 01~04 研发阶段禁止指派 admin
+        if b_id not in (LANE_PRODUCT, LANE_DONE):
+            if USER_ADMIN in snap["assignees"]:
+                violations.append(
+                    f"🚨 [越权派单] 研发阶段任务 #{task_id} '{title}' (泳道 {b_id}) 非法指派了 admin！"
+                )
+
+        return violations
