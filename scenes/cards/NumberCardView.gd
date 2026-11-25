@@ -10,6 +10,7 @@ signal card_rotated(card_view: NumberCardView)
 @export var primary_color: CardDefinition.CardColor = CardDefinition.CardColor.RED
 @export var secondary_color: CardDefinition.CardColor = CardDefinition.CardColor.NONE
 @export var is_rare_wild: bool = false
+@export var is_camp_reward: bool = false
 
 var is_selected: bool = false
 var is_interactive: bool = true
@@ -44,6 +45,7 @@ func setup_from_instance(card: CardInstance) -> void:
 		return
 	card_instance_id = card.instance_id
 	is_rare_wild = card.is_rare_wild()
+	is_camp_reward = card.is_camp_reward()
 	number_value = card.get_effective_number()
 	primary_color = card.definition.primary_color
 	secondary_color = card.definition.secondary_color
@@ -168,6 +170,24 @@ func rotate_colors(animated: bool = true) -> void:
 
 func _update_view() -> void:
 	if not is_inside_tree() or bg_panel == null:
+		return
+
+	if is_camp_reward:
+		var camp_col := Color(0.25, 0.90, 0.58)
+		var gold_col := ThemeStyles.COLOR_GOLD_ACCENT
+		corner_num_label.text = "⛺"
+		corner_num_label.add_theme_color_override("font_color", gold_col)
+		corner_suit_label.text = "营地"
+		corner_suit_label.add_theme_color_override("font_color", camp_col)
+		center_num_label.text = "⛺"
+		center_num_label.add_theme_color_override("font_color", camp_col)
+		bottom_suit_label.text = "营地"
+		bottom_suit_label.add_theme_color_override("font_color", camp_col)
+		bottom_num_label.text = "⛺"
+		bottom_num_label.add_theme_color_override("font_color", gold_col)
+		tooltip_text = "【营地奖励卡】\n✦ 局部规则突变：自本卡起，所在行后续卡槽变更为【营地法则】（相邻异色异数），清行时随牌弃入漩涡"
+		_update_style()
+		queue_redraw()
 		return
 		
 	if is_rare_wild:

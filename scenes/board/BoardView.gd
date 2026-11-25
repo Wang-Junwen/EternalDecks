@@ -483,11 +483,26 @@ func _refresh_field() -> void:
 	var laps_2: int = st.field.row_laps[2] if st.field.row_laps.size() > 2 else 0
 
 	if seal_bonus_0:
-		seal_bonus_0.text = "第4回石门: %d/4\n奖励: 营地卡" % laps_0
+		if st.field.is_row_sealed(0):
+			seal_bonus_0.text = "⛺ 营地卡已派出\n(山脉已封印)"
+		elif st.phase == GameState.Phase.AWAITING_CAMP_REWARD_TARGET:
+			seal_bonus_0.text = "⛺ 【营地卡就绪】\n请点选放置目标行！"
+		else:
+			seal_bonus_0.text = "第4回石门: %d/4\n奖励: ⛺ 营地卡" % laps_0
 	if seal_bonus_1:
 		seal_bonus_1.text = "第4回石门: %d/4\n奖励: 恢复心心" % laps_1
 	if seal_bonus_2:
 		seal_bonus_2.text = "第4回石门: %d/4\n奖励: ★黄金星5" % laps_2
+
+	# Task #81: 若处于营地卡待落槽决策阶段，自动高亮所有可选目标行(中/下层)的首个空槽并提示
+	if st.phase == GameState.Phase.AWAITING_CAMP_REWARD_TARGET:
+		for r in range(FieldState.ROWS_COUNT):
+			if r == 0 or st.field.is_row_sealed(r):
+				continue
+			var empty_s := st.field.get_first_empty_slot(r)
+			if empty_s >= 0 and r < field_slot_nodes.size() and empty_s < field_slot_nodes[r].size():
+				field_slot_nodes[r][empty_s].set_legal(true)
+		on_feedback_updated("🏕️ 【营地奖励触发】上层山脉第 4 轮已通关！请直接点击中层或下层高亮空槽打出【⛺ 营地奖励卡】！", false)
 
 func _refresh_seats() -> void:
 	var st := engine.get_state()
