@@ -34,6 +34,7 @@ var hint_tween: Tween = null
 func _ready() -> void:
 	custom_minimum_size = Vector2(240, 360)
 	size = Vector2(240, 360)
+	size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	pivot_offset = size * 0.5
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	
@@ -275,9 +276,10 @@ func _draw_chain_line(from: Vector2, to: Vector2, col: Color, dark_col: Color) -
 		draw_circle(pos - dir * r_major * 0.5, r_minor * 0.5, dark_col)
 		draw_circle(pos + dir * r_major * 0.5, r_minor * 0.5, dark_col)
 
-## 鼠标悬停进入 (PRD 3.1 规范: 禁止 position:y 晃动，使用 scale 1.03x + 纯金光晕)
+## 鼠标悬停进入 (PRD 3.1 规范: 禁止 position:y 晃动，使用 scale 1.03x + 纯金光晕 + 抬高 z_index 防兄弟遮挡)
 func _on_mouse_entered() -> void:
 	is_hovered = true
+	z_index = 10
 	_update_style()
 	if is_unlocked:
 		pivot_offset = size * 0.5
@@ -286,9 +288,10 @@ func _on_mouse_entered() -> void:
 		hover_tween = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		hover_tween.tween_property(self, "scale", Vector2(1.03, 1.03), 0.18)
 
-## 鼠标离开 (恢复 1.0x 缩放与暗金边框)
+## 鼠标离开 (恢复 1.0x 缩放、z_index 归零与暗金边框)
 func _on_mouse_exited() -> void:
 	is_hovered = false
+	z_index = 0
 	_update_style()
 	if is_unlocked:
 		pivot_offset = size * 0.5

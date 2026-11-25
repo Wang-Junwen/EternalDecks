@@ -421,35 +421,6 @@ func _display_enhanced_eternal(data: TooltipData, et_spec: Dictionary, global_mo
 	sections_container.add_child(deck_box)
 
 	# 分割线
-	var mid_sep2 := HSeparator.new()
-	mid_sep2.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var sep_sb2 := StyleBoxLine.new()
-	sep_sb2.color = Color(grp_color.r, grp_color.g, grp_color.b, 0.25)
-	sep_sb2.thickness = 1
-	mid_sep2.add_theme_stylebox_override("separator", sep_sb2)
-	sections_container.add_child(mid_sep2)
-
-	# --------------------------------------------------------------------------
-	# 模块 3: 【复苏达成奖励】 (14sp 金色)
-	# --------------------------------------------------------------------------
-	var reward_box := VBoxContainer.new()
-	reward_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	reward_box.add_theme_constant_override("separation", 2)
-
-	var reward_header := Label.new()
-	reward_header.text = "🌟 【复苏达成奖励】"
-	reward_header.add_theme_font_size_override("font_size", 14)
-	reward_header.add_theme_color_override("font_color", Color(1.0, 0.85, 0.2))
-	reward_box.add_child(reward_header)
-
-	var reward_content := Label.new()
-	reward_content.text = "   唤醒该永恒者时：立即获得 %s" % et_spec.get("revival_reward", "★ 1 星")
-	reward_content.add_theme_font_size_override("font_size", 14)
-	reward_content.add_theme_color_override("font_color", Color(0.9, 0.92, 0.98))
-	reward_box.add_child(reward_content)
-
-	sections_container.add_child(reward_box)
-
 	# 底部提示
 	var jewel_need: String = et_spec.get("jewel_need", "对应宝石")
 	footer_label.text = "💡 提示：向此永恒者神座供奉 1 枚【%s】，即可永久破除全场神威诅咒！" % jewel_need

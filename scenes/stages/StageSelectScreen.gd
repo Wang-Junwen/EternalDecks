@@ -162,6 +162,12 @@ func _build_stage_cards() -> void:
 	var stage_order = CampaignProgress.STAGE_ORDER
 	var meta_dict = CampaignProgress.STAGE_METADATA
 
+	# 左侧安全缓冲留白 (防止第一张卡片 Hover 放大 1.03x + 16px 光晕贴边被 ScrollContainer 截断)
+	var left_pad := Control.new()
+	left_pad.custom_minimum_size = Vector2(24, 1)
+	left_pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stage_container.add_child(left_pad)
+
 	for s_id in stage_order:
 		var meta: Dictionary = meta_dict.get(s_id, {})
 		var is_unlocked: bool = false
@@ -194,6 +200,11 @@ func _build_stage_cards() -> void:
 		)
 		card.stage_clicked.connect(_on_stage_card_clicked)
 		card_nodes[s_id] = card
+
+	var right_pad := Control.new()
+	right_pad.custom_minimum_size = Vector2(24, 1)
+	right_pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stage_container.add_child(right_pad)
 
 func _get_stage_difficulty_stars(stage_id: String) -> int:
 	match stage_id:
