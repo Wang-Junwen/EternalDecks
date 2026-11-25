@@ -8,7 +8,8 @@ enum State {
 	IDLE,
 	PLAY_MODE,
 	CRAFT_MODE,
-	GIVE_MODE
+	GIVE_MODE,
+	ABILITY_TARGET_MODE
 }
 
 signal state_changed(new_state: State, context: Dictionary)
@@ -20,6 +21,8 @@ signal action_executed(cmd: GameCommand, result: ValidationResult)
 signal craft_stage2_consecration_requested(recipe_id: StringName, available_eternals: Array[StringName])
 signal give_target_highlight_requested(eligible_seat_ids: Array[int])
 signal hand_selection_updated(selected_cards: Array[int])
+# Task #76: 美杜莎等需要打开漩涡弹窗选择目标卡牌的信号
+signal ability_vortex_inspect_requested(ability_id: StringName, card_id: int)
 
 var engine: GameEngine
 var current_state: State = State.IDLE
@@ -42,6 +45,13 @@ var selected_craft_eternal_id: StringName = &""
 var selected_give_target_seat: int = -1
 var selected_give_extra_card: int = -1
 
+# Task #76: 能力卡多步目标选择上下文
+var pending_ability_id: StringName = &""
+var pending_ability_card_id: int = -1
+var pending_ability_recipe: StringName = &""
+var pending_ability_targets: Array[int] = []
+var pending_ability_shrine_slot: int = -1
+
 func _init(p_engine: GameEngine = null) -> void:
 	engine = p_engine
 
@@ -62,6 +72,11 @@ func cancel_to_idle() -> void:
 	selected_craft_eternal_id = &""
 	selected_give_target_seat = -1
 	selected_give_extra_card = -1
+	pending_ability_id = &""
+	pending_ability_card_id = -1
+	pending_ability_recipe = &""
+	pending_ability_targets.clear()
+	pending_ability_shrine_slot = -1
 	
 	highlight_slots_requested.emit([])
 	state_changed.emit(current_state, {})
@@ -99,6 +114,11 @@ func cancel_action() -> void:
 	selected_craft_cards.clear()
 	selected_give_target_seat = -1
 	selected_give_extra_card = -1
+	pending_ability_id = &""
+	pending_ability_card_id = -1
+	pending_ability_recipe = &""
+	pending_ability_targets.clear()
+	pending_ability_shrine_slot = -1
 	selected_craft_shrine_slot = -1
 	selected_craft_eternal_id = &""
 	selected_appease_curse = &""
@@ -225,6 +245,11 @@ func on_slot_clicked(row: int, slot: int, is_river: bool) -> void:
 					feedback_updated.emit("放置营地奖励卡失败: " + err_msg, true)
 				return
 
+	# Task #76: 克拉肯能力卡在 ABILITY_TARGET_MODE 下点击生命之河卡牌进行选择
+	if current_state == State.ABILITY_TARGET_MODE and pending_ability_id == &"ABILITY_KRAKEN" and is_river:
+		_handle_kraken_river_slot_click(slot)
+		return
+
 	if current_state != State.PLAY_MODE or selected_hand_card_id == -1:
 		return
 	if engine == null:
@@ -273,7 +298,7 @@ func play_card_to_stage_zone(card_id: int = -1) -> void:
 			err_msg += " (" + res.hint_message + ")"
 		feedback_updated.emit("打入关卡区失败: " + err_msg, true)
 
-# 玩家将能力卡打入弃牌区 (VORTEX / 漩涡) 即刻触发能力效果
+# 玩家将能力卡打入弃牌区 (VORTEX / 漩涡) —— 按能力卡类型引导多步选目标或即刻执行 (Task #76)
 func play_card_to_vortex(card_id: int = -1) -> void:
 	if engine == null or engine.get_state() == null:
 		return
@@ -283,6 +308,72 @@ func play_card_to_vortex(card_id: int = -1) -> void:
 		return
 
 	var st := engine.get_state()
+	var c_inst := st.get_card(target_card_id)
+	var ab_id: StringName = c_inst.definition.ability_id if (c_inst and c_inst.definition) else &""
+
+	# 1. 女巫专属能力卡：进入“选配方 + 选神殿永恒者”交互模式
+	if ab_id == &"ABILITY_WITCH":
+		if st.resources.jewel_count <= 0:
+			feedback_updated.emit("女巫能力卡不可用：宝石工坊储备宝石不足！", true)
+			return
+		if not st.has_unpurified_eternal():
+			feedback_updated.emit("女巫能力卡不可用：神殿中没有需要解咒的永恒者！", true)
+			return
+		var has_avail_recipe := false
+		for r in [RuleEngine.RECIPE_1, RuleEngine.RECIPE_2, RuleEngine.RECIPE_3, RuleEngine.RECIPE_4, RuleEngine.RECIPE_5, RuleEngine.RECIPE_6, RuleEngine.RECIPE_7]:
+			if not st.is_recipe_used(r):
+				has_avail_recipe = true
+				break
+		if not has_avail_recipe:
+			feedback_updated.emit("女巫能力卡不可用：配方 1~7 已全部消耗（女巫不能使用配方 8）！", true)
+			return
+
+		current_state = State.ABILITY_TARGET_MODE
+		pending_ability_id = &"ABILITY_WITCH"
+		pending_ability_card_id = target_card_id
+		pending_ability_recipe = &""
+		pending_ability_shrine_slot = -1
+		highlight_slots_requested.emit([])
+		state_changed.emit(current_state, {"ability_id": &"ABILITY_WITCH", "step": "SELECT_RECIPE"})
+		feedback_updated.emit("【女巫炼金秘药】请先在左侧宝石工坊点击选择 1 个未用配方（配方 1~7）！", false)
+		return
+
+	# 2. 克拉肯专属能力卡：进入“从生命之河点击选择至多 2 张牌”交互模式
+	if ab_id == &"ABILITY_KRAKEN":
+		if st.river_cards.is_empty():
+			feedback_updated.emit("克拉肯能力卡不可用：生命之河当前没有卡牌！", true)
+			return
+		var max_take := mini(2, st.river_cards.size())
+		current_state = State.ABILITY_TARGET_MODE
+		pending_ability_id = &"ABILITY_KRAKEN"
+		pending_ability_card_id = target_card_id
+		pending_ability_targets.clear()
+		_emit_kraken_river_highlights(st)
+		state_changed.emit(current_state, {"ability_id": &"ABILITY_KRAKEN", "max_take": max_take, "selected": []})
+		feedback_updated.emit("【克拉肯深渊捞取】请点击生命之河中的卡牌进行选择（需选 %d 张，已选 0/%d）" % [max_take, max_take], false)
+		return
+
+	# 3. 美杜莎专属能力卡：打开弃牌区漩涡视窗让玩家挑选 1 张稀有 R 牌
+	if ab_id == &"ABILITY_MEDUSA":
+		var has_rare := false
+		for cid in st.vortex_cards:
+			var vc := st.get_card(cid)
+			if vc and vc.is_rare_wild():
+				has_rare = true
+				break
+		if not has_rare:
+			feedback_updated.emit("美杜莎能力卡不可用：弃牌区（漩涡）中没有稀有神鹿 R 牌！", true)
+			return
+		current_state = State.ABILITY_TARGET_MODE
+		pending_ability_id = &"ABILITY_MEDUSA"
+		pending_ability_card_id = target_card_id
+		highlight_slots_requested.emit([])
+		state_changed.emit(current_state, {"ability_id": &"ABILITY_MEDUSA"})
+		ability_vortex_inspect_requested.emit(&"ABILITY_MEDUSA", target_card_id)
+		feedback_updated.emit("【美杜莎石化之眸】请在弃牌区视窗中点选 1 张要放回河流的稀有 R 牌！", false)
+		return
+
+	# 4. 其余即时生效能力卡（如骷髅回心、幽灵、木乃伊、A 组非阶段A等）直接打入漩涡执行
 	var cmd := PlayCardCommand.new(st.current_seat_id, target_card_id, PlayCardCommand.DestinationType.VORTEX)
 	var res := engine.execute_command(cmd)
 	action_executed.emit(cmd, res)
@@ -294,6 +385,97 @@ func play_card_to_vortex(card_id: int = -1) -> void:
 		if res.hint_message != "":
 			err_msg += " (" + res.hint_message + ")"
 		feedback_updated.emit("打入弃牌区失败: " + err_msg, true)
+
+func _emit_kraken_river_highlights(st: GameState) -> void:
+	var slots: Array[Dictionary] = []
+	for i in range(mini(st.river_cards.size(), 5)):
+		var cid := st.river_cards[i]
+		if not pending_ability_targets.has(cid):
+			slots.append({"row": -1, "slot": i, "is_river": true, "is_stage_zone": false})
+	highlight_slots_requested.emit(slots)
+
+func _handle_kraken_river_slot_click(slot_idx: int) -> void:
+	if engine == null or engine.get_state() == null:
+		return
+	var st := engine.get_state()
+	if slot_idx < 0 or slot_idx >= st.river_cards.size():
+		return
+	var chosen_cid := st.river_cards[slot_idx]
+	if pending_ability_targets.has(chosen_cid):
+		return
+	pending_ability_targets.append(chosen_cid)
+	var max_take := mini(2, st.river_cards.size())
+	if pending_ability_targets.size() >= max_take:
+		var cmd := PlayCardCommand.new(st.current_seat_id, pending_ability_card_id, PlayCardCommand.DestinationType.VORTEX)
+		cmd.ability_target_cards = pending_ability_targets.duplicate()
+		var res := engine.execute_command(cmd)
+		action_executed.emit(cmd, res)
+		if res.is_valid:
+			cancel_to_idle()
+		else:
+			feedback_updated.emit("克拉肯捞取失败: " + res.error_message, true)
+			cancel_to_idle()
+	else:
+		_emit_kraken_river_highlights(st)
+		state_changed.emit(current_state, {"ability_id": &"ABILITY_KRAKEN", "max_take": max_take, "selected": pending_ability_targets})
+		feedback_updated.emit("【克拉肯深渊捞取】已选 %d/%d 张，请继续点击生命之河中的下一张牌！" % [pending_ability_targets.size(), max_take], false)
+
+func select_witch_recipe(recipe_id: StringName) -> void:
+	if current_state != State.ABILITY_TARGET_MODE or pending_ability_id != &"ABILITY_WITCH":
+		return
+	if engine == null or engine.get_state() == null:
+		return
+	var st := engine.get_state()
+	if recipe_id == RuleEngine.RECIPE_8:
+		feedback_updated.emit("女巫能力不可使用配方 8（奇迹星配方）！请选择配方 1~7。", true)
+		return
+	if st.is_recipe_used(recipe_id):
+		feedback_updated.emit("该配方本局已消耗，请选择其他可用配方（1~7）！", true)
+		return
+	pending_ability_recipe = recipe_id
+	state_changed.emit(current_state, {
+		"ability_id": &"ABILITY_WITCH",
+		"step": "SELECT_ETERNAL",
+		"recipe": recipe_id,
+		"craft_stage": 2
+	})
+	feedback_updated.emit("【女巫炼金】已选定配方！请点击顶部神殿选择 1 位被诅咒的永恒者完成免费解咒！", false)
+
+func select_witch_target_eternal(slot_index: int, eternal_id: StringName) -> void:
+	if current_state != State.ABILITY_TARGET_MODE or pending_ability_id != &"ABILITY_WITCH":
+		return
+	if pending_ability_recipe == &"":
+		feedback_updated.emit("请先在左侧宝石工坊选择 1 个配方（1~7），再选择要供奉的永恒者！", true)
+		return
+	if engine == null or engine.get_state() == null:
+		return
+	var st := engine.get_state()
+	var cmd := PlayCardCommand.new(st.current_seat_id, pending_ability_card_id, PlayCardCommand.DestinationType.VORTEX)
+	cmd.ability_recipe_id = pending_ability_recipe
+	cmd.ability_target_shrine_slot = slot_index
+	cmd.ability_target_eternal_id = eternal_id
+	var res := engine.execute_command(cmd)
+	action_executed.emit(cmd, res)
+	if res.is_valid:
+		cancel_to_idle()
+	else:
+		feedback_updated.emit("女巫炼金解咒失败: " + res.error_message, true)
+
+func select_medusa_vortex_card(vortex_card_id: int) -> void:
+	if current_state != State.ABILITY_TARGET_MODE or pending_ability_id != &"ABILITY_MEDUSA":
+		return
+	if engine == null or engine.get_state() == null:
+		return
+	var st := engine.get_state()
+	var cmd := PlayCardCommand.new(st.current_seat_id, pending_ability_card_id, PlayCardCommand.DestinationType.VORTEX)
+	cmd.ability_target_cards = [vortex_card_id]
+	var res := engine.execute_command(cmd)
+	action_executed.emit(cmd, res)
+	if res.is_valid:
+		cancel_to_idle()
+	else:
+		feedback_updated.emit("美杜莎回收稀有牌失败: " + res.error_message, true)
+		cancel_to_idle()
 
 # 玩家点击了切换到“制作宝石”模式 (PRD Task #80: 两阶段装配向导与手牌防冲刷)
 func start_craft_mode(recipe: StringName = RuleEngine.RECIPE_BASIC_2) -> void:
@@ -493,6 +675,11 @@ func start_give_mode() -> void:
 	current_state = State.GIVE_MODE
 	selected_give_target_seat = -1
 	selected_give_extra_card = -1
+	pending_ability_id = &""
+	pending_ability_card_id = -1
+	pending_ability_recipe = &""
+	pending_ability_targets.clear()
+	pending_ability_shrine_slot = -1
 	
 	# PRD Task #80: 智能手牌吸附与防冲刷
 	var candidates: Array[int] = []

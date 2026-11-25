@@ -78,8 +78,14 @@ func test_ability_card_vortex_highlight_and_play() -> void:
 	# 3. 验证 VortexSlot 必须被高亮激活
 	assert_true(board.vortex_slot.is_legal, "选中女巫专属能力卡后，弃牌槽必须被高亮激活 (is_legal = true)")
 
-	# 4. 模拟点击 VortexSlot
+	# 4. 模拟点击 VortexSlot -> 进入 ABILITY_TARGET_MODE，由玩家选择配方并选择永恒者解咒
 	board.vortex_slot.slot_clicked.emit(witch_card.instance_id)
+	await tree.process_frame
+	assert_equal(board.state_machine.current_state, InputStateMachine.State.ABILITY_TARGET_MODE, "女巫打入漩涡后必须进入目标选择模式")
+
+	board.recipe_buttons[RuleEngine.RECIPE_2].emit_signal("pressed")
+	await tree.process_frame
+	board.revival_area.shrine_slot_selected.emit(0, &"ET_PHOENIX")
 	await tree.process_frame
 
 	# 5. 验证女巫能力卡已打入弃牌堆且生效

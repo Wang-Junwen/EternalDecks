@@ -312,6 +312,7 @@ func _do_setup() -> void:
 	state_machine.feedback_updated.connect(_on_feedback_updated)
 	state_machine.state_changed.connect(_on_state_changed)
 	state_machine.action_executed.connect(_on_action_executed)
+	state_machine.ability_vortex_inspect_requested.connect(_on_ability_vortex_inspect_requested)
 	
 	# 连接核心引擎全局事件信号
 	var ev := engine.get_events()
@@ -587,11 +588,20 @@ func _on_vortex_slot_clicked(card_id: int) -> void:
 func _on_vortex_inspect_requested() -> void:
 	open_vortex_inspect()
 
+func _on_ability_vortex_inspect_requested(_ability_id: StringName, _card_id: int) -> void:
+	open_vortex_inspect(true, true)
+
 func open_vortex_inspect(p_select_mode: bool = false, p_filter_rare_only: bool = false) -> void:
 	if vortex_inspect_dialog == null:
 		vortex_inspect_dialog = VortexInspectDialog.new()
 		add_child(vortex_inspect_dialog)
+		vortex_inspect_dialog.card_selected.connect(_on_vortex_dialog_card_selected)
 	vortex_inspect_dialog.open_dialog(engine, p_select_mode, p_filter_rare_only)
+
+func _on_vortex_dialog_card_selected(card_id: int) -> void:
+	if state_machine and state_machine.current_state == InputStateMachine.State.ABILITY_TARGET_MODE:
+		if state_machine.pending_ability_id == &"ABILITY_MEDUSA":
+			state_machine.select_medusa_vortex_card(card_id)
 
 func _on_feedback_updated(text: String, is_warning: bool) -> void:
 	on_feedback_updated(text, is_warning)
@@ -650,7 +660,9 @@ func _on_state_changed(new_state: InputStateMachine.State, context: Dictionary) 
 
 	var target_slot: int = context.get("target_slot", -1)
 	if revival_area and is_instance_valid(revival_area):
-		revival_area.update_craft_selection(new_state == InputStateMachine.State.CRAFT_MODE, target_slot, craft_stage)
+		var is_craft: bool = (new_state == InputStateMachine.State.CRAFT_MODE)
+		var is_witch_eternal: bool = (new_state == InputStateMachine.State.ABILITY_TARGET_MODE and context.get("ability_id", &"") == &"ABILITY_WITCH" and context.get("step", "") == "SELECT_ETERNAL")
+		revival_area.update_craft_selection(is_craft or is_witch_eternal, target_slot, 2 if is_witch_eternal else craft_stage)
 
 func _on_slot_clicked(row: int, slot: int, is_river: bool) -> void:
 	state_machine.on_slot_clicked(row, slot, is_river)
@@ -866,6 +878,9 @@ func _on_btn_cancel_pressed() -> void:
 	state_machine.cancel_action()
 
 func _on_recipe_button_pressed(r_id: StringName) -> void:
+	if state_machine and state_machine.current_state == InputStateMachine.State.ABILITY_TARGET_MODE and state_machine.pending_ability_id == &"ABILITY_WITCH":
+		state_machine.select_witch_recipe(r_id)
+		return
 	state_machine.start_craft_mode(r_id)
 
 func _on_btn_confirm_craft_pressed() -> void:
@@ -875,6 +890,16 @@ func _on_btn_confirm_give_pressed() -> void:
 	state_machine.confirm_action()
 
 func _on_shrine_slot_selected(slot_index: int, eternal_id: StringName) -> void:
+	if state_machine and state_machine.current_state == InputStateMachine.State.ABILITY_TARGET_MODE and state_machine.pending_ability_id == &"ABILITY_WITCH":
+		var st_w := engine.get_state() if engine else null
+		if st_w:
+			var et_w: EternalState = st_w.get_eternal(eternal_id)
+			if et_w and et_w.status == EternalState.Status.PURIFIED:
+				_on_feedback_updated("该永恒者此前已被净化解咒，请选择仍在诅咒中的永恒者！", true)
+				return
+		state_machine.select_witch_target_eternal(slot_index, eternal_id)
+		return
+
 	if state_machine and state_machine.current_state == InputStateMachine.State.CRAFT_MODE:
 		var st := engine.get_state() if engine else null
 		if st:

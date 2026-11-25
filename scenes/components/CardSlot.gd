@@ -82,19 +82,25 @@ func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
 		return false
 	if not (data is Dictionary and data.get("type", "") == "card"):
 		return false
-	if is_occupied():
-		return false
 	if not is_legal:
 		return false
-	# 场地普通卡槽额外防御：能力卡严禁打入场地
-	if not is_river:
-		var cid: int = data.get("card_id", -1)
-		var card: CardInstance = CardInstance.get_instance_by_id(cid)
-		if card and card.definition:
-			if card.definition.card_type != CardDefinition.CardType.NUMBER \
-				and card.definition.card_type != CardDefinition.CardType.DUAL_COLOR \
-				and not card.is_rare_wild():
-				return false
+
+	var cid: int = data.get("card_id", -1)
+	var card: CardInstance = CardInstance.get_instance_by_id(cid)
+	var is_minotaur := (card != null and card.definition != null and card.definition.ability_id == &"ABILITY_MINOTAUR")
+
+	if is_minotaur:
+		# 米诺陶专属能力卡：仅可拖放至已占用的非河流场上卡槽执行置换
+		return (not is_river) and is_occupied()
+
+	if is_occupied():
+		return false
+	# 场地普通卡槽额外防御：其他能力卡严禁打入场地
+	if not is_river and card and card.definition:
+		if card.definition.card_type != CardDefinition.CardType.NUMBER \
+			and card.definition.card_type != CardDefinition.CardType.DUAL_COLOR \
+			and not card.is_rare_wild():
+			return false
 	return true
 
 func _drop_data(_at_position: Vector2, data: Variant) -> void:
@@ -289,16 +295,23 @@ func _update_style() -> void:
 		return
 	
 	bg_panel.visible = true
-	if is_legal and not occupied:
+	if is_legal:
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		var sb := ThemeStyles.create_slot_style(true, false)
+		var sb := ThemeStyles.create_slot_style(true, occupied)
+		if occupied:
+			# 已占用但合法 (米诺陶置换 / 克拉肯河流选牌)：耀眼金青高亮边框
+			sb.border_color = Color(1.0, 0.85, 0.2, 1.0)
+			sb.set_border_width_all(3)
+			sb.shadow_color = Color(1.0, 0.85, 0.2, 0.55)
+			sb.shadow_size = 10
 		bg_panel.add_theme_stylebox_override("panel", sb)
 		
-		# 亮青色光晕微光脉冲动效
+		# 脉冲微光提示可点击/置换
 		pulse_tween = create_tween().set_loops()
-		pulse_tween.tween_property(bg_panel, "modulate:a", 0.65, 0.40)
-		pulse_tween.tween_property(bg_panel, "modulate:a", 1.0, 0.40)
+		pulse_tween.tween_property(self, "modulate", Color(1.15, 1.15, 1.15, 1.0), 0.40)
+		pulse_tween.tween_property(self, "modulate", Color.WHITE, 0.40)
 	else:
+		modulate = Color.WHITE
 		bg_panel.modulate.a = 1.0
 		mouse_default_cursor_shape = Control.CURSOR_ARROW
 		var sb := ThemeStyles.create_slot_style(false, occupied)
