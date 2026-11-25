@@ -2,7 +2,14 @@
 workflow.py - 六泳道生命周期流转与敏捷协同业务层 (6 Lanes Edition with Hard Guard)
 """
 
-from .guard import WorkflowGuard, WorkflowGuardError, FORBIDDEN_STALE_TAGS_AT_PRODUCT
+import os
+import subprocess
+from .guard import WorkflowGuard, WorkflowGuardError, FORBIDDEN_STALE_TAGS_AT_PRODUCT, PROJECT_ROOT
+
+GODOT_EXE = os.environ.get(
+    "GODOT_BIN",
+    r"D:\Program Files (x86)\Godot\Godot_v4.4.1-stable_win64_console.exe"
+)
 
 BUCKET_NAME_TO_ID = {
     "待分析": 41,
@@ -126,12 +133,43 @@ class WorkflowAPI:
         self._assert_post_compliance(task_id)
         return self.client.tasks.get_task(task_id)
 
-    def transition_to_product_review(self, task_id: int) -> dict:
+    def _run_independent_qa_verification(self, task_id: int) -> None:
+        """程序级强制实跑任务对应的 tests/qa/*.gd 独立测试脚本，不轻信 LLM 口头汇报"""
+        snap = WorkflowGuard.get_task_snapshot(task_id)
+        if WorkflowGuard.is_admin_exempt(snap):
+            return
+        qa_files = WorkflowGuard.find_qa_test_files(task_id, snap)
+        if not os.path.isfile(GODOT_EXE):
+            raise WorkflowGuardError(f"[QA-EXEC-ERROR] 找不到 Godot 可执行文件: {GODOT_EXE}，无法实跑 QA 套件！")
+        for rel_path in qa_files:
+            res_path = f"res://{rel_path}"
+            print(f"[QA-GATE] 正在由门禁引擎实跑独立 QA 测试: {res_path} ...")
+            proc = subprocess.run(
+                [GODOT_EXE, "--headless", "--path", PROJECT_ROOT, "-s", "res://tests/run_all_tests.gd", "--", f"--file={res_path}"],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace"
+            )
+            if proc.returncode != 0 or "失败: 0" not in proc.stdout:
+                tail = "\n".join((proc.stdout + "\n" + proc.stderr).splitlines()[-20:])
+                raise WorkflowGuardError(
+                    f"[QA-EXEC-FAIL] 独立 QA 测试 {res_path} 实跑未通过 (returncode={proc.returncode})！\n"
+                    f"禁止流转至产品验收，请先修复或核查：\n{tail}"
+                )
+            print(f"[QA-GATE] ✔ {res_path} 实跑全部通过！")
+
+    def transition_to_product_review(self, task_id: int, run_qa_exec: bool = True) -> dict:
         """
         移入 05 产品验收（受理人必须且仅能为 admin，打上 ADMIN-待验收）
-        【硬性门禁】：必须存在 Dev 的【HANDOFF】提测评论且必须具备 QA-PASS！
+        【硬性门禁】：
+          1. 必须存在 Dev 的【HANDOFF】提测评论且必须具备 QA-PASS；
+          2. 必须存在 tests/qa/ 下的独立异源 QA 测试脚本；
+          3. 必须实际通过 Godot Headless 实跑校验。
         """
         WorkflowGuard.validate_product_review_entry(task_id)
+        if run_qa_exec:
+            self._run_independent_qa_verification(task_id)
 
         target_bid = BUCKET_NAME_TO_ID["产品验收"]
         self.safe_move_task(task_id, target_bid)

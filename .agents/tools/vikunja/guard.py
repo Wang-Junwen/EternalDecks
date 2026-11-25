@@ -7,9 +7,12 @@ guard.py - 工作流硬性代码门禁与状态机守卫引擎 (Workflow Guard E
 
 import sqlite3
 import os
+import re
+import glob
 from typing import Dict, List, Any, Optional
 
 DB_PATH = os.path.expandvars(r"%LOCALAPPDATA%\Vikunja\vikunja.db")
+PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 
 # 泳道 ID 定义 (View ID: 12)
 LANE_TODO = 41            # 01 待分析
@@ -201,10 +204,54 @@ class WorkflowGuard:
             )
 
     @classmethod
+    def find_qa_test_files(cls, task_id: int, snapshot: Optional[dict] = None) -> List[str]:
+        """
+        检索该任务对应的独立 QA 测试套件（仅承认 tests/qa/ 目录下的真实有效脚本，
+        彻底禁止复用开发在 tests/core/、tests/ui/、tests/bugfix/ 写的自测用例冒充 QA 验收）。
+        """
+        qa_dir = os.path.join(PROJECT_ROOT, "tests", "qa")
+        matched_files = set()
+
+        # 1. 按文件名规则匹配 tests/qa/*<task_id>*.gd
+        if os.path.isdir(qa_dir):
+            pattern = re.compile(rf"(?:task|bug|qa)[_-]?{task_id}(?:[_.]|$)", re.IGNORECASE)
+            for path in glob.glob(os.path.join(qa_dir, "*.gd")):
+                fname = os.path.basename(path)
+                if pattern.search(fname):
+                    matched_files.add(os.path.relpath(path, PROJECT_ROOT).replace("\\", "/"))
+
+        # 2. 从 【QA-REPORT】 评论中提取显式声明的 tests/qa/*.gd 路径
+        if snapshot:
+            path_re = re.compile(r"tests/qa/[A-Za-z0-9_\-]+\.gd")
+            for c in snapshot.get("comments", []):
+                text = c.get("comment", "")
+                if "【QA-REPORT】" in text:
+                    for m in path_re.findall(text):
+                        full = os.path.join(PROJECT_ROOT, m)
+                        if os.path.isfile(full):
+                            matched_files.add(m)
+
+        # 过滤掉无真实断言的空壳脚本
+        valid_files = []
+        for rel in sorted(matched_files):
+            full = os.path.join(PROJECT_ROOT, rel)
+            try:
+                with open(full, "r", encoding="utf-8") as f:
+                    content = f.read()
+                if "assert_" in content:
+                    valid_files.append(rel)
+            except Exception:
+                pass
+        return valid_files
+
+    @classmethod
     def validate_product_review_entry(cls, task_id: int, snapshot: Optional[dict] = None):
         """
         门禁 2: 产品验收准入防线
-        铁律: 必须存在 Dev 的【HANDOFF】提测评论，且必须具备 QA-PASS！
+        铁律:
+          1. 必须存在 Dev 的【HANDOFF】提测评论；
+          2. 必须具备 QA-PASS；
+          3. 必须具备 tests/qa/ 下针对该任务的独立异源 QA 测试脚本（严禁只跑开发自测就过关）！
         """
         snap = snapshot or cls.get_task_snapshot(task_id)
         
@@ -220,6 +267,16 @@ class WorkflowGuard:
                 f"原因: 任务尚未完成 QA 独立自动化验收或未见 QA-PASS 结论！\n"
                 f"当前标签: {list(snap['labels'].values())}"
             )
+
+        if not cls.is_admin_exempt(snap):
+            qa_files = cls.find_qa_test_files(task_id, snap)
+            if not qa_files:
+                raise WorkflowGuardError(
+                    f"[GUARD-BLOCK] 任务 #{task_id} 移入产品验收被物理阻断（QA 独立性防线）！\n"
+                    f"原因: 未在 tests/qa/ 目录下找到针对任务 #{task_id} 的独立异源 QA 测试套件！\n"
+                    f"铁律: QA 严禁复用开发在 tests/core/、tests/ui/、tests/bugfix/ 编写的同源测试充当验收结论！\n"
+                    f"请 QA 依据官方母本与原始需求独立编写黑盒/几何/对抗测试并保存至 tests/qa/test_qa_task_{task_id}_*.gd！"
+                )
 
     @classmethod
     def validate_qa_entry(cls, task_id: int, snapshot: Optional[dict] = None):
