@@ -19,6 +19,8 @@ func _init() -> void:
 
 func _ready() -> void:
 	visible = false
+	# 隐私交接遮罩双保险防御：显式置顶层级，防止棋盘组件穿透暗色遮罩
+	z_index = 500
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_init_panel_style()
 

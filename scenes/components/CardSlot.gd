@@ -169,7 +169,8 @@ func set_stacked_card_views(views: Array[Control], offset_step: Vector2 = Vector
 		cv.scale = Vector2.ONE
 		cv.rotation = 0.0
 		cv.pivot_offset = Vector2(cv.size.x * 0.5, cv.size.y) # 底部中心作为扇形展开锚点
-		cv.z_index = i
+		# 依赖 stack_root.add_child(cv) 子节点顺序实现从底到顶的层叠，避免抬升 z_index 穿透全局遮罩
+		cv.z_index = 0
 		if "is_interactive" in cv:
 			cv.is_interactive = false
 		if is_special_reward_slot:

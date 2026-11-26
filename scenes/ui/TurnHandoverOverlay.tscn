@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scenes/ui/TurnHandoverOverlay.gd" id="1_handover"]
 
 [node name="TurnHandoverOverlay" type="Control"]
+z_index = 500
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
