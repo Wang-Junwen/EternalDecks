@@ -478,11 +478,14 @@ func select_medusa_vortex_card(vortex_card_id: int) -> void:
 		cancel_to_idle()
 
 # 玩家点击了切换到“制作宝石”模式 (PRD Task #80: 两阶段装配向导与手牌防冲刷)
-func start_craft_mode(recipe: StringName = RuleEngine.RECIPE_BASIC_2) -> void:
+# recipe == &"" 表示未显式指定配方（允许自动匹配可用配方）；显式传入任意非空配方 ID 时严格保留该配方
+func start_craft_mode(recipe: StringName = &"") -> void:
 	if engine == null:
 		return
 	var st := engine.get_state()
 	if st == null or st.is_game_over:
+		return
+	if is_consecration_locked:
 		return
 
 	current_state = State.CRAFT_MODE
@@ -502,11 +505,14 @@ func start_craft_mode(recipe: StringName = RuleEngine.RECIPE_BASIC_2) -> void:
 	elif selected_hand_card_id != -1:
 		candidates = [selected_hand_card_id]
 
-	# 智能配方匹配：若玩家未选特定配方，检测已选手牌是否刚好契合某配方
-	if recipe == RuleEngine.RECIPE_BASIC_2 and not candidates.is_empty():
-		var matched_recipe := _detect_matching_recipe(candidates)
+	# 智能配方匹配：仅当未指定配方 (&"") 时，检测已选手牌是否契合可用配方；无匹配则回退首个可用配方
+	if recipe == &"":
+		var matched_recipe := _detect_matching_recipe(candidates) if not candidates.is_empty() else &""
 		if matched_recipe != &"":
 			selected_craft_recipe = matched_recipe
+		else:
+			var available_recipes := st.get_available_recipes()
+			selected_craft_recipe = available_recipes[0] if not available_recipes.is_empty() else RuleEngine.RECIPE_BASIC_2
 
 	var needed := get_recipe_required_card_count(selected_craft_recipe)
 	selected_craft_cards.clear()
@@ -781,14 +787,15 @@ func _detect_matching_recipe(cards: Array[int]) -> StringName:
 	var st := engine.get_state()
 	if cards.size() == 1:
 		var c := st.get_card(cards[0])
-		if c and (c.get_effective_number() == 1 or c.get_effective_number() == 9):
+		if c and (c.get_effective_number() == 1 or c.get_effective_number() == 9) and not st.is_recipe_used(RuleEngine.RECIPE_5):
 			return RuleEngine.RECIPE_5
 	elif cards.size() == 2:
 		var c1 := st.get_card(cards[0])
 		var c2 := st.get_card(cards[1])
-		if c1 and c2 and c1.get_effective_number() == c2.get_effective_number():
+		if c1 and c2 and c1.get_effective_number() == c2.get_effective_number() and not st.is_recipe_used(RuleEngine.RECIPE_6):
 			return RuleEngine.RECIPE_6
-		return RuleEngine.RECIPE_1
+		if not st.is_recipe_used(RuleEngine.RECIPE_1):
+			return RuleEngine.RECIPE_1
 	elif cards.size() == 3:
 		var c1 := st.get_card(cards[0])
 		var c2 := st.get_card(cards[1])
@@ -796,9 +803,9 @@ func _detect_matching_recipe(cards: Array[int]) -> StringName:
 		if c1 and c2 and c3:
 			var nums := [c1.get_effective_number(), c2.get_effective_number(), c3.get_effective_number()]
 			nums.sort()
-			if nums == [1, 5, 9]:
+			if nums == [1, 5, 9] and not st.is_recipe_used(RuleEngine.RECIPE_8):
 				return RuleEngine.RECIPE_8
-			if nums[0] == nums[1] and nums[1] == nums[2]:
+			if nums[0] == nums[1] and nums[1] == nums[2] and not st.is_recipe_used(RuleEngine.RECIPE_7):
 				return RuleEngine.RECIPE_7
 	return &""
 
