@@ -198,8 +198,11 @@ func test_qa_97_2_pass_and_play_main_e2e_handover_covers_all_board_elements() ->
 	assert_true(int(board_scan["count"]) > 20, "BoardView 全树应包含足够数量的可见桌面元素 (实际扫描 %d 个)" % int(board_scan["count"]))
 	assert_true(overlay_eff_z > int(board_scan["max_z"]), "TurnHandoverOverlay 有效层级(%d) 必须严格高于桌面全部可见元素最大层级(%d, 节点: %s)" % [overlay_eff_z, int(board_scan["max_z"]), str(board_scan["node_path"])])
 
-	# 3. 验证场景树同级顺序：handover_overlay 挂载于 board_view 之后
-	assert_true(overlay.get_index() > main.board_view.get_index(), "TurnHandoverOverlay 在 Main 下的场景树顺序应位于 BoardView 之后")
+	# 3. 验证 CanvasLayer 五级物理隔离层级：TurnHandoverOverlay 处于 HandoverLayer (>= 70)，严格高于 BoardView 所处的 ScreenLayer (0)
+	var overlay_canvas_layer := UILayers.get_effective_canvas_layer(overlay)
+	var board_canvas_layer := UILayers.get_effective_canvas_layer(main.board_view)
+	assert_true(overlay_canvas_layer >= UILayers.LAYER_HANDOVER, "TurnHandoverOverlay 所在 CanvasLayer (%d) 必须 >= UILayers.LAYER_HANDOVER (%d)" % [overlay_canvas_layer, UILayers.LAYER_HANDOVER])
+	assert_true(overlay_canvas_layer > board_canvas_layer, "TurnHandoverOverlay 所在 CanvasLayer (%d) 必须严格高于 BoardView 所在 ScreenLayer (%d)" % [overlay_canvas_layer, board_canvas_layer])
 
 	await _unmount_and_free(main)
 

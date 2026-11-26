@@ -11,3 +11,18 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 1
 script = ExtResource("1_45dqa")
+
+[node name="ScreenLayer" type="CanvasLayer" parent="."]
+layer = 0
+
+[node name="FXLayer" type="CanvasLayer" parent="."]
+layer = 10
+
+[node name="ModalLayer" type="CanvasLayer" parent="."]
+layer = 50
+
+[node name="HandoverLayer" type="CanvasLayer" parent="."]
+layer = 70
+
+[node name="TooltipLayer" type="CanvasLayer" parent="."]
+layer = 100

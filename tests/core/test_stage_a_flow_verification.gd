@@ -211,7 +211,7 @@ func test_scene_real_tree_mount_and_lifecycle_no_false_positive() -> void:
 	pass_play_btn.emit_signal("pressed")
 	await tree.process_frame
 	
-	var modal: Control = title_scene.get_node_or_null("PlayerCountModal")
+	var modal: Control = title_scene.player_count_modal
 	assert_not_null(modal, "点击本地多人后必须呼出 PlayerCountModal 弹窗")
 	assert_true(modal.visible, "PlayerCountModal 弹窗必须处于可见展示态")
 	

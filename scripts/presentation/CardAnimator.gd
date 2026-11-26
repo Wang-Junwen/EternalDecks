@@ -285,10 +285,10 @@ static func animate_jewel_fly_and_purify(
 	jewel_fx.size = Vector2(32, 32)
 	jewel_fx.pivot_offset = Vector2(16, 16)
 	jewel_fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	jewel_fx.z_index = 120
+	jewel_fx.z_index = 0
 	jewel_fx.global_position = start_pos - Vector2(16, 16)
 	jewel_fx.scale = Vector2(0.8, 0.8)
-	parent_container.add_child(jewel_fx)
+	UILayers.mount_to_layer(parent_container, jewel_fx, UILayers.LAYER_FX)
 
 	var target_pos: Vector2
 	if target_global_pos_override != Vector2.INF:

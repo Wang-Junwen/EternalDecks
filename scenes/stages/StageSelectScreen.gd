@@ -50,6 +50,19 @@ func _ready() -> void:
 	if briefing_panel:
 		briefing_panel.visible = false
 
+func _exit_tree() -> void:
+	if stage_briefing_dialog != null and is_instance_valid(stage_briefing_dialog) and not stage_briefing_dialog.is_queued_for_deletion():
+		stage_briefing_dialog.queue_free()
+	stage_briefing_dialog = null
+
+	if stage_details_panel != null and is_instance_valid(stage_details_panel) and not stage_details_panel.is_queued_for_deletion():
+		stage_details_panel.queue_free()
+	stage_details_panel = null
+
+	if difficulty_dialog != null and is_instance_valid(difficulty_dialog) and not difficulty_dialog.is_queued_for_deletion():
+		difficulty_dialog.queue_free()
+	difficulty_dialog = null
+
 func _ensure_components() -> void:
 	if title_label == null and has_node("TopBar/TitleLabel"):
 		title_label = $TopBar/TitleLabel
@@ -69,28 +82,40 @@ func _ensure_components() -> void:
 		mode_label = $TopBar/ModeLabel
 
 	# 确保一体化战备与出征指挥台
-	if stage_briefing_dialog == null:
+	if stage_briefing_dialog == null or not is_instance_valid(stage_briefing_dialog):
 		stage_briefing_dialog = get_node_or_null("StageBriefingDialog") as StageBriefingDialog
 		if stage_briefing_dialog == null:
 			stage_briefing_dialog = PREFAB_STAGE_BRIEFING.instantiate()
+	if stage_briefing_dialog != null and is_instance_valid(stage_briefing_dialog):
+		if is_inside_tree():
+			UILayers.mount_to_layer(self, stage_briefing_dialog, UILayers.LAYER_MODAL)
+		elif stage_briefing_dialog.get_parent() == null:
 			add_child(stage_briefing_dialog)
 		if not stage_briefing_dialog.embark_requested.is_connected(_on_briefing_embark_requested):
 			stage_briefing_dialog.embark_requested.connect(_on_briefing_embark_requested)
 
 	# 确保兼容性战备详情浮层
-	if stage_details_panel == null:
+	if stage_details_panel == null or not is_instance_valid(stage_details_panel):
 		stage_details_panel = get_node_or_null("StageDetailsPanel") as StageDetailsPanel
 		if stage_details_panel == null:
 			stage_details_panel = PREFAB_STAGE_DETAILS.instantiate()
+	if stage_details_panel != null and is_instance_valid(stage_details_panel):
+		if is_inside_tree():
+			UILayers.mount_to_layer(self, stage_details_panel, UILayers.LAYER_MODAL)
+		elif stage_details_panel.get_parent() == null:
 			add_child(stage_details_panel)
 		if not stage_details_panel.difficulty_requested.is_connected(_on_details_difficulty_requested):
 			stage_details_panel.difficulty_requested.connect(_on_details_difficulty_requested)
 
 	# 确保兼容性难度选择弹窗
-	if difficulty_dialog == null:
+	if difficulty_dialog == null or not is_instance_valid(difficulty_dialog):
 		difficulty_dialog = get_node_or_null("DifficultyDialog") as DifficultyDialog
 		if difficulty_dialog == null:
 			difficulty_dialog = PREFAB_DIFFICULTY_DLG.instantiate()
+	if difficulty_dialog != null and is_instance_valid(difficulty_dialog):
+		if is_inside_tree():
+			UILayers.mount_to_layer(self, difficulty_dialog, UILayers.LAYER_MODAL)
+		elif difficulty_dialog.get_parent() == null:
 			add_child(difficulty_dialog)
 		if not difficulty_dialog.embark_confirmed.is_connected(_on_difficulty_embark_confirmed):
 			difficulty_dialog.embark_confirmed.connect(_on_difficulty_embark_confirmed)
