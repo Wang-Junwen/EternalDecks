@@ -124,8 +124,14 @@ func on_river_bonus_triggered(_drawn_card_id: int) -> void:
 		var slot := river_slot_nodes[s]
 		if slot.current_card_view != null and slot.current_card_view.is_inside_tree():
 			valid_views.append(slot.current_card_view)
-			
-	CardAnimator.animate_river_clear(valid_views, view.get_tree(), 0.35, _on_river_clear_animated)
+
+	# Task #94: 河流满溢清空动画接入表现层同步票据锁
+	var ticket_id: int = view.acquire_presentation_ticket("river_clear", 1.5)
+	CardAnimator.animate_river_clear(valid_views, view.get_tree(), 0.35, func():
+		_on_river_clear_animated()
+		if view != null:
+			view.release_presentation_ticket(ticket_id)
+	)
 
 func _on_river_clear_animated() -> void:
 	if view != null:

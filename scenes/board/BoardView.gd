@@ -87,9 +87,11 @@ const TERRAIN_DISPLAY_CONFIG: Dictionary = {
 
 var engine: GameEngine
 var state_machine: InputStateMachine
+var sync_controller: PresentationSyncController = null
 var pause_dialog: PauseDialog
 var vortex_inspect_dialog: VortexInspectDialog = null
 var _is_restarting: bool = false
+var _last_sync_handled_purify: bool = false
 
 # -------------------------------------------------------------
 # 5 大专职 Presenter / Coordinator (高内聚组件化拆解)
@@ -252,6 +254,8 @@ func _exit_tree() -> void:
 			ev.eternal_revival_choice_requested.disconnect(_on_eternal_revival_choice_requested)
 		if ev.terrain_changed.is_connected(_on_terrain_changed):
 			ev.terrain_changed.disconnect(_on_terrain_changed)
+		if ev.presentation_sync_requested.is_connected(_on_presentation_sync_requested):
+			ev.presentation_sync_requested.disconnect(_on_presentation_sync_requested)
 
 	# 2. 断开状态机事件连接并置空
 	if state_machine != null:
@@ -295,6 +299,21 @@ func setup(p_engine: GameEngine) -> void:
 	engine = p_engine
 	_do_setup()
 
+## 注入表现层动画阻塞同步控制器 (Task #94)
+func set_presentation_sync_controller(controller: PresentationSyncController) -> void:
+	sync_controller = controller
+
+## 申请表现层动画阻塞票据（供自身及各 Presenter 统一调用）
+func acquire_presentation_ticket(tag: String, custom_timeout_sec: float = 3.0) -> int:
+	if sync_controller != null and is_instance_valid(sync_controller):
+		return sync_controller.acquire_ticket(tag, custom_timeout_sec)
+	return -1
+
+## 释放表现层动画阻塞票据
+func release_presentation_ticket(ticket_id: int) -> void:
+	if ticket_id > 0 and sync_controller != null and is_instance_valid(sync_controller):
+		sync_controller.release_ticket(ticket_id)
+
 func _on_engine_turn_started(_seat_id: int, _turn: int = 0) -> void:
 	refresh_all()
 
@@ -332,6 +351,8 @@ func _do_setup() -> void:
 		ev.eternal_revival_choice_requested.connect(_on_eternal_revival_choice_requested)
 	if not ev.terrain_changed.is_connected(_on_terrain_changed):
 		ev.terrain_changed.connect(_on_terrain_changed)
+	if not ev.presentation_sync_requested.is_connected(_on_presentation_sync_requested):
+		ev.presentation_sync_requested.connect(_on_presentation_sync_requested)
 	
 	_build_board_static_structure()
 	refresh_all()
@@ -376,7 +397,10 @@ func refresh_all() -> void:
 			var now_active := (i < stars_collected)
 			tok.set_token(ResourceToken.TokenType.STAR, now_active)
 			if not prev_active and now_active and is_inside_tree():
-				CardAnimator.pop_star(tok, get_tree())
+				var star_ticket := acquire_presentation_ticket("star_pop", 1.5)
+				CardAnimator.pop_star(tok, get_tree(), func():
+					release_presentation_ticket(star_ticket)
+				)
 
 	# 刷新关卡专属能力卡收集进度 (星 6)
 	if ability_slot_label:
@@ -419,15 +443,15 @@ func refresh_all() -> void:
 		workshop_presenter.refresh_resources(st)
 	_refresh_seats()
 
-	# PRD Task #80: 校验制作宝石主按钮可用性前置守卫 (无未解咒神明时置灰并提示)
+	# PRD Task #80 & #98: 校验制作宝石主按钮可用性前置守卫 (无未解咒神明时置灰并提示)
 	if btn_mode_craft:
 		var has_unpurified := st.has_unpurified_eternal()
 		if not has_unpurified:
 			btn_mode_craft.disabled = true
-			btn_mode_craft.tooltip_text = "【无法合成】神殿中没有需要供奉解除诅咒的永恒者。"
+			btn_mode_craft.tooltip_text = "【无法合成 💎】神殿中没有需要供奉解除诅咒的永恒者。"
 		else:
 			btn_mode_craft.disabled = false
-			btn_mode_craft.tooltip_text = "【制作宝石】消耗手牌素材打入河流合成宝石，并供奉解除神明诅咒。"
+			btn_mode_craft.tooltip_text = "【💎 制作宝石】消耗手牌素材打入河流合成 💎，并飞向神殿净化神明诅咒。"
 
 # -------------------------------------------------------------
 # 场域插槽与石门圈数刷新
@@ -538,9 +562,45 @@ func _on_eternal_state_changed(_id, _row) -> void:
 	if revival_coordinator and engine:
 		revival_coordinator.refresh_eternals(engine.get_state())
 
-func _on_curse_appeased_event(_id) -> void:
+func _on_curse_appeased_event(et_id) -> void:
+	# Task #98: 启用表现层同步且非 headless 自动跳过时，暂缓神座视觉跳变，待 💎 飞抵诅咒锚点瞬间再刷新净化态
+	if (
+		sync_controller != null
+		and is_instance_valid(sync_controller)
+		and not sync_controller.should_auto_skip()
+		and engine != null
+		and engine.lifecycle != null
+		and engine.lifecycle.require_presentation_sync
+	):
+		if revival_area != null:
+			revival_area.defer_purify_visual(StringName(et_id))
+		return
 	if revival_coordinator and engine:
 		revival_coordinator.refresh_eternals(engine.get_state())
+
+## 响应核心引擎表现层同步请求 (Task #94 & #98)
+func _on_presentation_sync_requested(_sync_id: int, context: Dictionary) -> void:
+	_last_sync_handled_purify = false
+	var purified_et_id: StringName = context.get("purified_eternal_id", &"")
+	if purified_et_id != &"":
+		_last_sync_handled_purify = true
+		var recipe_id: StringName = context.get("used_recipe_id", &"")
+		var shrine_slot: int = int(context.get("purified_shrine_slot", -1))
+		_play_jewel_purify_vfx(recipe_id, shrine_slot, purified_et_id)
+		return
+
+	# 非宝石净化路径：若本步行动点亮了新黄金星（如达成 A 组能力卡星 6 / 封印石门星 5），触发星标弹出票据
+	if engine != null and engine.get_state() != null and is_inside_tree():
+		var st := engine.get_state()
+		var stars_collected := st.resources.star_count
+		for i in range(star_token_nodes.size()):
+			var tok: ResourceToken = star_token_nodes[i]
+			if tok != null and not tok.is_active and i < stars_collected:
+				tok.set_token(ResourceToken.TokenType.STAR, true)
+				var star_ticket := acquire_presentation_ticket("star_pop", 1.5)
+				CardAnimator.pop_star(tok, get_tree(), func():
+					release_presentation_ticket(star_ticket)
+				)
 
 func _on_terrain_changed(row_index: int, new_terrain: StringName, old_terrain: StringName, remaining_count: int) -> void:
 	if terrain_presenter:
@@ -682,26 +742,72 @@ func _on_state_changed(new_state: InputStateMachine.State, context: Dictionary) 
 func _on_slot_clicked(row: int, slot: int, is_river: bool) -> void:
 	state_machine.on_slot_clicked(row, slot, is_river)
 
+func _get_recipe_jewel_start_pos(recipe_id: StringName) -> Vector2:
+	if recipe_id != &"" and recipe_buttons.has(recipe_id):
+		var btn: Button = recipe_buttons[recipe_id]
+		if btn != null and is_instance_valid(btn) and btn.is_inside_tree():
+			var j_tok: Control = btn.get_node_or_null("JewelToken") as Control
+			if j_tok != null and j_tok.is_inside_tree():
+				return j_tok.global_position + j_tok.size * 0.5
+			return btn.global_position + btn.size * 0.5
+	if btn_confirm_craft != null and is_instance_valid(btn_confirm_craft) and btn_confirm_craft.is_inside_tree():
+		return btn_confirm_craft.global_position + btn_confirm_craft.size * 0.5
+	if jewel_workshop != null and is_instance_valid(jewel_workshop) and jewel_workshop.is_inside_tree():
+		return jewel_workshop.global_position + jewel_workshop.size * 0.5
+	return global_position
+
+func _play_jewel_purify_vfx(recipe_id: StringName, slot_idx: int, eternal_id: StringName) -> void:
+	var resolved_slot: int = slot_idx
+	if resolved_slot < 0 and eternal_id != &"" and engine != null and engine.get_state() != null:
+		resolved_slot = engine.get_state().revival_shrine.find(eternal_id)
+
+	var target_node: Control = null
+	var curse_anchor: Vector2 = Vector2.INF
+	if resolved_slot >= 0 and revival_area != null and resolved_slot < revival_area.slot_panels.size():
+		target_node = revival_area.slot_panels[resolved_slot]
+		curse_anchor = revival_area.get_curse_anchor_global_pos(resolved_slot)
+
+	var start_pos: Vector2 = _get_recipe_jewel_start_pos(recipe_id)
+	var ticket_id: int = acquire_presentation_ticket("jewel_purify", 2.5)
+
+	# 飞行命中前暂缓该神座切换为已净化，先刷新工坊（让配方上的 💎 立刻变为已取走暗态）
+	if revival_area != null and eternal_id != &"" and ticket_id > 0:
+		revival_area.defer_purify_visual(eternal_id)
+	if workshop_presenter != null and engine != null and engine.get_state() != null:
+		workshop_presenter.refresh_resources(engine.get_state())
+
+	CardAnimator.animate_jewel_fly_and_purify(
+		start_pos,
+		target_node,
+		self,
+		get_tree(),
+		0.48,
+		func():
+			if revival_area != null and is_instance_valid(revival_area) and eternal_id != &"":
+				revival_area.clear_deferred_purify_visual(eternal_id)
+			refresh_all()
+			release_presentation_ticket(ticket_id),
+		curse_anchor,
+		func():
+			if revival_area != null and is_instance_valid(revival_area):
+				if eternal_id != &"":
+					revival_area.clear_deferred_purify_visual(eternal_id)
+				revival_area.refresh_view()
+	)
+
 func _on_action_executed(cmd: GameCommand, result: ValidationResult) -> void:
 	if result.is_valid:
+		if _last_sync_handled_purify:
+			_last_sync_handled_purify = false
+			_refresh_field()
+			return
+
 		if cmd is CraftJewelCommand:
-			# Task #83: 触发宝石飞向受赠永恒者与神座净化爆发动效
-			var target_node: Control = null
-			var slot_idx: int = cmd.target_shrine_slot
-			if slot_idx < 0 and cmd.chosen_eternal_id != &"" and engine and engine.get_state():
-				slot_idx = engine.get_state().revival_shrine.find(cmd.chosen_eternal_id)
-			if slot_idx >= 0 and revival_area and slot_idx < revival_area.slot_panels.size():
-				target_node = revival_area.slot_panels[slot_idx]
-			
-			var start_pos: Vector2 = btn_confirm_craft.global_position if (btn_confirm_craft and btn_confirm_craft.is_inside_tree()) else global_position
-			CardAnimator.animate_jewel_fly_and_purify(
-				start_pos,
-				target_node,
-				self,
-				get_tree(),
-				0.35,
-				func(): refresh_all()
-			)
+			_play_jewel_purify_vfx(cmd.recipe_id, cmd.target_shrine_slot, cmd.chosen_eternal_id)
+			_refresh_field()
+			return
+		elif cmd is PlayCardCommand and cmd.ability_target_eternal_id != &"":
+			_play_jewel_purify_vfx(cmd.ability_recipe_id, cmd.ability_target_shrine_slot, cmd.ability_target_eternal_id)
 			_refresh_field()
 			return
 

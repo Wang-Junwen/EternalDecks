@@ -84,7 +84,7 @@ func run() -> void:
 	# 净化米诺陶
 	et_m.status = EternalState.Status.PURIFIED
 	view.refresh_view()
-	assert_true(name0.text.contains("已供奉净化"), "净化态必须显示已供奉净化")
+	assert_true(name0.text.contains("已净化"), "净化态必须显示已净化")
 
 	print("  >>> 子测试 4: 验证夺星达成时物理星星高光点亮 (Task #84)")
 	st.resources.stars_achieved[ObjectiveTracker.STAR_INDEX_1] = true

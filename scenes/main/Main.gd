@@ -15,6 +15,7 @@ const PREFAB_HANDBOOK := preload("res://scenes/ui/RuleHandbookDialog.tscn")
 var router: SceneRouter
 var engine: GameEngine
 var board_view: BoardView
+var presentation_sync: PresentationSyncController = null
 var game_over_dialog: GameOverDialog
 var pause_dialog: PauseDialog
 var handover_overlay: TurnHandoverOverlay
@@ -30,6 +31,11 @@ func _ready() -> void:
 
 ## 清除所有动态视窗
 func _clear_screens() -> void:
+	# 切屏/重开前强制清理表现层同步器，防止旧局残留回调污染新局 (Task #94)
+	if presentation_sync != null and is_instance_valid(presentation_sync):
+		presentation_sync.force_flush()
+		presentation_sync.setup(null, null)
+	presentation_sync = null
 	for child in get_children():
 		child.queue_free()
 
@@ -81,8 +87,9 @@ func start_gameplay(stage_id: String, seed_val: int = 0) -> void:
 	if current_run_config == null:
 		current_run_config = StageRunConfig.create_solo_golems(stage_id)
 		
-	# 1. 实例化纯逻辑引擎
+	# 1. 实例化纯逻辑引擎并开启表现层动画阻塞同步屏障 (Task #94)
 	engine = GameEngine.new()
+	engine.set_presentation_sync_enabled(true)
 	var _state := engine.initialize_stage_a(current_run_config, seed_val)
 	
 	# 连接核心事件
@@ -90,10 +97,16 @@ func start_gameplay(stage_id: String, seed_val: int = 0) -> void:
 	ev.game_victory.connect(_on_game_victory)
 	ev.game_defeat.connect(_on_game_defeat)
 	
-	# 2. 创建桌面总视图
+	# 2. 创建桌面总视图与表现层同步控制器
+	presentation_sync = PresentationSyncController.new()
+	presentation_sync.name = "PresentationSyncController"
+	add_child(presentation_sync)
+
 	board_view = PREFAB_BOARD_VIEW.instantiate()
 	board_view.setup(engine)
 	add_child(board_view)
+	presentation_sync.setup(engine, board_view.state_machine)
+	board_view.set_presentation_sync_controller(presentation_sync)
 	board_view.restart_game_requested.connect(func(): start_gameplay(stage_id, randi()))
 	board_view.return_to_stage_select_requested.connect(show_stage_select_screen)
 	

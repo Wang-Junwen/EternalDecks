@@ -344,7 +344,7 @@ func _update_curse_consecration_slot(spec: Dictionary) -> void:
 	if current_status == EternalState.Status.PURIFIED:
 		curse_view.visible = false
 		purged_view.visible = true
-		purged_icon_label.text = "💎✔"
+		purged_icon_label.text = "✦✔"
 	else:
 		curse_view.visible = true
 		purged_view.visible = false

@@ -26,6 +26,7 @@ var _craft_mode_active: bool = false
 var _selected_slot_index: int = -1
 var _craft_stage: int = 1
 var _known_shrine_ids: Array[StringName] = [] # 记录已入驻神明以触发首次翻面动效
+var _deferred_purify_eternal_ids: Dictionary = {} # Task #98: 宝石飞行命中前暂缓渲染为净化态的永恒者集合
 
 const ROMAN_NUMS: Array[String] = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX"]
 const CARD_SLOT_SIZE := Vector2(112, 148)
@@ -56,10 +57,61 @@ func _init_styles() -> void:
 func setup(p_engine: GameEngine) -> void:
 	engine = p_engine
 	_known_shrine_ids.clear()
+	_deferred_purify_eternal_ids.clear()
 	_ensure_nodes()
 	_init_styles()
 	_build_shrine_slots()
 	refresh_view()
+
+## Task #98: 在宝石飞抵诅咒位置前暂缓将指定永恒者渲染为已净化态，防止提前跳变
+func defer_purify_visual(eternal_id: StringName) -> void:
+	if eternal_id != &"":
+		_deferred_purify_eternal_ids[eternal_id] = true
+
+## Task #98: 宝石命中诅咒位置瞬间清除暂缓标记（配合 refresh_view 切换为净化态）
+func clear_deferred_purify_visual(eternal_id: StringName) -> void:
+	if eternal_id != &"":
+		_deferred_purify_eternal_ids.erase(eternal_id)
+
+## Task #98: 获取指定神座的诅咒区域显示控件节点（用于命中净化爆光与单测断言）
+func get_curse_area_node(slot_index: int) -> Control:
+	_ensure_nodes()
+	if slot_index < 0 or slot_index >= slot_panels.size():
+		return null
+	var slot_p: PanelContainer = slot_panels[slot_index]
+	if slot_p == null or not is_instance_valid(slot_p):
+		return null
+	var curse_lbl: Control = slot_p.find_child("CurseLabel", true, false) as Control
+	if curse_lbl != null:
+		return curse_lbl
+	var name_lbl: Control = slot_p.find_child("EternalName", true, false) as Control
+	if name_lbl != null:
+		return name_lbl
+	return slot_p
+
+## Task #98: 获取指定神座的“诅咒区域”全局中心坐标（用于宝石飞行净化终点）
+func get_curse_anchor_global_pos(slot_index: int) -> Vector2:
+	_ensure_nodes()
+	if slot_index < 0 or slot_index >= slot_panels.size():
+		return global_position + size * 0.5
+	var slot_p: PanelContainer = slot_panels[slot_index]
+	if slot_p == null or not is_instance_valid(slot_p):
+		return global_position + size * 0.5
+
+	var name_lbl: Control = slot_p.find_child("EternalName", true, false) as Control
+	var curse_lbl: Control = slot_p.find_child("CurseLabel", true, false) as Control
+	if name_lbl != null and curse_lbl != null and name_lbl.is_inside_tree() and curse_lbl.is_inside_tree():
+		var name_center := name_lbl.global_position + name_lbl.size * 0.5
+		var curse_center := curse_lbl.global_position + curse_lbl.size * 0.5
+		# 若布局已完成（尺寸非零），取两行诅咒区的联合中心
+		if name_lbl.size.y > 0.0 and curse_lbl.size.y > 0.0:
+			return (name_center + curse_center) * 0.5
+	if curse_lbl != null and curse_lbl.is_inside_tree() and curse_lbl.size.y > 0.0:
+		return curse_lbl.global_position + curse_lbl.size * 0.5
+
+	# 兜底取卡片下四分之一诅咒区中心
+	var eff_size := slot_p.size if slot_p.size.y > 0.0 else CARD_SLOT_SIZE
+	return slot_p.global_position + Vector2(eff_size.x * 0.5, eff_size.y * 0.78)
 
 func get_next_shrine_slot_global_pos() -> Vector2:
 	_ensure_nodes()
@@ -328,15 +380,17 @@ func refresh_view() -> void:
 					_known_shrine_ids.append(et_id)
 					_play_card_flip_reveal(slot_p)
 
-				if et.status == EternalState.Status.PURIFIED:
+				var is_visually_purified: bool = (et.status == EternalState.Status.PURIFIED) and not _deferred_purify_eternal_ids.has(et_id)
+				if is_visually_purified:
 					purified_count += 1
 					_apply_aura_style(aura_panel, grp_col, false, true)
+					# Task #98: 净化后严禁在立绘上方常驻显示宝石图标覆盖
 					if jewel_badge:
-						jewel_badge.visible = true
-					name_lbl.text = "✦ 已供奉净化 ✦"
+						jewel_badge.visible = false
+					name_lbl.text = "✦ 已净化 ✦"
 					name_lbl.add_theme_color_override("font_color", Color(0.2, 0.95, 0.65))
-					curse_lbl.text = "💎 诅咒已解除"
-					curse_lbl.add_theme_color_override("font_color", Color(0.55, 0.82, 0.7))
+					curse_lbl.text = "✔ 诅咒已解除"
+					curse_lbl.add_theme_color_override("font_color", Color(0.55, 0.88, 0.72))
 					appease_btn.visible = false
 
 					var sb := StyleBoxFlat.new()
