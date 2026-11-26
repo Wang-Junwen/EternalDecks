@@ -4,6 +4,7 @@ extends Control
 
 signal restart_game_requested()
 signal return_to_stage_select_requested()
+signal pause_requested()
 
 # 预制体引用
 const PREFAB_NUMBER_CARD := preload("res://scenes/cards/NumberCardView.tscn")
@@ -232,8 +233,19 @@ func _on_use_insight_pressed(seat_id: int) -> void:
 		hand_presenter.on_use_insight_pressed(seat_id)
 
 func _ready() -> void:
+	_sync_ui_layers()
 	if engine != null and field_slot_nodes.is_empty():
 		_do_setup()
+
+func _sync_ui_layers() -> void:
+	if not is_inside_tree():
+		return
+	if hover_tooltip != null and is_instance_valid(hover_tooltip):
+		UILayers.mount_to_layer(self, hover_tooltip, UILayers.LAYER_TOOLTIP)
+	if vortex_inspect_dialog != null and is_instance_valid(vortex_inspect_dialog):
+		UILayers.mount_to_layer(self, vortex_inspect_dialog, UILayers.LAYER_MODAL)
+	if pause_dialog != null and is_instance_valid(pause_dialog) and pause_requested.get_connections().is_empty():
+		UILayers.mount_to_layer(self, pause_dialog, UILayers.LAYER_MODAL)
 
 func _exit_tree() -> void:
 	# 1. 彻底断开与核心引擎全局事件总线的连接
@@ -297,10 +309,22 @@ func _exit_tree() -> void:
 		revival_coordinator.dispose()
 	revival_coordinator = null
 
-	# 4. 清空节点字典引用
+	# 4. 清空节点字典引用并安全释放迁移至外层 CanvasLayer 的浮层/弹窗节点
 	seat_panel_nodes.clear()
 	hand_card_nodes.clear()
 	eternal_view_nodes.clear()
+
+	if vortex_inspect_dialog != null and is_instance_valid(vortex_inspect_dialog) and not vortex_inspect_dialog.is_queued_for_deletion():
+		vortex_inspect_dialog.queue_free()
+	vortex_inspect_dialog = null
+
+	if hover_tooltip != null and is_instance_valid(hover_tooltip) and not hover_tooltip.is_queued_for_deletion():
+		hover_tooltip.queue_free()
+	hover_tooltip = null
+
+	if pause_dialog != null and is_instance_valid(pause_dialog) and not pause_dialog.is_queued_for_deletion():
+		pause_dialog.queue_free()
+	pause_dialog = null
 
 func setup(p_engine: GameEngine) -> void:
 	engine = p_engine
@@ -732,10 +756,14 @@ func _on_ability_vortex_inspect_requested(_ability_id: StringName, _card_id: int
 	open_vortex_inspect(true, true)
 
 func open_vortex_inspect(p_select_mode: bool = false, p_filter_rare_only: bool = false) -> void:
-	if vortex_inspect_dialog == null:
+	hide_tooltip(true)
+	if vortex_inspect_dialog == null or not is_instance_valid(vortex_inspect_dialog):
 		vortex_inspect_dialog = VortexInspectDialog.new()
-		add_child(vortex_inspect_dialog)
 		vortex_inspect_dialog.card_selected.connect(_on_vortex_dialog_card_selected)
+	if is_inside_tree():
+		UILayers.mount_to_layer(self, vortex_inspect_dialog, UILayers.LAYER_MODAL)
+	elif vortex_inspect_dialog.get_parent() == null:
+		add_child(vortex_inspect_dialog)
 	vortex_inspect_dialog.open_dialog(engine, p_select_mode, p_filter_rare_only)
 
 func _on_vortex_dialog_card_selected(card_id: int) -> void:
@@ -1056,12 +1084,19 @@ func _on_reset_pressed() -> void:
 	restart_game_requested.emit()
 
 func _on_pause_pressed() -> void:
-	if pause_dialog == null:
+	hide_tooltip(true)
+	if not pause_requested.get_connections().is_empty():
+		pause_requested.emit()
+		return
+	if pause_dialog == null or not is_instance_valid(pause_dialog):
 		pause_dialog = PREFAB_PAUSE_DIALOG.instantiate() as PauseDialog
-		add_child(pause_dialog)
 		pause_dialog.resume_requested.connect(_on_pause_resumed)
 		pause_dialog.restart_requested.connect(_on_pause_restarted)
 		pause_dialog.return_to_stage_select_requested.connect(_on_pause_return_stage_select)
+	if is_inside_tree():
+		UILayers.mount_to_layer(self, pause_dialog, UILayers.LAYER_MODAL)
+	elif pause_dialog.get_parent() == null:
+		add_child(pause_dialog)
 	pause_dialog.open_dialog()
 
 func _on_pause_resumed() -> void:
@@ -1084,9 +1119,9 @@ func show_tooltip(data: TooltipData, pos: Vector2 = Vector2.ZERO) -> void:
 	if hover_tooltip != null:
 		hover_tooltip.request_tooltip(data, pos)
 
-func hide_tooltip() -> void:
-	if hover_tooltip != null:
-		hover_tooltip.cancel_tooltip()
+func hide_tooltip(immediate: bool = false) -> void:
+	if hover_tooltip != null and is_instance_valid(hover_tooltip):
+		hover_tooltip.cancel_tooltip(immediate)
 
 func _setup_hover_tips() -> void:
 	_ensure_nodes()
@@ -1328,8 +1363,9 @@ func _ensure_nodes() -> void:
 		hand_container = get_node_or_null("RootMargin/MainVBox/BottomArea/Margin/HBox/HandSection/CenterHandArea/HandCards") as HBoxContainer
 	if solo_golems_tray == null:
 		solo_golems_tray = get_node_or_null("RootMargin/MainVBox/BottomArea/Margin/HBox/HandSection/SoloGolemsTray") as HBoxContainer
-	if hover_tooltip == null:
+	if hover_tooltip == null or not is_instance_valid(hover_tooltip):
 		hover_tooltip = get_node_or_null("UniversalHoverTooltip") as UniversalHoverTooltip
 		if hover_tooltip == null and is_inside_tree():
 			hover_tooltip = PREFAB_HOVER_TOOLTIP.instantiate()
-			add_child(hover_tooltip)
+	if hover_tooltip != null and is_instance_valid(hover_tooltip) and is_inside_tree():
+		UILayers.mount_to_layer(self, hover_tooltip, UILayers.LAYER_TOOLTIP)

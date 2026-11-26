@@ -2,7 +2,7 @@ class_name Main
 extends Control
 
 ## 《永恒牌》主程序生命周期总调度 (Main Root Controller)
-## 遵循 DOC-DESIGN-2026-STAGEA-FLOW-V1 全景流转架构
+## 遵循 DOC-DESIGN-2026-STAGEA-FLOW-V1 全景流转架构与 PRD #99 五级 CanvasLayer 层级治理规范
 
 const PREFAB_TITLE := preload("res://scenes/title/TitleScreen.tscn")
 const PREFAB_STAGE_SELECT := preload("res://scenes/stages/StageSelectScreen.tscn")
@@ -24,21 +24,64 @@ var title_screen: TitleScreen
 var stage_select_screen: StageSelectScreen
 var current_run_config: StageRunConfig = null
 
+## 五级常驻 CanvasLayer 容器映射 (layer_id -> CanvasLayer)
+var _ui_layers: Dictionary = {}
+
 func _ready() -> void:
 	router = SceneRouter.new()
+	_ensure_ui_layers()
 	show_title_screen()
 
-## 清除所有动态视窗
+## 初始化并确保 5 个常驻 CanvasLayer 容器就绪
+func _ensure_ui_layers() -> void:
+	for layer_id in UILayers.ORDERED_LAYERS:
+		var layer_name: StringName = UILayers.LAYER_NODE_NAMES[layer_id]
+		var existing := get_node_or_null(NodePath(layer_name))
+		var canvas_layer: CanvasLayer = null
+		if existing is CanvasLayer and is_instance_valid(existing):
+			canvas_layer = existing as CanvasLayer
+			canvas_layer.layer = layer_id
+			canvas_layer.follow_viewport_enabled = false
+			canvas_layer.offset = Vector2.ZERO
+			canvas_layer.scale = Vector2.ONE
+			canvas_layer.rotation = 0.0
+		else:
+			canvas_layer = UILayers.create_canvas_layer(layer_name, layer_id)
+			add_child(canvas_layer)
+		_ui_layers[layer_id] = canvas_layer
+
+## 对外暴露的统一渲染层查询接口 (供 UILayers.resolve_layer 向上追溯使用)
+func get_ui_layer(layer_id: int) -> CanvasLayer:
+	_ensure_ui_layers()
+	return _ui_layers.get(layer_id, null) as CanvasLayer
+
+## 清除各层内的动态视窗与弹窗节点，严禁销毁 5 个常驻 CanvasLayer 容器本身
 func _clear_screens() -> void:
+	_ensure_ui_layers()
+	var protected_layers: Array = _ui_layers.values()
+	for layer in protected_layers:
+		if layer is CanvasLayer and is_instance_valid(layer):
+			for child in layer.get_children():
+				child.queue_free()
+
 	for child in get_children():
-		child.queue_free()
+		if not (child in protected_layers):
+			child.queue_free()
+
+	title_screen = null
+	stage_select_screen = null
+	board_view = null
+	handover_overlay = null
+	pause_dialog = null
+	game_over_dialog = null
+	rule_handbook_dialog = null
 
 ## 显示主菜单/标题界面
 func show_title_screen() -> void:
 	_clear_screens()
 	title_screen = PREFAB_TITLE.instantiate()
 	title_screen.router = router
-	add_child(title_screen)
+	UILayers.mount_to_layer(self, title_screen, UILayers.LAYER_SCREEN)
 	title_screen.mode_selected.connect(_on_mode_selected)
 	title_screen.run_config_selected.connect(func(cfg): current_run_config = cfg)
 	title_screen.handbook_opened.connect(_on_handbook_opened)
@@ -46,9 +89,11 @@ func show_title_screen() -> void:
 
 ## 打开诸神图鉴与规则手册
 func _on_handbook_opened() -> void:
+	if board_view and is_instance_valid(board_view):
+		board_view.hide_tooltip(true)
 	if rule_handbook_dialog == null or not is_instance_valid(rule_handbook_dialog):
 		rule_handbook_dialog = PREFAB_HANDBOOK.instantiate()
-		add_child(rule_handbook_dialog)
+	UILayers.mount_to_layer(self, rule_handbook_dialog, UILayers.LAYER_MODAL)
 	rule_handbook_dialog.open_dialog()
 
 ## 选定模式后进入战役大地图
@@ -62,7 +107,7 @@ func show_stage_select_screen() -> void:
 	stage_select_screen.router = router
 	if current_run_config != null:
 		stage_select_screen.set_run_config(current_run_config)
-	add_child(stage_select_screen)
+	UILayers.mount_to_layer(self, stage_select_screen, UILayers.LAYER_SCREEN)
 	stage_select_screen.stage_started.connect(_on_stage_started)
 	stage_select_screen.embark_requested.connect(_on_embark_requested)
 	stage_select_screen.returned_to_title.connect(show_title_screen)
@@ -77,43 +122,47 @@ func _on_stage_started(stage_id: String) -> void:
 
 func start_gameplay(stage_id: String, seed_val: int = 0) -> void:
 	_clear_screens()
-	
+
 	if current_run_config == null:
 		current_run_config = StageRunConfig.create_solo_golems(stage_id)
-		
+
 	# 1. 实例化纯逻辑引擎
 	engine = GameEngine.new()
 	var _state := engine.initialize_stage_a(current_run_config, seed_val)
-	
+
 	# 连接核心事件
 	var ev := engine.get_events()
 	ev.game_victory.connect(_on_game_victory)
 	ev.game_defeat.connect(_on_game_defeat)
-	
-	# 2. 创建桌面总视图
+
+	# 2. 创建桌面总视图（先挂载至 ScreenLayer 再 setup，确保内部 Tooltip 精准归层）
 	board_view = PREFAB_BOARD_VIEW.instantiate()
+	UILayers.mount_to_layer(self, board_view, UILayers.LAYER_SCREEN)
 	board_view.setup(engine)
-	add_child(board_view)
 	board_view.restart_game_requested.connect(func(): start_gameplay(stage_id, randi()))
 	board_view.return_to_stage_select_requested.connect(show_stage_select_screen)
-	
-	# 3. 挂载本地多人 Pass-and-Play 换人遮罩
+	board_view.pause_requested.connect(_on_pause_requested)
+
+	# 3. 挂载本地多人 Pass-and-Play 换人遮罩至 HandoverLayer (70)
 	handover_overlay = PREFAB_HANDOVER.instantiate()
-	add_child(handover_overlay)
+	UILayers.mount_to_layer(self, handover_overlay, UILayers.LAYER_HANDOVER)
 	if router.current_mode == SceneRouter.GameMode.PASS_AND_PLAY:
 		ev.turn_started.connect(func(seat_id: int, _turn_number: int = 0):
+			if board_view and is_instance_valid(board_view):
+				board_view.hide_tooltip(true)
 			handover_overlay.display_handover(seat_id)
 		)
-	
-	# 4. 创建暂停菜单
+
+	# 4. 创建单一暂停菜单并挂载至 ModalLayer (50)
 	pause_dialog = PREFAB_PAUSE.instantiate()
-	add_child(pause_dialog)
+	UILayers.mount_to_layer(self, pause_dialog, UILayers.LAYER_MODAL)
+	board_view.pause_dialog = pause_dialog
 	pause_dialog.restart_requested.connect(func(): start_gameplay(stage_id, randi()))
 	pause_dialog.return_to_stage_select_requested.connect(show_stage_select_screen)
-	
-	# 5. 创建胜负结算对话框
+
+	# 5. 创建胜负结算对话框并挂载至 ModalLayer (50)
 	game_over_dialog = PREFAB_GAME_OVER.instantiate()
-	add_child(game_over_dialog)
+	UILayers.mount_to_layer(self, game_over_dialog, UILayers.LAYER_MODAL)
 	game_over_dialog.restart_requested.connect(func(): start_gameplay(stage_id, randi()))
 	game_over_dialog.stage_select_requested.connect(show_stage_select_screen)
 	game_over_dialog.next_stage_requested.connect(func(nxt_id: String):
@@ -122,7 +171,15 @@ func start_gameplay(stage_id: String, seed_val: int = 0) -> void:
 		start_gameplay(nxt_id, randi())
 	)
 
+func _on_pause_requested() -> void:
+	if board_view and is_instance_valid(board_view):
+		board_view.hide_tooltip(true)
+	if pause_dialog and is_instance_valid(pause_dialog):
+		pause_dialog.open_dialog()
+
 func _on_game_victory(_reason: String) -> void:
+	if board_view and is_instance_valid(board_view):
+		board_view.hide_tooltip(true)
 	if engine:
 		var st := engine.get_state()
 		var stars: int = st.resources.star_count
@@ -134,6 +191,8 @@ func _on_game_victory(_reason: String) -> void:
 			game_over_dialog.show_victory_context(ctx)
 
 func _on_game_defeat(_seat: int, reason: String) -> void:
+	if board_view and is_instance_valid(board_view):
+		board_view.hide_tooltip(true)
 	if game_over_dialog and engine:
 		var st := engine.get_state()
 		var ctx := SettlementContext.create_context(false, current_run_config, st.turn_count, 0, reason)

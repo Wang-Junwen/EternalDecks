@@ -154,11 +154,11 @@ func animate_eternal_revival_flight(card_view: EternalCardView, on_complete: Cal
 	var target_pos := revival_area.get_next_shrine_slot_global_pos()
 	
 	var flying_card: EternalCardView = PREFAB_ETERNAL_CARD.instantiate()
-	view.add_child(flying_card)
+	UILayers.mount_to_layer(view, flying_card, UILayers.LAYER_FX)
 	flying_card.global_position = start_pos
 	flying_card.size = card_view.size
 	flying_card.custom_minimum_size = card_view.custom_minimum_size
-	flying_card.z_index = 100
+	flying_card.z_index = 0
 	flying_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if view.engine and view.engine.get_state():
 		flying_card.setup_from_state(view.engine.get_state().get_eternal(card_view.eternal_id))

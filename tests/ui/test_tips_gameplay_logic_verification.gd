@@ -485,8 +485,8 @@ func test_real_scene_tree_mounting_and_events() -> void:
 	engine.initialize_stage_a(GameState.GameMode.SOLO_GOLEMS, 42)
 	board.setup(engine)
 
-	# 检查 Tooltip 实例
-	var tooltip: UniversalHoverTooltip = board.get_node_or_null("UniversalHoverTooltip") as UniversalHoverTooltip
+	# 检查 Tooltip 实例（已统一由 UILayers 挂载至 TooltipLayer / LocalLayer_100，通过 board.hover_tooltip 或子树查找）
+	var tooltip: UniversalHoverTooltip = board.hover_tooltip if board.hover_tooltip != null else (board.find_child("UniversalHoverTooltip", true, false) as UniversalHoverTooltip)
 	assert_not_null(tooltip, "BoardView 内必须存在 UniversalHoverTooltip 节点")
 
 	# 触发真实悬停数据请求

@@ -208,11 +208,11 @@ func request_tooltip(data: TooltipData, mouse_pos: Vector2 = Vector2.ZERO) -> vo
 	hover_timer.start(HOVER_DELAY)
 
 ## 取消悬停提示
-func cancel_tooltip() -> void:
+func cancel_tooltip(immediate: bool = false) -> void:
 	if hover_timer:
 		hover_timer.stop()
 	pending_data = null
-	hide_tooltip()
+	hide_tooltip(immediate)
 
 func _on_hover_timer_timeout() -> void:
 	if pending_data != null:
@@ -579,16 +579,18 @@ func _finish_display(global_mouse_pos: Vector2, target_size: Vector2) -> void:
 	fade_tween.tween_property(self, "scale", Vector2.ONE, FADE_IN_TIME)
 	fade_tween.tween_property(self, "modulate:a", 1.0, FADE_IN_TIME)
 
-## 隐藏并快速淡出
-func hide_tooltip() -> void:
-	if not visible:
-		return
+## 隐藏并快速淡出（模态弹窗/隐私遮罩激活时支持 immediate = true 立即清场）
+func hide_tooltip(immediate: bool = false) -> void:
 	if fade_tween and fade_tween.is_valid():
 		fade_tween.kill()
 
-	if not is_inside_tree():
+	if immediate or not is_inside_tree():
 		visible = false
+		modulate.a = 0.0
 		current_data = null
+		return
+
+	if not visible:
 		return
 
 	fade_tween = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)

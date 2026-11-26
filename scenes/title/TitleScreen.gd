@@ -37,13 +37,23 @@ func _ready() -> void:
 		
 	_ensure_player_count_modal()
 
+func _exit_tree() -> void:
+	if player_count_modal != null and is_instance_valid(player_count_modal) and not player_count_modal.is_queued_for_deletion():
+		player_count_modal.queue_free()
+	player_count_modal = null
+
 func _ensure_player_count_modal() -> void:
-	if player_count_modal == null:
+	if player_count_modal == null or not is_instance_valid(player_count_modal):
 		player_count_modal = get_node_or_null("PlayerCountModal") as PlayerCountModal
 		if player_count_modal == null:
 			player_count_modal = PREFAB_PLAYER_COUNT_MODAL.instantiate()
+	if player_count_modal != null and is_instance_valid(player_count_modal):
+		if is_inside_tree():
+			UILayers.mount_to_layer(self, player_count_modal, UILayers.LAYER_MODAL)
+		elif player_count_modal.get_parent() == null:
 			add_child(player_count_modal)
-		player_count_modal.player_count_selected.connect(_on_player_count_selected)
+		if not player_count_modal.player_count_selected.is_connected(_on_player_count_selected):
+			player_count_modal.player_count_selected.connect(_on_player_count_selected)
 
 func _on_solo_pressed() -> void:
 	current_run_config = StageRunConfig.create_solo_golems()

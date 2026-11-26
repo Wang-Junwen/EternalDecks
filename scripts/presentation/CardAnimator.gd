@@ -266,11 +266,11 @@ static func animate_jewel_fly_and_purify(
 	jewel_fx.text = "💎"
 	jewel_fx.add_theme_font_size_override("font_size", 28)
 	jewel_fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	jewel_fx.z_index = 100
+	jewel_fx.z_index = 0
 	jewel_fx.global_position = start_pos - Vector2(14, 14)
 	jewel_fx.scale = Vector2(0.6, 0.6)
 	jewel_fx.pivot_offset = Vector2(14, 14)
-	parent_container.add_child(jewel_fx)
+	UILayers.mount_to_layer(parent_container, jewel_fx, UILayers.LAYER_FX)
 
 	var target_pos := target_node.global_position + (target_node.size * 0.5) if (target_node and target_node.is_inside_tree()) else Vector2(960, 100)
 
