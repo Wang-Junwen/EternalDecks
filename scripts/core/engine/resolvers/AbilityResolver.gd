@@ -40,7 +40,9 @@ static func resolve_ability(
 	match ability_id:
 		# --- B-2 骷髅专属能力卡：恢复 1 个已花费的心 ---
 		&"ABILITY_SKELETON":
-			state.resources.restore_heart(1)
+			var restored: int = state.resources.restore_heart(1)
+			if restored > 0 and event_queue:
+				event_queue.push_resources_changed()
 			return true
 
 		# --- B-3 女巫专属能力卡：免素材直接合成任意 1 颗宝石 (除配方 8 奇迹星以外) ---
@@ -55,13 +57,13 @@ static func resolve_ability(
 		&"ABILITY_MEDUSA":
 			return _resolve_medusa_ability(state, cmd)
 
-		# --- B-1 幽灵专属能力卡：揭示手牌与全员抓牌 (单人模式各魔像摸 1 张牌) ---
+		# --- B-1 幽灵专属能力卡：多人模式公开手牌讨论 / 单人模式全魔像各抽 1 张牌 ---
 		&"ABILITY_GHOST":
-			return _resolve_ghost_ability(state, cmd)
+			return _resolve_ghost_ability(state, cmd, event_queue)
 
-		# --- C-4 木乃伊专属能力卡：从玩家牌库累计抽取 3 张卡牌加入自己手牌 ---
+		# --- C-4 木乃伊专属能力卡：从玩家牌库逐张选库抽取最多 3 张卡牌加入自己手牌 ---
 		&"ABILITY_MUMMY":
-			return _resolve_mummy_ability(state, cmd)
+			return _resolve_mummy_ability(state, cmd, event_queue)
 
 		# --- A 组专属能力卡 (凤凰、美人鱼、国王、妖精)：打入弃牌区奖励 1 颗黄金星 ---
 		&"ABILITY_PHOENIX", &"ABILITY_MERMAID", &"ABILITY_KING", &"ABILITY_FAIRY":
@@ -204,32 +206,48 @@ static func _resolve_medusa_ability(
 
 	return true
 
-# 解析幽灵全员抓牌 (单人模式魔像各抓 1 张牌)
+# 解析幽灵能力卡（严格按游戏模式分流：单人模式全魔像各抽 1 张；多人模式绝不抽牌，进入手牌公开讨论挂起态）
 static func _resolve_ghost_ability(
 	state: GameState,
-	_cmd: PlayCardCommand
+	cmd: PlayCardCommand,
+	event_queue: EventQueue
 ) -> bool:
-	for p in state.players:
-		if not p.draw_pile.is_empty():
-			var cid: int = p.draw_pile[0]
-			CardZones.move_card(
-				state,
-				cid,
-				CardInstance.Zone.PLAYER_HAND,
-				{"seat_id": p.seat_id}
-			)
+	if state.game_mode == GameState.GameMode.SOLO_GOLEMS:
+		var drawn_by_seat: Dictionary = {}
+		for p in state.players:
+			if not p.draw_pile.is_empty():
+				var cid: int = p.draw_pile[0]
+				CardZones.move_card(
+					state,
+					cid,
+					CardInstance.Zone.PLAYER_HAND,
+					{"seat_id": p.seat_id}
+				)
+				drawn_by_seat[p.seat_id] = cid
+			else:
+				drawn_by_seat[p.seat_id] = -1
+		if event_queue:
+			event_queue.push_ghost_solo_draw_resolved(cmd.seat_id, drawn_by_seat)
+		return true
+
+	# 多人模式 (PASS_AND_PLAY)：绝不抽牌！进入公开讨论挂起态，待提交 EndGhostDiscussionCommand 后结束回合
+	state.phase = GameState.Phase.AWAITING_GHOST_DISCUSSION
+	state.pending_ghost_seat = cmd.seat_id
+	if event_queue:
+		event_queue.push_ghost_hands_revealed(cmd.seat_id)
 	return true
 
-# 解析木乃伊从玩家牌库抽取 3 张卡牌加入打出者手牌
+# 解析木乃伊能力卡（未指定席位序列时进入 AWAITING_MUMMY_DRAW 逐张选库挂起态；指定序列时保持批量抽取兼容）
 static func _resolve_mummy_ability(
 	state: GameState,
-	cmd: PlayCardCommand
+	cmd: PlayCardCommand,
+	event_queue: EventQueue
 ) -> bool:
 	var total_to_draw: int = 3
-	var drawn_count: int = 0
 
-	# 1. 若指定了目标席位序列，优先按序列抽取
+	# 1. 向后兼容模式：若外部显式指定了目标席位序列，则一次性抽取完毕，不进入挂起态
 	if not cmd.ability_target_seat_ids.is_empty():
+		var drawn_count: int = 0
 		for s_id in cmd.ability_target_seat_ids:
 			var target_p: PlayerState = state.get_player(s_id)
 			if target_p and not target_p.draw_pile.is_empty():
@@ -243,25 +261,43 @@ static func _resolve_mummy_ability(
 				drawn_count += 1
 				if drawn_count >= total_to_draw:
 					break
+		# 若指定序列未满 3 张且牌库仍有余牌，按打出者优先顺移补齐（兼容旧单测）
+		if drawn_count < total_to_draw:
+			var seat_order: Array[int] = [cmd.seat_id]
+			for p in state.players:
+				if p.seat_id != cmd.seat_id:
+					seat_order.append(p.seat_id)
+			for s_id in seat_order:
+				var target_p: PlayerState = state.get_player(s_id)
+				while target_p and not target_p.draw_pile.is_empty() and drawn_count < total_to_draw:
+					var cid: int = target_p.draw_pile[0]
+					CardZones.move_card(
+						state,
+						cid,
+						CardInstance.Zone.PLAYER_HAND,
+						{"seat_id": cmd.seat_id}
+					)
+					drawn_count += 1
+		return true
 
-	# 2. 若抽取数未满 3 张，按打出者席位优先、其余席位顺移抽取
-	if drawn_count < total_to_draw:
-		var seat_order: Array[int] = [cmd.seat_id]
-		for p in state.players:
-			if p.seat_id != cmd.seat_id:
-				seat_order.append(p.seat_id)
+	# 2. 官方母本渐进式决策模式：统计全场所有玩家牌库余牌总数
+	var total_decks: int = 0
+	for p in state.players:
+		total_decks += p.draw_pile.size()
 
-		for s_id in seat_order:
-			var target_p: PlayerState = state.get_player(s_id)
-			while target_p and not target_p.draw_pile.is_empty() and drawn_count < total_to_draw:
-				var cid: int = target_p.draw_pile[0]
-				CardZones.move_card(
-					state,
-					cid,
-					CardInstance.Zone.PLAYER_HAND,
-					{"seat_id": cmd.seat_id}
-				)
-				drawn_count += 1
+	# 全场总余牌 == 0：直接抽 0 张结束，不进入挂起态
+	if total_decks <= 0:
+		return true
+
+	# 进入逐张选库抽牌挂起态（抽 1 看 1 再选下一张，不可撤销）
+	var total_draws: int = mini(total_to_draw, total_decks)
+	state.phase = GameState.Phase.AWAITING_MUMMY_DRAW
+	state.pending_mummy_seat = cmd.seat_id
+	state.pending_mummy_draws_left = total_draws
+	state.pending_mummy_drawn_cards = []
+
+	if event_queue:
+		event_queue.push_mummy_draw_started(cmd.seat_id, total_draws)
 
 	return true
 

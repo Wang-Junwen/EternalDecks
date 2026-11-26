@@ -10,7 +10,12 @@ enum EventType {
 	STAGE_ABILITY_CHECK,      # A 组能力牌集结检测 (打入关卡板块区，满 3 张激活星 6)
 	RECIPE_8_ACHIEVED,        # 1・5・9 奇迹合成达成 (激活星 4)
 	CURSE_APPEASED,           # 永恒者诅咒被宝石供奉净化
-	CAMP_REWARD_TRIGGERED     # 上层山脉第4回清行触发营地奖励卡放置
+	CAMP_REWARD_TRIGGERED,    # 上层山脉第4回清行触发营地奖励卡放置
+	RESOURCES_CHANGED,        # 资源变更通知 (如骷髅能力卡恢复心心)
+	MUMMY_DRAW_STARTED,       # 木乃伊逐张选库抽牌挂起态启动
+	MUMMY_CARD_DRAWN,         # 木乃伊单步抽牌完成
+	GHOST_HANDS_REVEALED,     # 多人模式幽灵公开全员手牌讨论
+	GHOST_SOLO_DRAW_RESOLVED  # 单人模式幽灵全魔像各抽 1 张牌完成
 }
 
 class CascadeEvent extends RefCounted:
@@ -84,6 +89,34 @@ func push_camp_reward_triggered(seat_id: int, camp_card_id: int) -> void:
 	push_event(CascadeEvent.new(EventType.CAMP_REWARD_TRIGGERED, {
 		"seat_id": seat_id,
 		"camp_card_id": camp_card_id
+	}))
+
+func push_resources_changed() -> void:
+	push_event(CascadeEvent.new(EventType.RESOURCES_CHANGED, {}))
+
+func push_mummy_draw_started(seat_id: int, total_draws: int) -> void:
+	push_event(CascadeEvent.new(EventType.MUMMY_DRAW_STARTED, {
+		"seat_id": seat_id,
+		"total_draws": total_draws
+	}))
+
+func push_mummy_card_drawn(seat_id: int, target_seat_id: int, card_instance_id: int, remaining_draws: int) -> void:
+	push_event(CascadeEvent.new(EventType.MUMMY_CARD_DRAWN, {
+		"seat_id": seat_id,
+		"target_seat_id": target_seat_id,
+		"card_instance_id": card_instance_id,
+		"remaining_draws": remaining_draws
+	}))
+
+func push_ghost_hands_revealed(seat_id: int) -> void:
+	push_event(CascadeEvent.new(EventType.GHOST_HANDS_REVEALED, {
+		"seat_id": seat_id
+	}))
+
+func push_ghost_solo_draw_resolved(seat_id: int, drawn_by_seat: Dictionary) -> void:
+	push_event(CascadeEvent.new(EventType.GHOST_SOLO_DRAW_RESOLVED, {
+		"seat_id": seat_id,
+		"drawn_by_seat": drawn_by_seat.duplicate()
 	}))
 
 # 弹出下一个待处理事件

@@ -4,6 +4,8 @@ extends RefCounted
 
 const ChooseRevivalEternalCommand = preload("res://scripts/core/commands/ChooseRevivalEternalCommand.gd")
 const PlayCampRewardCommand = preload("res://scripts/core/commands/PlayCampRewardCommand.gd")
+const MummyDrawStepCommand = preload("res://scripts/core/commands/MummyDrawStepCommand.gd")
+const EndGhostDiscussionCommand = preload("res://scripts/core/commands/EndGhostDiscussionCommand.gd")
 
 # 官方 8 大宝石配方常量 (每配方整局限用 1 次)
 const RECIPE_1: StringName = &"RECIPE_1" # 任意 2 手牌
@@ -28,6 +30,15 @@ const RECIPE_COLOR_3: StringName = RECIPE_4
 static func validate_command(state: GameState, cmd: GameCommand) -> ValidationResult:
 	if cmd == null:
 		return ValidationResult.failure(&"ERR_NULL_COMMAND", "命令不能为空")
+
+	if state != null and state.phase == GameState.Phase.AWAITING_PRESENTATION:
+		return ValidationResult.failure(&"ERR_AWAITING_PRESENTATION", "动画结算中，请稍候")
+
+	# 挂起态强约束：木乃伊抽牌与幽灵讨论期间只受理对应的专职命令
+	if state != null and state.phase == GameState.Phase.AWAITING_MUMMY_DRAW and not (cmd is MummyDrawStepCommand):
+		return ValidationResult.failure(&"ERR_AWAITING_MUMMY_DRAW", "木乃伊亡魂引渡抽牌中，请完成剩余抽牌操作")
+	if state != null and state.phase == GameState.Phase.AWAITING_GHOST_DISCUSSION and not (cmd is EndGhostDiscussionCommand):
+		return ValidationResult.failure(&"ERR_AWAITING_GHOST_DISCUSSION", "幽灵全员手牌公开讨论中，请先结束讨论")
 
 	if cmd is PlayCardCommand:
 		var play_cmd: PlayCardCommand = cmd as PlayCardCommand
@@ -60,6 +71,12 @@ static func validate_command(state: GameState, cmd: GameCommand) -> ValidationRe
 	elif cmd is PlayCampRewardCommand:
 		var camp_cmd: PlayCampRewardCommand = cmd as PlayCampRewardCommand
 		return PlacementValidator.validate_camp_reward_placement(state, camp_cmd.seat_id, camp_cmd.target_row)
+
+	elif cmd is MummyDrawStepCommand:
+		return validate_mummy_draw_step(state, cmd as MummyDrawStepCommand)
+
+	elif cmd is EndGhostDiscussionCommand:
+		return validate_end_ghost_discussion(state, cmd as EndGhostDiscussionCommand)
 
 	return ValidationResult.failure(&"ERR_UNKNOWN_COMMAND_TYPE", "未知的命令类型")
 
@@ -144,12 +161,20 @@ static func validate_play_stage_zone(
 	if inst == null or inst.definition == null:
 		return ValidationResult.failure(&"ERR_INVALID_CARD", "卡牌不存在")
 
+	# 必须处于关卡 A
+	if state.stage_id != &"STAGE_A_NATURE_STAR":
+		return ValidationResult.failure(
+			&"ERR_STAGE_ZONE_ONLY_STAGE_A",
+			"当前非关卡 A，无法将能力卡打入关卡板块区",
+			"非关卡 A 期间请将 A 组能力卡打入右侧弃牌区"
+		)
+
 	# 必须是 A 组能力卡牌
 	if inst.definition.eternal_group != &"A" or inst.definition.card_type != CardDefinition.CardType.ABILITY:
 		return ValidationResult.failure(
 			&"ERR_NOT_STAGE_A_ABILITY",
 			"该卡牌不是 A 组专属能力牌，无法打入关卡板块区",
-			"仅凤凰、美人鱼、国王专属能力牌可打入关卡区集星"
+			"仅凤凰、美人鱼、国王、妖精专属能力牌可在关卡 A 打入关卡区集星"
 		)
 
 	return ValidationResult.success()
@@ -178,6 +203,14 @@ static func validate_play_vortex(
 			&"ERR_NOT_ABILITY_CARD",
 			"只有专属能力卡可通过弃牌区通道生效",
 			"普通数字卡或稀有卡请打入场地或河流"
+		)
+
+	# 关卡 A 期间严禁将 A 组能力卡打入弃牌区（必须打入关卡板块区集齐 3 张得星 6）
+	if inst.definition.eternal_group == &"A" and state.stage_id == &"STAGE_A_NATURE_STAR":
+		return ValidationResult.failure(
+			&"ERR_STAGE_A_MUST_USE_STAGE_ZONE",
+			"关卡 A 期间，A 组能力卡必须打入关卡板块区集星，不可打入弃牌区",
+			"请点击右侧金色【★ 能力牌收集】槽位，或打入底部生命之河"
 		)
 
 	# 针对具体能力卡的规则合法性检验
@@ -476,9 +509,49 @@ static func validate_use_insight(state: GameState, seat_id: int) -> ValidationRe
 
 	return ValidationResult.success()
 
+# 6.1 校验木乃伊单步选库抽牌命令
+static func validate_mummy_draw_step(state: GameState, cmd: MummyDrawStepCommand) -> ValidationResult:
+	if cmd == null:
+		return ValidationResult.failure(&"ERR_NULL_COMMAND", "木乃伊抽牌命令不能为空")
+
+	if state.phase != GameState.Phase.AWAITING_MUMMY_DRAW:
+		return ValidationResult.failure(&"ERR_NOT_IN_MUMMY_DRAW_PHASE", "当前非木乃伊逐张选库抽牌阶段")
+
+	if cmd.seat_id != state.pending_mummy_seat:
+		return ValidationResult.failure(
+			&"ERR_WRONG_SEAT",
+			"非触发木乃伊能力卡的玩家无法执行抽牌: 期望席位 %d, 实际提交席位 %d" % [state.pending_mummy_seat, cmd.seat_id]
+		)
+
+	var target_player: PlayerState = state.get_player(cmd.target_seat_id)
+	if target_player == null or target_player.draw_pile.is_empty():
+		return ValidationResult.failure(&"ERR_TARGET_DECK_EMPTY", "目标席位牌库已空或无效，请选择其他有余牌的席位")
+
+	return ValidationResult.success()
+
+# 6.2 校验多人模式幽灵结束公开讨论命令
+static func validate_end_ghost_discussion(state: GameState, cmd: EndGhostDiscussionCommand) -> ValidationResult:
+	if cmd == null:
+		return ValidationResult.failure(&"ERR_NULL_COMMAND", "结束幽灵讨论命令不能为空")
+
+	if state.phase != GameState.Phase.AWAITING_GHOST_DISCUSSION:
+		return ValidationResult.failure(&"ERR_NOT_IN_GHOST_DISCUSSION_PHASE", "当前非幽灵全员手牌公开讨论阶段")
+
+	if cmd.seat_id != state.pending_ghost_seat:
+		return ValidationResult.failure(
+			&"ERR_WRONG_SEAT",
+			"非触发幽灵能力卡的玩家无法结束讨论: 期望席位 %d, 实际提交席位 %d" % [state.pending_ghost_seat, cmd.seat_id]
+		)
+
+	return ValidationResult.success()
+
 # 7. 生成当前席位的所有合法行动 (用于 UI 高亮及即刻判负裁定)
 static func get_legal_actions(state: GameState, seat_id: int) -> Array[GameCommand]:
 	var legal_actions: Array[GameCommand] = []
+
+	# 若当前处于等待表现层动画挂起态，不允许任何新操作
+	if state.phase == GameState.Phase.AWAITING_PRESENTATION:
+		return legal_actions
 
 	# 若当前处于等待复苏神明选择挂起态，唯一合法的行动为 ChooseRevivalEternalCommand
 	if state.phase == GameState.Phase.AWAITING_REVIVAL_CHOICE:
@@ -493,6 +566,20 @@ static func get_legal_actions(state: GameState, seat_id: int) -> Array[GameComma
 			for r in range(FieldState.ROWS_COUNT):
 				if PlacementValidator.validate_camp_reward_placement(state, seat_id, r).is_valid:
 					legal_actions.append(PlayCampRewardCommand.new(seat_id, r))
+		return legal_actions
+
+	# 若当前处于木乃伊逐张选库抽牌挂起态，仅返回所有牌库非空席位对应的 MummyDrawStepCommand
+	if state.phase == GameState.Phase.AWAITING_MUMMY_DRAW:
+		if state.pending_mummy_seat < 0 or state.pending_mummy_seat == seat_id:
+			for p in state.players:
+				if not p.draw_pile.is_empty():
+					legal_actions.append(MummyDrawStepCommand.new(seat_id, p.seat_id))
+		return legal_actions
+
+	# 若当前处于多人模式幽灵公开讨论挂起态，唯一合法的行动为 EndGhostDiscussionCommand
+	if state.phase == GameState.Phase.AWAITING_GHOST_DISCUSSION:
+		if state.pending_ghost_seat < 0 or state.pending_ghost_seat == seat_id:
+			legal_actions.append(EndGhostDiscussionCommand.new(state.pending_ghost_seat))
 		return legal_actions
 
 	var player: PlayerState = state.get_player(seat_id)

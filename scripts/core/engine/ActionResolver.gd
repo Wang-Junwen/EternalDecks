@@ -4,13 +4,16 @@ extends RefCounted
 
 const ChooseRevivalEternalCommand = preload("res://scripts/core/commands/ChooseRevivalEternalCommand.gd")
 const PlayCampRewardCommand = preload("res://scripts/core/commands/PlayCampRewardCommand.gd")
+const MummyDrawStepCommand = preload("res://scripts/core/commands/MummyDrawStepCommand.gd")
+const EndGhostDiscussionCommand = preload("res://scripts/core/commands/EndGhostDiscussionCommand.gd")
 const CardFactory = preload("res://scripts/core/models/CardFactory.gd")
 
 # 调度执行命令并处理所有级联连锁反应
 static func execute_command_transactional(
 	state: GameState,
 	cmd: GameCommand,
-	events_hub: GameEvents = null
+	events_hub: GameEvents = null,
+	defer_defeat_signal: bool = false
 ) -> ValidationResult:
 	# 1. 前置静态规则校验
 	var val_res: ValidationResult = RuleEngine.validate_command(state, cmd)
@@ -37,13 +40,17 @@ static func execute_command_transactional(
 		resolve_ok = _resolve_choose_revival(state, cmd as ChooseRevivalEternalCommand, events_hub, event_queue)
 	elif cmd is PlayCampRewardCommand:
 		resolve_ok = _resolve_play_camp_reward(state, cmd as PlayCampRewardCommand, events_hub, event_queue)
+	elif cmd is MummyDrawStepCommand:
+		resolve_ok = _resolve_mummy_draw_step(state, cmd as MummyDrawStepCommand, event_queue)
+	elif cmd is EndGhostDiscussionCommand:
+		resolve_ok = _resolve_end_ghost_discussion(state, cmd as EndGhostDiscussionCommand)
 
 	if not resolve_ok:
 		tx.rollback()
 		return ValidationResult.failure(&"ERR_RESOLVE_FAILED", "命令执行发生内部异常，状态已完整回滚")
 
 	# 4. 消费级联事件队列 (行满清空复苏、河流满 5 张抽 R 牌、全 6 颗星判定)
-	var cascade_ok: bool = _process_cascade_events(state, event_queue, events_hub)
+	var cascade_ok: bool = _process_cascade_events(state, event_queue, events_hub, defer_defeat_signal)
 	if not cascade_ok:
 		tx.rollback()
 		return ValidationResult.failure(&"ERR_CASCADE_FAILED", "级联事件结算异常，状态已完整回滚")
@@ -65,7 +72,8 @@ static func execute_command_transactional(
 static func _process_cascade_events(
 	state: GameState,
 	event_queue: EventQueue,
-	events_hub: GameEvents
+	events_hub: GameEvents,
+	defer_defeat_signal: bool = false
 ) -> bool:
 	var max_iterations: int = 100
 	var iteration: int = 0
@@ -94,7 +102,7 @@ static func _process_cascade_events(
 
 			EventQueue.EventType.RIVER_CHECK:
 				var seat_id: int = event.params.get("seat_id", -1)
-				_handle_river_check(state, seat_id, events_hub)
+				_handle_river_check(state, seat_id, events_hub, defer_defeat_signal)
 
 			EventQueue.EventType.STAGE_ABILITY_CHECK:
 				ObjectiveTracker.evaluate_stars(state, events_hub)
@@ -121,6 +129,40 @@ static func _process_cascade_events(
 				var camp_id: int = event.params.get("camp_card_id", -1)
 				if events_hub:
 					events_hub.camp_reward_triggered.emit(seat, camp_id)
+
+			EventQueue.EventType.RESOURCES_CHANGED:
+				if events_hub and state.resources != null:
+					events_hub.resources_changed.emit(
+						state.resources.available_hearts,
+						state.resources.spent_hearts,
+						state.resources.jewel_count,
+						state.resources.star_count
+					)
+
+			EventQueue.EventType.MUMMY_DRAW_STARTED:
+				var m_seat: int = int(event.params.get("seat_id", -1))
+				var total_draws: int = int(event.params.get("total_draws", 0))
+				if events_hub:
+					events_hub.mummy_draw_started.emit(m_seat, total_draws)
+
+			EventQueue.EventType.MUMMY_CARD_DRAWN:
+				var d_seat: int = int(event.params.get("seat_id", -1))
+				var t_seat: int = int(event.params.get("target_seat_id", -1))
+				var c_id: int = int(event.params.get("card_instance_id", -1))
+				var rem: int = int(event.params.get("remaining_draws", 0))
+				if events_hub:
+					events_hub.mummy_card_drawn.emit(d_seat, t_seat, c_id, rem)
+
+			EventQueue.EventType.GHOST_HANDS_REVEALED:
+				var g_seat: int = int(event.params.get("seat_id", -1))
+				if events_hub:
+					events_hub.ghost_hands_revealed.emit(g_seat)
+
+			EventQueue.EventType.GHOST_SOLO_DRAW_RESOLVED:
+				var gs_seat: int = int(event.params.get("seat_id", -1))
+				var drawn_map: Dictionary = event.params.get("drawn_by_seat", {})
+				if events_hub:
+					events_hub.ghost_solo_draw_resolved.emit(gs_seat, drawn_map)
 
 		# 胜利判定优先
 		if state.is_victory:
@@ -280,7 +322,8 @@ static func _handle_row_completed(
 static func _handle_river_check(
 	state: GameState,
 	triggering_seat: int,
-	events_hub: GameEvents
+	events_hub: GameEvents,
+	defer_defeat_signal: bool = false
 ) -> void:
 	if state.river_cards.size() >= 5:
 		var drawn_card_id: int = -1
@@ -293,7 +336,7 @@ static func _handle_river_check(
 				state.is_game_over = true
 				state.is_victory = false
 				state.game_over_reason = "3 张稀有牌已耗尽，河流再次溢流翻出【💀 游戏结束牌】，全队失败！"
-				if events_hub:
+				if events_hub and not defer_defeat_signal:
 					events_hub.game_defeat.emit(triggering_seat, state.game_over_reason)
 				return
 			else:
@@ -388,6 +431,64 @@ static func _resolve_play_camp_reward(
 	else:
 		state.phase = GameState.Phase.NORMAL
 
+	return true
+
+# 解析木乃伊单步选库抽牌命令 (C-4 木乃伊·法老亡魂引渡)
+static func _resolve_mummy_draw_step(
+	state: GameState,
+	cmd: MummyDrawStepCommand,
+	event_queue: EventQueue
+) -> bool:
+	if state == null or cmd == null:
+		return false
+
+	var target_player: PlayerState = state.get_player(cmd.target_seat_id)
+	if target_player == null or target_player.draw_pile.is_empty():
+		return false
+
+	var drawn_card_id: int = target_player.draw_pile[0]
+	var move_ok: bool = CardZones.move_card(
+		state,
+		drawn_card_id,
+		CardInstance.Zone.PLAYER_HAND,
+		{"seat_id": state.pending_mummy_seat}
+	)
+	if not move_ok:
+		return false
+
+	state.pending_mummy_drawn_cards.append(drawn_card_id)
+	state.pending_mummy_draws_left = maxi(0, state.pending_mummy_draws_left - 1)
+
+	# 检查全场牌库是否已全部耗尽
+	var any_deck_left: bool = false
+	for p in state.players:
+		if not p.draw_pile.is_empty():
+			any_deck_left = true
+			break
+
+	var acting_seat: int = state.pending_mummy_seat
+	var remaining_draws: int = state.pending_mummy_draws_left if any_deck_left else 0
+
+	if remaining_draws <= 0:
+		state.phase = GameState.Phase.NORMAL
+		state.pending_mummy_seat = -1
+		state.pending_mummy_draws_left = 0
+		state.pending_mummy_drawn_cards.clear()
+
+	if event_queue:
+		event_queue.push_mummy_card_drawn(acting_seat, cmd.target_seat_id, drawn_card_id, remaining_draws)
+
+	return true
+
+# 解析多人模式幽灵结束公开讨论命令 (B-1 幽灵·摄魂洞察)
+static func _resolve_end_ghost_discussion(
+	state: GameState,
+	cmd: EndGhostDiscussionCommand
+) -> bool:
+	if state == null or cmd == null:
+		return false
+	state.pending_ghost_seat = -1
+	state.phase = GameState.Phase.NORMAL
 	return true
 
 # 兼容旧测试辅助方法
