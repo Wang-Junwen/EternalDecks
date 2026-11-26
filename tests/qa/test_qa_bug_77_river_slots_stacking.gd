@@ -189,10 +189,12 @@ func test_qa_77_3_stacked_rare_cards_visual_geometry_and_styling() -> void:
 	assert_equal(c1.position - c0.position, Vector2(8, -4), "卡牌 1 相对卡牌 0 阶梯偏移必须严格为 Vector2(8, -4)")
 	assert_equal(c2.position - c1.position, Vector2(8, -4), "卡牌 2 相对卡牌 1 阶梯偏移必须严格为 Vector2(8, -4)")
 
-	# 4. 验证 Z-Index 递增遮挡关系 (后一张覆盖前半部，体现立体层次)
-	assert_equal(c0.z_index, 0, "底层卡牌 z_index 应为 0")
-	assert_equal(c1.z_index, 1, "中层卡牌 z_index 应为 1")
-	assert_equal(c2.z_index, 2, "顶层卡牌 z_index 应为 2")
+	# 4. 验证层叠遮挡关系 (Task #97 校准：依赖子节点顺序自然层叠，全部保持 z_index == 0 防止穿透全局遮罩)
+	assert_equal(c0.z_index, 0, "底层卡牌 z_index 应保持为 0")
+	assert_equal(c1.z_index, 0, "中层卡牌 z_index 应保持为 0")
+	assert_equal(c2.z_index, 0, "顶层卡牌 z_index 应保持为 0")
+	assert_true(c1.get_index() > c0.get_index(), "中层卡牌子节点顺序 get_index() 应严格高于底层卡牌")
+	assert_true(c2.get_index() > c1.get_index(), "顶层卡牌子节点顺序 get_index() 应严格高于中层卡牌")
 
 	# 5. 验证每张卡牌的母本 R✦ 尊贵视觉规范 (Task #75 成果守恒：极光星钻配色)
 	for i in range(3):

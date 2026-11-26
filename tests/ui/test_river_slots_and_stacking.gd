@@ -108,9 +108,12 @@ func test_rare_cards_stacking_in_slot_4() -> void:
 	assert_equal(delta_0_1, Vector2(8, -4), "卡牌 1 相对卡牌 0 偏移必须为 Vector2(8, -4)")
 	assert_equal(delta_1_2, Vector2(8, -4), "卡牌 2 相对卡牌 1 偏移必须为 Vector2(8, -4)")
 
-	# 验证层级顺序递增（后面的卡牌半遮挡前一张）
-	assert_true(card_1.z_index > card_0.z_index, "卡牌 1 的 z_index 应高于卡牌 0")
-	assert_true(card_2.z_index > card_1.z_index, "卡牌 2 的 z_index 应高于卡牌 1")
+	# 验证层叠渲染顺序：依赖子节点顺序递增，同时保持 z_index == 0 防止穿透全局遮罩
+	assert_equal(card_0.z_index, 0, "卡牌 0 的 z_index 应保持为 0")
+	assert_equal(card_1.z_index, 0, "卡牌 1 的 z_index 应保持为 0")
+	assert_equal(card_2.z_index, 0, "卡牌 2 的 z_index 应保持为 0")
+	assert_true(card_1.get_index() > card_0.get_index(), "卡牌 1 的子节点顺序应高于卡牌 0")
+	assert_true(card_2.get_index() > card_1.get_index(), "卡牌 2 的子节点顺序应高于卡牌 1")
 
 	# 验证 R 牌属性正确渲染 (is_rare_wild 为 true)
 	if card_0.get("is_rare_wild") != null:
