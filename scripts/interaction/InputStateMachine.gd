@@ -26,6 +26,12 @@ signal ability_vortex_inspect_requested(ability_id: StringName, card_id: int)
 
 var engine: GameEngine
 var current_state: State = State.IDLE
+# Task #94: 表现层动画结算期间输入锁，防止连点穿透
+var is_input_locked: bool = false
+
+## 设置交互输入锁定状态（由 PresentationSyncController 在动画阻塞期间统一驱动）
+func set_input_locked(locked: bool) -> void:
+	is_input_locked = locked
 
 # PRD Task #80: 两阶段宝石供奉与手牌驻留
 var craft_stage: int = 1 # 1: 炼金装配阶段; 2: 强制神殿供奉锁定阶段
@@ -96,6 +102,8 @@ func cancel_to_idle() -> void:
 
 # PRD Task #80: 安全撤销当前行动 (ESC / 右键 / 取消按钮，保留手牌浮起选中状态)
 func cancel_action() -> void:
+	if is_input_locked:
+		return
 	if is_consecration_locked:
 		feedback_updated.emit("【供奉锁定】宝石已诞生，必须选择神明供奉，不可撤销！", true)
 		return
@@ -141,6 +149,8 @@ func cancel_action() -> void:
 
 # 玩家点击了手牌
 func on_hand_card_clicked(instance_id: int) -> void:
+	if is_input_locked:
+		return
 	if engine == null or engine.get_state() == null:
 		return
 		
@@ -229,6 +239,8 @@ func on_hand_card_clicked(instance_id: int) -> void:
 
 # 玩家点击了插槽 (场域或生命之河)
 func on_slot_clicked(row: int, slot: int, is_river: bool) -> void:
+	if is_input_locked:
+		return
 	if engine != null and engine.get_state() != null:
 		var st_check := engine.get_state()
 		if st_check.phase == GameState.Phase.AWAITING_CAMP_REWARD_TARGET:
@@ -278,6 +290,8 @@ func on_slot_clicked(row: int, slot: int, is_river: bool) -> void:
 
 # 玩家将卡牌打入关卡板块区 (STAGE_ZONE，集结 A 组专属能力牌)
 func play_card_to_stage_zone(card_id: int = -1) -> void:
+	if is_input_locked:
+		return
 	if engine == null or engine.get_state() == null:
 		return
 	var target_card_id := card_id if card_id != -1 else selected_hand_card_id
@@ -300,6 +314,8 @@ func play_card_to_stage_zone(card_id: int = -1) -> void:
 
 # 玩家将能力卡打入弃牌区 (VORTEX / 漩涡) —— 按能力卡类型引导多步选目标或即刻执行 (Task #76)
 func play_card_to_vortex(card_id: int = -1) -> void:
+	if is_input_locked:
+		return
 	if engine == null or engine.get_state() == null:
 		return
 	var target_card_id := card_id if card_id != -1 else selected_hand_card_id
@@ -421,6 +437,8 @@ func _handle_kraken_river_slot_click(slot_idx: int) -> void:
 		feedback_updated.emit("【克拉肯深渊捞取】已选 %d/%d 张，请继续点击生命之河中的下一张牌！" % [pending_ability_targets.size(), max_take], false)
 
 func select_witch_recipe(recipe_id: StringName) -> void:
+	if is_input_locked:
+		return
 	if current_state != State.ABILITY_TARGET_MODE or pending_ability_id != &"ABILITY_WITCH":
 		return
 	if engine == null or engine.get_state() == null:
@@ -442,6 +460,8 @@ func select_witch_recipe(recipe_id: StringName) -> void:
 	feedback_updated.emit("【女巫炼金】已选定配方！请点击顶部神殿选择 1 位被诅咒的永恒者完成免费解咒！", false)
 
 func select_witch_target_eternal(slot_index: int, eternal_id: StringName) -> void:
+	if is_input_locked:
+		return
 	if current_state != State.ABILITY_TARGET_MODE or pending_ability_id != &"ABILITY_WITCH":
 		return
 	if pending_ability_recipe == &"":
@@ -462,6 +482,8 @@ func select_witch_target_eternal(slot_index: int, eternal_id: StringName) -> voi
 		feedback_updated.emit("女巫炼金解咒失败: " + res.error_message, true)
 
 func select_medusa_vortex_card(vortex_card_id: int) -> void:
+	if is_input_locked:
+		return
 	if current_state != State.ABILITY_TARGET_MODE or pending_ability_id != &"ABILITY_MEDUSA":
 		return
 	if engine == null or engine.get_state() == null:
@@ -480,6 +502,8 @@ func select_medusa_vortex_card(vortex_card_id: int) -> void:
 # 玩家点击了切换到“制作宝石”模式 (PRD Task #80: 两阶段装配向导与手牌防冲刷)
 # recipe == &"" 表示未显式指定配方（允许自动匹配可用配方）；显式传入任意非空配方 ID 时严格保留该配方
 func start_craft_mode(recipe: StringName = &"") -> void:
+	if is_input_locked:
+		return
 	if engine == null:
 		return
 	var st := engine.get_state()
@@ -544,6 +568,8 @@ func start_craft_mode(recipe: StringName = &"") -> void:
 
 # 玩家在制宝模式下显式选择/点击供奉解咒目标神座 (支持 Stage 1 与 Stage 2 闭环)
 func select_craft_target_eternal(slot_index: int, eternal_id: StringName) -> void:
+	if is_input_locked:
+		return
 	selected_craft_shrine_slot = slot_index
 	selected_craft_eternal_id = eternal_id
 	selected_appease_curse = eternal_id
@@ -565,6 +591,8 @@ func select_craft_target_eternal(slot_index: int, eternal_id: StringName) -> voi
 
 # 玩家切换配方或安抚目标
 func set_craft_parameters(recipe: StringName, appease_curse: StringName = &"") -> void:
+	if is_input_locked:
+		return
 	if is_consecration_locked:
 		return
 	selected_craft_recipe = recipe
@@ -589,6 +617,8 @@ func set_craft_parameters(recipe: StringName, appease_curse: StringName = &"") -
 
 # 统一提交当前激活状态对应的行动 (BUG-031)
 func confirm_action() -> void:
+	if is_input_locked:
+		return
 	match current_state:
 		State.CRAFT_MODE:
 			confirm_craft_jewel()
@@ -599,6 +629,8 @@ func confirm_action() -> void:
 
 # 提交制作宝石 (PRD Task #80: 两阶段神殿供奉向导)
 func confirm_craft_jewel() -> void:
+	if is_input_locked:
+		return
 	if current_state != State.CRAFT_MODE or engine == null:
 		return
 	var st := engine.get_state()
@@ -669,6 +701,8 @@ func confirm_craft_jewel() -> void:
 
 # 玩家点击了切换到“传递卡牌”模式 (PRD Task #80: 手牌防冲刷与顺滑流转)
 func start_give_mode() -> void:
+	if is_input_locked:
+		return
 	if engine == null:
 		return
 	var st := engine.get_state()
@@ -718,6 +752,8 @@ func start_give_mode() -> void:
 
 # 玩家在传牌模式下选择了目标席位
 func set_give_target_seat(seat_id: int) -> void:
+	if is_input_locked:
+		return
 	if current_state != State.GIVE_MODE or engine == null:
 		return
 	var st := engine.get_state()
@@ -734,6 +770,8 @@ func set_give_target_seat(seat_id: int) -> void:
 
 # 提交传递卡牌
 func confirm_give_card() -> void:
+	if is_input_locked:
+		return
 	if current_state != State.GIVE_MODE or engine == null:
 		return
 	var st := engine.get_state()
@@ -751,6 +789,8 @@ func confirm_give_card() -> void:
 
 # 直接安抚诅咒 (消耗 1 宝石)
 func request_appease_curse(curse_or_et_id: StringName) -> void:
+	if is_input_locked:
+		return
 	if engine == null:
 		return
 	var st := engine.get_state()

@@ -13,18 +13,51 @@ enum TokenType {
 @export var token_size: float = 34.0
 
 var _flip_tween: Tween = null
+var _emoji_label: Label = null
+
+## 获取当前宝石图标文本（Task #98: 全局宝石图标统一为 💎，供 UI/QA 断言校验）
+func get_jewel_icon_text() -> String:
+	return "💎" if token_type == TokenType.JEWEL else ""
 
 func _ready() -> void:
 	custom_minimum_size = Vector2(token_size, token_size)
 	size = Vector2(token_size, token_size)
 	pivot_offset = size * 0.5
 	mouse_filter = Control.MOUSE_FILTER_PASS
+	_sync_jewel_emoji_label()
 	_update_tooltip()
 	queue_redraw()
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED:
 		pivot_offset = size * 0.5
+		_sync_jewel_emoji_label()
+
+func _ensure_emoji_label() -> Label:
+	if _emoji_label != null and is_instance_valid(_emoji_label):
+		return _emoji_label
+	_emoji_label = get_node_or_null("EmojiLabel") as Label
+	if _emoji_label == null:
+		_emoji_label = Label.new()
+		_emoji_label.name = "EmojiLabel"
+		_emoji_label.text = "💎"
+		_emoji_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_emoji_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		_emoji_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_emoji_label.set_anchors_preset(Control.PRESET_FULL_RECT)
+		add_child(_emoji_label)
+	return _emoji_label
+
+func _sync_jewel_emoji_label() -> void:
+	if token_type == TokenType.JEWEL:
+		var lbl := _ensure_emoji_label()
+		lbl.text = "💎"
+		lbl.visible = true
+		var font_px: int = maxi(10, int(round(minf(token_size, minf(size.x, size.y) if size.x > 0.0 and size.y > 0.0 else token_size) * 0.78)))
+		lbl.add_theme_font_size_override("font_size", font_px)
+		lbl.modulate = Color.WHITE if is_active else Color(0.45, 0.48, 0.52, 0.28)
+	elif _emoji_label != null and is_instance_valid(_emoji_label):
+		_emoji_label.visible = false
 
 # 兼容既有设置接口
 func set_token(p_type: TokenType, p_active: bool) -> void:
@@ -34,12 +67,14 @@ func set_token(p_type: TokenType, p_active: bool) -> void:
 		token_type = p_type
 		is_active = p_active
 		scale = Vector2.ONE
+		_sync_jewel_emoji_label()
 		_update_tooltip()
 		queue_redraw()
 
 # 平滑双面翻转接口 (支持 180° 水平立体翻面动效)
 func flip_to(target_active: bool, animated: bool = true) -> void:
 	if is_active == target_active and scale == Vector2.ONE:
+		_sync_jewel_emoji_label()
 		_update_tooltip()
 		return
 		
@@ -48,6 +83,7 @@ func flip_to(target_active: bool, animated: bool = true) -> void:
 			_flip_tween.kill()
 		is_active = target_active
 		scale = Vector2.ONE
+		_sync_jewel_emoji_label()
 		_update_tooltip()
 		queue_redraw()
 		return
@@ -71,6 +107,7 @@ func flip_to(target_active: bool, animated: bool = true) -> void:
 	
 	# 阶段 2：即时重绘（90° 垂直瞬间）
 	_flip_tween.tween_callback(func():
+		_sync_jewel_emoji_label()
 		queue_redraw()
 	)
 	
@@ -96,9 +133,9 @@ func _update_tooltip() -> void:
 				tooltip_text = "【心心代币·反面已消耗】\n该心心已在传牌中翻面，暂时无法用于传牌。\n合成【三色共鸣宝石配方】可将其翻回正面复原！"
 		TokenType.JEWEL:
 			if is_active:
-				tooltip_text = "【纯净翡翠宝石】\n持有上限 3 颗。可用于供奉安抚永恒者诅咒。\n所有永恒者净化后即可点亮第 4 颗星获得对局胜利！"
+				tooltip_text = "【💎 净化宝石】\n合成后将飞向神殿诅咒位置并净化永恒者诅咒。\n累计净化神明可点亮黄金星，达成 4 颗星即可胜利！"
 			else:
-				tooltip_text = "【空置宝石槽位】\n可通过消耗手牌合成配方制作宝石填补。"
+				tooltip_text = "【💎 已消耗宝石槽位】\n该配方的净化宝石已被取走并用于解咒。"
 		TokenType.STAR:
 			if is_active:
 				tooltip_text = "【胜利星辉】已点亮！收集满 4 颗星即可达成永恒羁绊胜利！"
@@ -178,25 +215,10 @@ func _generate_heart_polygon(center: Vector2, radius: float) -> PackedVector2Arr
 	return points
 
 func _draw_jewel(center: Vector2, radius: float, active: bool) -> void:
-	var points := PackedVector2Array()
-	var sides := 6
-	for i in range(sides):
-		var angle := i * (TAU / sides) - (PI / 6.0)
-		points.append(center + Vector2(cos(angle), sin(angle)) * radius)
-		
-	if active:
-		var col_jewel := Color("#06d6a0") # 翡翠青绿晶体
-		draw_colored_polygon(points, col_jewel)
-		draw_polyline(points, ThemeStyles.COLOR_GOLD_ACCENT, 1.8, true)
-		
-		# 内部刻面反光线条
-		for i in range(sides):
-			draw_line(center, points[i], Color(1, 1, 1, 0.35), 1.0)
-		draw_circle(center, radius * 0.28, Color(1, 1, 1, 0.5))
-	else:
-		var col_empty := Color(0.18, 0.22, 0.26, 0.4)
-		draw_colored_polygon(points, col_empty)
-		draw_polyline(points, Color(0.35, 0.4, 0.45, 0.5), 1.2, true)
+	# Task #98: 宝石图标统一改为居中 EmojiLabel("💎")，不再手绘绿色六边形；
+	# 已消耗态仅在底层绘制微弱暗灰底座圆环表达“已取走”空槽。
+	if not active:
+		draw_arc(center, radius * 0.88, 0.0, TAU, 24, Color(0.42, 0.46, 0.52, 0.35), 1.2, true)
 
 func _draw_star(center: Vector2, radius: float, active: bool) -> void:
 	var points := PackedVector2Array()

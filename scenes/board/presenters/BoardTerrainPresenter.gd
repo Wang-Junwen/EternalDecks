@@ -112,11 +112,15 @@ func on_terrain_changed(row_index: int, new_terrain: StringName, _old_terrain: S
 	update_terrain_tag_display(row_index, new_terrain, remaining_count, false, true)
 
 	if tag_node and view != null and view.is_inside_tree():
+		# Task #94: 地形卡翻牌轮换接入表现层同步票据锁
+		var ticket_id: int = view.acquire_presentation_ticket("terrain_flip", 1.5)
 		CardAnimator.animate_terrain_card_flip(
 			tag_node,
 			view.get_tree(),
 			Callable(),
-			Callable()
+			func():
+				if view != null:
+					view.release_presentation_ticket(ticket_id)
 		)
 
 func update_terrain_tag_display(row: int, terrain_id: StringName, remaining_count: int, is_sealed: bool, has_dynamic_deck: bool) -> void:

@@ -117,7 +117,7 @@ func refresh_resources(state: GameState) -> void:
 	
 	# 独立宝石计数 Label（若场景存在，赋值更新以保证单测兼容性）
 	if jewel_count_label:
-		jewel_count_label.text = "宝石工坊: %d/%d 宝石 (即造即献)" % [res.jewel_count, res.max_jewels]
+		jewel_count_label.text = "💎 宝石工坊: %d/%d (即造即献)" % [res.jewel_count, res.max_jewels]
 
 	refresh_workshop_recipes(state)
 

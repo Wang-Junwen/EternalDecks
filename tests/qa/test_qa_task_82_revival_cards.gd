@@ -71,7 +71,7 @@ func run() -> void:
 	assert_equal((c0.find_child("TotemIcon", true, false) as Label).text, "🔥", "凤凰觉醒后必须翻转亮出火焰图腾立绘")
 	assert_false((c0.find_child("JewelBadge", true, false) as Label).visible, "未净化凤凰不可显示宝石")
 	assert_equal((c1.find_child("TotemIcon", true, false) as Label).text, "🐂", "米诺陶必须显示牛角图腾立绘")
-	assert_true((c1.find_child("JewelBadge", true, false) as Label).visible, "已净化米诺陶必须显示宝石覆盖印记")
+	assert_false((c1.find_child("JewelBadge", true, false) as Label).visible, "PRD #98: 已净化米诺陶不可残留宝石覆盖印记")
 
 	print("  >>> [QA-82-03] 调用 UIGeometryAuditor 验证 RevivalAreaView 1920px 视口无越界/挤压/重叠")
 	var geo := UIGeometryAuditor.audit_tree(view, true)
