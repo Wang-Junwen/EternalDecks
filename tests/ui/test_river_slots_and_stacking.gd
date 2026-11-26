@@ -260,14 +260,19 @@ func test_rare_slot_hover_fan_out_and_no_slot_border_glow() -> void:
 		assert_equal(panel_sb.border_width_left, 0, "叠放状态下底层槽位外边框宽度必须为 0，杜绝与卡牌混淆！")
 		assert_equal(panel_sb.border_width_top, 0, "叠放状态下底层槽位外边框宽度必须为 0")
 
-	# 2. 验证仅上层 3 张卡牌自身保留青色边框
+	# 2. 验证 3 张卡牌展示态样式分层：顶层保留 2px 冰青边框，底层收敛为 1px 暗晶青（PRD #93）
 	assert_equal(rare_slot.stacked_card_views.size(), 3, "必须有 3 张叠放卡牌")
 	for i in range(3):
 		var cv := rare_slot.stacked_card_views[i]
 		if cv is NumberCardView:
 			var card_sb := cv.bg_panel.get_theme_stylebox("panel") as StyleBoxFlat
 			if card_sb != null:
-				assert_equal(card_sb.border_color, ThemeStyles.COLOR_RARE_AURA_CYAN, "卡牌 %d 必须保持极光冰青边框" % i)
+				if i < 2:
+					assert_equal(card_sb.border_color, Color(0.22, 0.85, 0.84, 0.45), "底层卡牌 %d 边框应收敛为暗晶青" % i)
+					assert_equal(card_sb.border_width_left, 1, "底层卡牌 %d 边框厚度必须为 1px" % i)
+				else:
+					assert_equal(card_sb.border_color, ThemeStyles.COLOR_RARE_AURA_CYAN, "顶层卡牌 %d 必须保持极光冰青边框" % i)
+					assert_equal(card_sb.border_width_left, 2, "顶层卡牌 %d 边框厚度必须为 2px" % i)
 
 	# 3. 初始未悬浮状态
 	assert_false(rare_slot.is_fan_expanded, "初始状态扇形展开应为 false")

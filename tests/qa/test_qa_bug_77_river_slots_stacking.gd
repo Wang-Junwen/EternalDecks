@@ -61,7 +61,7 @@ func test_qa_77_1_river_slot_count_and_dedicated_reward_slot() -> void:
 
 	# 1. 严格断言河流槽位数量为 6 (5 个流水空槽 + 1 个独立 R 牌奖励展示槽)
 	assert_equal(board.river_slot_nodes.size(), 6, "河流区必须严格包含 6 个 CardSlot 节点 (5 普通 + 1 独立展台)")
-	assert_equal(board.river_slots_container.get_child_count(), 6, "river_slots_container 的直接子节点总数必须为 6")
+	assert_equal(board.river_slots_container.get_child_count(), 8, "PRD #93: river_slots_container 直接子节点包含 6 个 CardSlot + RareDeckDivider + RareDeckRightPad 共 8 个")
 
 	# 2. 验证 Slot 0 ~ 4 为普通河流卡槽
 	for i in range(5):
