@@ -4,6 +4,8 @@ extends RefCounted
 
 const ChooseRevivalEternalCommand = preload("res://scripts/core/commands/ChooseRevivalEternalCommand.gd")
 const PlayCampRewardCommand = preload("res://scripts/core/commands/PlayCampRewardCommand.gd")
+const MummyDrawStepCommand = preload("res://scripts/core/commands/MummyDrawStepCommand.gd")
+const EndGhostDiscussionCommand = preload("res://scripts/core/commands/EndGhostDiscussionCommand.gd")
 
 var state: GameState
 var events_hub: GameEvents
@@ -87,10 +89,23 @@ func execute_action(cmd: GameCommand) -> ValidationResult:
 	if cmd is PlayCampRewardCommand and cmd.seat_id < 0:
 		cmd.seat_id = state.pending_camp_reward_seat if state.pending_camp_reward_seat >= 0 else state.current_seat_id
 
+	# 若为木乃伊单步抽牌命令且未显式指定席位，默认匹配挂起触发席位或当前席位
+	if cmd is MummyDrawStepCommand and cmd.seat_id < 0:
+		cmd.seat_id = state.pending_mummy_seat if state.pending_mummy_seat >= 0 else state.current_seat_id
+
+	# 若为结束幽灵讨论命令且未显式指定席位，默认匹配挂起触发席位或当前席位
+	if cmd is EndGhostDiscussionCommand and cmd.seat_id < 0:
+		cmd.seat_id = state.pending_ghost_seat if state.pending_ghost_seat >= 0 else state.current_seat_id
+
 	# 单人魔像模式下：沟通圆片为各魔像的即时免费技能，允许任何魔像在任何时候跨回合使用 (BUG-023)
 	if cmd is UseInsightCommand and state.game_mode == GameState.GameMode.SOLO_GOLEMS:
 		pass
-	elif (cmd is ChooseRevivalEternalCommand and cmd.seat_id == state.pending_revival_seat) or (cmd is PlayCampRewardCommand and cmd.seat_id == state.pending_camp_reward_seat):
+	elif (
+		(cmd is ChooseRevivalEternalCommand and cmd.seat_id == state.pending_revival_seat)
+		or (cmd is PlayCampRewardCommand and cmd.seat_id == state.pending_camp_reward_seat)
+		or (cmd is MummyDrawStepCommand and cmd.seat_id == state.pending_mummy_seat)
+		or (cmd is EndGhostDiscussionCommand and cmd.seat_id == state.pending_ghost_seat)
+	):
 		pass
 	elif cmd.seat_id != state.current_seat_id:
 		return ValidationResult.failure(&"ERR_WRONG_SEAT", "非当前行动席位提交的命令")
@@ -225,6 +240,10 @@ func _get_command_type_name(cmd: GameCommand) -> StringName:
 		return &"ChooseRevivalEternalCommand"
 	elif cmd is PlayCampRewardCommand:
 		return &"PlayCampRewardCommand"
+	elif cmd is MummyDrawStepCommand:
+		return &"MummyDrawStepCommand"
+	elif cmd is EndGhostDiscussionCommand:
+		return &"EndGhostDiscussionCommand"
 	return &"GameCommand"
 
 # 补足手牌至当前席位专属上限 (牌库不足时有多少补多少，不直接判负)

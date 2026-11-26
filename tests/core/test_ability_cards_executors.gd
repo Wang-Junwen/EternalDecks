@@ -355,6 +355,7 @@ func test_mummy_ability_draw_three_cards() -> void:
 	var hand_before := player.get_hand_size()
 
 	var cmd := PlayCardCommand.new(cur_seat, mummy_card.instance_id, PlayCardCommand.DestinationType.VORTEX)
+	cmd.ability_target_seat_ids = [cur_seat, cur_seat, cur_seat]
 
 	var res := engine.execute_command(cmd)
 	assert_true(res.is_valid, "木乃伊能力卡必须成功执行")

@@ -32,3 +32,11 @@ signal game_defeat(seat_id: int, reason: String)
 # context: 携带本步行动摘要，供 UI 层精准触发对应动效
 signal presentation_sync_requested(sync_id: int, context: Dictionary)
 signal presentation_sync_completed(sync_id: int)
+
+# 木乃伊能力卡事件
+signal mummy_draw_started(seat_id: int, total_draws: int)
+signal mummy_card_drawn(seat_id: int, target_seat_id: int, card_instance_id: int, remaining_draws: int)
+
+# 幽灵能力卡事件
+signal ghost_hands_revealed(seat_id: int)
+signal ghost_solo_draw_resolved(seat_id: int, drawn_by_seat: Dictionary)

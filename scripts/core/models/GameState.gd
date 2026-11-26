@@ -11,7 +11,9 @@ enum Phase {
 	NORMAL,                      # 正常回合行动阶段
 	AWAITING_REVIVAL_CHOICE,     # 挂起态：等待打出末张卡牌的玩家自由选择复苏神明
 	AWAITING_CAMP_REWARD_TARGET, # 挂起态：等待山脉第4回清行后放置营地奖励卡
-	AWAITING_PRESENTATION        # 挂起态：等待表现层动画结算完毕
+	AWAITING_PRESENTATION,       # 挂起态：等待表现层动画结算完毕
+	AWAITING_MUMMY_DRAW,         # 挂起态：木乃伊逐张选库抽牌
+	AWAITING_GHOST_DISCUSSION    # 挂起态：多人模式幽灵全员手牌公开讨论
 }
 
 # 元数据与生命周期
@@ -25,6 +27,12 @@ var pending_revival_seat: int = -1
 var pending_camp_reward_card_id: int = -1
 ## 营地奖励卡必须由该席位玩家打出
 var pending_camp_reward_seat: int = -1
+## 木乃伊逐张选库抽牌挂起态上下文
+var pending_mummy_seat: int = -1
+var pending_mummy_draws_left: int = 0
+var pending_mummy_drawn_cards: Array[int] = []
+## 多人模式幽灵全员手牌公开讨论挂起态上下文
+var pending_ghost_seat: int = -1
 var run_config: StageRunConfig = null # 当前对局运行上下文配置
 var difficulty: StageRunConfig.Difficulty:
 	get:
@@ -139,6 +147,12 @@ func _init() -> void:
 	pending_revival_row = -1
 	pending_revival_candidates = []
 	pending_revival_seat = -1
+	pending_camp_reward_card_id = -1
+	pending_camp_reward_seat = -1
+	pending_mummy_seat = -1
+	pending_mummy_draws_left = 0
+	pending_mummy_drawn_cards = []
+	pending_ghost_seat = -1
 	is_game_over = false
 	is_victory = false
 	game_over_reason = ""
@@ -401,6 +415,10 @@ func serialize() -> Dictionary:
 		"pending_revival_seat": pending_revival_seat,
 		"pending_camp_reward_card_id": pending_camp_reward_card_id,
 		"pending_camp_reward_seat": pending_camp_reward_seat,
+		"pending_mummy_seat": pending_mummy_seat,
+		"pending_mummy_draws_left": pending_mummy_draws_left,
+		"pending_mummy_drawn_cards": pending_mummy_drawn_cards.duplicate(),
+		"pending_ghost_seat": pending_ghost_seat,
 		"turn_count": turn_count,
 		"current_seat_id": current_seat_id,
 		"is_game_over": is_game_over,
@@ -433,6 +451,12 @@ func deserialize(data: Dictionary) -> void:
 	pending_revival_seat = int(data.get("pending_revival_seat", -1))
 	pending_camp_reward_card_id = int(data.get("pending_camp_reward_card_id", -1))
 	pending_camp_reward_seat = int(data.get("pending_camp_reward_seat", -1))
+	pending_mummy_seat = int(data.get("pending_mummy_seat", -1))
+	pending_mummy_draws_left = int(data.get("pending_mummy_draws_left", 0))
+	pending_mummy_drawn_cards.clear()
+	for cid in data.get("pending_mummy_drawn_cards", []):
+		pending_mummy_drawn_cards.append(int(cid))
+	pending_ghost_seat = int(data.get("pending_ghost_seat", -1))
 	pending_revival_candidates.clear()
 	for c_str in data.get("pending_revival_candidates", []):
 		pending_revival_candidates.append(StringName(c_str))
@@ -442,6 +466,10 @@ func deserialize(data: Dictionary) -> void:
 			phase = Phase.AWAITING_REVIVAL_CHOICE
 		elif pending_camp_reward_card_id > 0:
 			phase = Phase.AWAITING_CAMP_REWARD_TARGET
+		elif pending_mummy_seat >= 0 and pending_mummy_draws_left > 0:
+			phase = Phase.AWAITING_MUMMY_DRAW
+		elif pending_ghost_seat >= 0:
+			phase = Phase.AWAITING_GHOST_DISCUSSION
 		else:
 			phase = Phase.NORMAL
 	else:

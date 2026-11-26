@@ -235,7 +235,7 @@ static func _build_database() -> void:
 		"revival_reward": "🎴 抽牌奖励",
 		"ability_id": &"ABILITY_GHOST",
 		"ability_name": "摄魂洞察",
-		"ability_desc": "揭示所有玩家手牌，全队自由讨论手牌；单人模式下所有次要魔像各免费抽 1 张牌。",
+		"ability_desc": "揭示所有玩家手牌并允许讨论；单人模式下改为每个魔像从各自牌库免费抽 1 张牌。",
 		"cards": [
 			{"color": CardDefinition.CardColor.GREEN, "num": 2},
 			{"color": CardDefinition.CardColor.PURPLE, "num": 2},
@@ -331,7 +331,7 @@ static func _build_database() -> void:
 		"forbid_red_green_dual": false,
 		"forbid_blue_yellow_dual": false,
 		"affected_zone": "FIELD",
-		"revival_reward": "★ 1 星",
+		"revival_reward": "💎 双R牌库",
 		"ability_id": &"",
 		"ability_name": "狂暴真祖（双R牌）",
 		"ability_desc": "吸血鬼无专属能力卡，但专属牌库中包含 2 张万能神鹿稀有卡 (R 牌)！",
