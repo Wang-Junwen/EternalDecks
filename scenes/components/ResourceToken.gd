@@ -80,6 +80,20 @@ func flip_to(target_active: bool, animated: bool = true) -> void:
 	_flip_tween.parallel().tween_property(self, "scale:y", 1.0, 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
 	_flip_tween.parallel().tween_property(self, "rotation_degrees", 0.0, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
+# 回心/增益缩放脉冲反馈动效 (PRD #95 - 骷髅能力卡回心反馈)
+func pulse_restore() -> void:
+	if not is_inside_tree():
+		return
+	if _flip_tween and _flip_tween.is_valid():
+		_flip_tween.kill()
+	pivot_offset = size * 0.5
+	scale = Vector2.ONE
+	_flip_tween = create_tween()
+	_flip_tween.tween_property(self, "scale", Vector2(1.32, 1.32), 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_flip_tween.parallel().tween_property(self, "modulate", Color(1.35, 1.15, 1.15, 1.0), 0.14)
+	_flip_tween.tween_property(self, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+	_flip_tween.parallel().tween_property(self, "modulate", Color.WHITE, 0.18)
+
 func _make_custom_tooltip(_for_text: String) -> Object:
 	# 抑制 Godot 原生黑底小框，交由 UniversalHoverTooltip 统管，杜绝双重提示叠罗汉
 	var dummy := Control.new()

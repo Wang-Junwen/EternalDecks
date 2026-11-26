@@ -24,6 +24,7 @@ const BoardWorkshopPresenter = preload("res://scenes/board/presenters/BoardWorks
 const BoardHandPresenter = preload("res://scenes/board/presenters/BoardHandPresenter.gd")
 const BoardRevivalCoordinator = preload("res://scenes/board/presenters/BoardRevivalCoordinator.gd")
 const VortexInspectDialog = preload("res://scenes/ui/VortexInspectDialog.gd")
+const GhostRevealDialog = preload("res://scenes/ui/GhostRevealDialog.gd")
 
 # 地形卡展示配置与样式映射 (对齐官方 10 大场地与进阶动态轮换规则)
 const TERRAIN_DISPLAY_CONFIG: Dictionary = {
@@ -89,7 +90,10 @@ var engine: GameEngine
 var state_machine: InputStateMachine
 var pause_dialog: PauseDialog
 var vortex_inspect_dialog: VortexInspectDialog = null
+var ghost_reveal_dialog: GhostRevealDialog = null
 var _is_restarting: bool = false
+var _last_available_hearts: int = -1
+var _pending_ability_feedback: String = ""
 
 # -------------------------------------------------------------
 # 5 大专职 Presenter / Coordinator (高内聚组件化拆解)
@@ -252,6 +256,14 @@ func _exit_tree() -> void:
 			ev.eternal_revival_choice_requested.disconnect(_on_eternal_revival_choice_requested)
 		if ev.terrain_changed.is_connected(_on_terrain_changed):
 			ev.terrain_changed.disconnect(_on_terrain_changed)
+		if ev.mummy_draw_started.is_connected(_on_mummy_draw_started):
+			ev.mummy_draw_started.disconnect(_on_mummy_draw_started)
+		if ev.mummy_card_drawn.is_connected(_on_mummy_card_drawn):
+			ev.mummy_card_drawn.disconnect(_on_mummy_card_drawn)
+		if ev.ghost_hands_revealed.is_connected(_on_ghost_hands_revealed):
+			ev.ghost_hands_revealed.disconnect(_on_ghost_hands_revealed)
+		if ev.ghost_solo_draw_resolved.is_connected(_on_ghost_solo_draw_resolved):
+			ev.ghost_solo_draw_resolved.disconnect(_on_ghost_solo_draw_resolved)
 
 	# 2. 断开状态机事件连接并置空
 	if state_machine != null:
@@ -332,6 +344,18 @@ func _do_setup() -> void:
 		ev.eternal_revival_choice_requested.connect(_on_eternal_revival_choice_requested)
 	if not ev.terrain_changed.is_connected(_on_terrain_changed):
 		ev.terrain_changed.connect(_on_terrain_changed)
+	if not ev.mummy_draw_started.is_connected(_on_mummy_draw_started):
+		ev.mummy_draw_started.connect(_on_mummy_draw_started)
+	if not ev.mummy_card_drawn.is_connected(_on_mummy_card_drawn):
+		ev.mummy_card_drawn.connect(_on_mummy_card_drawn)
+	if not ev.ghost_hands_revealed.is_connected(_on_ghost_hands_revealed):
+		ev.ghost_hands_revealed.connect(_on_ghost_hands_revealed)
+	if not ev.ghost_solo_draw_resolved.is_connected(_on_ghost_solo_draw_resolved):
+		ev.ghost_solo_draw_resolved.connect(_on_ghost_solo_draw_resolved)
+	
+	if engine.get_state() and engine.get_state().resources:
+		_last_available_hearts = engine.get_state().resources.available_hearts
+	_pending_ability_feedback = ""
 	
 	_build_board_static_structure()
 	refresh_all()
@@ -378,7 +402,12 @@ func refresh_all() -> void:
 			if not prev_active and now_active and is_inside_tree():
 				CardAnimator.pop_star(tok, get_tree())
 
-	# 刷新关卡专属能力卡收集进度 (星 6)
+	# 刷新关卡专属能力卡收集进度 (星 6) 及已集结永恒者名牌 (PRD #95)
+	var collected_a_names: Array[String] = []
+	for ab_cid in st.stage_a_abilities_played:
+		var ab_card := st.get_card(ab_cid)
+		if ab_card and ab_card.definition:
+			collected_a_names.append(InputStateMachine.get_ability_short_name(ab_card.definition.ability_id))
 	if ability_slot_label:
 		var ability_count: int = st.stage_a_abilities_played.size()
 		if ability_count >= 3:
@@ -388,7 +417,7 @@ func refresh_all() -> void:
 			ability_slot_label.text = "★ A组能力牌收集 (星6): %d/3 张" % ability_count
 			ability_slot_label.add_theme_color_override("font_color", Color(0.75, 0.8, 0.9))
 		if stage_ability_slot and stage_ability_slot.has_method("update_progress"):
-			stage_ability_slot.update_progress(ability_count, 3)
+			stage_ability_slot.update_progress(ability_count, 3, collected_a_names)
 
 	# 刷新弃牌区 / 漩涡卡牌数量与 R 牌提示 (Task #76 / #91)
 	if vortex_slot_label:
@@ -506,10 +535,20 @@ func _refresh_field() -> void:
 
 func _refresh_seats() -> void:
 	var st := engine.get_state()
+	var is_mummy_phase: bool = (st.phase == GameState.Phase.AWAITING_MUMMY_DRAW)
 	for p in st.players:
 		if seat_panel_nodes.has(p.seat_id):
 			var sp: PlayerSeatPanel = seat_panel_nodes[p.seat_id]
 			sp.update_data(p.hand.size(), p.draw_pile.size(), p.seat_id == st.current_seat_id)
+			if is_mummy_phase:
+				if not p.draw_pile.is_empty():
+					sp.set_targetable(true, "▼ 抽取 1 张 (余 %d)" % p.draw_pile.size())
+				else:
+					sp.set_targetable(false)
+			elif state_machine != null and state_machine.current_state == InputStateMachine.State.GIVE_MODE and p.seat_id != st.current_seat_id:
+				sp.set_targetable(true)
+			else:
+				sp.set_targetable(false)
 
 func create_card_view_for_instance(card: CardInstance) -> Control:
 	return _create_card_view(card)
@@ -530,9 +569,106 @@ func _create_card_view(card: CardInstance) -> Control:
 # -------------------------------------------------------------
 # 事件转发与 Presenter 委托
 # -------------------------------------------------------------
-func _on_resources_changed(_h, _sh, _j, _s) -> void:
+func _on_resources_changed(avail_hearts: int, _spent_hearts: int, _jewels: int, _stars: int) -> void:
 	if workshop_presenter and engine:
 		workshop_presenter.refresh_resources(engine.get_state())
+	# PRD #95: 响应心心恢复事件（如骷髅回心 / 石门回心），播放恢复心心代币脉冲动效
+	if _last_available_hearts >= 0 and avail_hearts > _last_available_hearts:
+		var restored_idx: int = avail_hearts - 1
+		if restored_idx >= 0 and restored_idx < heart_token_nodes.size():
+			var tok: ResourceToken = heart_token_nodes[restored_idx]
+			if tok and tok.has_method("pulse_restore"):
+				tok.pulse_restore()
+		if engine and engine.get_state() and engine.get_state().resources:
+			var r := engine.get_state().resources
+			var msg := "💀 心心恢复成功！（当前可用 %d/%d）" % [r.available_hearts, r.max_hearts]
+			if _pending_ability_feedback == "":
+				_pending_ability_feedback = msg
+			on_feedback_updated(msg, false)
+	_last_available_hearts = avail_hearts
+
+# PRD #95: C-4 木乃伊逐张选库抽牌开始
+func _on_mummy_draw_started(_seat_id: int, total_draws: int) -> void:
+	refresh_all()
+	var msg := "🏺【木乃伊·法老亡魂引渡】还需抽取 %d/%d 张，请点击任意有余牌的玩家/魔像牌库（可抽自身牌库）！" % [total_draws, total_draws]
+	_pending_ability_feedback = msg
+	on_feedback_updated(msg, false)
+
+# PRD #95: C-4 木乃伊单张抽牌完成
+func _on_mummy_card_drawn(_seat_id: int, target_seat_id: int, card_instance_id: int, remaining_draws: int) -> void:
+	refresh_all()
+	if engine == null or engine.get_state() == null:
+		return
+	var st := engine.get_state()
+	var target_p: PlayerState = st.get_player(target_seat_id)
+	var t_name: String = target_p.seat_name if target_p else ("席位 %d" % target_seat_id)
+	var card_name: String = _format_card_brief(st.get_card(card_instance_id))
+
+	if hand_presenter and hand_presenter.has_method("highlight_drawn_card"):
+		hand_presenter.highlight_drawn_card(card_instance_id)
+
+	if remaining_draws > 0:
+		var total_cnt: int = st.pending_mummy_drawn_cards.size() + remaining_draws
+		var msg := "🏺 已从【%s】牌库抽得【%s】加入手牌！还需继续选择抽取 %d/%d 张。" % [t_name, card_name, remaining_draws, total_cnt]
+		_pending_ability_feedback = msg
+		on_feedback_updated(msg, false)
+	else:
+		var msg := "🏺 木乃伊【法老亡魂引渡】完成：最后从【%s】抽得【%s】加入手牌！" % [t_name, card_name]
+		_pending_ability_feedback = msg
+		on_feedback_updated(msg, false)
+
+# PRD #95: B-1 多人模式幽灵全员明牌公开讨论
+func _on_ghost_hands_revealed(_seat_id: int) -> void:
+	refresh_all()
+	open_ghost_reveal_dialog()
+	var msg := "👻【幽灵·摄魂洞察】全员手牌已揭示！讨论完毕后请点击弹窗底部按钮归还手牌并结束本回合。"
+	_pending_ability_feedback = msg
+	on_feedback_updated(msg, false)
+
+func open_ghost_reveal_dialog() -> void:
+	if ghost_reveal_dialog == null:
+		ghost_reveal_dialog = GhostRevealDialog.new()
+		add_child(ghost_reveal_dialog)
+		ghost_reveal_dialog.discussion_finished.connect(_on_ghost_discussion_finished)
+	ghost_reveal_dialog.open_dialog(engine)
+
+func _on_ghost_discussion_finished() -> void:
+	if state_machine:
+		state_machine.confirm_end_ghost_discussion()
+	refresh_all()
+
+# PRD #95: B-1 单人模式幽灵全魔像各抽 1 张播报
+func _on_ghost_solo_draw_resolved(_seat_id: int, drawn_by_seat: Dictionary) -> void:
+	refresh_all()
+	if engine == null or engine.get_state() == null:
+		return
+	var st := engine.get_state()
+	var parts: Array[String] = []
+	var any_drawn := false
+	for p in st.players:
+		var drawn_cid: int = int(drawn_by_seat.get(p.seat_id, -1))
+		if drawn_cid >= 0:
+			any_drawn = true
+			parts.append("%s(+1)" % p.seat_name)
+		else:
+			parts.append("%s(牌库已空)" % p.seat_name)
+	var msg: String
+	if any_drawn:
+		msg = "👻 幽灵【摄魂洞察】生效：%s，各魔像已分别从自身牌库免费抽 1 张手牌！" % "、".join(parts)
+	else:
+		msg = "👻 幽灵【摄魂洞察】已生效，但所有魔像牌库均已枯竭，未抽到新牌。"
+	_pending_ability_feedback = msg
+	on_feedback_updated(msg, false)
+
+func _format_card_brief(card: CardInstance) -> String:
+	if card == null or card.definition == null:
+		return "未知卡牌"
+	if card.is_rare_wild():
+		return "稀有神鹿 R"
+	if card.definition.card_type == CardDefinition.CardType.ABILITY:
+		return InputStateMachine.get_ability_short_name(card.definition.ability_id) + "能力卡"
+	var cname := ThemeStyles.get_suit_name_cn(card.definition.primary_color)
+	return "%s %d" % [cname, card.get_effective_number()]
 
 func _on_eternal_state_changed(_id, _row) -> void:
 	if revival_coordinator and engine:
@@ -619,6 +755,13 @@ func _on_vortex_dialog_card_selected(card_id: int) -> void:
 			state_machine.select_medusa_vortex_card(card_id)
 
 func _on_feedback_updated(text: String, is_warning: bool) -> void:
+	if not is_warning and _pending_ability_feedback != "" and text.begins_with("当前轮到"):
+		var preserved := _pending_ability_feedback
+		_pending_ability_feedback = ""
+		on_feedback_updated(preserved, false)
+		return
+	if is_warning or not text.begins_with("当前轮到"):
+		_pending_ability_feedback = ""
 	on_feedback_updated(text, is_warning)
 
 func on_feedback_updated(text: String, is_warning: bool) -> void:
@@ -658,9 +801,17 @@ func _on_state_changed(new_state: InputStateMachine.State, context: Dictionary) 
 	if workshop_presenter and engine:
 		workshop_presenter.highlight_active_recipe(active_recipe, engine.get_state())
 	
+	var st_phase: int = engine.get_state().phase if (engine and engine.get_state()) else GameState.Phase.NORMAL
+	var is_mummy_phase: bool = (st_phase == GameState.Phase.AWAITING_MUMMY_DRAW)
 	for sid in seat_panel_nodes:
 		var sp: PlayerSeatPanel = seat_panel_nodes[sid]
-		if new_state == InputStateMachine.State.GIVE_MODE and sid != engine.get_state().current_seat_id:
+		if is_mummy_phase:
+			var p_mummy := engine.get_state().get_player(sid)
+			if p_mummy and not p_mummy.draw_pile.is_empty():
+				sp.set_targetable(true, "▼ 抽取 1 张 (余 %d)" % p_mummy.draw_pile.size())
+			else:
+				sp.set_targetable(false)
+		elif new_state == InputStateMachine.State.GIVE_MODE and sid != engine.get_state().current_seat_id:
 			sp.set_targetable(true)
 		else:
 			sp.set_targetable(false)
@@ -704,6 +855,31 @@ func _on_action_executed(cmd: GameCommand, result: ValidationResult) -> void:
 			)
 			_refresh_field()
 			return
+
+		if cmd is PlayCardCommand and engine and engine.get_state():
+			var st_after := engine.get_state()
+			var played_card := st_after.get_card(cmd.card_instance_id)
+			var ab_id: StringName = played_card.definition.ability_id if (played_card and played_card.definition) else &""
+			if cmd.destination == PlayCardCommand.DestinationType.VORTEX and ab_id == &"ABILITY_SKELETON":
+				var r := st_after.resources
+				if _pending_ability_feedback.contains("心心恢复成功"):
+					var msg := "💀 骷髅【亡者复苏之骨】生效：成功恢复 1 颗心心！（当前可用 %d/%d）" % [r.available_hearts, r.max_hearts]
+					_pending_ability_feedback = msg
+					on_feedback_updated(msg, false)
+				else:
+					var msg := "💀 骷髅【亡者复苏之骨】已打入弃牌区（心心已满，未产生恢复效果）。"
+					_pending_ability_feedback = msg
+					on_feedback_updated(msg, false)
+			elif cmd.destination == PlayCardCommand.DestinationType.STAGE_ZONE:
+				var et_short := InputStateMachine.get_ability_short_name(ab_id)
+				var cnt: int = st_after.stage_a_abilities_played.size()
+				var msg: String
+				if cnt >= 3:
+					msg = "★ 远古传承共鸣达成！集齐 3 张 A 组能力卡（含【%s】），获得【黄金星 6】！" % et_short
+				else:
+					msg = "✦ 【%s】已供奉至关卡板块区！（A 组能力卡收集进度：%d/3）" % [et_short, cnt]
+				_pending_ability_feedback = msg
+				on_feedback_updated(msg, false)
 
 		refresh_all()
 	else:
@@ -786,6 +962,10 @@ func _build_board_static_structure() -> void:
 			seat_panel_nodes[p.seat_id] = sp
 
 func _on_seat_panel_clicked(sid: int) -> void:
+	if engine and engine.get_state() and engine.get_state().phase == GameState.Phase.AWAITING_MUMMY_DRAW:
+		if state_machine:
+			state_machine.submit_mummy_draw_seat(sid)
+		return
 	if state_machine and state_machine.current_state == InputStateMachine.State.GIVE_MODE:
 		state_machine.set_give_target_seat(sid)
 
@@ -864,13 +1044,21 @@ func _on_recipe_action_button_pressed(btn: Button) -> void:
 		_on_recipe_button_pressed(r_id)
 
 func _unhandled_input(event: InputEvent) -> void:
+	if ghost_reveal_dialog != null and ghost_reveal_dialog.visible:
+		if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+			get_viewport().set_input_as_handled()
+		return
+	var is_locked_phase: bool = false
+	if engine and engine.get_state():
+		var ph := engine.get_state().phase
+		is_locked_phase = (ph == GameState.Phase.AWAITING_MUMMY_DRAW or ph == GameState.Phase.AWAITING_GHOST_DISCUSSION)
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_ESCAPE:
-			if state_machine and state_machine.current_state != InputStateMachine.State.IDLE:
+			if state_machine and (state_machine.current_state != InputStateMachine.State.IDLE or is_locked_phase):
 				state_machine.cancel_action()
 				get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
-		if state_machine and state_machine.current_state != InputStateMachine.State.IDLE:
+		if state_machine and (state_machine.current_state != InputStateMachine.State.IDLE or is_locked_phase):
 			state_machine.cancel_action()
 			get_viewport().set_input_as_handled()
 

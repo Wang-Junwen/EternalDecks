@@ -3,6 +3,8 @@ class_name InputStateMachine
 extends RefCounted
 
 const PlayCampRewardCommand = preload("res://scripts/core/commands/PlayCampRewardCommand.gd")
+const MummyDrawStepCommand = preload("res://scripts/core/commands/MummyDrawStepCommand.gd")
+const EndGhostDiscussionCommand = preload("res://scripts/core/commands/EndGhostDiscussionCommand.gd")
 
 enum State {
 	IDLE,
@@ -90,6 +92,14 @@ func cancel_to_idle() -> void:
 		elif st.phase == GameState.Phase.AWAITING_CAMP_REWARD_TARGET:
 			feedback_updated.emit("✦ 【营地奖励】请选择放置营地奖励卡的目标行！", true)
 			return
+		elif st.phase == GameState.Phase.AWAITING_MUMMY_DRAW:
+			var left_cnt: int = st.pending_mummy_draws_left
+			var total_cnt: int = st.pending_mummy_drawn_cards.size() + left_cnt
+			feedback_updated.emit("🏺【木乃伊·法老亡魂引渡】还需抽取 %d/%d 张，请点击任意有余牌的玩家/魔像牌库（可抽自身牌库）！" % [left_cnt, total_cnt], false)
+			return
+		elif st.phase == GameState.Phase.AWAITING_GHOST_DISCUSSION:
+			feedback_updated.emit("👻【幽灵·摄魂洞察】全员手牌公开讨论中，请讨论完毕后点击弹窗底部按钮归还手牌并结束回合！", false)
+			return
 		var player := st.get_current_player()
 		var pname := player.seat_name if player else "魔像"
 		feedback_updated.emit("当前轮到【%s】行动。请点击手牌出牌，或选择右侧行动。" % pname, false)
@@ -99,6 +109,14 @@ func cancel_action() -> void:
 	if is_consecration_locked:
 		feedback_updated.emit("【供奉锁定】宝石已诞生，必须选择神明供奉，不可撤销！", true)
 		return
+	if engine != null and engine.get_state() != null:
+		var st_lock := engine.get_state()
+		if st_lock.phase == GameState.Phase.AWAITING_MUMMY_DRAW:
+			feedback_updated.emit("【木乃伊抽牌锁定】亡魂引渡已开启，请完成剩余 %d 次抽牌，不可撤销！" % st_lock.pending_mummy_draws_left, true)
+			return
+		if st_lock.phase == GameState.Phase.AWAITING_GHOST_DISCUSSION:
+			feedback_updated.emit("【幽灵讨论锁定】全员手牌已揭示，请点击弹窗底部【讨论完毕，归还手牌并结束回合】按钮，不可撤销！", true)
+			return
 		
 	var preserved_cards: Array[int] = []
 	if not selected_craft_cards.is_empty():
@@ -147,6 +165,12 @@ func on_hand_card_clicked(instance_id: int) -> void:
 	var st := engine.get_state()
 	if st.is_game_over:
 		feedback_updated.emit("对局已结束，无法进行操作。", true)
+		return
+	if st.phase == GameState.Phase.AWAITING_MUMMY_DRAW:
+		feedback_updated.emit("【木乃伊抽牌中】请先点击任意有余牌的玩家/魔像牌库完成剩余 %d 次抽牌！" % st.pending_mummy_draws_left, true)
+		return
+	if st.phase == GameState.Phase.AWAITING_GHOST_DISCUSSION:
+		feedback_updated.emit("【幽灵讨论中】请先在公开讨论弹窗中点击【讨论完毕，归还手牌并结束回合】！", true)
 		return
 		
 	match current_state:
@@ -477,12 +501,52 @@ func select_medusa_vortex_card(vortex_card_id: int) -> void:
 		feedback_updated.emit("美杜莎回收稀有牌失败: " + res.error_message, true)
 		cancel_to_idle()
 
+# PRD #95: 木乃伊逐张选库抽牌提交入口 (C-4 木乃伊)
+func submit_mummy_draw_seat(target_seat_id: int) -> void:
+	if engine == null or engine.get_state() == null:
+		return
+	var st := engine.get_state()
+	if st.phase != GameState.Phase.AWAITING_MUMMY_DRAW:
+		return
+	var target_player: PlayerState = st.get_player(target_seat_id)
+	if target_player == null or target_player.draw_pile.is_empty():
+		feedback_updated.emit("【木乃伊抽牌】该席位牌库已空，请选择其他有余牌的玩家/魔像牌库！", true)
+		return
+
+	var cmd := MummyDrawStepCommand.new(st.pending_mummy_seat, target_seat_id)
+	var res := engine.execute_command(cmd)
+	action_executed.emit(cmd, res)
+	if res.is_valid:
+		if engine.get_state().phase == GameState.Phase.NORMAL:
+			cancel_to_idle()
+	else:
+		feedback_updated.emit("木乃伊抽牌失败: %s" % res.error_message, true)
+
+# PRD #95: 多人模式幽灵结束公开讨论提交入口 (B-1 幽灵)
+func confirm_end_ghost_discussion() -> void:
+	if engine == null or engine.get_state() == null:
+		return
+	var st := engine.get_state()
+	if st.phase != GameState.Phase.AWAITING_GHOST_DISCUSSION:
+		return
+
+	var cmd := EndGhostDiscussionCommand.new(st.pending_ghost_seat)
+	var res := engine.execute_command(cmd)
+	action_executed.emit(cmd, res)
+	if res.is_valid:
+		cancel_to_idle()
+	else:
+		feedback_updated.emit("结束幽灵讨论失败: %s" % res.error_message, true)
+
 # 玩家点击了切换到“制作宝石”模式 (PRD Task #80: 两阶段装配向导与手牌防冲刷)
 func start_craft_mode(recipe: StringName = RuleEngine.RECIPE_BASIC_2) -> void:
 	if engine == null:
 		return
 	var st := engine.get_state()
 	if st == null or st.is_game_over:
+		return
+	if st.phase == GameState.Phase.AWAITING_MUMMY_DRAW or st.phase == GameState.Phase.AWAITING_GHOST_DISCUSSION:
+		feedback_updated.emit("当前能力卡结算尚未完成，无法切换至制作宝石模式！", true)
 		return
 
 	current_state = State.CRAFT_MODE
@@ -668,6 +732,9 @@ func start_give_mode() -> void:
 	var st := engine.get_state()
 	if st.is_game_over:
 		return
+	if st.phase == GameState.Phase.AWAITING_MUMMY_DRAW or st.phase == GameState.Phase.AWAITING_GHOST_DISCUSSION:
+		feedback_updated.emit("当前能力卡结算尚未完成，无法切换至传牌模式！", true)
+		return
 	if not st.resources.can_spend_heart(1):
 		feedback_updated.emit("心心不足！传牌需要消耗 1 颗可用心心。", true)
 		return
@@ -750,6 +817,12 @@ func request_appease_curse(curse_or_et_id: StringName) -> void:
 	var st := engine.get_state()
 	if st.is_game_over:
 		feedback_updated.emit("对局已结束，无法进行操作。", true)
+		return
+	if st.phase == GameState.Phase.AWAITING_MUMMY_DRAW:
+		feedback_updated.emit("【木乃伊抽牌中】请先点击任意有余牌的玩家/魔像牌库完成剩余 %d 次抽牌！" % st.pending_mummy_draws_left, true)
+		return
+	if st.phase == GameState.Phase.AWAITING_GHOST_DISCUSSION:
+		feedback_updated.emit("【幽灵讨论中】请先在公开讨论弹窗中点击【讨论完毕，归还手牌并结束回合】！", true)
 		return
 	if st.resources.jewel_count <= 0:
 		feedback_updated.emit("当前没有可用宝石进行供奉！", true)
@@ -875,15 +948,90 @@ func _update_play_mode_highlights() -> void:
 			reason = "Medusa 石化凝视生效中：禁止放置绿色卡牌！"
 		feedback_updated.emit("%s %s (可打入河流弃置)" % [card_info, reason], true)
 	else:
+		var has_stage_zone := false
 		var has_vortex := false
 		for ms in matching_slots:
+			if ms.get("is_stage_zone", false):
+				has_stage_zone = true
 			if ms.get("is_vortex", false):
 				has_vortex = true
-				break
-		if has_vortex:
-			feedback_updated.emit("已选中能力卡 %s，点击右侧紫色【弃牌区 / 生效槽】即可触发能力！" % card_info, false)
+		var ab_id: StringName = card.definition.ability_id if (card and card.definition) else &""
+		if has_stage_zone:
+			var et_short := get_ability_short_name(ab_id)
+			var collected_cnt: int = st.stage_a_abilities_played.size()
+			feedback_updated.emit(
+				"已选中 A 组能力卡【%s】，点击或拖拽至右侧金色【★ 能力牌收集】槽位（当前进度 %d/3，集齐 3 张获星 6）！" % [et_short, collected_cnt],
+				false
+			)
+		elif has_vortex:
+			if ab_id == &"ABILITY_SKELETON":
+				if st.resources.spent_hearts > 0:
+					feedback_updated.emit(
+						"已选中能力卡【亡者复苏之骨】，点击右侧紫色弃牌区可立即恢复 1 颗已消耗的心心（当前可用 %d/%d）。" % [st.resources.available_hearts, st.resources.max_hearts],
+						false
+					)
+				else:
+					feedback_updated.emit(
+						"【满心提示】当前心心已满（%d/%d），将【亡者复苏之骨】打入弃牌区将无法额外回复（仍可空放消耗回合，或打入河流占位）。" % [st.resources.available_hearts, st.resources.max_hearts],
+						true
+					)
+			elif ab_id == &"ABILITY_GHOST":
+				if st.game_mode == GameState.GameMode.SOLO_GOLEMS:
+					feedback_updated.emit(
+						"已选中能力卡【摄魂洞察】（单人模式）：打入弃牌区，所有魔像将从各自牌库免费抽取 1 张牌！",
+						false
+					)
+				else:
+					feedback_updated.emit(
+						"已选中能力卡【摄魂洞察】：打入弃牌区后将公开展示全员手牌，供大家自由讨论至本回合结束！",
+						false
+					)
+			elif ab_id == &"ABILITY_MUMMY":
+				var total_decks: int = 0
+				for p in st.players:
+					total_decks += p.draw_pile.size()
+				if total_decks > 0:
+					feedback_updated.emit(
+						"已选中能力卡【法老亡魂引渡】，打入右侧紫色弃牌区后，可逐张选择从任意玩家牌库抽取共 %d 张牌（抽 1 看 1 再选下 1 张）。" % mini(3, total_decks),
+						false
+					)
+				else:
+					feedback_updated.emit(
+						"【注意】当前所有玩家牌库均已耗尽，打入弃牌区将无法抽到任何卡牌（可作为空过打出或打入河流）。",
+						true
+					)
+			else:
+				feedback_updated.emit("已选中能力卡 %s，点击右侧紫色【弃牌区 / 生效槽】即可触发能力！" % card_info, false)
 		else:
 			feedback_updated.emit("已选中手牌 %s，青色光晕槽位为合法放置位置，点击即可出牌。" % card_info, false)
+
+# 获取能力卡对应永恒者中文简称（用于 A 组引导与 StageAbilitySlot 名牌展示）
+static func get_ability_short_name(ability_id: StringName) -> String:
+	match ability_id:
+		&"ABILITY_PHOENIX":
+			return "凤凰"
+		&"ABILITY_MERMAID":
+			return "美人鱼"
+		&"ABILITY_KING":
+			return "国王"
+		&"ABILITY_FAIRY":
+			return "妖精"
+		&"ABILITY_GHOST":
+			return "幽灵"
+		&"ABILITY_SKELETON":
+			return "骷髅"
+		&"ABILITY_MUMMY":
+			return "木乃伊"
+		&"ABILITY_WITCH":
+			return "女巫"
+		&"ABILITY_KRAKEN":
+			return "克拉肯"
+		&"ABILITY_MEDUSA":
+			return "美杜莎"
+		&"ABILITY_MINOTAUR":
+			return "米诺陶"
+		_:
+			return String(ability_id)
 
 func _update_craft_mode_feedback() -> void:
 	if engine == null:
