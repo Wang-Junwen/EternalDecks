@@ -15,6 +15,8 @@ static func resolve(
 	var heart_spent: bool = state.resources.spend_heart(1)
 	if not heart_spent:
 		return false
+	if _event_queue != null:
+		_event_queue.push_resources_changed()
 
 	# 2. 目标卡牌转移至目标席位手牌中 (若为多人同机模式则保持暗置)
 	var face_down: bool = (state.game_mode == GameState.GameMode.PASS_AND_PLAY)

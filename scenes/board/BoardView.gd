@@ -446,6 +446,8 @@ func refresh_all() -> void:
 		hand_presenter.refresh_hand(st)
 	if workshop_presenter:
 		workshop_presenter.refresh_resources(st)
+	if st.resources:
+		_last_available_hearts = st.resources.available_hearts
 	_refresh_seats()
 
 	# PRD Task #80: 校验制作宝石主按钮可用性前置守卫 (无未解咒神明时置灰并提示)
