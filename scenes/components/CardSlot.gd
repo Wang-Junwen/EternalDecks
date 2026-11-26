@@ -8,6 +8,7 @@ signal slot_clicked(row_index: int, slot_index: int, is_river: bool)
 @export var slot_index: int = -1
 @export var is_river: bool = false
 @export var is_legal: bool = false
+@export var is_camp_highlight: bool = false
 @export var is_special_reward_slot: bool = false
 
 var current_card_view: Control = null
@@ -67,8 +68,23 @@ func set_as_reward_slot(reward: bool, label_text: String = "✦ R牌池 ✦") ->
 func set_legal(legal: bool) -> void:
 	if is_special_reward_slot or (is_river and slot_index == 5):
 		is_legal = false
+		is_camp_highlight = false
 		return
 	is_legal = legal
+	if not legal:
+		is_camp_highlight = false
+	_update_guide_text()
+	_update_style()
+
+# Task #81: 营地奖励卡待放置专属高辨识度高亮模式
+func set_camp_highlight(active: bool) -> void:
+	if is_special_reward_slot or (is_river and slot_index == 5):
+		is_camp_highlight = false
+		is_legal = false
+		return
+	is_camp_highlight = active
+	is_legal = active
+	_update_guide_text()
 	_update_style()
 
 # --- OPT-004: 原生拖放接收与拖拽阻断 (Drag & Drop Defense) ---
@@ -122,6 +138,7 @@ func _notification(what: int) -> void:
 func set_card_view(card_view: Control, p_card_id: int = -1) -> void:
 	_ensure_node_refs()
 	clear_card_view()
+	is_camp_highlight = false
 	current_card_id = p_card_id
 	if card_view != null and card_holder != null:
 		current_card_view = card_view
@@ -248,6 +265,8 @@ func _update_guide_text() -> void:
 		return
 	if is_special_reward_slot:
 		guide_label.text = "✦ R牌池 ✦"
+	elif is_camp_highlight and not is_occupied():
+		guide_label.text = "⛺\n放置营地"
 	elif is_river:
 		guide_label.text = "河 #%d" % (slot_index + 1)
 	else:
@@ -296,7 +315,23 @@ func _update_style() -> void:
 		return
 	
 	bg_panel.visible = true
-	if is_legal:
+	if is_camp_highlight and not occupied:
+		# Task #81: 营地奖励卡放置专属耀眼翠金脉动边框与光晕
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		var sb := StyleBoxFlat.new()
+		sb.set_corner_radius_all(8)
+		sb.bg_color = Color(0.12, 0.38, 0.24, 0.55)
+		sb.set_border_width_all(3)
+		sb.border_color = Color(1.0, 0.86, 0.26, 1.0)
+		sb.shadow_color = Color(0.25, 0.96, 0.60, 0.75)
+		sb.shadow_size = 12
+		bg_panel.add_theme_stylebox_override("panel", sb)
+		if guide_label != null:
+			guide_label.add_theme_color_override("font_color", Color(1.0, 0.92, 0.45, 1.0))
+		pulse_tween = create_tween().set_loops()
+		pulse_tween.tween_property(self, "modulate", Color(1.25, 1.25, 1.08, 1.0), 0.38)
+		pulse_tween.tween_property(self, "modulate", Color.WHITE, 0.38)
+	elif is_legal:
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		var sb := ThemeStyles.create_slot_style(true, occupied)
 		if occupied:
@@ -306,6 +341,8 @@ func _update_style() -> void:
 			sb.shadow_color = Color(1.0, 0.85, 0.2, 0.55)
 			sb.shadow_size = 10
 		bg_panel.add_theme_stylebox_override("panel", sb)
+		if guide_label != null:
+			guide_label.remove_theme_color_override("font_color")
 		
 		# 脉冲微光提示可点击/置换
 		pulse_tween = create_tween().set_loops()
@@ -317,6 +354,8 @@ func _update_style() -> void:
 		mouse_default_cursor_shape = Control.CURSOR_ARROW
 		var sb := ThemeStyles.create_slot_style(false, occupied)
 		bg_panel.add_theme_stylebox_override("panel", sb)
+		if guide_label != null:
+			guide_label.remove_theme_color_override("font_color")
 
 func _set_stacked_fan_out(is_open: bool) -> void:
 	is_fan_expanded = is_open
