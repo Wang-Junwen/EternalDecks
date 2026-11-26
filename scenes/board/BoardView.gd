@@ -893,22 +893,49 @@ func _build_board_static_structure() -> void:
 			star_track_box.add_child(tok)
 			star_token_nodes.append(tok)
 			
-	# 4. 构建两翼魔像席位
+	# 4. 构建两翼魔像席位（从左上起手按顺时针闭环排布）
 	if left_seats_container and right_seats_container:
 		for child in left_seats_container.get_children():
 			child.queue_free()
 		for child in right_seats_container.get_children():
 			child.queue_free()
 		seat_panel_nodes.clear()
-		for p in engine.get_state().players:
-			var sp: PlayerSeatPanel = PREFAB_SEAT_PANEL.instantiate()
-			sp.setup(p.seat_id, p.seat_name)
-			sp.seat_clicked.connect(_on_seat_panel_clicked)
-			if p.seat_id % 2 == 1:
-				left_seats_container.add_child(sp)
-			else:
-				right_seats_container.add_child(sp)
-			seat_panel_nodes[p.seat_id] = sp
+		var players: Array = engine.get_state().players
+		var total_players: int = players.size()
+		var left_indices: Array[int] = []
+		var right_indices: Array[int] = []
+		match total_players:
+			2:
+				left_indices = [0]
+				right_indices = [1]
+			3:
+				left_indices = [0, 2]
+				right_indices = [1]
+			4:
+				left_indices = [0, 3]
+				right_indices = [1, 2]
+			_:
+				# 1 人或 >4 人兜底分支：安全分栏且防止索引越界
+				var split_idx: int = ceili(total_players / 2.0)
+				for i in range(split_idx):
+					left_indices.append(i)
+				for i in range(split_idx, total_players):
+					right_indices.append(i)
+		var wings := [
+			{"container": left_seats_container, "indices": left_indices},
+			{"container": right_seats_container, "indices": right_indices}
+		]
+		for wing in wings:
+			var container: VBoxContainer = wing["container"]
+			var indices: Array[int] = wing["indices"]
+			for idx in indices:
+				if idx >= 0 and idx < total_players:
+					var p: PlayerState = players[idx]
+					var sp: PlayerSeatPanel = PREFAB_SEAT_PANEL.instantiate()
+					sp.setup(p.seat_id, p.seat_name)
+					sp.seat_clicked.connect(_on_seat_panel_clicked)
+					container.add_child(sp)
+					seat_panel_nodes[p.seat_id] = sp
 
 func _on_seat_panel_clicked(sid: int) -> void:
 	if state_machine and state_machine.current_state == InputStateMachine.State.GIVE_MODE:
