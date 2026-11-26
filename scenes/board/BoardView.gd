@@ -89,6 +89,9 @@ var engine: GameEngine
 var state_machine: InputStateMachine
 var pause_dialog: PauseDialog
 var vortex_inspect_dialog: VortexInspectDialog = null
+var camp_guidance_banner: PanelContainer = null
+var camp_guidance_label: Label = null
+var _camp_banner_tween: Tween = null
 var _is_restarting: bool = false
 
 # -------------------------------------------------------------
@@ -252,6 +255,14 @@ func _exit_tree() -> void:
 			ev.eternal_revival_choice_requested.disconnect(_on_eternal_revival_choice_requested)
 		if ev.terrain_changed.is_connected(_on_terrain_changed):
 			ev.terrain_changed.disconnect(_on_terrain_changed)
+		if ev.camp_reward_triggered.is_connected(_on_camp_reward_triggered):
+			ev.camp_reward_triggered.disconnect(_on_camp_reward_triggered)
+		if ev.camp_reward_placed.is_connected(_on_camp_reward_placed):
+			ev.camp_reward_placed.disconnect(_on_camp_reward_placed)
+
+	if _camp_banner_tween and _camp_banner_tween.is_valid():
+		_camp_banner_tween.kill()
+		_camp_banner_tween = null
 
 	# 2. 断开状态机事件连接并置空
 	if state_machine != null:
@@ -332,7 +343,12 @@ func _do_setup() -> void:
 		ev.eternal_revival_choice_requested.connect(_on_eternal_revival_choice_requested)
 	if not ev.terrain_changed.is_connected(_on_terrain_changed):
 		ev.terrain_changed.connect(_on_terrain_changed)
+	if not ev.camp_reward_triggered.is_connected(_on_camp_reward_triggered):
+		ev.camp_reward_triggered.connect(_on_camp_reward_triggered)
+	if not ev.camp_reward_placed.is_connected(_on_camp_reward_placed):
+		ev.camp_reward_placed.connect(_on_camp_reward_placed)
 	
+	_ensure_camp_guidance_banner()
 	_build_board_static_structure()
 	refresh_all()
 	_setup_hover_tips()
@@ -494,15 +510,8 @@ func _refresh_field() -> void:
 	if seal_bonus_2:
 		seal_bonus_2.text = "第4回石门: %d/4\n奖励: ★黄金星5" % laps_2
 
-	# Task #81: 若处于营地卡待落槽决策阶段，自动高亮所有可选目标行(中/下层)的首个空槽并提示
-	if st.phase == GameState.Phase.AWAITING_CAMP_REWARD_TARGET:
-		for r in range(FieldState.ROWS_COUNT):
-			if r == 0 or st.field.is_row_sealed(r):
-				continue
-			var empty_s := st.field.get_first_empty_slot(r)
-			if empty_s >= 0 and r < field_slot_nodes.size() and empty_s < field_slot_nodes[r].size():
-				field_slot_nodes[r][empty_s].set_legal(true)
-		on_feedback_updated("🏕️ 【营地奖励触发】上层山脉第 4 轮已通关！请直接点击中层或下层高亮空槽打出【⛺ 营地奖励卡】！", false)
+	# Task #81: 统一同步营地奖励卡放置引导横幅与目标行空槽位高亮
+	_sync_camp_reward_guidance()
 
 func _refresh_seats() -> void:
 	var st := engine.get_state()
@@ -559,10 +568,126 @@ func _on_eternal_revival_choice_requested(row_index: int, candidate_ids: Array[S
 	if revival_coordinator:
 		revival_coordinator.on_eternal_revival_choice_requested(row_index, candidate_ids)
 
+func _on_camp_reward_triggered(_triggering_seat: int, _camp_card_id: int) -> void:
+	_sync_camp_reward_guidance()
+
+func _on_camp_reward_placed(_seat_id: int, _target_row: int, _slot: int, _card_id: int) -> void:
+	_sync_camp_reward_guidance()
+
+# Task #81: 创建顶部高辨识度营地卡获得与放置引导悬浮横幅 (零遮挡、不修改 .tscn 节点树)
+func _ensure_camp_guidance_banner() -> void:
+	if camp_guidance_banner != null and is_instance_valid(camp_guidance_banner):
+		return
+	camp_guidance_banner = PanelContainer.new()
+	camp_guidance_banner.name = "CampGuidanceBanner"
+	camp_guidance_banner.visible = false
+	camp_guidance_banner.z_index = 45
+	camp_guidance_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	camp_guidance_banner.anchor_left = 0.5
+	camp_guidance_banner.anchor_right = 0.5
+	camp_guidance_banner.anchor_top = 0.0
+	camp_guidance_banner.anchor_bottom = 0.0
+	camp_guidance_banner.offset_left = -350.0
+	camp_guidance_banner.offset_right = 350.0
+	camp_guidance_banner.offset_top = 10.0
+	camp_guidance_banner.offset_bottom = 64.0
+	camp_guidance_banner.pivot_offset = Vector2(350.0, 27.0)
+
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.06, 0.22, 0.16, 0.96)
+	sb.set_corner_radius_all(10)
+	sb.set_border_width_all(3)
+	sb.border_color = Color(1.0, 0.86, 0.26, 1.0)
+	sb.shadow_color = Color(0.22, 0.94, 0.58, 0.65)
+	sb.shadow_size = 12
+	sb.content_margin_left = 20.0
+	sb.content_margin_right = 20.0
+	sb.content_margin_top = 10.0
+	sb.content_margin_bottom = 10.0
+	camp_guidance_banner.add_theme_stylebox_override("panel", sb)
+
+	camp_guidance_label = Label.new()
+	camp_guidance_label.name = "CampGuidanceLabel"
+	camp_guidance_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	camp_guidance_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	camp_guidance_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	camp_guidance_label.text = "⛺ 获得营地卡！请点击下方高亮的空槽位放置营地卡"
+	camp_guidance_label.add_theme_font_size_override("font_size", 18)
+	camp_guidance_label.add_theme_color_override("font_color", Color(1.0, 0.95, 0.72, 1.0))
+	camp_guidance_banner.add_child(camp_guidance_label)
+
+	add_child(camp_guidance_banner)
+
+# Task #81: 统一驱动营地卡待放置阶段的醒目引导横幅与合法空槽位高亮
+func _sync_camp_reward_guidance() -> void:
+	if engine == null or engine.get_state() == null:
+		return
+	_ensure_camp_guidance_banner()
+	var st := engine.get_state()
+
+	if st.phase == GameState.Phase.AWAITING_CAMP_REWARD_TARGET:
+		# 1. 清空所有非合法目标的残余高亮
+		for r in range(field_slot_nodes.size()):
+			for s in range(field_slot_nodes[r].size()):
+				field_slot_nodes[r][s].set_legal(false)
+		for r_slot in river_slot_nodes:
+			r_slot.set_legal(false)
+		if stage_ability_slot:
+			stage_ability_slot.set_legal(false)
+		if vortex_slot:
+			vortex_slot.set_legal(false)
+
+		# 2. 严格依据核心 PlacementValidator 高亮所有合法目标行的首个空槽位
+		for r in range(FieldState.ROWS_COUNT):
+			var check := PlacementValidator.validate_camp_reward_placement(st, st.pending_camp_reward_seat, r)
+			if not check.is_valid:
+				continue
+			var empty_s := st.field.get_first_empty_slot(r)
+			if empty_s >= 0 and r < field_slot_nodes.size() and empty_s < field_slot_nodes[r].size():
+				field_slot_nodes[r][empty_s].set_camp_highlight(true)
+
+		# 3. 展示顶部高辨识度醒目横幅并启动脉动反馈
+		if camp_guidance_banner != null and is_instance_valid(camp_guidance_banner):
+			var was_hidden := not camp_guidance_banner.visible
+			camp_guidance_banner.visible = true
+			if camp_guidance_label != null:
+				camp_guidance_label.text = "⛺ 获得营地卡！请点击下方高亮的空槽位放置营地卡"
+			if was_hidden and is_inside_tree():
+				if _camp_banner_tween and _camp_banner_tween.is_valid():
+					_camp_banner_tween.kill()
+				camp_guidance_banner.scale = Vector2(0.88, 0.88)
+				camp_guidance_banner.modulate = Color.WHITE
+				var pop_tween := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+				pop_tween.tween_property(camp_guidance_banner, "scale", Vector2.ONE, 0.24)
+				_camp_banner_tween = create_tween().set_loops()
+				_camp_banner_tween.tween_property(camp_guidance_banner, "modulate", Color(1.12, 1.12, 1.04, 1.0), 0.55)
+				_camp_banner_tween.tween_property(camp_guidance_banner, "modulate", Color.WHITE, 0.55)
+
+		on_feedback_updated("🏕️ 【营地奖励触发】上层山脉第 4 轮已通关！请直接点击中层或下层高亮空槽打出【⛺ 营地奖励卡】！", false)
+	else:
+		# 退出营地卡待放置态：立即隐藏顶部横幅并彻底清除营地专属高亮
+		if _camp_banner_tween and _camp_banner_tween.is_valid():
+			_camp_banner_tween.kill()
+			_camp_banner_tween = null
+		if camp_guidance_banner != null and is_instance_valid(camp_guidance_banner):
+			camp_guidance_banner.visible = false
+			camp_guidance_banner.scale = Vector2.ONE
+			camp_guidance_banner.modulate = Color.WHITE
+		for r in range(field_slot_nodes.size()):
+			for s in range(field_slot_nodes[r].size()):
+				var slot_node: CardSlot = field_slot_nodes[r][s]
+				if slot_node.is_camp_highlight:
+					slot_node.set_legal(false)
+
 # -------------------------------------------------------------
 # 状态机信号响应
 # -------------------------------------------------------------
 func _on_highlight_slots_requested(legal_slots: Array) -> void:
+	# Task #81 防冲刷守卫：处于营地奖励卡待放置阶段时，阻断 cancel_to_idle() 等空高亮信号抹除营地目标槽高亮
+	if engine != null and engine.get_state() != null and engine.get_state().phase == GameState.Phase.AWAITING_CAMP_REWARD_TARGET:
+		_sync_camp_reward_guidance()
+		return
+
 	for r in range(field_slot_nodes.size()):
 		for s in range(field_slot_nodes[r].size()):
 			field_slot_nodes[r][s].set_legal(false)
