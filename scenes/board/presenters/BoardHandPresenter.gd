@@ -13,6 +13,8 @@ var hand_container: HBoxContainer = null
 
 # 节点池化缓存
 var _cached_panel_players: Array[int] = []
+var golem_panel_nodes: Dictionary = {} # seat_id -> PanelContainer
+var _mummy_pulse_tweens: Dictionary = {} # seat_id -> Tween
 
 func setup(
 	p_view: BoardView,
@@ -34,9 +36,11 @@ func setup(
 	hand_container = p_hand_cnt
 
 func dispose() -> void:
+	_kill_mummy_tweens()
 	view = null
 	hand_card_nodes.clear()
 	_cached_panel_players.clear()
+	golem_panel_nodes.clear()
 	solo_golems_tray = null
 	center_hand_area = null
 	left_seats_container = null
@@ -44,13 +48,41 @@ func dispose() -> void:
 	current_player_label = null
 	hand_container = null
 
+func _kill_mummy_tweens() -> void:
+	for sid in _mummy_pulse_tweens:
+		var tw: Tween = _mummy_pulse_tweens[sid]
+		if tw and tw.is_valid():
+			tw.kill()
+	_mummy_pulse_tweens.clear()
+
 func _on_active_hand_card_clicked(_view_node: Control, cid: int) -> void:
+	if view != null and view.engine != null and view.engine.get_state() != null:
+		var st := view.engine.get_state()
+		if st.phase == GameState.Phase.AWAITING_MUMMY_DRAW and view.state_machine != null:
+			var card := st.get_card(cid)
+			if card != null and card.owner_seat_id >= 0:
+				view.state_machine.submit_mummy_draw_seat(card.owner_seat_id)
+			return
 	if view != null and view.state_machine != null:
 		view.state_machine.on_hand_card_clicked(cid)
 
-func _on_inactive_hand_card_clicked(_view_node: Control) -> void:
+func _on_inactive_hand_card_clicked(_view_node: Control, seat_id: int = -1) -> void:
 	if view != null and view.engine != null and view.engine.get_state() != null:
-		view.on_feedback_updated("当前为【%s】的回合，请操作其高亮手牌。" % view.engine.get_state().get_current_player().seat_name, false)
+		var st := view.engine.get_state()
+		if st.phase == GameState.Phase.AWAITING_MUMMY_DRAW and seat_id >= 0 and view.state_machine != null:
+			view.state_machine.submit_mummy_draw_seat(seat_id)
+			return
+		view.on_feedback_updated("当前为【%s】的回合，请操作其高亮手牌。" % st.get_current_player().seat_name, false)
+
+func _on_golem_panel_gui_input(event: InputEvent, panel: PanelContainer) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		if view == null or view.engine == null or view.engine.get_state() == null:
+			return
+		var st := view.engine.get_state()
+		if st.phase == GameState.Phase.AWAITING_MUMMY_DRAW and view.state_machine != null:
+			var sid: int = int(panel.get_meta("seat_id", -1))
+			if sid >= 0:
+				view.state_machine.submit_mummy_draw_seat(sid)
 
 func _on_insight_button_pressed(seat_id: int) -> void:
 	on_use_insight_pressed(seat_id)
@@ -103,9 +135,11 @@ func render_solo_golems_tray(state: GameState) -> void:
 	var need_rebuild := (solo_golems_tray.get_child_count() != state.players.size())
 	
 	if need_rebuild:
+		_kill_mummy_tweens()
 		for child in solo_golems_tray.get_children():
 			child.queue_free()
 		_cached_panel_players.clear()
+		golem_panel_nodes.clear()
 
 	for idx in range(state.players.size()):
 		var p: PlayerState = state.players[idx]
@@ -118,6 +152,8 @@ func render_solo_golems_tray(state: GameState) -> void:
 		else:
 			panel = solo_golems_tray.get_child(idx) as PanelContainer
 			_update_golem_panel_container(panel, p, is_active_seat)
+		panel.set_meta("seat_id", p.seat_id)
+		golem_panel_nodes[p.seat_id] = panel
 			
 		# 渲染内部卡牌
 		var cards_row: HBoxContainer = panel.get_node("Margin/VBox/CardsRow") as HBoxContainer
@@ -137,13 +173,18 @@ func render_solo_golems_tray(state: GameState) -> void:
 					cv.card_clicked.connect(_on_active_hand_card_clicked.bind(cid))
 					hand_card_nodes[cid] = cv
 				else:
-					cv.card_clicked.connect(_on_inactive_hand_card_clicked)
+					cv.card_clicked.connect(_on_inactive_hand_card_clicked.bind(p.seat_id))
 				cards_row.add_child(cv)
+
+	refresh_mummy_target_highlights(state)
 
 func _create_golem_panel_container(p: PlayerState, is_active_seat: bool) -> PanelContainer:
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size = Vector2(340, 185)
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	panel.set_meta("seat_id", p.seat_id)
+	panel.gui_input.connect(_on_golem_panel_gui_input.bind(panel))
 
 	var sb := StyleBoxFlat.new()
 	_apply_panel_stylebox(sb, is_active_seat)
@@ -161,6 +202,16 @@ func _create_golem_panel_container(p: PlayerState, is_active_seat: bool) -> Pane
 	vbox.name = "VBox"
 	vbox.add_theme_constant_override("separation", 4)
 	margin.add_child(vbox)
+
+	# 木乃伊逐张选库抽牌目标提示条 (PRD #95，非木乃伊阶段隐藏)
+	var mummy_banner := Label.new()
+	mummy_banner.name = "MummyBanner"
+	mummy_banner.text = ""
+	mummy_banner.visible = false
+	mummy_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	mummy_banner.add_theme_font_size_override("font_size", 11)
+	mummy_banner.add_theme_color_override("font_color", Color(1.0, 0.86, 0.35))
+	vbox.add_child(mummy_banner)
 
 	var top_row := HBoxContainer.new()
 	top_row.name = "TopRow"
@@ -241,3 +292,87 @@ func on_use_insight_pressed(seat_id: int) -> void:
 		view.refresh_all()
 	else:
 		view.on_feedback_updated("抓牌失败: %s" % res.error_message, true)
+
+# PRD #95: 刷新单人模式魔像面板的木乃伊选库高亮与空牌库置灰
+func refresh_mummy_target_highlights(state: GameState) -> void:
+	if state == null:
+		return
+	_kill_mummy_tweens()
+	var is_mummy_phase: bool = (state.phase == GameState.Phase.AWAITING_MUMMY_DRAW)
+	for p in state.players:
+		if not golem_panel_nodes.has(p.seat_id):
+			continue
+		if is_mummy_phase:
+			set_golem_mummy_targetable(p.seat_id, not p.draw_pile.is_empty(), p.draw_pile.size())
+		else:
+			_restore_golem_normal_style(p.seat_id, p.seat_id == state.current_seat_id)
+
+func set_golem_mummy_targetable(seat_id: int, targetable: bool, deck_count: int) -> void:
+	if not golem_panel_nodes.has(seat_id):
+		return
+	var panel: PanelContainer = golem_panel_nodes[seat_id] as PanelContainer
+	if panel == null or not is_instance_valid(panel):
+		return
+	panel.set_meta("mummy_targetable", targetable)
+
+	var sb := StyleBoxFlat.new()
+	sb.set_corner_radius_all(6)
+	var banner := panel.get_node_or_null("Margin/VBox/MummyBanner") as Label
+	if targetable:
+		sb.bg_color = Color(0.22, 0.17, 0.10, 0.96)
+		sb.border_color = Color(1.0, 0.82, 0.25, 1.0)
+		sb.set_border_width_all(3)
+		sb.shadow_color = Color(1.0, 0.78, 0.2, 0.55)
+		sb.shadow_size = 14
+		panel.modulate = Color.WHITE
+		panel.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		if banner:
+			banner.text = "▼ 点击抽牌 (牌库余 %d)" % deck_count
+			banner.add_theme_color_override("font_color", Color(1.0, 0.86, 0.35))
+			banner.visible = true
+		if panel.is_inside_tree():
+			var tw := panel.create_tween().set_loops()
+			tw.tween_property(panel, "modulate:a", 0.78, 0.4)
+			tw.tween_property(panel, "modulate:a", 1.0, 0.4)
+			_mummy_pulse_tweens[seat_id] = tw
+	else:
+		sb.bg_color = Color(0.08, 0.08, 0.10, 0.75)
+		sb.border_color = Color(0.28, 0.30, 0.34, 0.45)
+		sb.set_border_width_all(1)
+		panel.modulate = Color(0.65, 0.65, 0.68, 0.85)
+		panel.mouse_default_cursor_shape = Control.CURSOR_ARROW
+		if banner:
+			banner.text = "(牌库已空)"
+			banner.add_theme_color_override("font_color", Color(0.55, 0.58, 0.62))
+			banner.visible = true
+	panel.add_theme_stylebox_override("panel", sb)
+
+func _restore_golem_normal_style(seat_id: int, is_active_seat: bool) -> void:
+	if not golem_panel_nodes.has(seat_id):
+		return
+	var panel: PanelContainer = golem_panel_nodes[seat_id] as PanelContainer
+	if panel == null or not is_instance_valid(panel):
+		return
+	panel.set_meta("mummy_targetable", false)
+	panel.modulate = Color.WHITE
+	panel.mouse_default_cursor_shape = Control.CURSOR_ARROW
+	var sb := StyleBoxFlat.new()
+	_apply_panel_stylebox(sb, is_active_seat)
+	panel.add_theme_stylebox_override("panel", sb)
+	var banner := panel.get_node_or_null("Margin/VBox/MummyBanner") as Label
+	if banner:
+		banner.text = ""
+		banner.visible = false
+
+# PRD #95: 刚通过木乃伊抽到的手牌短暂金光微弹高亮提示
+func highlight_drawn_card(card_id: int) -> void:
+	if not hand_card_nodes.has(card_id):
+		return
+	var node: Control = hand_card_nodes[card_id] as Control
+	if node == null or not is_instance_valid(node) or not node.is_inside_tree():
+		return
+	node.modulate = Color(1.35, 1.25, 0.85, 1.0)
+	var tw := node.create_tween()
+	tw.tween_property(node, "scale", Vector2(1.08, 1.08), 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(node, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+	tw.parallel().tween_property(node, "modulate", Color.WHITE, 0.45)

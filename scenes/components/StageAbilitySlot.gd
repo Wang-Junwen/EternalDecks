@@ -13,6 +13,7 @@ var style_legal: StyleBoxFlat
 @onready var ability_slot_label: Label = get_node_or_null("AbilitySlotLabel")
 var progress_bar: ProgressBar = null
 var progress_label: Label = null
+var collected_names_label: Label = null
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -104,13 +105,23 @@ func _ensure_progress_bar() -> void:
 		progress_bar.add_theme_stylebox_override("fill", fill_sb)
 		
 		vbox.add_child(progress_bar)
+
+		# 已集结的 A 组永恒者名称列表标签 (PRD #95)
+		collected_names_label = Label.new()
+		collected_names_label.name = "CollectedNamesLabel"
+		collected_names_label.text = ""
+		collected_names_label.visible = false
+		collected_names_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		collected_names_label.add_theme_font_size_override("font_size", 10)
+		collected_names_label.add_theme_color_override("font_color", Color(0.95, 0.85, 0.48))
+		vbox.add_child(collected_names_label)
 		
 		if existing_label != null:
 			# 将既有标签隐藏并保留在树中，确保外部查找不破坏
 			existing_label.visible = false
 
-# 更新进度 (count: 0~3)
-func update_progress(count: int, max_count: int = 3) -> void:
+# 更新进度 (count: 0~3，可选传入已集结的永恒者名称列表)
+func update_progress(count: int, max_count: int = 3, collected_names: Array[String] = []) -> void:
 	_ensure_progress_bar()
 	var pct: float = clampf(float(count) / float(max_count) * 100.0, 0.0, 100.0)
 	
@@ -131,6 +142,14 @@ func update_progress(count: int, max_count: int = 3) -> void:
 		else:
 			progress_label.text = "%d/%d" % [count, max_count]
 			progress_label.add_theme_color_override("font_color", Color(0.7, 0.75, 0.85))
+
+	if collected_names_label:
+		if not collected_names.is_empty():
+			collected_names_label.text = "已集结: " + " · ".join(collected_names)
+			collected_names_label.visible = true
+		else:
+			collected_names_label.text = ""
+			collected_names_label.visible = false
 
 func set_legal(legal: bool) -> void:
 	if is_legal == legal:
