@@ -29,6 +29,9 @@ static func validate_command(state: GameState, cmd: GameCommand) -> ValidationRe
 	if cmd == null:
 		return ValidationResult.failure(&"ERR_NULL_COMMAND", "命令不能为空")
 
+	if state != null and state.phase == GameState.Phase.AWAITING_PRESENTATION:
+		return ValidationResult.failure(&"ERR_AWAITING_PRESENTATION", "动画结算中，请稍候")
+
 	if cmd is PlayCardCommand:
 		var play_cmd: PlayCardCommand = cmd as PlayCardCommand
 		match play_cmd.destination:
@@ -479,6 +482,10 @@ static func validate_use_insight(state: GameState, seat_id: int) -> ValidationRe
 # 7. 生成当前席位的所有合法行动 (用于 UI 高亮及即刻判负裁定)
 static func get_legal_actions(state: GameState, seat_id: int) -> Array[GameCommand]:
 	var legal_actions: Array[GameCommand] = []
+
+	# 若当前处于等待表现层动画挂起态，不允许任何新操作
+	if state.phase == GameState.Phase.AWAITING_PRESENTATION:
+		return legal_actions
 
 	# 若当前处于等待复苏神明选择挂起态，唯一合法的行动为 ChooseRevivalEternalCommand
 	if state.phase == GameState.Phase.AWAITING_REVIVAL_CHOICE:

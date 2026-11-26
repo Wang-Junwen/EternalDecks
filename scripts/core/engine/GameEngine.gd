@@ -5,6 +5,7 @@ extends RefCounted
 var state: GameState
 var events: GameEvents
 var lifecycle: TurnLifecycleManager
+var _presentation_sync_enabled: bool = false
 
 var game_state: GameState:
 	get:
@@ -32,6 +33,7 @@ func initialize_stage_a(
 	state.stage_id = &"STAGE_A_NATURE_STAR"
 	state.set_seed(seed_val)
 	lifecycle = TurnLifecycleManager.new(state, events)
+	lifecycle.require_presentation_sync = _presentation_sync_enabled
 
 	# 1. 解析对局运行配置 (StageRunConfig)
 	var config: StageRunConfig = _resolve_run_config(config_or_mode)
@@ -83,6 +85,25 @@ func initialize_stage_a(
 # 执行操作命令
 func execute_command(cmd: GameCommand) -> ValidationResult:
 	return lifecycle.execute_action(cmd)
+
+## 开启/关闭表现层动画阻塞同步（默认 false，纯引擎/headless 测试保持全同步）
+func set_presentation_sync_enabled(enabled: bool) -> void:
+	_presentation_sync_enabled = enabled
+	if lifecycle != null:
+		lifecycle.require_presentation_sync = enabled
+
+## 查询当前是否处于等待表现层动画挂起态
+func is_awaiting_presentation() -> bool:
+	if lifecycle == null:
+		return false
+	return lifecycle.is_awaiting_presentation()
+
+## 由表现层在所有注册动画播完（或超时兜底）后回调，恢复推进状态机
+## 返回 true 表示成功匹配 sync_id 并完成推进；返回 false 表示 sync_id 过期或非等待态（幂等忽略）
+func complete_presentation_sync(sync_id: int) -> bool:
+	if lifecycle == null:
+		return false
+	return lifecycle.complete_presentation_sync(sync_id)
 
 # 获取当前激活席位的所有合法行动
 func get_legal_actions() -> Array[GameCommand]:

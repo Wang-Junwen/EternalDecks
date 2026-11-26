@@ -10,7 +10,8 @@ enum GameMode {
 enum Phase {
 	NORMAL,                      # 正常回合行动阶段
 	AWAITING_REVIVAL_CHOICE,     # 挂起态：等待打出末张卡牌的玩家自由选择复苏神明
-	AWAITING_CAMP_REWARD_TARGET  # 挂起态：等待山脉第4回清行后放置营地奖励卡
+	AWAITING_CAMP_REWARD_TARGET, # 挂起态：等待山脉第4回清行后放置营地奖励卡
+	AWAITING_PRESENTATION        # 挂起态：等待表现层动画结算完毕
 }
 
 # 元数据与生命周期
@@ -427,7 +428,7 @@ func serialize() -> Dictionary:
 func deserialize(data: Dictionary) -> void:
 	stage_id = StringName(data.get("stage_id", "STAGE_A_NATURE_STAR"))
 	game_mode = data.get("game_mode", GameMode.SOLO_GOLEMS) as GameMode
-	phase = data.get("phase", Phase.NORMAL) as Phase
+	var raw_phase: int = int(data.get("phase", Phase.NORMAL))
 	pending_revival_row = int(data.get("pending_revival_row", -1))
 	pending_revival_seat = int(data.get("pending_revival_seat", -1))
 	pending_camp_reward_card_id = int(data.get("pending_camp_reward_card_id", -1))
@@ -435,6 +436,16 @@ func deserialize(data: Dictionary) -> void:
 	pending_revival_candidates.clear()
 	for c_str in data.get("pending_revival_candidates", []):
 		pending_revival_candidates.append(StringName(c_str))
+	# 若存档恢复时处于表现层动画等待态，安全回退为对应的目标阶段或 NORMAL，避免读档卡死
+	if raw_phase == Phase.AWAITING_PRESENTATION:
+		if pending_revival_row >= 0 and not pending_revival_candidates.is_empty():
+			phase = Phase.AWAITING_REVIVAL_CHOICE
+		elif pending_camp_reward_card_id > 0:
+			phase = Phase.AWAITING_CAMP_REWARD_TARGET
+		else:
+			phase = Phase.NORMAL
+	else:
+		phase = raw_phase as Phase
 	turn_count = data.get("turn_count", 1)
 	current_seat_id = data.get("current_seat_id", 0)
 	is_game_over = data.get("is_game_over", false)

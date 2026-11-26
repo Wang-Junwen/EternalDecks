@@ -26,3 +26,9 @@ signal turn_started(current_seat_id: int, turn_number: int)
 signal hand_replenished(seat_id: int, drawn_cards_count: int)
 signal game_victory(reason: String)
 signal game_defeat(seat_id: int, reason: String)
+
+# 表现层动画阻塞同步信号
+# sync_id: 本次同步批次唯一递增 ID
+# context: 携带本步行动摘要，供 UI 层精准触发对应动效
+signal presentation_sync_requested(sync_id: int, context: Dictionary)
+signal presentation_sync_completed(sync_id: int)

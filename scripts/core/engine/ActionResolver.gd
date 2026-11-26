@@ -10,7 +10,8 @@ const CardFactory = preload("res://scripts/core/models/CardFactory.gd")
 static func execute_command_transactional(
 	state: GameState,
 	cmd: GameCommand,
-	events_hub: GameEvents = null
+	events_hub: GameEvents = null,
+	defer_defeat_signal: bool = false
 ) -> ValidationResult:
 	# 1. 前置静态规则校验
 	var val_res: ValidationResult = RuleEngine.validate_command(state, cmd)
@@ -43,7 +44,7 @@ static func execute_command_transactional(
 		return ValidationResult.failure(&"ERR_RESOLVE_FAILED", "命令执行发生内部异常，状态已完整回滚")
 
 	# 4. 消费级联事件队列 (行满清空复苏、河流满 5 张抽 R 牌、全 6 颗星判定)
-	var cascade_ok: bool = _process_cascade_events(state, event_queue, events_hub)
+	var cascade_ok: bool = _process_cascade_events(state, event_queue, events_hub, defer_defeat_signal)
 	if not cascade_ok:
 		tx.rollback()
 		return ValidationResult.failure(&"ERR_CASCADE_FAILED", "级联事件结算异常，状态已完整回滚")
@@ -65,7 +66,8 @@ static func execute_command_transactional(
 static func _process_cascade_events(
 	state: GameState,
 	event_queue: EventQueue,
-	events_hub: GameEvents
+	events_hub: GameEvents,
+	defer_defeat_signal: bool = false
 ) -> bool:
 	var max_iterations: int = 100
 	var iteration: int = 0
@@ -94,7 +96,7 @@ static func _process_cascade_events(
 
 			EventQueue.EventType.RIVER_CHECK:
 				var seat_id: int = event.params.get("seat_id", -1)
-				_handle_river_check(state, seat_id, events_hub)
+				_handle_river_check(state, seat_id, events_hub, defer_defeat_signal)
 
 			EventQueue.EventType.STAGE_ABILITY_CHECK:
 				ObjectiveTracker.evaluate_stars(state, events_hub)
@@ -280,7 +282,8 @@ static func _handle_row_completed(
 static func _handle_river_check(
 	state: GameState,
 	triggering_seat: int,
-	events_hub: GameEvents
+	events_hub: GameEvents,
+	defer_defeat_signal: bool = false
 ) -> void:
 	if state.river_cards.size() >= 5:
 		var drawn_card_id: int = -1
@@ -293,7 +296,7 @@ static func _handle_river_check(
 				state.is_game_over = true
 				state.is_victory = false
 				state.game_over_reason = "3 张稀有牌已耗尽，河流再次溢流翻出【💀 游戏结束牌】，全队失败！"
-				if events_hub:
+				if events_hub and not defer_defeat_signal:
 					events_hub.game_defeat.emit(triggering_seat, state.game_over_reason)
 				return
 			else:
