@@ -24,6 +24,10 @@ corner_radius_bottom_right = 32
 corner_radius_bottom_left = 32
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_footer"]
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
 bg_color = Color(0.05, 0.06, 0.08, 0.92)
 border_width_left = 1
 border_width_top = 1
@@ -64,63 +68,147 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-theme_override_constants/margin_left = 4
-theme_override_constants/margin_top = 4
-theme_override_constants/margin_right = 4
-theme_override_constants/margin_bottom = 4
+theme_override_constants/margin_left = 7
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 7
+theme_override_constants/margin_bottom = 5
 
 [node name="Content" type="VBoxContainer" parent="Margin"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 2
 
-[node name="HeaderHBox" type="HBoxContainer" parent="Margin/Content"]
+[node name="HeaderHBox" type="Control" parent="Margin/Content"]
 custom_minimum_size = Vector2(0, 18)
 layout_mode = 2
 mouse_filter = 2
 
 [node name="NameLabel" type="Label" parent="Margin/Content/HeaderHBox"]
-layout_mode = 2
-size_flags_horizontal = 3
+layout_mode = 1
+anchors_preset = -1
+anchor_right = 0.72
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 1
 theme_override_colors/font_color = Color(0.92549, 0.909804, 0.882353, 1)
 theme_override_font_sizes/font_size = 11
 text = "凤凰"
+vertical_alignment = 0
+clip_text = true
 text_overrun_behavior = 3
 
 [node name="CodeBadge" type="Label" parent="Margin/Content/HeaderHBox"]
-layout_mode = 2
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.72
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 1
 theme_override_colors/font_color = Color(0.22, 0.74, 0.97, 1)
 theme_override_font_sizes/font_size = 10
 text = "A-1"
 horizontal_alignment = 2
+vertical_alignment = 0
+clip_text = true
 
 [node name="PortraitBox" type="CenterContainer" parent="Margin/Content"]
-custom_minimum_size = Vector2(106, 80)
+custom_minimum_size = Vector2(100, 76)
 layout_mode = 2
 size_flags_vertical = 3
 mouse_filter = 2
 
-[node name="AuraBackdrop" type="Panel" parent="Margin/Content/PortraitBox"]
-custom_minimum_size = Vector2(68, 68)
+[node name="PortraitCenter" type="Control" parent="Margin/Content/PortraitBox"]
+custom_minimum_size = Vector2(60, 60)
 layout_mode = 2
+mouse_filter = 2
+
+[node name="AuraBackdrop" type="Panel" parent="Margin/Content/PortraitBox/PortraitCenter"]
+custom_minimum_size = Vector2(60, 60)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -30.0
+offset_top = -30.0
+offset_right = 30.0
+offset_bottom = 30.0
+grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_aura")
 
-[node name="PortraitIcon" type="Label" parent="Margin/Content/PortraitBox"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 46
+[node name="PortraitIcon" type="Label" parent="Margin/Content/PortraitBox/PortraitCenter"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -30.0
+offset_top = -30.0
+offset_right = 30.0
+offset_bottom = 30.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_font_sizes/font_size = 42
 text = "🔥"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="RuleFooterPanel" type="PanelContainer" parent="Margin/Content"]
-custom_minimum_size = Vector2(106, 44)
+[node name="TotemIcon" type="Label" parent="Margin/Content/PortraitBox/PortraitCenter"]
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -30.0
+offset_top = -30.0
+offset_right = 30.0
+offset_bottom = 30.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_font_sizes/font_size = 42
+text = "🔥"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="JewelBadge" type="Label" parent="Margin/Content/PortraitBox/PortraitCenter"]
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -16.0
+offset_top = -16.0
+offset_right = 16.0
+offset_bottom = 16.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_font_sizes/font_size = 20
+text = "💎"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="RuleFooterPanel" type="Panel" parent="Margin/Content"]
+custom_minimum_size = Vector2(100, 46)
 layout_mode = 2
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_footer")
 
 [node name="FooterMargin" type="MarginContainer" parent="Margin/Content/RuleFooterPanel"]
-layout_mode = 2
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 2
 theme_override_constants/margin_left = 3
 theme_override_constants/margin_top = 2
@@ -130,28 +218,109 @@ theme_override_constants/margin_bottom = 2
 [node name="FooterHBox" type="HBoxContainer" parent="Margin/Content/RuleFooterPanel/FooterMargin"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 4
+theme_override_constants/separation = 2
 
 [node name="MiniChipsGrid" type="GridContainer" parent="Margin/Content/RuleFooterPanel/FooterMargin/FooterHBox"]
-custom_minimum_size = Vector2(58, 38)
+custom_minimum_size = Vector2(50, 34)
 layout_mode = 2
+size_flags_vertical = 4
 mouse_filter = 2
 theme_override_constants/h_separation = 2
 theme_override_constants/v_separation = 2
 columns = 4
 
 [node name="VSeparator" type="VSeparator" parent="Margin/Content/RuleFooterPanel/FooterMargin/FooterHBox"]
+custom_minimum_size = Vector2(2, 0)
 layout_mode = 2
 mouse_filter = 2
+theme_override_constants/separation = 2
 
-[node name="CurseConceSlot" type="CenterContainer" parent="Margin/Content/RuleFooterPanel/FooterMargin/FooterHBox"]
-custom_minimum_size = Vector2(34, 38)
+[node name="CurseConceSlot" type="Control" parent="Margin/Content/RuleFooterPanel/FooterMargin/FooterHBox"]
+custom_minimum_size = Vector2(38, 38)
 layout_mode = 2
 size_flags_horizontal = 3
+size_flags_vertical = 4
 mouse_filter = 2
 
-[node name="CurseView" type="VBoxContainer" parent="Margin/Content/RuleFooterPanel/FooterMargin/FooterHBox/CurseConceSlot"]
+[node name="CurseBadgePanel" type="Panel" parent="Margin/Content/RuleFooterPanel/FooterMargin/FooterHBox/CurseConceSlot"]
+custom_minimum_size = Vector2(38, 34)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -19.0
+offset_top = -17.0
+offset_right = 19.0
+offset_bottom = 17.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="BadgeMargin" type="MarginContainer" parent="Margin/Content/RuleFooterPanel/FooterMargin/FooterHBox/CurseConceSlot/CurseBadgePanel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 2
+theme_override_constants/margin_top = 1
+theme_override_constants/margin_right = 2
+theme_override_constants/margin_bottom = 1
+
+[node name="BadgeHBox" type="HBoxContainer" parent="Margin/Content/RuleFooterPanel/FooterMargin/FooterHBox/CurseConceSlot/CurseBadgePanel/BadgeMargin"]
 layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 1
+alignment = 1
+
+[node name="CurseTargetLabel" type="Label" parent="Margin/Content/RuleFooterPanel/FooterMargin/FooterHBox/CurseConceSlot/CurseBadgePanel/BadgeMargin/BadgeHBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.972549, 0.980392, 0.988235, 1)
+theme_override_font_sizes/font_size = 11
+text = "1"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="CurseBanLabel" type="Label" parent="Margin/Content/RuleFooterPanel/FooterMargin/FooterHBox/CurseConceSlot/CurseBadgePanel/BadgeMargin/BadgeHBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.301961, 0.309804, 1)
+theme_override_font_sizes/font_size = 10
+text = "✖"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="PurgedView" type="VBoxContainer" parent="Margin/Content/RuleFooterPanel/FooterMargin/FooterHBox/CurseConceSlot"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 0
+alignment = 1
+
+[node name="PurgedIconLabel" type="Label" parent="Margin/Content/RuleFooterPanel/FooterMargin/FooterHBox/CurseConceSlot/PurgedView"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.28, 0.92, 0.62, 0.92)
+theme_override_font_sizes/font_size = 10
+text = "✦✔"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="CurseView" type="VBoxContainer" parent="Margin/Content/RuleFooterPanel/FooterMargin/FooterHBox/CurseConceSlot"]
+modulate = Color(1, 1, 1, 0)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 2
 theme_override_constants/separation = 0
 alignment = 1
@@ -159,23 +328,10 @@ alignment = 1
 [node name="CurseNumLabel" type="Label" parent="Margin/Content/RuleFooterPanel/FooterMargin/FooterHBox/CurseConceSlot/CurseView"]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.4, 0.4, 1)
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 10
 text = "1 ❌"
 horizontal_alignment = 1
-
-[node name="PurgedView" type="VBoxContainer" parent="Margin/Content/RuleFooterPanel/FooterMargin/FooterHBox/CurseConceSlot"]
-visible = false
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 0
-alignment = 1
-
-[node name="PurgedIconLabel" type="Label" parent="Margin/Content/RuleFooterPanel/FooterMargin/FooterHBox/CurseConceSlot/PurgedView"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.2, 0.9, 0.5, 1)
-theme_override_font_sizes/font_size = 11
-text = "💎✔"
-horizontal_alignment = 1
+clip_text = true
 
 [node name="DeckBox" type="CenterContainer" parent="Margin/Content"]
 visible = false
@@ -226,6 +382,43 @@ custom_minimum_size = Vector2(100, 26)
 layout_mode = 2
 theme_override_font_sizes/font_size = 11
 text = "供奉1宝石"
+
+[node name="CraftHintBanner" type="PanelContainer" parent="."]
+visible = false
+z_index = 5
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 7.0
+offset_top = 25.0
+offset_right = -7.0
+offset_bottom = 43.0
+grow_horizontal = 2
+mouse_filter = 2
+
+[node name="CraftHintLabel" type="Label" parent="CraftHintBanner"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.654902, 0.952941, 0.815686, 1)
+theme_override_font_sizes/font_size = 9
+text = "✦ 点击解咒 ✦"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="CompatHidden" type="Control" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 0
+mouse_filter = 2
+
+[node name="EternalName" type="Label" parent="CompatHidden"]
+visible = false
+layout_mode = 0
+mouse_filter = 2
+
+[node name="CurseLabel" type="Label" parent="CompatHidden"]
+visible = false
+layout_mode = 0
+mouse_filter = 2
 
 [node name="HoverPopup" type="Panel" parent="."]
 visible = false

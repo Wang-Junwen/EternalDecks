@@ -78,13 +78,21 @@ func run() -> void:
 	var slot0: PanelContainer = view.slot_panels[0]
 	var totem0: Label = slot0.find_child("TotemIcon", true, false) as Label
 	assert_equal(totem0.text, "🐂", "米诺陶入驻后图腾必须呈现牛角 🐂")
-	var name0: Label = slot0.find_child("EternalName", true, false) as Label
-	assert_true(name0.text.contains("迷宫禁令"), "觉醒态必须显示诅咒生效中")
+	var embedded0: EternalCardView = view.get_shrine_eternal_card(0)
+	assert_not_null(embedded0, "米诺陶入驻后神座必须内嵌 EternalCardView")
+	assert_equal(embedded0.mini_chips_grid.get_child_count(), 8, "复苏区神座必须展示 8 枚专属牌库微缩点阵")
+	assert_equal(embedded0.get_curse_target_text(), "蓝", "米诺陶诅咒徽章目标必须为 '蓝'")
+	assert_equal(embedded0.get_curse_target_color(), Color("#38BDF8"), "米诺陶禁蓝文字颜色必须为天蔚亮蓝 #38BDF8")
+	assert_equal(embedded0.curse_ban_label.text, "✖", "诅咒徽章必须包含禁制符号 ✖")
+	assert_true(embedded0.is_curse_glow_active(), "觉醒态诅咒徽章必须处于生效发光脉动状态")
+	assert_false(embedded0.is_portrait_grayscale(), "复苏区已入驻图腾必须恢复全彩渲染")
 
 	# 净化米诺陶
 	et_m.status = EternalState.Status.PURIFIED
 	view.refresh_view()
-	assert_true(name0.text.contains("已净化"), "净化态必须显示已净化")
+	assert_false(embedded0.is_curse_glow_active(), "净化态必须停止诅咒生效发光脉动")
+	assert_true(embedded0.purged_view.visible, "净化态必须显示柔和已破除标记")
+	assert_true(embedded0.curse_badge_panel.modulate.a < 0.6, "净化态诅咒徽章必须置灰退隐")
 
 	print("  >>> 子测试 4: 验证夺星达成时物理星星高光点亮 (Task #84)")
 	st.resources.stars_achieved[ObjectiveTracker.STAR_INDEX_1] = true
