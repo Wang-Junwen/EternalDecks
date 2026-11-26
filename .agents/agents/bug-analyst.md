@@ -2,7 +2,7 @@
 name: bug-analyst
 description: |
   Eternal Decks 缺陷诊断与根因分析专家。负责 Bug 重现、日志抓取、离散时序推演、根因定位 (RCA) 与改进机会分析，为 Coordinator 双轨分流提供权威依据。
-model: inherit
+model: pro
 tools:
   - read_file
   - write_file

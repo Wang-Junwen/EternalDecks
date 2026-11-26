@@ -2,7 +2,7 @@
 name: ui-dev
 description: |
   Eternal Decks 界面与交互动效研发工程师。负责 Godot 4.x 表现层、卡牌 Presenter、场景视图组件、HUD 与操作手感调优。
-model: inherit
+model: flash
 tools:
   - read_file
   - write_file

@@ -120,6 +120,7 @@
 2. **未 QA-PASS 绝不得移入产品验收**：未见 QA 的【QA-REPORT】且结论为 PASS，严禁指派给 `admin` 或移入 `05 产品验收`。
 3. **未 Admin 已验收绝不得归档已完成**：除带有 `ADMIN-无需验收` 标签的纯技术任务外，任何任务只要未经 Admin 标记 `ADMIN-已验收`，**严禁将其置为 `done = true` 或移入 `06 已完成`**！
 4. **严禁手拼底层 API 绕过流转工具**：所有阶段迁移必须且只能通过 `.agents/tools/vikunja/transition.py`（如 `to-qa` / `to-product-review` / `complete`）执行；该工具内置前置/后置 `WorkflowGuard` 强校验、精确标准标签 ID 映射与过时标签自动清理，严禁静默吞掉异常。每次批量流转后必须运行 `python .agents/tools/vikunja/verify_compliance.py` 巡检归零。
+5. **拉动式泳道补位联动（Pull-Based Replenishment）**：每当任意受 WIP 限制的泳道（`02 分析设计`、`03 开发`、`04 QA 验证`）因任务流转或关单而空出配额时，Coordinator 必须立即通过 `python .agents/tools/vikunja/coordinator_patrol.py --pull` 检测紧邻上游泳道是否存在无阻塞就绪任务（`04 QA ⬅ 03 开发 ⬅ 02 分析设计 ⬅ 01 待分析`），按 WIP 余量立即拉动入池并触发对应 Subagent，杜绝流水线断流空转。
 
 ---
 

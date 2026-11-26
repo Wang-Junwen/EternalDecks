@@ -2,7 +2,7 @@
 name: designer
 description: |
   Eternal Decks 桌游数字化规则策划与系统设计师。负责需求分析、规则数字化、PRD编写、卡牌效果定义与验收标准制定。
-model: inherit
+model: flash
 tools:
   - read_file
   - write_file

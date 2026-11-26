@@ -2,7 +2,7 @@
 name: core-dev
 description: |
   Eternal Decks 核心玩法与引擎逻辑工程师。负责基于 Godot 4.x 开发离散状态机、卡牌解算器、游戏数据流与核心规则底层实现。
-model: inherit
+model: flash
 tools:
   - read_file
   - write_file

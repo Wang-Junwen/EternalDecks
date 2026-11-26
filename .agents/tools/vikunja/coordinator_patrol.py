@@ -134,13 +134,13 @@ def scan_all_lanes():
             "done": bool(row["done"])
         }
         
-        # 1. 检测是否包含打回标签
-        if LABEL_MAP["ADMIN_REJECTED"] in labels:
+        # 1. 检测是否包含打回标签（仅针对未归档任务）
+        if not item["done"] and LABEL_MAP["ADMIN_REJECTED"] in labels:
             report["admin_rejected"].append(item)
             continue
             
-        # 2. 检测是否包含已验收标签
-        if LABEL_MAP["ADMIN_APPROVED"] in labels:
+        # 2. 检测是否包含已验收标签（仅针对未归档任务，已 done 的历史归档任务不重复提示）
+        if not item["done"] and LABEL_MAP["ADMIN_APPROVED"] in labels:
             report["admin_approved"].append(item)
             continue
             
@@ -240,6 +240,211 @@ def set_task_done(task_id: int, done: bool = True):
     conn.commit()
     conn.close()
 
+# 泳道 WIP 上限（与 workflow.py / AGENTS.md 严格对齐，0 表示无限制）
+WIP_LIMITS = {
+    "02_DESIGN": 5,
+    "03_DEV": 5,
+    "04_QA": 3,
+}
+
+# 下游空出时向上游拉动的映射规则（按看板下游优先顺序检查）
+PULL_CHAIN = [
+    {
+        "target_key": "qa",
+        "target_name": "04 QA 验证",
+        "target_bucket_id": BUCKET_MAP["04_QA"],
+        "wip_limit": WIP_LIMITS["04_QA"],
+        "source_key": "dev",
+        "source_name": "03 开发",
+    },
+    {
+        "target_key": "dev",
+        "target_name": "03 开发",
+        "target_bucket_id": BUCKET_MAP["03_DEV"],
+        "wip_limit": WIP_LIMITS["03_DEV"],
+        "source_key": "design",
+        "source_name": "02 分析设计",
+    },
+    {
+        "target_key": "design",
+        "target_name": "02 分析设计",
+        "target_bucket_id": BUCKET_MAP["02_DESIGN"],
+        "wip_limit": WIP_LIMITS["02_DESIGN"],
+        "source_key": "todo",
+        "source_name": "01 待分析",
+    },
+]
+
+
+def _get_task_comments_and_blockers(conn, task_id: int):
+    """查询任务评论列表及未完成的 blocked 阻塞前置任务 ID 列表"""
+    c = conn.cursor()
+    c.execute("SELECT comment FROM task_comments WHERE task_id = ? ORDER BY id ASC", (task_id,))
+    comments = [r["comment"] or "" for r in c.fetchall()]
+
+    # 检查任务是否被其他未完成任务阻塞 (relation_kind = 'blocked')
+    c.execute(
+        """
+        SELECT tr.other_task_id
+        FROM task_relations tr
+        JOIN tasks t ON tr.other_task_id = t.id
+        WHERE tr.task_id = ? AND tr.relation_kind = 'blocked' AND t.done = 0
+        """,
+        (task_id,),
+    )
+    active_blockers = [r["other_task_id"] for r in c.fetchall()]
+    return comments, active_blockers
+
+
+def _evaluate_pull_readiness(source_key: str, item: dict, comments: List[str], active_blockers: List[int]) -> tuple:
+    """判断上游泳道中的任务是否满足拉入下游泳道的触发条件，返回 (is_ready, reason, suggested_agent)"""
+    if active_blockers:
+        return (False, f"被未完成任务 {active_blockers} 阻塞", "")
+
+    labels = item.get("labels", {})
+    label_titles = set(labels.values())
+    all_text = "\n".join(comments)
+
+    if source_key == "todo":
+        # 01 待分析 -> 02 分析设计：无阻塞即可分诊拉入
+        if LABEL_MAP["TYPE_BUG"] in labels or "TYPE-Bug" in label_titles:
+            return (True, "待分析缺陷就绪，可分诊拉入 02 分析设计", "bug_analyst_agent")
+        return (True, "待分析需求/优化就绪，可分诊拉入 02 分析设计", "designer_agent")
+
+    if source_key == "design":
+        # 02 分析设计 -> 03 开发：需已交付 PRD 交接或 RCA 报告，且未挂 ADMIN-待决策
+        if "ADMIN-待决策" in label_titles or 43 in labels:
+            return (False, "等待 Admin 规则/方案决策 (ADMIN-待决策)", "")
+        if "【RCA-REPORT】" in all_text:
+            return (True, "已完成 RCA 根因分析，待 Coordinator 审核分流至 03 开发", "bugfix_agent / core_dev_agent / ui_dev_agent")
+        if "【HANDOFF】" in all_text:
+            return (True, "已完成设计分析交接 (PRD)，可审核拉入 03 开发", "core_dev_agent / ui_dev_agent")
+        return (False, "分析设计进行中（尚未见 【HANDOFF】 或 【RCA-REPORT】）", "")
+
+    if source_key == "dev":
+        # 03 开发 -> 04 QA 验证：需在最近一次 【REWORK】/【DISPATCH】 之后存在新的 Dev 【HANDOFF】 提测评论
+        last_reset_idx = -1
+        for idx, txt in enumerate(comments):
+            if "【REWORK】" in txt or "【DISPATCH】" in txt or "ADMIN-验收不通过" in txt:
+                last_reset_idx = idx
+        recent_comments = comments[last_reset_idx + 1:]
+        has_new_dev_handoff = any(("【HANDOFF】" in txt and ("提测" in txt or "开发完成" in txt)) for txt in recent_comments)
+        if has_new_dev_handoff or LABEL_MAP["DEV_REVIEW"] in labels:
+            return (True, "已完成开发自测并提交最新 【HANDOFF】 提测，可拉入 04 QA 验证", "qa_agent")
+        return (False, "开发编码/返工自测进行中（尚未提交新一轮提测）", "")
+
+    return (False, "未知上游泳道", "")
+
+
+def detect_pull_candidates(report: Optional[dict] = None) -> dict:
+    """
+    拉动式泳道补位探测引擎 (Pull-Based Replenishment Detector):
+    按「下游优先」顺序检查 04 QA -> 03 开发 -> 02 分析设计 是否存在 WIP 空位；
+    只要下游泳道有空位，自动扫描紧邻上游泳道并筛出可立即拉动触发的候选任务。
+    """
+    if report is None:
+        report = scan_all_lanes()
+
+    conn = get_db_connection()
+    pull_actions = []
+
+    for rule in PULL_CHAIN:
+        target_tasks = report.get(rule["target_key"], [])
+        current_count = len(target_tasks)
+        wip_limit = rule["wip_limit"]
+        available_slots = max(0, wip_limit - current_count)
+
+        if available_slots <= 0:
+            continue
+
+        source_tasks = report.get(rule["source_key"], [])
+        ready_candidates = []
+        skipped = []
+
+        for item in source_tasks:
+            comments, active_blockers = _get_task_comments_and_blockers(conn, item["id"])
+            is_ready, reason, suggested_agent = _evaluate_pull_readiness(
+                rule["source_key"], item, comments, active_blockers
+            )
+            entry = {
+                "id": item["id"],
+                "title": item["title"],
+                "assignees": item["assignees"],
+                "labels": list(item["labels"].values()),
+                "reason": reason,
+                "suggested_agent": suggested_agent,
+            }
+            if is_ready:
+                ready_candidates.append(entry)
+            else:
+                skipped.append(entry)
+
+        # 按可填充空位数截断优先推荐，同时保留全部就绪清单供 Coordinator 决策
+        pull_actions.append({
+            "target_lane": rule["target_name"],
+            "target_bucket_id": rule["target_bucket_id"],
+            "source_lane": rule["source_name"],
+            "current_wip": current_count,
+            "wip_limit": wip_limit,
+            "available_slots": available_slots,
+            "recommended_pull": ready_candidates[:available_slots],
+            "all_ready_count": len(ready_candidates),
+            "waiting_in_source": skipped,
+        })
+
+    conn.close()
+    return {
+        "admin_rejected": [{"id": t["id"], "title": t["title"]} for t in report.get("admin_rejected", [])],
+        "admin_approved": [{"id": t["id"], "title": t["title"]} for t in report.get("admin_approved", [])],
+        "pull_actions": pull_actions,
+    }
+
+
+def print_pull_plan(plan: dict) -> None:
+    """以清晰可读的控制台格式输出拉动补位建议"""
+    print("=" * 65)
+    print("🔄 【拉动式泳道补位检测 (Pull-Based Replenishment Check)】")
+    print("=" * 65)
+
+    if plan.get("admin_rejected"):
+        print("🚨 [优先返工] 检测到 Admin 验收不通过打回项：")
+        for t in plan["admin_rejected"]:
+            print(f"   - #{t['id']} {t['title']}")
+
+    if plan.get("admin_approved"):
+        print("📦 [可立即封版] 检测到 Admin 已验收待归档项：")
+        for t in plan["admin_approved"]:
+            print(f"   - #{t['id']} {t['title']}")
+
+    has_action = False
+    for act in plan.get("pull_actions", []):
+        recs = act["recommended_pull"]
+        print(
+            f"\n📌 目标泳道【{act['target_lane']}】当前 WIP: {act['current_wip']}/{act['wip_limit']} "
+            f"(空余 {act['available_slots']} 槽) ⬅ 扫描上游【{act['source_lane']}】:"
+        )
+        if recs:
+            has_action = True
+            for r in recs:
+                print(
+                    f"   ▶ 可拉动触发 #{r['id']} 《{r['title']}》\n"
+                    f"     理由: {r['reason']} | 建议指派: {r['suggested_agent']}"
+                )
+        else:
+            print("   (上游暂无立即可拉动的就绪任务)")
+
+    if not has_action and not plan.get("admin_rejected") and not plan.get("admin_approved"):
+        print("\n✔ 当前所有空余泳道的上游均无可拉动就绪项，流水线保持满载/等待状态。")
+    print("=" * 65)
+
+
 if __name__ == "__main__":
-    rep = scan_all_lanes()
-    print(json.dumps(rep, ensure_ascii=False, indent=2))
+    if "--pull" in sys.argv:
+        plan = detect_pull_candidates()
+        if "--json" in sys.argv:
+            print(json.dumps(plan, ensure_ascii=False, indent=2))
+        else:
+            print_pull_plan(plan)
+    else:
+        rep = scan_all_lanes()
+        print(json.dumps(rep, ensure_ascii=False, indent=2))

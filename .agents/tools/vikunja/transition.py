@@ -25,6 +25,18 @@ if tools_dir not in sys.path:
 
 from vikunja.client import VikunjaClient
 from vikunja.guard import WorkflowGuard, WorkflowGuardError
+from vikunja.coordinator_patrol import detect_pull_candidates, print_pull_plan
+
+
+def _notify_upstream_pull():
+    """任意泳道流转腾出空位后，自动触发上游补位探测，防止上游任务滞留"""
+    try:
+        plan = detect_pull_candidates()
+        has_candidates = any(act["recommended_pull"] for act in plan.get("pull_actions", []))
+        if has_candidates or plan.get("admin_rejected") or plan.get("admin_approved"):
+            print_pull_plan(plan)
+    except Exception as e:
+        print(f"⚠️ [PULL-CHECK-WARN] 自动补位探测异常（不影响本次流转）: {e}", file=sys.stderr)
 
 
 def get_coordinator_client():
@@ -61,6 +73,7 @@ def cmd_to_design(args):
     try:
         client.workflow.transition_to_design(task_id)
         print(f"✔ [SUCCESS] 任务 #{task_id} 已安全流转至 【02 分析设计】")
+        _notify_upstream_pull()
     except Exception as e:
         print(f"❌ [BLOCKED] {e}", file=sys.stderr)
         sys.exit(1)
@@ -73,6 +86,7 @@ def cmd_to_dev(args):
     try:
         client.workflow.transition_to_dev(task_id, status_label=status)
         print(f"✔ [SUCCESS] 任务 #{task_id} 已安全流转至 【03 开发】 (状态: {status})")
+        _notify_upstream_pull()
     except Exception as e:
         print(f"❌ [BLOCKED] {e}", file=sys.stderr)
         sys.exit(1)
@@ -85,6 +99,7 @@ def cmd_to_qa(args):
     try:
         client.workflow.transition_to_qa(task_id, status_label=status)
         print(f"✔ [SUCCESS] 任务 #{task_id} 已安全流转至 【04 QA 验证】 (状态: {status})")
+        _notify_upstream_pull()
     except Exception as e:
         print(f"❌ [BLOCKED] {e}", file=sys.stderr)
         sys.exit(1)
@@ -96,6 +111,7 @@ def cmd_to_product_review(args):
     try:
         client.workflow.transition_to_product_review(task_id)
         print(f"✔ [SUCCESS] 任务 #{task_id} 已安全流转至 【05 产品验收】 (挂载 ADMIN-待验收，受理人已移交 admin)")
+        _notify_upstream_pull()
     except Exception as e:
         print(f"❌ [BLOCKED] {e}", file=sys.stderr)
         sys.exit(1)
@@ -107,6 +123,7 @@ def cmd_complete(args):
     try:
         client.workflow.transition_to_done(task_id)
         print(f"✔ [SUCCESS] 任务 #{task_id} 已安全封版并移入 【06 已完成】 (done=true，已清空全部责任人)")
+        _notify_upstream_pull()
     except Exception as e:
         print(f"❌ [BLOCKED] {e}", file=sys.stderr)
         sys.exit(1)

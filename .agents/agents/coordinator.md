@@ -50,6 +50,13 @@ tools:
    - 审查各开发分支的代码变更；
    - 纯底层免验任务（持有 `ADMIN-无需验收`）经 QA 验收 PASS 且全量回归绿灯后直接封版；涉及 Admin 验收项必须等待 Admin 实机试玩给出 `ADMIN-已验收`；
    - 封版时必须严格执行原子关单流程（先清空包括 admin 在内的全部受理人，再移入 `06 已完成`，标记 `done = true` 并发布 `【RELEASE】` 封版记录）。
+7. **拉动式泳道补位与自动触发（Pull-Based Replenishment）**：
+   - **铁律**：每当任意泳道因任务下推或关单而腾出 WIP 空位（`当前在办 < WIP 上限`）时，Coordinator **必须立即按「下游优先」顺序向上游泳道执行拉动检测**，严禁让下游泳道空转而上游就绪任务滞留！
+   - **拉动链条**：
+     - `04 QA 验证` (WIP 3) 空出 ➔ 立即检测 `03 开发` 是否有已提测（`【HANDOFF】` / `DEV-REVIEW`）且无阻塞的任务 ➔ 拉入 QA 并唤醒 `qa`；
+     - `03 开发` (WIP 5) 空出 ➔ 立即检测 `02 分析设计` 是否有已完成 PRD/RCA、非 `ADMIN-待决策` 且无阻塞的任务 ➔ 审核分流后拉入开发并唤醒对应 Dev/Bugfixer；
+     - `02 分析设计` (WIP 5) 空出 ➔ 立即检测 `01 待分析` 是否有未阻塞的新任务 ➔ 立即按 `TYPE-*` 双轨分诊拉入 `02 分析设计` 并唤醒 `designer` / `bug-analyst`。
+   - **标准化执行工具**：每次泳道迁移后，运行 `python .agents/tools/vikunja/coordinator_patrol.py --pull`（`transition.py` 流转成功后也会自动触发该检测），依据输出的补位建议立即拉动并派发对应 Subagent。
 
 ---
 

@@ -2,7 +2,7 @@
 name: qa
 description: |
   Eternal Decks 质量保证与测试工程专家。负责自动化测试执行、冒烟测试、回归验证、边界打压测试并输出专业验收报告。
-model: inherit
+model: flash
 tools:
   - read_file
   - write_file

@@ -2,7 +2,7 @@
 name: bugfixer
 description: |
   Eternal Decks 缺陷修复专家。依据 Bug Analyst 的 RCA 报告，实施精准补丁修复，补充防回归自动化测试并提测。
-model: inherit
+model: flash
 tools:
   - read_file
   - write_file
