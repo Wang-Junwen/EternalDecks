@@ -6,6 +6,9 @@ extends Control
 signal closed()
 signal card_selected(card_id: int)
 
+const PREFAB_NUMBER_CARD := preload("res://scenes/cards/NumberCardView.tscn")
+const PREFAB_ABILITY_CARD := preload("res://scenes/cards/AbilityCardView.tscn")
+
 var engine: GameEngine = null
 var is_select_mode: bool = false
 var filter_rare_only: bool = false
@@ -46,7 +49,7 @@ func _build_ui() -> void:
 
 	panel = PanelContainer.new()
 	panel.name = "Panel"
-	panel.custom_minimum_size = Vector2(720, 520)
+	panel.custom_minimum_size = Vector2(720, 540)
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	
 	var sb := StyleBoxFlat.new()
@@ -108,10 +111,10 @@ func _build_ui() -> void:
 
 	cards_grid = GridContainer.new()
 	cards_grid.name = "CardsGrid"
-	cards_grid.columns = 6
+	cards_grid.columns = 5
 	cards_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	cards_grid.add_theme_constant_override("h_separation", 10)
-	cards_grid.add_theme_constant_override("v_separation", 10)
+	cards_grid.add_theme_constant_override("h_separation", 12)
+	cards_grid.add_theme_constant_override("v_separation", 12)
 	scroll.add_child(cards_grid)
 
 	empty_hint_label = Label.new()
@@ -200,7 +203,7 @@ func _refresh_content() -> void:
 
 func _create_mini_card_widget(c: CardInstance, cid: int) -> Control:
 	var btn := Button.new()
-	btn.custom_minimum_size = Vector2(96, 128)
+	btn.custom_minimum_size = ThemeStyles.CARD_SIZE_SLOT
 	btn.mouse_filter = Control.MOUSE_FILTER_STOP
 	btn.focus_mode = Control.FOCUS_NONE
 	
@@ -208,48 +211,41 @@ func _create_mini_card_widget(c: CardInstance, cid: int) -> Control:
 	
 	var sb := StyleBoxFlat.new()
 	if is_r:
-		sb.bg_color = Color(0.12, 0.18, 0.28, 0.95)
-		sb.border_color = Color(0.2, 0.85, 0.95, 1.0) # 天青闪耀蓝光
-		sb.shadow_color = Color(0.2, 0.85, 0.95, 0.4)
-		sb.shadow_size = 6
+		sb.bg_color = Color(0.12, 0.18, 0.28, 0.35)
+		sb.border_color = Color(0.2, 0.85, 0.95, 0.9) # 天青闪耀蓝光
+		sb.shadow_color = Color(0.2, 0.85, 0.95, 0.35)
+		sb.shadow_size = 5
 	else:
-		sb.bg_color = Color(0.15, 0.16, 0.20, 0.95)
-		sb.border_color = Color(0.4, 0.45, 0.55, 0.8)
+		sb.bg_color = Color(0.15, 0.16, 0.20, 0.25)
+		sb.border_color = Color(0.4, 0.45, 0.55, 0.65)
 	sb.set_border_width_all(2)
 	sb.set_corner_radius_all(6)
 	btn.add_theme_stylebox_override("normal", sb)
 	
 	var hover_sb := sb.duplicate() as StyleBoxFlat
 	hover_sb.border_color = Color(1.0, 0.85, 0.3, 1.0) # Hover 金色
+	hover_sb.bg_color = Color(1.0, 0.85, 0.3, 0.12)
 	btn.add_theme_stylebox_override("hover", hover_sb)
 
-	var vb := VBoxContainer.new()
-	vb.set_anchors_preset(Control.PRESET_FULL_RECT)
-	vb.alignment = BoxContainer.ALIGNMENT_CENTER
-	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	btn.add_child(vb)
+	var pressed_sb := hover_sb.duplicate() as StyleBoxFlat
+	pressed_sb.bg_color = Color(1.0, 0.85, 0.3, 0.22)
+	btn.add_theme_stylebox_override("pressed", pressed_sb)
 
-	var num_lbl := Label.new()
-	num_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	num_lbl.add_theme_font_size_override("font_size", 20)
-	if is_r:
-		num_lbl.text = "R"
-		num_lbl.add_theme_color_override("font_color", Color(0.3, 0.9, 1.0))
-	else:
-		num_lbl.text = str(c.get_effective_number())
-		num_lbl.add_theme_color_override("font_color", Color.WHITE)
-	vb.add_child(num_lbl)
+	var center_box := CenterContainer.new()
+	center_box.name = "CardCenter"
+	center_box.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	btn.add_child(center_box)
 
-	var sub_lbl := Label.new()
-	sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sub_lbl.add_theme_font_size_override("font_size", 9)
-	if is_r:
-		sub_lbl.text = "神鹿·万能"
-		sub_lbl.add_theme_color_override("font_color", Color(0.7, 0.85, 1.0))
-	else:
-		sub_lbl.text = "普通牌"
-		sub_lbl.add_theme_color_override("font_color", Color(0.6, 0.65, 0.7))
-	vb.add_child(sub_lbl)
+	var card_view := _instantiate_standard_card_view(c)
+	if card_view != null:
+		card_view.set("is_interactive", false)
+		# 在入树执行完 _ready() 之后同步抑制光晕、忽略鼠标事件并透传 Tooltip，防止被 _ready() 覆盖
+		card_view.ready.connect(func():
+			_configure_display_card_view(card_view, btn)
+		, Object.CONNECT_ONE_SHOT)
+		center_box.add_child(card_view)
+		_configure_display_card_view(card_view, btn)
 
 	btn.pressed.connect(func():
 		card_selected.emit(cid)
@@ -258,3 +254,37 @@ func _create_mini_card_widget(c: CardInstance, cid: int) -> Control:
 	)
 
 	return btn
+
+# 参照 BoardView._create_card_view() 按卡牌定义类型分发实例化标准卡牌预制体
+func _instantiate_standard_card_view(card: CardInstance) -> Control:
+	if card == null or card.definition == null:
+		return null
+	if card.definition.card_type == CardDefinition.CardType.ABILITY:
+		var av: AbilityCardView = PREFAB_ABILITY_CARD.instantiate()
+		av.setup_from_instance(card)
+		return av
+	else:
+		var nv: NumberCardView = PREFAB_NUMBER_CARD.instantiate()
+		nv.setup_from_instance(card)
+		return nv
+
+# 将内嵌标准卡牌视图设为纯展示态：禁用交互与溢出光晕、递归忽略鼠标事件并透传 Tooltip
+func _configure_display_card_view(card_view: Control, outer_btn: Button) -> void:
+	if card_view == null:
+		return
+	card_view.set("is_interactive", false)
+	if card_view.has_method("set_suppress_aura_glow"):
+		card_view.set_suppress_aura_glow(true)
+	_set_mouse_filter_ignore_recursive(card_view)
+	if outer_btn != null:
+		if card_view.tooltip_text != "":
+			outer_btn.tooltip_text = card_view.tooltip_text
+		elif card_view is AbilityCardView:
+			var av := card_view as AbilityCardView
+			outer_btn.tooltip_text = "【%s】\n%s" % [av.ability_title, av.ability_desc]
+
+func _set_mouse_filter_ignore_recursive(node: Node) -> void:
+	if node is Control:
+		(node as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for child in node.get_children():
+		_set_mouse_filter_ignore_recursive(child)
