@@ -645,7 +645,7 @@ func _on_state_changed(new_state: InputStateMachine.State, context: Dictionary) 
 	var craft_cards: Array = context.get("selected_cards", [])
 	var give_card_id: int = context.get("give_card_id", -1)
 	var extra_card_id: int = context.get("extra_discard", -1)
-	var active_recipe: StringName = context.get("active_recipe", &"")
+	var active_recipe: StringName = context.get("recipe", &"")
 	var target_seat: int = context.get("target_seat", -1)
 	var craft_stage: int = context.get("craft_stage", 1)
 
@@ -884,7 +884,7 @@ func _on_btn_craft_pressed() -> void:
 		if state_machine:
 			state_machine.feedback_updated.emit(err_msg, true)
 		return
-	state_machine.start_craft_mode(RuleEngine.RECIPE_BASIC_2)
+	state_machine.start_craft_mode(&"")
 
 func _on_btn_give_pressed() -> void:
 	state_machine.start_give_mode()
