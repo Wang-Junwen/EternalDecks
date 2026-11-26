@@ -251,6 +251,10 @@ func set_suppress_aura_glow(suppress: bool, p_is_bottom: bool = false) -> void:
 	suppress_aura_glow = suppress
 	is_stacked_bottom = p_is_bottom
 	_update_style()
+	queue_redraw()
+
+func should_draw_rare_inner_frame() -> bool:
+	return is_rare_wild and not suppress_aura_glow
 
 func _update_style() -> void:
 	if bg_panel == null:
@@ -262,18 +266,22 @@ func _update_style() -> void:
 		if is_selected:
 			border_color = Color(1.0, 1.0, 1.0, 0.95)
 			border_width = 3
+		elif suppress_aura_glow and is_stacked_bottom:
+			# 展台底层态：降为 1px 低调暗晶青卡边剪影，彻底去除叠加刺眼亮框
+			border_color = Color(0.22, 0.85, 0.84, 0.45)
+			border_width = 1
 		sb = ThemeStyles.create_rare_card_base_style(border_color, 6)
 		sb.set_border_width_all(border_width)
 		if is_selected:
 			sb.shadow_color = Color(0.35, 0.95, 1.0, 0.8)
 			sb.shadow_size = 10
-		elif is_stacked_bottom:
-			# 叠放在底层的卡牌：彻底剔除彩色外发光扩散，shadow_size 归 0，杜绝多层叠加产生刺眼粗边框
+		elif suppress_aura_glow and is_stacked_bottom:
+			# 展台底层态：shadow_size 归 0，无外发光扩散
 			sb.shadow_size = 0
 			sb.shadow_color = Color(0, 0, 0, 0)
 			sb.set_expand_margin_all(0)
 		elif suppress_aura_glow:
-			# 槽位展示态顶层卡牌：消除大范围刺眼蓝绿色光晕扩散，采用内敛紧致深色微投影
+			# 展台顶层态：保留单层 2px 冰青轮廓 + 2px 紧致暗色微投影
 			sb.shadow_color = Color(0, 0, 0, 0.45)
 			sb.shadow_size = 2
 			sb.shadow_offset = Vector2(0, 2)
@@ -299,12 +307,13 @@ func _update_style() -> void:
 	bg_panel.add_theme_stylebox_override("panel", sb)
 
 func _draw() -> void:
-	# 万能神鹿 R 牌：绘制极光幻彩双层边框与星钻流光
+	# 万能神鹿 R 牌：手牌/常规态绘制极光幻彩双层边框与星钻流光；展台展示态 (suppress_aura_glow) 强制关闭
 	if is_rare_wild:
-		var inner_rect := Rect2(Vector2(3, 3), size - Vector2(6, 6))
-		draw_rect(inner_rect, ThemeStyles.COLOR_RARE_AURA_MAGENTA, false, 1.2)
-		draw_line(Vector2(size.x * 0.35, 2), Vector2(size.x * 0.65, 2), ThemeStyles.COLOR_RARE_AURA_CYAN, 1.5)
-		draw_line(Vector2(size.x * 0.35, size.y - 2), Vector2(size.x * 0.65, size.y - 2), ThemeStyles.COLOR_RARE_AURA_MAGENTA, 1.5)
+		if should_draw_rare_inner_frame():
+			var inner_rect := Rect2(Vector2(3, 3), size - Vector2(6, 6))
+			draw_rect(inner_rect, ThemeStyles.COLOR_RARE_AURA_MAGENTA, false, 1.2)
+			draw_line(Vector2(size.x * 0.35, 2), Vector2(size.x * 0.65, 2), ThemeStyles.COLOR_RARE_AURA_CYAN, 1.5)
+			draw_line(Vector2(size.x * 0.35, size.y - 2), Vector2(size.x * 0.65, size.y - 2), ThemeStyles.COLOR_RARE_AURA_MAGENTA, 1.5)
 		
 	# 双色牌支持：绘制右上角对角对切色块与金线
 	elif secondary_color != CardDefinition.CardColor.NONE:

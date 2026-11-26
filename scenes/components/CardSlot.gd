@@ -203,6 +203,8 @@ func set_stacked_card_views(views: Array[Control], offset_step: Vector2 = Vector
 func _adjust_card_style_in_reward_slot(cv: Control, is_bottom: bool) -> void:
 	if cv.has_method("set_suppress_aura_glow"):
 		cv.set_suppress_aura_glow(true, is_bottom)
+		return
+	# 兜底分支：非 NumberCardView 的普通控件才执行通用阴影收敛
 	var c_bg := cv.get_node_or_null("BgPanel") as Panel
 	if c_bg == null:
 		return
@@ -210,12 +212,10 @@ func _adjust_card_style_in_reward_slot(cv: Control, is_bottom: bool) -> void:
 	if c_sb is StyleBoxFlat:
 		var new_sb: StyleBoxFlat = c_sb.duplicate()
 		if is_bottom:
-			# 下层卡牌：彻底剔除彩色外发光扩散，shadow_size 归 0，严禁向外散射青色光晕
 			new_sb.shadow_size = 0
 			new_sb.shadow_color = Color(0, 0, 0, 0)
 			new_sb.set_expand_margin_all(0)
 		else:
-			# 顶层（或单张）卡牌：消除大范围蓝绿色发光扩散，采用紧致内敛的微深色投影
 			new_sb.shadow_color = Color(0, 0, 0, 0.45)
 			new_sb.shadow_size = 2
 			new_sb.shadow_offset = Vector2(0, 2)
@@ -376,9 +376,9 @@ func _set_stacked_fan_out(is_open: bool) -> void:
 				continue
 			var base_pos: Vector2 = _stacked_base_positions[i] if i < _stacked_base_positions.size() else cv.position
 			var t := (float(i) - float(count - 1) * 0.5) # 对称偏移因子，如 count=3 为 -1.0, 0.0, 1.0
-			var fan_x := t * 10.0
-			var fan_y := -2.0 if abs(t) > 0.01 else -4.0 # 中间微拱
-			var fan_rot := deg_to_rad(t * 4.0)
+			var fan_x := t * 8.0
+			var fan_y := -1.0 if abs(t) > 0.01 else -3.0 # 纵向微拱收敛，避免顶层牌触碰 HeaderHBox
+			var fan_rot := deg_to_rad(t * 3.5)
 			_fan_tween.tween_property(cv, "position", base_pos + Vector2(fan_x, fan_y), 0.20)
 			_fan_tween.tween_property(cv, "rotation", fan_rot, 0.20)
 	else:

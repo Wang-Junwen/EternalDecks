@@ -868,12 +868,33 @@ func _build_board_static_structure() -> void:
 	
 	_sync_field_slots_width()
 		
-	# 2. 构建生命之河 6 插槽 (前 5 格 Slot 0~4 为普通河流卡槽，第 6 格 Slot 5 为独立 R 牌池展示展台)
+	# 2. 构建生命之河 6 插槽 (前 5 格 Slot 0~4 为普通河流卡槽，物理分隔后接第 6 格 Slot 5 独立 R 牌展台)
 	if river_slots_container:
 		for child in river_slots_container.get_children():
+			river_slots_container.remove_child(child)
 			child.queue_free()
 		river_slot_nodes.clear()
 		for s in range(6):
+			if s == 5:
+				# 在 Slot 4 与 Slot 5 之间插入物理分区隔离带，防止高亮与 R 牌叠放区碰撞
+				var divider := Control.new()
+				divider.name = "RareDeckDivider"
+				divider.custom_minimum_size = Vector2(20, 120)
+				divider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+				divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				var divider_line := ColorRect.new()
+				divider_line.name = "DividerLine"
+				divider_line.color = Color(0.83, 0.69, 0.22, 0.25)
+				divider_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				divider_line.anchor_left = 0.5
+				divider_line.anchor_right = 0.5
+				divider_line.anchor_top = 0.0
+				divider_line.anchor_bottom = 1.0
+				divider_line.offset_left = -0.5
+				divider_line.offset_right = 0.5
+				divider.add_child(divider_line)
+				river_slots_container.add_child(divider)
+
 			var r_slot: CardSlot = PREFAB_CARD_SLOT.instantiate()
 			river_slots_container.add_child(r_slot)
 			r_slot.setup(-1, s, true)
@@ -881,6 +902,13 @@ func _build_board_static_structure() -> void:
 				r_slot.set_as_reward_slot(true, "✦ R牌池 ✦")
 			r_slot.slot_clicked.connect(_on_slot_clicked)
 			river_slot_nodes.append(r_slot)
+
+		# 在 Slot 5 右侧增加保护留白，确保悬停扇形展开不触碰 VSeparator 或被截断
+		var right_pad := Control.new()
+		right_pad.name = "RareDeckRightPad"
+		right_pad.custom_minimum_size = Vector2(16, 0)
+		right_pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		river_slots_container.add_child(right_pad)
 			
 	# 3. 黄金星级轨道 (4 颗星代币)
 	if star_track_box:
