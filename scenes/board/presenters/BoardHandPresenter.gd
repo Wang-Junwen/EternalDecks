@@ -89,10 +89,11 @@ func refresh_hand(state: GameState) -> void:
 				child.queue_free()
 			for cid in cur_player.hand:
 				var card: CardInstance = state.get_card(cid)
-				var cv := view.create_card_view_for_instance(card)
-				cv.card_clicked.connect(_on_active_hand_card_clicked.bind(cid))
-				hand_container.add_child(cv)
-				hand_card_nodes[cid] = cv
+				var cv := CardViewFactory.create_card_view(card, CardViewFactory.DisplayContext.INTERACTIVE_HAND)
+				if cv != null:
+					cv.card_clicked.connect(_on_active_hand_card_clicked.bind(cid))
+					hand_container.add_child(cv)
+					hand_card_nodes[cid] = cv
 
 func render_solo_golems_tray(state: GameState) -> void:
 	if solo_golems_tray == null:
@@ -132,13 +133,14 @@ func render_solo_golems_tray(state: GameState) -> void:
 			
 			for cid in p.hand:
 				var card: CardInstance = state.get_card(cid)
-				var cv := view.create_card_view_for_instance(card)
-				if is_active_seat:
-					cv.card_clicked.connect(_on_active_hand_card_clicked.bind(cid))
-					hand_card_nodes[cid] = cv
-				else:
-					cv.card_clicked.connect(_on_inactive_hand_card_clicked)
-				cards_row.add_child(cv)
+				var cv := CardViewFactory.create_card_view(card, CardViewFactory.DisplayContext.INTERACTIVE_HAND)
+				if cv != null:
+					if is_active_seat:
+						cv.card_clicked.connect(_on_active_hand_card_clicked.bind(cid))
+						hand_card_nodes[cid] = cv
+					else:
+						cv.card_clicked.connect(_on_inactive_hand_card_clicked)
+					cards_row.add_child(cv)
 
 func _create_golem_panel_container(p: PlayerState, is_active_seat: bool) -> PanelContainer:
 	var panel := PanelContainer.new()

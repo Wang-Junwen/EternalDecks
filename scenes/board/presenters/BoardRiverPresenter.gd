@@ -33,7 +33,7 @@ func refresh_river(state: GameState) -> void:
 			var cid := r_cards[s]
 			if r_slot.current_card_id != cid:
 				var card: CardInstance = state.get_card(cid)
-				var cv := view.create_card_view_for_instance(card)
+				var cv := CardViewFactory.create_card_view(card, CardViewFactory.DisplayContext.RIVER_SLOT)
 				r_slot.set_card_view(cv, cid)
 		else:
 			if r_slot.current_card_id != -1 or r_slot.is_occupied():
@@ -106,12 +106,14 @@ func _refresh_rare_slot(slot: CardSlot, state: GameState) -> void:
 
 	if need_rebuild:
 		var views: Array[Control] = []
-		for card in display_cards:
-			var cv := view.create_card_view_for_instance(card)
+		for i in range(display_cards.size()):
+			var card := display_cards[i]
+			var cv := CardViewFactory.create_card_view(
+				card,
+				CardViewFactory.DisplayContext.REWARD_STACK,
+				{CardViewFactory.OPT_IS_STACKED_BOTTOM: i < display_cards.size() - 1}
+			)
 			if cv != null:
-				if "is_interactive" in cv:
-					cv.is_interactive = false
-				cv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				views.append(cv)
 		slot.set_stacked_card_views(views, Vector2(8, -4))
 

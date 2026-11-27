@@ -6,9 +6,6 @@ extends Control
 signal closed()
 signal card_selected(card_id: int)
 
-const PREFAB_NUMBER_CARD := preload("res://scenes/cards/NumberCardView.tscn")
-const PREFAB_ABILITY_CARD := preload("res://scenes/cards/AbilityCardView.tscn")
-
 var engine: GameEngine = null
 var is_select_mode: bool = false
 var filter_rare_only: bool = false
@@ -237,15 +234,11 @@ func _create_mini_card_widget(c: CardInstance, cid: int) -> Control:
 	center_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	btn.add_child(center_box)
 
-	var card_view := _instantiate_standard_card_view(c)
+	var card_view := CardViewFactory.create_card_view(c, CardViewFactory.DisplayContext.DIALOG_PREVIEW, {
+		CardViewFactory.OPT_TOOLTIP_HOST: btn
+	})
 	if card_view != null:
-		card_view.set("is_interactive", false)
-		# 在入树执行完 _ready() 之后同步抑制光晕、忽略鼠标事件并透传 Tooltip，防止被 _ready() 覆盖
-		card_view.ready.connect(func():
-			_configure_display_card_view(card_view, btn)
-		, Object.CONNECT_ONE_SHOT)
 		center_box.add_child(card_view)
-		_configure_display_card_view(card_view, btn)
 
 	btn.pressed.connect(func():
 		card_selected.emit(cid)
@@ -254,37 +247,3 @@ func _create_mini_card_widget(c: CardInstance, cid: int) -> Control:
 	)
 
 	return btn
-
-# 参照 BoardView._create_card_view() 按卡牌定义类型分发实例化标准卡牌预制体
-func _instantiate_standard_card_view(card: CardInstance) -> Control:
-	if card == null or card.definition == null:
-		return null
-	if card.definition.card_type == CardDefinition.CardType.ABILITY:
-		var av: AbilityCardView = PREFAB_ABILITY_CARD.instantiate()
-		av.setup_from_instance(card)
-		return av
-	else:
-		var nv: NumberCardView = PREFAB_NUMBER_CARD.instantiate()
-		nv.setup_from_instance(card)
-		return nv
-
-# 将内嵌标准卡牌视图设为纯展示态：禁用交互与溢出光晕、递归忽略鼠标事件并透传 Tooltip
-func _configure_display_card_view(card_view: Control, outer_btn: Button) -> void:
-	if card_view == null:
-		return
-	card_view.set("is_interactive", false)
-	if card_view.has_method("set_suppress_aura_glow"):
-		card_view.set_suppress_aura_glow(true)
-	_set_mouse_filter_ignore_recursive(card_view)
-	if outer_btn != null:
-		if card_view.tooltip_text != "":
-			outer_btn.tooltip_text = card_view.tooltip_text
-		elif card_view is AbilityCardView:
-			var av := card_view as AbilityCardView
-			outer_btn.tooltip_text = "【%s】\n%s" % [av.ability_title, av.ability_desc]
-
-func _set_mouse_filter_ignore_recursive(node: Node) -> void:
-	if node is Control:
-		(node as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for child in node.get_children():
-		_set_mouse_filter_ignore_recursive(child)

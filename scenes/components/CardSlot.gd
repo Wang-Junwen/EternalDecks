@@ -145,11 +145,14 @@ func set_card_view(card_view: Control, p_card_id: int = -1) -> void:
 		card_holder.add_child(card_view)
 		card_view.scale = Vector2.ONE
 		card_view.rotation = 0.0
-		if "is_interactive" in card_view:
-			card_view.is_interactive = false
-		if is_special_reward_slot:
-			card_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			_set_node_mouse_filter_recursive(card_view, Control.MOUSE_FILTER_IGNORE)
+		var ctx := CardViewFactory.DisplayContext.REWARD_STACK if is_special_reward_slot else (
+			CardViewFactory.DisplayContext.RIVER_SLOT if is_river else CardViewFactory.DisplayContext.FIELD_SLOT
+		)
+		CardViewFactory.configure_card_view(card_view, ctx, {
+			CardViewFactory.OPT_IS_STACKED_BOTTOM: false,
+			CardViewFactory.OPT_TOOLTIP_HOST: self
+		})
+		if is_special_reward_slot and not card_view.has_method("set_suppress_aura_glow"):
 			_adjust_card_style_in_reward_slot(card_view, false)
 		scale = Vector2.ONE
 		# 落入槽位瞬间播放微撞击反馈动画
@@ -176,6 +179,9 @@ func set_stacked_card_views(views: Array[Control], offset_step: Vector2 = Vector
 	_stacked_base_positions.clear()
 	# 以居中为基准对称错位排列，避免牌堆偏离槽位中心
 	var base_offset := -offset_step * float(count - 1) * 0.5
+	var ctx := CardViewFactory.DisplayContext.REWARD_STACK if is_special_reward_slot else (
+		CardViewFactory.DisplayContext.RIVER_SLOT if is_river else CardViewFactory.DisplayContext.FIELD_SLOT
+	)
 	for i in range(count):
 		var cv := views[i]
 		if cv == null:
@@ -185,16 +191,16 @@ func set_stacked_card_views(views: Array[Control], offset_step: Vector2 = Vector
 		cv.position = p
 		cv.scale = Vector2.ONE
 		cv.rotation = 0.0
-		cv.pivot_offset = Vector2(cv.size.x * 0.5, cv.size.y) # 底部中心作为扇形展开锚点
 		# 依赖 stack_root.add_child(cv) 子节点顺序实现从底到顶的层叠，避免抬升 z_index 穿透全局遮罩
 		cv.z_index = 0
-		if "is_interactive" in cv:
-			cv.is_interactive = false
-		if is_special_reward_slot:
-			cv.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			_set_node_mouse_filter_recursive(cv, Control.MOUSE_FILTER_IGNORE)
-			var is_bottom := (i < count - 1)
+		var is_bottom := (i < count - 1)
+		CardViewFactory.configure_card_view(cv, ctx, {
+			CardViewFactory.OPT_IS_STACKED_BOTTOM: is_bottom,
+			CardViewFactory.OPT_TOOLTIP_HOST: self
+		})
+		if is_special_reward_slot and not cv.has_method("set_suppress_aura_glow"):
 			_adjust_card_style_in_reward_slot(cv, is_bottom)
+		cv.pivot_offset = Vector2(cv.size.x * 0.5, cv.size.y) # 底部中心作为扇形展开锚点
 		stacked_card_views.append(cv)
 		_stacked_base_positions.append(p)
 		
@@ -242,6 +248,7 @@ func clear_stacked_card_views() -> void:
 func clear_card_view() -> void:
 	_ensure_node_refs()
 	current_card_id = -1
+	self.tooltip_text = ""
 	clear_stacked_card_views()
 	if card_holder == null:
 		return
