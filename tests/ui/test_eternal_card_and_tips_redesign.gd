@@ -227,7 +227,7 @@ func test_qa_73_06_revival_awakening_flip_animation() -> void:
 	await _mount_scene(card)
 
 	# 1. 初始沉睡状态：石化灰雕质感，周围无光环
-	assert_true(card.modulate.r < 0.85, "沉睡态必须应用冷灰黑石雕质感")
+	assert_true(card.is_portrait_grayscale(), "PRD #102: 沉睡态 PortraitIcon 必须应用灰度石雕着色器")
 	assert_false(card.aura_backdrop.visible, "沉睡态光环背景必须处于隐藏态")
 
 	# 2. 发起 3D 翻面动效

@@ -42,6 +42,16 @@ const COLOR_RARE_DIAMOND_WHITE := Color("#f8faff") # 星钻纯白强反差主光
 const COLOR_RARE_AURA_CYAN     := Color("#38d9d6") # 极光冰青电光 (边框、星芒 ✦ 与外层流光)
 const COLOR_RARE_AURA_MAGENTA  := Color("#c77dff") # 幻彩星晶紫 (内层微光边框与双色极光交织)
 
+# PRD Task #102: 诅咒徽章暗底高辨识度荧光字色板
+const COLOR_CURSE_TEXT_RED    := Color("#FF5A5F") # 亮绯红 (美杜莎)
+const COLOR_CURSE_TEXT_BLUE   := Color("#38BDF8") # 天蔚亮蓝 (米诺陶)
+const COLOR_CURSE_TEXT_GREEN  := Color("#4ADE80") # 翡翠亮绿 (克拉肯)
+const COLOR_CURSE_TEXT_YELLOW := Color("#FACC15") # 明耀金黄 (木乃伊)
+const COLOR_CURSE_TEXT_PURPLE := Color("#C084FC") # 霓虹亮紫 (吸血鬼)
+const COLOR_CURSE_TEXT_RARE   := Color("#38D9D6") # 极光星钻青 (女巫 R 牌)
+const COLOR_CURSE_TEXT_NUMBER := Color("#F8FAFC") # 亮雪白 (数字类)
+const COLOR_CURSE_BAN_ICON    := Color("#FF4D4F") # 禁制符号 ✖ 亮红
+
 # 获取花色对应的颜色
 static func get_suit_color(color_enum: CardDefinition.CardColor) -> Color:
 	match color_enum:
@@ -51,6 +61,18 @@ static func get_suit_color(color_enum: CardDefinition.CardColor) -> Color:
 		CardDefinition.CardColor.YELLOW: return COLOR_SUIT_YELLOW
 		CardDefinition.CardColor.PURPLE: return COLOR_SUIT_PURPLE
 		_: return Color(0.5, 0.5, 0.5, 1.0)
+
+# 获取诅咒徽章目标文字的暗底高对比荧光配色 (PRD #102)
+static func get_curse_target_color(color_enum: CardDefinition.CardColor, is_rare: bool = false) -> Color:
+	if is_rare:
+		return COLOR_CURSE_TEXT_RARE
+	match color_enum:
+		CardDefinition.CardColor.RED: return COLOR_CURSE_TEXT_RED
+		CardDefinition.CardColor.BLUE: return COLOR_CURSE_TEXT_BLUE
+		CardDefinition.CardColor.GREEN: return COLOR_CURSE_TEXT_GREEN
+		CardDefinition.CardColor.YELLOW: return COLOR_CURSE_TEXT_YELLOW
+		CardDefinition.CardColor.PURPLE: return COLOR_CURSE_TEXT_PURPLE
+		_: return COLOR_CURSE_TEXT_NUMBER
 
 # 获取花色对应的几何辅助符号 (色弱辅助)
 static func get_suit_symbol(color_enum: CardDefinition.CardColor) -> String:
