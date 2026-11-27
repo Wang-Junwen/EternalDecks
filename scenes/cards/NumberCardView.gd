@@ -28,11 +28,16 @@ var is_stacked_bottom: bool = false
 @onready var bottom_num_label: Label = $Margin/Content/BottomBar/BottomNumLabel
 
 func _ready() -> void:
-	custom_minimum_size = ThemeStyles.CARD_SIZE_NORMAL
-	size = ThemeStyles.CARD_SIZE_NORMAL
+	if custom_minimum_size == Vector2.ZERO:
+		custom_minimum_size = ThemeStyles.CARD_SIZE_NORMAL
+	if size == Vector2.ZERO:
+		size = custom_minimum_size
 	pivot_offset = size * 0.5
-	mouse_filter = Control.MOUSE_FILTER_STOP
-	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	if is_interactive:
+		mouse_filter = Control.MOUSE_FILTER_STOP
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	else:
+		mouse_default_cursor_shape = Control.CURSOR_ARROW
 	
 	mouse_entered.connect(_on_mouse_entered)
 	mouse_exited.connect(_on_mouse_exited)

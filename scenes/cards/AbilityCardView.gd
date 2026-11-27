@@ -13,6 +13,72 @@ var is_selected: bool = false
 var is_interactive: bool = true
 var base_pos_y: float = 0.0
 var hover_tween: Tween
+var suppress_aura_glow: bool = false
+var is_stacked_bottom: bool = false
+
+## 全量永恒者能力卡及兼容条目静态展示配置表
+const ABILITY_DISPLAY_CONFIG: Dictionary = {
+	&"ABILITY_PHOENIX": {
+		"title": "不死火鸟之羽",
+		"symbol": "🔥",
+		"desc": "在关卡 A 打出至关卡区，集齐 3 张 A 组能力卡立即获 1 星（非关卡 A 打入弃牌区获 1 星）。"
+	},
+	&"ABILITY_MERMAID": {
+		"title": "海妖潮汐之泪",
+		"symbol": "🧜",
+		"desc": "在关卡 A 打出至关卡区，集齐 3 张 A 组能力卡立即获 1 星（非关卡 A 打入弃牌区获 1 星）。"
+	},
+	&"ABILITY_KING": {
+		"title": "先王统御王权",
+		"symbol": "👑",
+		"desc": "在关卡 A 打出至关卡区，集齐 3 张 A 组能力卡立即获 1 星（非关卡 A 打入弃牌区获 1 星）。"
+	},
+	&"ABILITY_FAIRY": {
+		"title": "妖精幻境之尘",
+		"symbol": "🧚",
+		"desc": "在关卡 A 打出至关卡区，集齐 3 张 A 组能力卡立即获 1 星（非关卡 A 打入弃牌区获 1 星）。"
+	},
+	&"ABILITY_GHOST": {
+		"title": "摄魂洞察",
+		"symbol": "👻",
+		"desc": "揭示所有玩家手牌并允许讨论；单人模式下每个魔像从各自牌库免费抽 1 张牌。"
+	},
+	&"ABILITY_SKELETON": {
+		"title": "亡者复苏之骨",
+		"symbol": "💀",
+		"desc": "恢复 1 个已消耗的心心（将 1 个消耗的心心恢复为可用状态）。"
+	},
+	&"ABILITY_WITCH": {
+		"title": "炼金秘药之釜",
+		"symbol": "🧙",
+		"desc": "不使用任何手牌，免费合成任意 1 个宝石并供奉解咒（配方 8 除外）。"
+	},
+	&"ABILITY_MEDUSA": {
+		"title": "石化之眸",
+		"symbol": "🐍",
+		"desc": "从弃牌旋涡中将任意 1 张稀有卡 (R 牌) 放回生命之河奖励区。"
+	},
+	&"ABILITY_MINOTAUR": {
+		"title": "蛮牛撼地置换",
+		"symbol": "🐂",
+		"desc": "将此卡与场上任意已有数字卡置换，原卡回手，米诺陶留场视为万能神鹿 R 牌（禁换营地卡）。"
+	},
+	&"ABILITY_KRAKEN": {
+		"title": "深渊巨触捞取",
+		"symbol": "🐙",
+		"desc": "从生命之河中将任意 2 张卡牌拿入手牌。"
+	},
+	&"ABILITY_MUMMY": {
+		"title": "法老亡魂引渡",
+		"symbol": "🧟",
+		"desc": "从任意玩家牌库连续抽取 3 张卡牌加入当前手牌。"
+	},
+	&"ABILITY_REFRESH_HEART": {
+		"title": "涌潮之泉",
+		"symbol": "♥",
+		"desc": "打出时恢复 1 颗已消耗的心心"
+	}
+}
 
 @onready var bg_panel: Panel = $BgPanel
 @onready var title_label: Label = $Margin/Content/TitleBar/TitleLabel
@@ -20,10 +86,16 @@ var hover_tween: Tween
 @onready var desc_label: Label = $Margin/Content/DescBox/DescLabel
 
 func _ready() -> void:
-	custom_minimum_size = ThemeStyles.CARD_SIZE_NORMAL
-	size = ThemeStyles.CARD_SIZE_NORMAL
-	mouse_filter = Control.MOUSE_FILTER_STOP
-	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	if custom_minimum_size == Vector2.ZERO:
+		custom_minimum_size = ThemeStyles.CARD_SIZE_NORMAL
+	if size == Vector2.ZERO:
+		size = custom_minimum_size
+	pivot_offset = size * 0.5
+	if is_interactive:
+		mouse_filter = Control.MOUSE_FILTER_STOP
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	else:
+		mouse_default_cursor_shape = Control.CURSOR_ARROW
 	
 	mouse_entered.connect(_on_mouse_entered)
 	mouse_exited.connect(_on_mouse_exited)
@@ -36,15 +108,17 @@ func setup_from_instance(card: CardInstance) -> void:
 		return
 	card_instance_id = card.instance_id
 	var def := card.definition
-	
-	if def.ability_id == &"ABILITY_REFRESH_HEART":
-		ability_title = "涌潮之泉"
-		ability_symbol = "♥"
-		ability_desc = "打出时恢复 1 颗已消耗的心心"
+	var norm_id := StringName(String(def.ability_id).replace("ABILITY_ET_", "ABILITY_"))
+
+	if ABILITY_DISPLAY_CONFIG.has(norm_id):
+		var cfg: Dictionary = ABILITY_DISPLAY_CONFIG[norm_id]
+		ability_title = cfg["title"]
+		ability_symbol = cfg["symbol"]
+		ability_desc = def.description if def.description != "" else cfg["desc"]
 	elif def.card_type == CardDefinition.CardType.DUAL_COLOR:
 		ability_title = "双生辉映"
 		ability_symbol = "▲◆"
-		ability_desc = "数值 %d 的红蓝双色共鸣牌" % def.number_value
+		ability_desc = def.description if def.description != "" else ("数值 %d 的红蓝双色共鸣牌" % def.number_value)
 	else:
 		ability_title = "秘技卡"
 		ability_symbol = "★"
@@ -62,6 +136,12 @@ func setup(p_id: int, p_title: String, p_symbol: String, p_desc: String) -> void
 func set_selected(selected: bool) -> void:
 	is_selected = selected
 	_update_style()
+
+func set_suppress_aura_glow(suppress: bool, p_is_bottom: bool = false) -> void:
+	suppress_aura_glow = suppress
+	is_stacked_bottom = p_is_bottom
+	_update_style()
+	queue_redraw()
 
 # --- OPT-004: 原生拖拽支持 (Drag & Drop) ---
 
@@ -113,6 +193,7 @@ func _update_view() -> void:
 	title_label.text = ability_title
 	icon_label.text = ability_symbol
 	desc_label.text = ability_desc
+	tooltip_text = "【%s】\n%s" % [ability_title, ability_desc]
 	_update_style()
 
 func _update_style() -> void:
@@ -131,6 +212,15 @@ func _update_style() -> void:
 	if is_selected:
 		sb.shadow_color = Color(1.0, 0.82, 0.4, 0.7)
 		sb.shadow_size = 8
+	elif suppress_aura_glow and is_stacked_bottom:
+		sb.shadow_size = 0
+		sb.shadow_color = Color(0, 0, 0, 0)
+		sb.set_expand_margin_all(0)
+	elif suppress_aura_glow:
+		sb.shadow_color = Color(0, 0, 0, 0.45)
+		sb.shadow_size = 2
+		sb.shadow_offset = Vector2(0, 2)
+		sb.set_expand_margin_all(0)
 	bg_panel.add_theme_stylebox_override("panel", sb)
 
 func _on_mouse_entered() -> void:

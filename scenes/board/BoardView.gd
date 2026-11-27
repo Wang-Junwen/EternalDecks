@@ -7,8 +7,6 @@ signal return_to_stage_select_requested()
 signal pause_requested()
 
 # 预制体引用
-const PREFAB_NUMBER_CARD := preload("res://scenes/cards/NumberCardView.tscn")
-const PREFAB_ABILITY_CARD := preload("res://scenes/cards/AbilityCardView.tscn")
 const PREFAB_ETERNAL_CARD := preload("res://scenes/cards/EternalCardView.tscn")
 const PREFAB_CARD_SLOT := preload("res://scenes/components/CardSlot.tscn")
 const PREFAB_SEAT_PANEL := preload("res://scenes/components/PlayerSeatPanel.tscn")
@@ -567,7 +565,7 @@ func _refresh_field() -> void:
 				else:
 					if slot_node.current_card_id != cid:
 						var card: CardInstance = st.get_card(cid)
-						var cv := create_card_view_for_instance(card)
+						var cv := CardViewFactory.create_card_view(card, CardViewFactory.DisplayContext.FIELD_SLOT)
 						slot_node.set_card_view(cv, cid)
 
 	_sync_field_slots_width()
@@ -613,17 +611,7 @@ func create_card_view_for_instance(card: CardInstance) -> Control:
 	return _create_card_view(card)
 
 func _create_card_view(card: CardInstance) -> Control:
-	if card == null or card.definition == null:
-		return null
-	var def := card.definition
-	if def.card_type == CardDefinition.CardType.ABILITY:
-		var av: AbilityCardView = PREFAB_ABILITY_CARD.instantiate()
-		av.setup_from_instance(card)
-		return av
-	else:
-		var nv: NumberCardView = PREFAB_NUMBER_CARD.instantiate()
-		nv.setup_from_instance(card)
-		return nv
+	return CardViewFactory.create_card_view(card, CardViewFactory.DisplayContext.INTERACTIVE_HAND)
 
 # -------------------------------------------------------------
 # 事件转发与 Presenter 委托
