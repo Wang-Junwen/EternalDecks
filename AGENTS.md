@@ -55,7 +55,7 @@
 | **03 开发** | `44` | **5** | PRD 或 RCA 完备，依赖前置 blocker 已解除。初始状态打上 `DEV-READY`。 | 开发者自主认领（Assignee 设为自己），状态变更为 `DEV-IN-PROGRESS`；独立 worktree 编码并运行自测；自测绿灯后提交代码与【HANDOFF】提测评论，状态转为 `DEV-REVIEW`。 |
 | **04 QA 验证** | `46` | **3** | 代码已自测完毕，附带提测说明与自测证据。初始状态打上 `QA-READY`。 | QA 自主认领（Assignee 设为 `qa_agent`），状态打上 `QA-IN-PROGRESS`；执行自动化测试与边界打压；输出【QA-REPORT】报告。结论打上 `QA-PASS` 或 `QA-FAIL`。 |
 | **05 产品验收** | `90` | 无限制 | 自动化测试 100% `QA-PASS`，涉及玩家试玩、手感或 UI 体验。 | **受理人必须且仅能指派为 `admin`**，打上 `ADMIN-待验收`；由 Admin 亲自进行实机试玩体验；Admin 打标 `ADMIN-已验收` 或 `ADMIN-验收不通过`。 |
-| **06 已完成** | `47` | 无限制 | 唯一 Done 泳道。Admin 体验已验收（或持有 `ADMIN-无需验收`），代码已安全合入 `master`。 | Coordinator 确认全量测试 100% PASS，**强制清空全部 Assignee**，移入 06 并标记 `done = true`，发布版本归档评论。 |
+| **06 已完成** | `47` | 无限制 | 唯一 Done 泳道。Admin 体验已验收（或持有 `ADMIN-无需验收`），代码已安全合入 `master`。 | Coordinator 确认全量测试 100% PASS，**强制清空全部 Assignee**，移入 06 并标记 `done = true`，发布版本归档评论，并按第七章第 5 条清理该任务的分支与 worktree。 |
 
 ---
 
@@ -202,6 +202,15 @@
      - `tests/bugfix/`：**Bugfixer 专属**，按 Bug ID 归档缺陷靶向防回归测试（`test_bug_<id>_<slug>.gd`，自测参数：`--suite=bugfix`）；
      - `tests/qa/`：**QA 专属**，负责独立验收、端到端对战仿真与极端边界打压套件（自测参数：`--suite=qa`）。
    - 调度器 `tests/run_all_tests.gd` 原生支持分套件独立运行与全量回归。
+5. **封板后清理分支与 worktree**：
+   - 任务移入 `06 已完成` 并 `done = true` 后，由 Coordinator 在同一轮操作中清理该任务关联的全部分支与 worktree（含 `feat/`、`fix/`、`qa/`、`subagent-*`）。
+   - 清理前必须逐项确认：
+     1. 分支已合入 `master`（`git branch --merged master` 可见）；
+     2. 对应 worktree 无未提交改动（`git -C <路径> status --porcelain` 为空），有改动时严禁 `--force`，须先确认改动归属 Agent 已结束工作；
+     3. 同一任务的返工分支（如 `-v2`）若仍有 Agent 在使用，则保留，待其封板后再清理。
+   - 清理顺序：先 `git worktree remove <路径>`，再 `git branch -d <分支>`，最后 `git worktree prune`；若已推送远程，同步 `git push origin --delete <分支>`。
+   - 严禁使用 `git branch -D` 或 `git worktree remove --force` 绕过校验；未合并的分支一律保留并在任务评论中说明原因。
+   - 每周封版巡检时，用 `git branch --merged master` 与 `git worktree list` 抽查残留，发现已封板任务的遗留分支须补清理。
 
 ---
 
