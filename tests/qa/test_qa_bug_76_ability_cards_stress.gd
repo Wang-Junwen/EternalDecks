@@ -442,8 +442,11 @@ func test_qa_76_6_ghost_and_mummy_deck_depletion_stress() -> void:
 
 	var mummy_card := _create_ability_card(state, cur_seat_2, &"QA_MUMMY_1", &"ABILITY_MUMMY", &"C")
 	var cmd_mummy := PlayCardCommand.new(cur_seat_2, mummy_card.instance_id, PlayCardCommand.DestinationType.VORTEX)
-	var ok_mummy := AbilityResolver.resolve_ability(state, cmd_mummy, null)
-	assert_true(ok_mummy, "牌库不足 3 张时木乃伊能力卡解算器平稳执行通过")
+	var res_mummy := engine.execute_command(cmd_mummy)
+	assert_true(res_mummy.is_valid, "牌库不足 3 张时木乃伊能力卡打出必须成功: %s" % res_mummy.error_message)
+	if state.phase == GameState.Phase.AWAITING_MUMMY_DRAW:
+		var step_mummy := engine.execute_command(MummyDrawStepCommand.new(cur_seat_2, cur_seat_2))
+		assert_true(step_mummy.is_valid, "木乃伊剩余 1 张牌分步抽取必须成功: %s" % step_mummy.error_message)
 	assert_true(state.get_player(cur_seat_2).has_card_in_hand(single_card.instance_id), "仅剩的 1 张牌成功抽入手中")
 	assert_true(state.get_player(cur_seat_2).draw_pile.is_empty(), "牌库抽尽清空")
 	assert_true(state.vortex_cards.has(mummy_card.instance_id), "木乃伊卡进入弃牌区")
@@ -508,6 +511,20 @@ func test_qa_76_8_state_invariants_and_container_mutex_stress() -> void:
 
 		var res := engine.execute_command(cmd)
 		assert_true(res.is_valid, "第 %d 轮打出能力卡 %s 必须成功: %s" % [i, ab_id, res.error_message])
+
+		while state.phase == GameState.Phase.AWAITING_MUMMY_DRAW:
+			var target_seat: int = -1
+			for p in state.players:
+				if not p.draw_pile.is_empty():
+					target_seat = p.seat_id
+					break
+			if target_seat == -1:
+				break
+			var step_res := engine.execute_command(MummyDrawStepCommand.new(state.pending_mummy_seat, target_seat))
+			assert_true(step_res.is_valid, "第 %d 轮木乃伊分步抽牌必须成功: %s" % [i, step_res.error_message])
+		if state.phase == GameState.Phase.AWAITING_GHOST_DISCUSSION:
+			var ghost_res := engine.execute_command(EndGhostDiscussionCommand.new(state.pending_ghost_seat))
+			assert_true(ghost_res.is_valid, "第 %d 轮幽灵结束讨论必须成功: %s" % [i, ghost_res.error_message])
 
 		# 核心铁律核验 1: 卡牌唯一存在于 VORTEX，严禁残留在 HAND / RIVER / FIELD
 		var cid: int = ab_card.instance_id
