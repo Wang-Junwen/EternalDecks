@@ -5,65 +5,6 @@ extends RefCounted
 const TerrainCardSlot = preload("res://scenes/components/TerrainCardSlot.gd")
 const CardSlot = preload("res://scenes/components/CardSlot.gd")
 
-const TERRAIN_DISPLAY_CONFIG: Dictionary = {
-	FieldState.TERRAIN_CAMP: {
-		"title": "≠【营地】",
-		"desc": "颜色互斥",
-		"detail": "相邻花色不同",
-		"color": Color(0.3, 0.8, 0.6, 1.0),
-		"bg_color": Color(0.08, 0.18, 0.14, 0.95),
-		"border_color": Color(0.25, 0.68, 0.48, 0.8)
-	},
-	FieldState.TERRAIN_MOUNTAIN: {
-		"title": "▲【山脉】",
-		"desc": "严格递增",
-		"detail": "1 < 2 < 3 < 4",
-		"color": Color(0.85, 0.38, 0.3, 1.0),
-		"bg_color": Color(0.18, 0.11, 0.09, 0.95),
-		"border_color": Color(0.75, 0.35, 0.25, 0.8)
-	},
-	FieldState.TERRAIN_CAVE: {
-		"title": "▼【洞窟】",
-		"desc": "严格递减",
-		"detail": "4 > 3 > 2 > 1",
-		"color": Color(0.3, 0.6, 0.85, 1.0),
-		"bg_color": Color(0.08, 0.14, 0.22, 0.95),
-		"border_color": Color(0.25, 0.52, 0.78, 0.8)
-	},
-	FieldState.TERRAIN_FOREST: {
-		"title": "🌲【森林】",
-		"desc": "相邻非连续",
-		"detail": "数值差 |Δ| ≥ 2",
-		"color": Color(0.22, 0.82, 0.52, 1.0),
-		"bg_color": Color(0.06, 0.19, 0.12, 0.95),
-		"border_color": Color(0.2, 0.75, 0.45, 0.85)
-	},
-	FieldState.TERRAIN_LAKE: {
-		"title": "💧【湖泊】",
-		"desc": "顺时针五色环",
-		"detail": "红➔蓝➔绿➔黄",
-		"color": Color(0.25, 0.75, 0.98, 1.0),
-		"bg_color": Color(0.06, 0.16, 0.24, 0.95),
-		"border_color": Color(0.2, 0.65, 0.92, 0.85)
-	},
-	FieldState.TERRAIN_GRASSLAND: {
-		"title": "🌾【草原】",
-		"desc": "严禁 5 / 6 / 7",
-		"detail": "仅限 1234 / 89",
-		"color": Color(0.92, 0.78, 0.28, 1.0),
-		"bg_color": Color(0.22, 0.18, 0.06, 0.95),
-		"border_color": Color(0.85, 0.7, 0.22, 0.85)
-	},
-	FieldState.TERRAIN_RIVERSIDE: {
-		"title": "🌊【河畔】",
-		"desc": "仅限奇数卡牌",
-		"detail": "1/3/5/7/9 (禁偶)",
-		"color": Color(0.28, 0.88, 0.82, 1.0),
-		"bg_color": Color(0.06, 0.18, 0.19, 0.95),
-		"border_color": Color(0.25, 0.78, 0.72, 0.85)
-	}
-}
-
 var view: BoardView
 var row_terrain_tags: Array[Label] = []
 var rule_explanation_label: Label = null
@@ -82,7 +23,7 @@ func get_row_terrain_name(row: int) -> String:
 	if view == null or view.engine == null or view.engine.get_state() == null or view.engine.get_state().field == null:
 		return ""
 	var t_id: StringName = view.engine.get_state().field.get_row_terrain(row)
-	var cfg: Dictionary = TERRAIN_DISPLAY_CONFIG.get(t_id, {})
+	var cfg: Dictionary = TerrainDatabase.get_display_config(t_id)
 	return cfg.get("title", String(t_id))
 
 func get_row_terrain_deck_count(row: int) -> int:
@@ -102,7 +43,7 @@ func refresh_terrains(state: GameState) -> void:
 
 func on_terrain_changed(row_index: int, new_terrain: StringName, _old_terrain: StringName, remaining_count: int) -> void:
 	var tag_node: Label = get_terrain_tag_node(row_index)
-	var cfg: Dictionary = TERRAIN_DISPLAY_CONFIG.get(new_terrain, {})
+	var cfg: Dictionary = TerrainDatabase.get_display_config(new_terrain)
 	var title: String = cfg.get("title", String(new_terrain))
 	var desc: String = cfg.get("desc", "")
 	
@@ -138,14 +79,16 @@ func update_terrain_tag_display(row: int, terrain_id: StringName, remaining_coun
 				slot.inspect_canceled.connect(view.hide_tooltip)
 		return
 		
-	var cfg: Dictionary = TERRAIN_DISPLAY_CONFIG.get(terrain_id, {
-		"title": "【%s】" % String(terrain_id),
-		"desc": "特殊场地",
-		"detail": "",
-		"color": Color(0.8, 0.85, 0.95),
-		"bg_color": Color(0.12, 0.14, 0.18, 0.95),
-		"border_color": Color(0.4, 0.45, 0.55, 0.8)
-	})
+	var cfg: Dictionary = TerrainDatabase.get_display_config(terrain_id)
+	if cfg.is_empty():
+		cfg = {
+			"title": "【%s】" % String(terrain_id),
+			"desc": "特殊场地",
+			"detail": "",
+			"color": Color(0.8, 0.85, 0.95),
+			"bg_color": Color(0.12, 0.14, 0.18, 0.95),
+			"border_color": Color(0.4, 0.45, 0.55, 0.8)
+		}
 	
 	var title_str: String = cfg.get("title", "")
 	var desc_str: String = cfg.get("desc", "")

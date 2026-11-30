@@ -184,8 +184,8 @@ func _build_stage_cards() -> void:
 	card_nodes.clear()
 
 	# 严格按照官方 6 大关卡标准顺序 A~F 构建
-	var stage_order = CampaignProgress.STAGE_ORDER
-	var meta_dict = CampaignProgress.STAGE_METADATA
+	var stage_order: Array[String] = StageDatabase.get_stage_order()
+	var meta_dict: Dictionary = CampaignProgress.get_all_stage_metadata()
 
 	# 左侧安全缓冲留白 (防止第一张卡片 Hover 放大 1.03x + 16px 光晕贴边被 ScrollContainer 截断)
 	var left_pad := Control.new()
@@ -210,13 +210,15 @@ func _build_stage_cards() -> void:
 			stars = router.save_data.get("stage_stars", {}).get(s_id, 0)
 			turns = router.save_data.get("best_turns", {}).get(s_id, 0)
 			
+		var stage_def: StageDefinition = StageDatabase.get_stage(s_id)
+		var diff_stars: int = stage_def.difficulty_stars if stage_def != null else 1
 		var card: StageCard = PREFAB_STAGE_CARD.instantiate()
 		stage_container.add_child(card)
 		card.setup(
 			s_id,
 			meta.get("title", s_id),
 			meta.get("subtitle", "(Campaign)"),
-			_get_stage_difficulty_stars(s_id),
+			diff_stars,
 			meta.get("target_stars", 4),
 			is_unlocked,
 			stars,
@@ -230,16 +232,6 @@ func _build_stage_cards() -> void:
 	right_pad.custom_minimum_size = Vector2(24, 1)
 	right_pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stage_container.add_child(right_pad)
-
-func _get_stage_difficulty_stars(stage_id: String) -> int:
-	match stage_id:
-		"STAGE_A": return 1
-		"STAGE_B": return 2
-		"STAGE_C": return 3
-		"STAGE_D": return 4
-		"STAGE_E": return 4
-		"STAGE_F": return 5
-		_: return 1
 
 ## 点击关卡卡片交互 (单链路选关流: 点击卡片全域直通 StageBriefingDialog)
 func _on_stage_card_clicked(stage_id: String) -> void:
@@ -271,7 +263,9 @@ func _on_briefing_embark_requested(config: StageRunConfig) -> void:
 	stage_started.emit(selected_stage_id)
 
 func _update_briefing(stage_id: String) -> void:
-	var meta: Dictionary = CampaignProgress.STAGE_METADATA.get(stage_id, {})
+	var meta: Dictionary = CampaignProgress.get_stage_metadata(stage_id)
+	var stage_def: StageDefinition = StageDatabase.get_stage(stage_id)
+	var diff_stars: int = stage_def.difficulty_stars if stage_def != null else 1
 	var is_unlocked := false
 	if router != null:
 		is_unlocked = router.is_stage_unlocked(stage_id)
@@ -285,7 +279,7 @@ func _update_briefing(stage_id: String) -> void:
 			meta.get("title", stage_id),
 			meta.get("description", ""),
 			target_desc,
-			"★".repeat(_get_stage_difficulty_stars(stage_id))
+			"★".repeat(diff_stars)
 		]
 	if start_btn:
 		start_btn.disabled = not is_unlocked

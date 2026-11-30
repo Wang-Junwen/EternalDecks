@@ -131,7 +131,14 @@ func open_for_stage(stage_id: String, p_base_config: StageRunConfig = null) -> v
 
 ## 填充 Stage A~F 真实官方母本数据
 func _populate_stage_intel(stage_id: String) -> void:
-	var info: Dictionary = _get_stage_master_info(stage_id)
+	var stage_def: StageDefinition = StageDatabase.get_stage(stage_id)
+	var info: Dictionary = stage_def.to_briefing_dict() if stage_def != null else {
+		"title": stage_id,
+		"lore": "神秘的未勘探战役领域。",
+		"objective": "达成关卡指定目标以获胜",
+		"eternals": "未知永恒者阵营",
+		"mechanics": "标准战场规则"
+	}
 	
 	if stage_title_label:
 		stage_title_label.text = "⚔ 关卡战备与出征指挥台 - 【%s: %s】" % [stage_id, info.get("title", "")]
@@ -268,63 +275,3 @@ func close_dialog() -> void:
 		visible = false
 		closed.emit()
 	)
-
-## 获取官方说明书母本真理数据
-func _get_stage_master_info(stage_id: String) -> Dictionary:
-	match stage_id:
-		"STAGE_A":
-			return {
-				"title": "自然之星 (Nature Star)",
-				"lore": "探险者为探寻人类寿命缩短之谜，前往永恒世界，与永恒者产生羁绊并复苏沉睡的生命能量。广袤的自然之地，生命循环的起点。",
-				"objective": "夺取 4 颗黄金星星 (全场共有 6 大夺星途径，达成任 4 项即获胜)",
-				"eternals": "• 上层：A 组永恒者 (凤凰/美人鱼/国王/妖精 随机 3 位)\n• 中层：B 组永恒者 (幽灵/骷髅/女巫/吸血鬼 随机 3 位)\n• 下层：C 组永恒者 (美杜莎/米诺陶/克拉肯/木乃伊 随机 3 位)",
-				"mechanics": "• 基础三行地形：上层山脉(升序) / 中层洞穴(降序) / 下层营地(相邻异色异数)\n• A组专属能力卡打到关卡板块，满 3 张得星\n• 第 4 回清行触发强大清行奖励 (上层营地卡/中层回心/下层得星)"
-			}
-		"STAGE_B":
-			return {
-				"title": "幽灵镇 (Ghost Town)",
-				"lore": "解开秘密的钥匙。阴森废弃的古镇，迷途的幽灵等待解脱与救赎。",
-				"objective": "收集 4 把钥匙 (唤醒全部 4 位 B 组永恒者，每复苏 1 位得 1 把钥匙)",
-				"eternals": "• 上层：B 组全部 4 位永恒者 (幽灵、骷髅、女巫、吸血鬼)\n• 中层：C 组永恒者 (随机 3 位)\n• 下层：A 组永恒者 (随机 3 位)",
-				"mechanics": "• 星星机制转变：获得星星转为即时奖励 (摸取专属紫色星星卡)\n• 场地轮换：下层引入动态场地牌堆，清行即更迭规则\n• 故事模式救猫：心爱的黑猫被困上层第 4 格等待救援"
-			}
-		"STAGE_C":
-			return {
-				"title": "迷宫 (Labyrinth)",
-				"lore": "逃离迷宫。错综复杂的古代迷宫，解开谜题方能逃出生天。",
-				"objective": "收集 4 把钥匙 (全队协力解开 4 张迷宫谜题卡牌 Puzzle Cards)",
-				"eternals": "• 上层：C 组永恒者 (美杜莎/米诺陶/克拉肯/木乃伊 随机 3 位)\n• 中层：A 组永恒者 (随机 3 位)\n• 下层：B 组永恒者 (随机 3 位)",
-				"mechanics": "• 谜题卡牌机制：关卡卡槽翻开谜题卡，达成指定颜色/数字组合解开谜题\n• 双动态场地：中层与下层均由场地卡堆覆盖，迷宫地形多变"
-			}
-		"STAGE_D":
-			return {
-				"title": "守门人 (Gate Keeper)",
-				"lore": "与守门人战斗。通往禁断圣域的大门，巍峨守门人阻断去路。",
-				"objective": "收集 4 把钥匙 (与守门人激烈交锋，将其生命值削减至 0)",
-				"eternals": "• 上层：D 组永恒者与守门人专属牌库\n• 中层：B 组永恒者 (随机 3 位)\n• 下层：C 组永恒者 (随机 3 位)",
-				"mechanics": "• 守门人血槽：打出指定克制卡牌或供奉宝石造成伤害\n• 压制诅咒：守门人定期释放全场灵压诅咒，心心消耗加剧"
-			}
-		"STAGE_E":
-			return {
-				"title": "寂静 (Silent)",
-				"lore": "一场寂静的试炼。无声虚空，彻底切断语言沟通的默契极限挑战。",
-				"objective": "收集 4 把钥匙 (每位探险者/魔像各自达成特化专属任务卡)",
-				"eternals": "• 上层：E 组随机永恒者\n• 中层：B 组永恒者 (随机 3 位)\n• 下层：C 组永恒者 (随机 3 位)",
-				"mechanics": "• 绝对静默：严禁打字/沟通标记，仅凭推演协同\n• 任务牌分配：每位席位获得私密任务卡，完成后点亮专属钥匙"
-			}
-		"STAGE_F":
-			return {
-				"title": "龙之复苏 (Dragon Awakening)",
-				"lore": "见证神龙复苏。永恒世界的终极真相，生命龙蛋破壳涅槃。",
-				"objective": "收集 4 把钥匙 (复合多元史诗目标，激活龙蛋图腾见证龙之复苏)",
-				"eternals": "• 上层：龙族永恒者神像与古龙之卵\n• 中层：全组别精英永恒者\n• 下层：远古神圣遗迹",
-				"mechanics": "• 龙蛋孵化能量环：汇聚 5 色至纯能量喂养龙蛋\n• 终极生命循环：全场高频诅咒与高阶宝石合成交织"
-			}
-		_:
-			return {
-				"title": stage_id,
-				"lore": "神秘的未勘探战役领域。",
-				"objective": "达成关卡指定目标以获胜",
-				"eternals": "未知永恒者阵营",
-				"mechanics": "标准战场规则"
-			}
