@@ -211,7 +211,7 @@ static func perform_eternal_revival(
 				state,
 				card_id,
 				CardInstance.Zone.PLAYER_DECK,
-				{"seat_id": triggering_seat, "at_bottom": true}
+				ZoneMoveArgs.for_deck(triggering_seat, true)
 			)
 		et.exclusive_deck.clear()
 
@@ -345,7 +345,7 @@ static func _handle_river_check(
 					state,
 					drawn_card_id,
 					CardInstance.Zone.PLAYER_HAND,
-					{"seat_id": triggering_seat}
+					ZoneMoveArgs.for_hand(triggering_seat)
 				)
 				if events_hub:
 					events_hub.river_bonus_triggered.emit(triggering_seat, drawn_card_id)
@@ -390,7 +390,7 @@ static func _resolve_play_camp_reward(
 		state,
 		camp_card_id,
 		CardInstance.Zone.FIELD,
-		{"row": target_row, "slot": empty_slot}
+		ZoneMoveArgs.for_field(target_row, empty_slot)
 	)
 	if not ok:
 		return false
@@ -451,7 +451,7 @@ static func _resolve_mummy_draw_step(
 		state,
 		drawn_card_id,
 		CardInstance.Zone.PLAYER_HAND,
-		{"seat_id": state.pending_mummy_seat}
+		ZoneMoveArgs.for_hand(state.pending_mummy_seat)
 	)
 	if not move_ok:
 		return false

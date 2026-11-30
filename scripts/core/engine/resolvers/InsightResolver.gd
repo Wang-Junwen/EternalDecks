@@ -25,7 +25,7 @@ static func resolve(
 		state,
 		card_id,
 		CardInstance.Zone.PLAYER_HAND,
-		{"seat_id": cmd.seat_id}
+		ZoneMoveArgs.for_hand(cmd.seat_id)
 	)
 
 	return ok

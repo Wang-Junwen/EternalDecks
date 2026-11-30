@@ -358,9 +358,9 @@ func test_e2e_scene_4_workshop_highlight_stage2_lock_cancel_and_geometry() -> vo
 	await _wait_frames(2)
 
 	var signal_capture := {"has_recipe_key": false, "recipe": &""}
-	sm.state_changed.connect(func(_st_enum: InputStateMachine.State, ctx: Dictionary):
-		signal_capture["has_recipe_key"] = ctx.has("recipe")
-		signal_capture["recipe"] = ctx.get("recipe", &"")
+	sm.state_changed.connect(func(_st_enum: InputStateMachine.State, ctx: StateChangeContext):
+		signal_capture["has_recipe_key"] = (ctx != null and ctx.recipe != &"")
+		signal_capture["recipe"] = ctx.recipe if ctx != null else &""
 	)
 
 	# 4.1 逐一点击多个可用配方按钮，校验 state_changed("recipe") 与工坊高亮 100% 同步

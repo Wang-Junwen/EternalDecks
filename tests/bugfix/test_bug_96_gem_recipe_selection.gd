@@ -172,9 +172,9 @@ func test_state_changed_recipe_key_and_workshop_highlight_and_stage2_lock() -> v
 
 	var sm: InputStateMachine = board.state_machine
 	var last_ctx := {"recipe": &""}
-	sm.state_changed.connect(func(_st_enum: InputStateMachine.State, ctx: Dictionary):
-		if ctx.has("recipe"):
-			last_ctx["recipe"] = ctx["recipe"]
+	sm.state_changed.connect(func(_st_enum: InputStateMachine.State, ctx: StateChangeContext):
+		if ctx != null and ctx.recipe != &"":
+			last_ctx["recipe"] = ctx.recipe
 	)
 
 	# 点击具体配方按钮 RECIPE_2，验证信号上下文与工坊按钮高亮联动

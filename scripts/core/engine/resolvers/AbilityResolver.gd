@@ -165,7 +165,7 @@ static func _resolve_kraken_ability(
 			state,
 			cid,
 			CardInstance.Zone.PLAYER_HAND,
-			{"seat_id": cmd.seat_id}
+			ZoneMoveArgs.for_hand(cmd.seat_id)
 		)
 
 	return true
@@ -201,7 +201,7 @@ static func _resolve_medusa_ability(
 			state,
 			target_r_card,
 			CardInstance.Zone.ETERNAL_POOL,
-			{"is_rare_deck": true}
+			ZoneMoveArgs.for_rare_deck()
 		)
 
 	return true
@@ -221,7 +221,7 @@ static func _resolve_ghost_ability(
 					state,
 					cid,
 					CardInstance.Zone.PLAYER_HAND,
-					{"seat_id": p.seat_id}
+					ZoneMoveArgs.for_hand(p.seat_id)
 				)
 				drawn_by_seat[p.seat_id] = cid
 			else:
@@ -256,7 +256,7 @@ static func _resolve_mummy_ability(
 					state,
 					cid,
 					CardInstance.Zone.PLAYER_HAND,
-					{"seat_id": cmd.seat_id}
+					ZoneMoveArgs.for_hand(cmd.seat_id)
 				)
 				drawn_count += 1
 				if drawn_count >= total_to_draw:
@@ -275,7 +275,7 @@ static func _resolve_mummy_ability(
 						state,
 						cid,
 						CardInstance.Zone.PLAYER_HAND,
-						{"seat_id": cmd.seat_id}
+						ZoneMoveArgs.for_hand(cmd.seat_id)
 					)
 					drawn_count += 1
 		return true
@@ -324,7 +324,7 @@ static func resolve_minotaur_swap(
 		state,
 		target_card_id,
 		CardInstance.Zone.PLAYER_HAND,
-		{"seat_id": cmd.seat_id}
+		ZoneMoveArgs.for_hand(cmd.seat_id)
 	)
 	if not take_back_ok:
 		return false
@@ -334,7 +334,7 @@ static func resolve_minotaur_swap(
 		state,
 		cmd.card_instance_id,
 		CardInstance.Zone.FIELD,
-		{"row": row, "slot": slot}
+		ZoneMoveArgs.for_field(row, slot)
 	)
 	if not place_mino_ok:
 		return false

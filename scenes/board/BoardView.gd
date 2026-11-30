@@ -892,7 +892,7 @@ func _sync_camp_reward_guidance() -> void:
 # -------------------------------------------------------------
 # 状态机信号响应
 # -------------------------------------------------------------
-func _on_highlight_slots_requested(legal_slots: Array) -> void:
+func _on_highlight_slots_requested(legal_slots: Array[SlotRef]) -> void:
 	# Task #81 防冲刷守卫：处于营地奖励卡待放置阶段时，阻断 cancel_to_idle() 等空高亮信号抹除营地目标槽高亮
 	if engine != null and engine.get_state() != null and engine.get_state().phase == GameState.Phase.AWAITING_CAMP_REWARD_TARGET:
 		_sync_camp_reward_guidance()
@@ -906,21 +906,22 @@ func _on_highlight_slots_requested(legal_slots: Array) -> void:
 		
 	var stage_legal := false
 	var vortex_legal := false
-	for slot_info in legal_slots:
-		if slot_info is Dictionary:
-			if slot_info.get("is_stage_zone", false) == true:
-				stage_legal = true
-			if slot_info.get("is_vortex", false) == true:
-				vortex_legal = true
-			var is_riv: bool = slot_info.get("is_river", false)
-			var r: int = slot_info.get("row", -1)
-			var s: int = slot_info.get("slot", -1)
-			if is_riv:
-				if s >= 0 and s < river_slot_nodes.size() and s < 5:
-					river_slot_nodes[s].set_legal(true)
-			elif not slot_info.get("is_stage_zone", false) and not slot_info.get("is_vortex", false):
-				if r >= 0 and r < field_slot_nodes.size() and s >= 0 and s < field_slot_nodes[r].size():
-					field_slot_nodes[r][s].set_legal(true)
+	for slot_info: SlotRef in legal_slots:
+		if slot_info == null:
+			continue
+		if slot_info.is_stage_zone:
+			stage_legal = true
+		if slot_info.is_vortex:
+			vortex_legal = true
+		var is_riv: bool = slot_info.is_river
+		var r: int = slot_info.row
+		var s: int = slot_info.slot
+		if is_riv:
+			if s >= 0 and s < river_slot_nodes.size() and s < 5:
+				river_slot_nodes[s].set_legal(true)
+		elif not slot_info.is_stage_zone and not slot_info.is_vortex:
+			if r >= 0 and r < field_slot_nodes.size() and s >= 0 and s < field_slot_nodes[r].size():
+				field_slot_nodes[r][s].set_legal(true)
 
 	if stage_ability_slot:
 		stage_ability_slot.set_legal(stage_legal)
@@ -972,7 +973,7 @@ func on_feedback_updated(text: String, is_warning: bool) -> void:
 		rule_explanation_label.text = text
 		rule_explanation_label.add_theme_color_override("font_color", Color(1.0, 0.4, 0.4) if is_warning else Color(0.9, 0.9, 0.9))
 
-func _on_state_changed(new_state: InputStateMachine.State, context: Dictionary) -> void:
+func _on_state_changed(new_state: InputStateMachine.State, context: StateChangeContext) -> void:
 	if btn_mode_play:
 		btn_mode_play.modulate = Color(1.2, 1.2, 1.0) if new_state == InputStateMachine.State.PLAY_MODE else Color.WHITE
 	if btn_mode_craft:
@@ -986,14 +987,15 @@ func _on_state_changed(new_state: InputStateMachine.State, context: Dictionary) 
 	if btn_confirm_craft:
 		btn_confirm_craft.visible = (new_state == InputStateMachine.State.CRAFT_MODE)
 
-	var selected_card_id: int = context.get("selected_card_id", -1)
-	var selected_cards: Array = context.get("selected_cards", [])
-	var craft_cards: Array = context.get("selected_cards", [])
-	var give_card_id: int = context.get("give_card_id", -1)
-	var extra_card_id: int = context.get("extra_discard", -1)
-	var active_recipe: StringName = context.get("recipe", &"")
-	var target_seat: int = context.get("target_seat", -1)
-	var craft_stage: int = context.get("craft_stage", 1)
+	var ctx: StateChangeContext = context if context != null else StateChangeContext.empty()
+	var selected_card_id: int = ctx.selected_card_id
+	var selected_cards: Array[int] = ctx.selected_cards
+	var craft_cards: Array[int] = ctx.selected_cards
+	var give_card_id: int = ctx.give_card_id
+	var extra_card_id: int = ctx.extra_discard
+	var active_recipe: StringName = ctx.recipe
+	var target_seat: int = ctx.target_seat
+	var craft_stage: int = ctx.craft_stage
 
 	for cid in hand_card_nodes:
 		var node = hand_card_nodes[cid]
@@ -1027,10 +1029,10 @@ func _on_state_changed(new_state: InputStateMachine.State, context: Dictionary) 
 				tname = target_player.seat_name
 		give_target_label.text = "接收席位: %s" % tname
 
-	var target_slot: int = context.get("target_slot", -1)
+	var target_slot: int = ctx.target_slot
 	if revival_area and is_instance_valid(revival_area):
 		var is_craft: bool = (new_state == InputStateMachine.State.CRAFT_MODE)
-		var is_witch_eternal: bool = (new_state == InputStateMachine.State.ABILITY_TARGET_MODE and context.get("ability_id", &"") == &"ABILITY_WITCH" and context.get("step", "") == "SELECT_ETERNAL")
+		var is_witch_eternal: bool = (new_state == InputStateMachine.State.ABILITY_TARGET_MODE and ctx.ability_id == &"ABILITY_WITCH" and ctx.ability_step == &"SELECT_ETERNAL")
 		revival_area.update_craft_selection(is_craft or is_witch_eternal, target_slot, 2 if is_witch_eternal else craft_stage)
 
 func _on_slot_clicked(row: int, slot: int, is_river: bool) -> void:

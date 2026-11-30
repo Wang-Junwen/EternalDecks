@@ -37,8 +37,8 @@ var target_stars: int = 4          # 胜利所需目标星星数 (4 颗)
 var total_available_stars: int = 6 # 关卡可获得星星总数 (6 颗)
 var randomize_eternals: bool = false # 是否使用 4 面骰随机剔除永恒者 (4 选 3)
 
-# 各席位专属配置列表 (Array[Dictionary]，包含 name, hand_limit, insight_tokens, primary_color)
-var seat_configs: Array = []
+# 各席位专属配置列表 (Array[SeatConfig])
+var seat_configs: Array[SeatConfig] = []
 
 func _init() -> void:
 	game_mode = GameMode.SOLO_GOLEMS
@@ -57,7 +57,7 @@ func _init() -> void:
 	dynamic_terrain_bottom = false
 	target_stars = 4
 	total_available_stars = 6
-	seat_configs = []
+	seat_configs.clear()
 	recalculate_parameters()
 
 ## 重新计算难度与人数模式的联合参数
@@ -137,29 +137,11 @@ static func create_solo_golems(
 	cfg.main_seat_hand_limit = 3
 	cfg.sub_seat_hand_limit = 2
 	cfg.recalculate_parameters()
-	cfg.seat_configs = [
-		{
-			"seat_id": 0,
-			"name": "Golem A (主要魔像)",
-			"hand_limit": 3,
-			"insight_tokens": 2,
-			"color": CardDefinition.CardColor.RED
-		},
-		{
-			"seat_id": 1,
-			"name": "Golem B (次要魔像)",
-			"hand_limit": 2,
-			"insight_tokens": 2,
-			"color": CardDefinition.CardColor.BLUE
-		},
-		{
-			"seat_id": 2,
-			"name": "Golem C (次要魔像)",
-			"hand_limit": 2,
-			"insight_tokens": 2,
-			"color": CardDefinition.CardColor.GREEN
-		}
-	]
+	cfg.seat_configs.assign([
+		SeatConfig.create(0, "Golem A (主要魔像)", 3, 2, CardDefinition.CardColor.RED),
+		SeatConfig.create(1, "Golem B (次要魔像)", 2, 2, CardDefinition.CardColor.BLUE),
+		SeatConfig.create(2, "Golem C (次要魔像)", 2, 2, CardDefinition.CardColor.GREEN)
+	])
 	return cfg
 
 # 创建本地多人合作配置 (支持 2、3、4 人局与四级难度)
@@ -181,81 +163,25 @@ static func create_multiplayer(
 	match count:
 		2:
 			# 2 人局: 7 张牌库 (主色 5 张 + 第二副颜色随机 2 张垫底，其余 3 张移出), 标准 8 颗宝石
-			cfg.seat_configs = [
-				{
-					"seat_id": 0,
-					"name": "Player 1",
-					"hand_limit": 3,
-					"insight_tokens": 0,
-					"color": CardDefinition.CardColor.RED,
-					"secondary_color": CardDefinition.CardColor.GREEN
-				},
-				{
-					"seat_id": 1,
-					"name": "Player 2",
-					"hand_limit": 3,
-					"insight_tokens": 0,
-					"color": CardDefinition.CardColor.BLUE,
-					"secondary_color": CardDefinition.CardColor.YELLOW
-				}
-			]
+			cfg.seat_configs.assign([
+				SeatConfig.create(0, "Player 1", 3, 0, CardDefinition.CardColor.RED, CardDefinition.CardColor.GREEN),
+				SeatConfig.create(1, "Player 2", 3, 0, CardDefinition.CardColor.BLUE, CardDefinition.CardColor.YELLOW)
+			])
 		3:
 			# 3 人局: 各 5 张单色起始牌, 3 人宝石板块 (共 6 颗宝石，防牌库枯竭)
-			cfg.seat_configs = [
-				{
-					"seat_id": 0,
-					"name": "Player 1",
-					"hand_limit": 3,
-					"insight_tokens": 0,
-					"color": CardDefinition.CardColor.RED
-				},
-				{
-					"seat_id": 1,
-					"name": "Player 2",
-					"hand_limit": 3,
-					"insight_tokens": 0,
-					"color": CardDefinition.CardColor.BLUE
-				},
-				{
-					"seat_id": 2,
-					"name": "Player 3",
-					"hand_limit": 3,
-					"insight_tokens": 0,
-					"color": CardDefinition.CardColor.GREEN
-				}
-			]
+			cfg.seat_configs.assign([
+				SeatConfig.create(0, "Player 1", 3, 0, CardDefinition.CardColor.RED),
+				SeatConfig.create(1, "Player 2", 3, 0, CardDefinition.CardColor.BLUE),
+				SeatConfig.create(2, "Player 3", 3, 0, CardDefinition.CardColor.GREEN)
+			])
 		4:
 			# 4 人局: 4 副颜色全开各 5 张 (红、蓝、绿、黄), 标准 8 颗宝石
-			cfg.seat_configs = [
-				{
-					"seat_id": 0,
-					"name": "Player 1",
-					"hand_limit": 3,
-					"insight_tokens": 0,
-					"color": CardDefinition.CardColor.RED
-				},
-				{
-					"seat_id": 1,
-					"name": "Player 2",
-					"hand_limit": 3,
-					"insight_tokens": 0,
-					"color": CardDefinition.CardColor.BLUE
-				},
-				{
-					"seat_id": 2,
-					"name": "Player 3",
-					"hand_limit": 3,
-					"insight_tokens": 0,
-					"color": CardDefinition.CardColor.GREEN
-				},
-				{
-					"seat_id": 3,
-					"name": "Player 4",
-					"hand_limit": 3,
-					"insight_tokens": 0,
-					"color": CardDefinition.CardColor.YELLOW
-				}
-			]
+			cfg.seat_configs.assign([
+				SeatConfig.create(0, "Player 1", 3, 0, CardDefinition.CardColor.RED),
+				SeatConfig.create(1, "Player 2", 3, 0, CardDefinition.CardColor.BLUE),
+				SeatConfig.create(2, "Player 3", 3, 0, CardDefinition.CardColor.GREEN),
+				SeatConfig.create(3, "Player 4", 3, 0, CardDefinition.CardColor.YELLOW)
+			])
 
 	return cfg
 
@@ -311,6 +237,10 @@ static func parse_difficulty(val: Variant) -> Difficulty:
 
 ## 序列化字典
 func to_dict() -> Dictionary:
+	var serialized_seats: Array[Dictionary] = []
+	for s_cfg in seat_configs:
+		if s_cfg != null:
+			serialized_seats.append(s_cfg.to_dict())
 	return {
 		"game_mode": int(game_mode),
 		"difficulty": int(difficulty),
@@ -329,7 +259,7 @@ func to_dict() -> Dictionary:
 		"dynamic_terrain_bottom": dynamic_terrain_bottom,
 		"target_stars": target_stars,
 		"total_available_stars": total_available_stars,
-		"seat_configs": seat_configs.duplicate(true)
+		"seat_configs": serialized_seats
 	}
 
 ## 从字典还原
@@ -344,6 +274,13 @@ static func from_dict(data: Dictionary) -> StageRunConfig:
 	cfg.sub_seat_hand_limit = data.get("sub_seat_hand_limit", 2)
 	cfg.target_stars = data.get("target_stars", 4)
 	cfg.total_available_stars = data.get("total_available_stars", 6)
-	cfg.seat_configs = data.get("seat_configs", [])
+	var raw_seats: Array = data.get("seat_configs", [])
+	var typed_seats: Array[SeatConfig] = []
+	for item in raw_seats:
+		if item is SeatConfig:
+			typed_seats.append((item as SeatConfig).duplicate_config())
+		elif item is Dictionary:
+			typed_seats.append(SeatConfig.from_dict(item as Dictionary))
+	cfg.seat_configs = typed_seats
 	cfg.recalculate_parameters()
 	return cfg
