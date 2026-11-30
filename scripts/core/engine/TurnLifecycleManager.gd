@@ -262,7 +262,7 @@ func _replenish_hand(seat_id: int) -> void:
 			state,
 			card_id,
 			CardInstance.Zone.PLAYER_HAND,
-			{"seat_id": seat_id}
+			ZoneMoveArgs.for_hand(seat_id)
 		)
 		drawn_count += 1
 		needed -= 1

@@ -14,8 +14,8 @@ enum State {
 	ABILITY_TARGET_MODE
 }
 
-signal state_changed(new_state: State, context: Dictionary)
-signal highlight_slots_requested(legal_slots: Array) # Array[{row: int, slot: int, is_river: bool}]
+signal state_changed(new_state: State, context: StateChangeContext)
+signal highlight_slots_requested(legal_slots: Array[SlotRef])
 signal feedback_updated(text: String, is_warning: bool)
 signal action_executed(cmd: GameCommand, result: ValidationResult)
 
@@ -86,8 +86,8 @@ func cancel_to_idle() -> void:
 	pending_ability_targets.clear()
 	pending_ability_shrine_slot = -1
 	
-	highlight_slots_requested.emit([])
-	state_changed.emit(current_state, {})
+	_emit_empty_highlights()
+	state_changed.emit(current_state, StateChangeContext.empty())
 	hand_selection_updated.emit([])
 	
 	if engine != null and engine.get_state() != null:
@@ -152,11 +152,8 @@ func cancel_action() -> void:
 	selected_hand_cards = preserved_cards
 	selected_hand_card_id = preserved_cards[-1] if not preserved_cards.is_empty() else -1
 	
-	highlight_slots_requested.emit([])
-	state_changed.emit(current_state, {
-		"selected_cards": selected_hand_cards,
-		"selected_card_id": selected_hand_card_id
-	})
+	_emit_empty_highlights()
+	state_changed.emit(current_state, StateChangeContext.for_idle_preserved(selected_hand_cards, selected_hand_card_id))
 	hand_selection_updated.emit(selected_hand_cards)
 	
 	if engine != null and engine.get_state() != null:
@@ -228,15 +225,15 @@ func on_hand_card_clicked(instance_id: int) -> void:
 			selected_hand_card_id = selected_craft_cards[-1] if not selected_craft_cards.is_empty() else -1
 			hand_selection_updated.emit(selected_craft_cards)
 			
-			state_changed.emit(current_state, {
-				"selected_cards": selected_craft_cards,
-				"recipe": selected_craft_recipe,
-				"appease": selected_appease_curse,
-				"target_slot": selected_craft_shrine_slot,
-				"target_eternal": selected_craft_eternal_id,
-				"craft_stage": craft_stage,
-				"is_locked": is_consecration_locked
-			})
+			state_changed.emit(current_state, StateChangeContext.for_craft(
+				selected_craft_cards,
+				selected_craft_recipe,
+				selected_appease_curse,
+				selected_craft_shrine_slot,
+				selected_craft_eternal_id,
+				craft_stage,
+				is_consecration_locked
+			))
 			_update_craft_mode_feedback()
 			
 		State.GIVE_MODE:
@@ -253,11 +250,11 @@ func on_hand_card_clicked(instance_id: int) -> void:
 				selected_hand_cards = [selected_hand_card_id]
 				
 			hand_selection_updated.emit(selected_hand_cards)
-			state_changed.emit(current_state, {
-				"give_card_id": selected_hand_card_id,
-				"target_seat": selected_give_target_seat,
-				"extra_discard": selected_give_extra_card
-			})
+			state_changed.emit(current_state, StateChangeContext.for_give(
+				selected_hand_card_id,
+				selected_give_target_seat,
+				selected_give_extra_card
+			))
 			_update_give_mode_feedback()
 			_emit_give_target_highlights()
 
@@ -373,8 +370,8 @@ func play_card_to_vortex(card_id: int = -1) -> void:
 		pending_ability_card_id = target_card_id
 		pending_ability_recipe = &""
 		pending_ability_shrine_slot = -1
-		highlight_slots_requested.emit([])
-		state_changed.emit(current_state, {"ability_id": &"ABILITY_WITCH", "step": "SELECT_RECIPE"})
+		_emit_empty_highlights()
+		state_changed.emit(current_state, StateChangeContext.for_ability(&"ABILITY_WITCH", &"SELECT_RECIPE"))
 		feedback_updated.emit("【女巫炼金秘药】请先在左侧宝石工坊点击选择 1 个未用配方（配方 1~7）！", false)
 		return
 
@@ -389,7 +386,7 @@ func play_card_to_vortex(card_id: int = -1) -> void:
 		pending_ability_card_id = target_card_id
 		pending_ability_targets.clear()
 		_emit_kraken_river_highlights(st)
-		state_changed.emit(current_state, {"ability_id": &"ABILITY_KRAKEN", "max_take": max_take, "selected": []})
+		state_changed.emit(current_state, StateChangeContext.for_ability(&"ABILITY_KRAKEN", &"", &"", 1, max_take))
 		feedback_updated.emit("【克拉肯深渊捞取】请点击生命之河中的卡牌进行选择（需选 %d 张，已选 0/%d）" % [max_take, max_take], false)
 		return
 
@@ -407,8 +404,8 @@ func play_card_to_vortex(card_id: int = -1) -> void:
 		current_state = State.ABILITY_TARGET_MODE
 		pending_ability_id = &"ABILITY_MEDUSA"
 		pending_ability_card_id = target_card_id
-		highlight_slots_requested.emit([])
-		state_changed.emit(current_state, {"ability_id": &"ABILITY_MEDUSA"})
+		_emit_empty_highlights()
+		state_changed.emit(current_state, StateChangeContext.for_ability(&"ABILITY_MEDUSA"))
 		ability_vortex_inspect_requested.emit(&"ABILITY_MEDUSA", target_card_id)
 		feedback_updated.emit("【美杜莎石化之眸】请在弃牌区视窗中点选 1 张要放回河流的稀有 R 牌！", false)
 		return
@@ -427,11 +424,11 @@ func play_card_to_vortex(card_id: int = -1) -> void:
 		feedback_updated.emit("打入弃牌区失败: " + err_msg, true)
 
 func _emit_kraken_river_highlights(st: GameState) -> void:
-	var slots: Array[Dictionary] = []
+	var slots: Array[SlotRef] = []
 	for i in range(mini(st.river_cards.size(), 5)):
 		var cid := st.river_cards[i]
 		if not pending_ability_targets.has(cid):
-			slots.append({"row": -1, "slot": i, "is_river": true, "is_stage_zone": false})
+			slots.append(SlotRef.river(i))
 	highlight_slots_requested.emit(slots)
 
 func _handle_kraken_river_slot_click(slot_idx: int) -> void:
@@ -457,7 +454,7 @@ func _handle_kraken_river_slot_click(slot_idx: int) -> void:
 			cancel_to_idle()
 	else:
 		_emit_kraken_river_highlights(st)
-		state_changed.emit(current_state, {"ability_id": &"ABILITY_KRAKEN", "max_take": max_take, "selected": pending_ability_targets})
+		state_changed.emit(current_state, StateChangeContext.for_ability(&"ABILITY_KRAKEN", &"", &"", 1, max_take, pending_ability_targets))
 		feedback_updated.emit("【克拉肯深渊捞取】已选 %d/%d 张，请继续点击生命之河中的下一张牌！" % [pending_ability_targets.size(), max_take], false)
 
 func select_witch_recipe(recipe_id: StringName) -> void:
@@ -475,12 +472,7 @@ func select_witch_recipe(recipe_id: StringName) -> void:
 		feedback_updated.emit("该配方本局已消耗，请选择其他可用配方（1~7）！", true)
 		return
 	pending_ability_recipe = recipe_id
-	state_changed.emit(current_state, {
-		"ability_id": &"ABILITY_WITCH",
-		"step": "SELECT_ETERNAL",
-		"recipe": recipe_id,
-		"craft_stage": 2
-	})
+	state_changed.emit(current_state, StateChangeContext.for_ability(&"ABILITY_WITCH", &"SELECT_ETERNAL", recipe_id, 2))
 	feedback_updated.emit("【女巫炼金】已选定配方！请点击顶部神殿选择 1 位被诅咒的永恒者完成免费解咒！", false)
 
 func select_witch_target_eternal(slot_index: int, eternal_id: StringName) -> void:
@@ -621,17 +613,17 @@ func start_craft_mode(recipe: StringName = &"") -> void:
 		selected_craft_eternal_id = st.revival_shrine[0]
 		selected_appease_curse = selected_craft_eternal_id
 	
-	highlight_slots_requested.emit([])
+	_emit_empty_highlights()
 	hand_selection_updated.emit(selected_craft_cards)
-	state_changed.emit(current_state, {
-		"selected_cards": selected_craft_cards,
-		"recipe": selected_craft_recipe,
-		"appease": selected_appease_curse,
-		"target_slot": selected_craft_shrine_slot,
-		"target_eternal": selected_craft_eternal_id,
-		"craft_stage": craft_stage,
-		"is_locked": is_consecration_locked
-	})
+	state_changed.emit(current_state, StateChangeContext.for_craft(
+		selected_craft_cards,
+		selected_craft_recipe,
+		selected_appease_curse,
+		selected_craft_shrine_slot,
+		selected_craft_eternal_id,
+		craft_stage,
+		is_consecration_locked
+	))
 	_update_craft_mode_feedback()
 
 # 玩家在制宝模式下显式选择/点击供奉解咒目标神座 (支持 Stage 1 与 Stage 2 闭环)
@@ -642,15 +634,15 @@ func select_craft_target_eternal(slot_index: int, eternal_id: StringName) -> voi
 	selected_craft_eternal_id = eternal_id
 	selected_appease_curse = eternal_id
 	
-	state_changed.emit(current_state, {
-		"selected_cards": selected_craft_cards,
-		"recipe": selected_craft_recipe,
-		"target_slot": selected_craft_shrine_slot,
-		"target_eternal": selected_craft_eternal_id,
-		"appease": selected_appease_curse,
-		"craft_stage": craft_stage,
-		"is_locked": is_consecration_locked
-	})
+	state_changed.emit(current_state, StateChangeContext.for_craft(
+		selected_craft_cards,
+		selected_craft_recipe,
+		selected_appease_curse,
+		selected_craft_shrine_slot,
+		selected_craft_eternal_id,
+		craft_stage,
+		is_consecration_locked
+	))
 	_update_craft_mode_feedback()
 	
 	# PRD Task #80: 若已在 Stage 2 锁定态，玩家点击神明即完成供奉解咒！
@@ -672,15 +664,15 @@ func set_craft_parameters(recipe: StringName, appease_curse: StringName = &"") -
 		var removed = selected_craft_cards.pop_back()
 		selected_hand_cards.erase(removed)
 		
-	state_changed.emit(current_state, {
-		"selected_cards": selected_craft_cards,
-		"recipe": selected_craft_recipe,
-		"target_slot": selected_craft_shrine_slot,
-		"target_eternal": selected_craft_eternal_id,
-		"appease": selected_appease_curse,
-		"craft_stage": craft_stage,
-		"is_locked": is_consecration_locked
-	})
+	state_changed.emit(current_state, StateChangeContext.for_craft(
+		selected_craft_cards,
+		selected_craft_recipe,
+		selected_appease_curse,
+		selected_craft_shrine_slot,
+		selected_craft_eternal_id,
+		craft_stage,
+		is_consecration_locked
+	))
 	_update_craft_mode_feedback()
 
 # 统一提交当前激活状态对应的行动 (BUG-031)
@@ -735,13 +727,16 @@ func confirm_craft_jewel() -> void:
 				available_eternals.append(et_id)
 				
 		craft_stage2_consecration_requested.emit(selected_craft_recipe, available_eternals)
-		state_changed.emit(current_state, {
-			"selected_cards": selected_craft_cards,
-			"recipe": selected_craft_recipe,
-			"craft_stage": craft_stage,
-			"is_locked": true,
-			"available_eternals": available_eternals
-		})
+		state_changed.emit(current_state, StateChangeContext.for_craft(
+			selected_craft_cards,
+			selected_craft_recipe,
+			selected_appease_curse,
+			selected_craft_shrine_slot,
+			selected_craft_eternal_id,
+			craft_stage,
+			true,
+			available_eternals
+		))
 		feedback_updated.emit("【供奉宝石】请先在顶部神殿中点击选择要解除诅咒的永恒者！", false)
 		return
 		
@@ -811,13 +806,13 @@ func start_give_mode() -> void:
 		selected_hand_card_id = -1
 		selected_hand_cards = []
 		
-	highlight_slots_requested.emit([])
+	_emit_empty_highlights()
 	hand_selection_updated.emit(selected_hand_cards)
-	state_changed.emit(current_state, {
-		"give_card_id": selected_hand_card_id,
-		"target_seat": selected_give_target_seat,
-		"extra_discard": selected_give_extra_card
-	})
+	state_changed.emit(current_state, StateChangeContext.for_give(
+		selected_hand_card_id,
+		selected_give_target_seat,
+		selected_give_extra_card
+	))
 	_update_give_mode_feedback()
 	_emit_give_target_highlights()
 
@@ -832,11 +827,11 @@ func set_give_target_seat(seat_id: int) -> void:
 		feedback_updated.emit("不能向自身传递卡牌，请选择其他魔像席位。", true)
 		return
 	selected_give_target_seat = seat_id
-	state_changed.emit(current_state, {
-		"give_card_id": selected_hand_card_id,
-		"target_seat": selected_give_target_seat,
-		"extra_discard": selected_give_extra_card
-	})
+	state_changed.emit(current_state, StateChangeContext.for_give(
+		selected_hand_card_id,
+		selected_give_target_seat,
+		selected_give_extra_card
+	))
 	_update_give_mode_feedback()
 
 # 提交传递卡牌
@@ -926,58 +921,41 @@ func _detect_matching_recipe(cards: Array[int]) -> StringName:
 				return RuleEngine.RECIPE_7
 	return &""
 
+func _emit_empty_highlights() -> void:
+	var empty: Array[SlotRef] = []
+	highlight_slots_requested.emit(empty)
+
 func _update_play_mode_highlights() -> void:
 	if engine == null or selected_hand_card_id == -1:
-		highlight_slots_requested.emit([])
+		_emit_empty_highlights()
 		return
 		
 	var st := engine.get_state()
 	var legals := engine.get_legal_actions()
-	var matching_slots: Array[Dictionary] = []
+	var matching_slots: Array[SlotRef] = []
 	var card: CardInstance = st.get_card(selected_hand_card_id)
 	
 	for cmd in legals:
 		if cmd is PlayCardCommand and cmd.card_instance_id == selected_hand_card_id:
 			if cmd.destination == PlayCardCommand.DestinationType.FIELD:
-				matching_slots.append({
-					"row": cmd.field_row,
-					"slot": cmd.field_slot,
-					"is_river": false,
-					"is_stage_zone": false
-				})
+				matching_slots.append(SlotRef.field(cmd.field_row, cmd.field_slot))
 			elif cmd.destination == PlayCardCommand.DestinationType.RIVER:
 				# 找到河流的放置槽位 (前 5 格 Slot 0~4 为普通河流槽，Slot 5 为 R 牌奖励专用展台)
-				matching_slots.append({
-					"row": -1,
-					"slot": mini(st.river_cards.size(), 4),
-					"is_river": true,
-					"is_stage_zone": false
-				})
+				matching_slots.append(SlotRef.river(mini(st.river_cards.size(), 4)))
 			elif cmd.destination == PlayCardCommand.DestinationType.STAGE_ZONE:
 				# 关卡板块区 (STAGE_ZONE) 槽位
-				matching_slots.append({
-					"row": -2,
-					"slot": st.stage_a_abilities_played.size(),
-					"is_river": false,
-					"is_stage_zone": true
-				})
+				matching_slots.append(SlotRef.stage_zone(st.stage_a_abilities_played.size()))
 			elif cmd.destination == PlayCardCommand.DestinationType.VORTEX:
 				# 弃牌区 / 漩涡 (VORTEX) 槽位
-				matching_slots.append({
-					"row": -3,
-					"slot": 0,
-					"is_river": false,
-					"is_stage_zone": false,
-					"is_vortex": true
-				})
+				matching_slots.append(SlotRef.vortex(0))
 				
 	highlight_slots_requested.emit(matching_slots)
 	
-	state_changed.emit(current_state, {
-		"selected_card_id": selected_hand_card_id,
-		"selected_cards": selected_hand_cards,
-		"legal_slots": matching_slots
-	})
+	state_changed.emit(current_state, StateChangeContext.for_play(
+		selected_hand_card_id,
+		selected_hand_cards,
+		matching_slots
+	))
 	
 	# 生成详细规则解释反馈
 	var card_info := ""
@@ -1002,9 +980,9 @@ func _update_play_mode_highlights() -> void:
 		var has_stage_zone := false
 		var has_vortex := false
 		for ms in matching_slots:
-			if ms.get("is_stage_zone", false):
+			if ms.is_stage_zone:
 				has_stage_zone = true
-			if ms.get("is_vortex", false):
+			if ms.is_vortex:
 				has_vortex = true
 		var ab_id: StringName = card.definition.ability_id if (card and card.definition) else &""
 		if has_stage_zone:

@@ -84,8 +84,8 @@ func test_ability_card_legal_actions_and_highlight() -> void:
 
 	# 测试 InputStateMachine 高亮收集
 	var sm := InputStateMachine.new(engine)
-	var received_highlights: Array = []
-	sm.highlight_slots_requested.connect(func(slots: Array):
+	var received_highlights: Array[SlotRef] = []
+	sm.highlight_slots_requested.connect(func(slots: Array[SlotRef]):
 		received_highlights.clear()
 		received_highlights.append_array(slots)
 	)
@@ -93,10 +93,10 @@ func test_ability_card_legal_actions_and_highlight() -> void:
 
 	var has_stage_highlight: bool = false
 	var has_field_highlight: bool = false
-	for slot_info in received_highlights:
-		if slot_info.get("is_stage_zone", false) == true:
+	for slot_info: SlotRef in received_highlights:
+		if slot_info.is_stage_zone:
 			has_stage_highlight = true
-		if slot_info.get("is_river", false) == false and slot_info.get("is_stage_zone", false) == false:
+		if not slot_info.is_river and not slot_info.is_stage_zone:
 			has_field_highlight = true
 
 	assert_true(has_stage_highlight, "选中 A 组能力牌时必须高亮关卡板块区 (is_stage_zone == true)")

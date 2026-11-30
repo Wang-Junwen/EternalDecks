@@ -26,7 +26,7 @@ static func resolve(
 				state,
 				cmd.card_instance_id,
 				CardInstance.Zone.FIELD,
-				{"row": cmd.field_row, "slot": cmd.field_slot}
+				ZoneMoveArgs.for_field(cmd.field_row, cmd.field_slot)
 			)
 			if not ok:
 				return false

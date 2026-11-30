@@ -51,11 +51,11 @@ func initialize_stage_a(
 
 	# 3. 初始化席位 (单人模式 3 魔像 / 多人模式 2~4 位玩家)
 	state.players.clear()
-	for s_cfg in config.seat_configs:
-		var p_seat: int = int(s_cfg.get("seat_id", state.players.size()))
-		var p_name: String = String(s_cfg.get("name", "Seat %d" % p_seat))
-		var p_hand_limit: int = int(s_cfg.get("hand_limit", 3))
-		var p_tokens: int = int(s_cfg.get("insight_tokens", 0))
+	for s_cfg: SeatConfig in config.seat_configs:
+		var p_seat: int = s_cfg.seat_id
+		var p_name: String = s_cfg.seat_name if s_cfg.seat_name != "" else "Seat %d" % p_seat
+		var p_hand_limit: int = s_cfg.hand_limit
+		var p_tokens: int = s_cfg.insight_tokens
 		state.players.append(PlayerState.new(p_seat, p_name, p_hand_limit, p_tokens))
 
 	# 4. 初始化场域 (标准模式下层行混洗 4 张进阶场地牌堆)
@@ -75,7 +75,7 @@ func initialize_stage_a(
 		for _d in range(draw_target):
 			if not p.draw_pile.is_empty():
 				var cid: int = p.draw_pile[0]
-				CardZones.move_card(state, cid, CardInstance.Zone.PLAYER_HAND, {"seat_id": p.seat_id})
+				CardZones.move_card(state, cid, CardInstance.Zone.PLAYER_HAND, ZoneMoveArgs.for_hand(p.seat_id))
 
 	# 8. 启动第一回合 (自动执行席位合法性前检)
 	lifecycle.start_turn()
@@ -394,7 +394,7 @@ func _create_seat_color_deck(
 		def.card_type = CardDefinition.CardType.NUMBER
 
 		var inst: CardInstance = p_state.create_card_instance(def, seat_id)
-		CardZones.move_card(p_state, inst.instance_id, CardInstance.Zone.PLAYER_DECK, {"seat_id": seat_id, "at_bottom": true})
+		CardZones.move_card(p_state, inst.instance_id, CardInstance.Zone.PLAYER_DECK, ZoneMoveArgs.for_deck(seat_id, true))
 
 # 2 人局专用算法：从第二副 5 张单色牌中随机抽取 pick_count 张正面朝下垫入指定席位牌库底，其余移出
 func _add_random_secondary_color_cards(
@@ -418,7 +418,7 @@ func _add_random_secondary_color_cards(
 
 		var inst: CardInstance = p_state.create_card_instance(def, seat_id)
 		# 垫在牌库底部
-		CardZones.move_card(p_state, inst.instance_id, CardInstance.Zone.PLAYER_DECK, {"seat_id": seat_id, "at_bottom": true})
+		CardZones.move_card(p_state, inst.instance_id, CardInstance.Zone.PLAYER_DECK, ZoneMoveArgs.for_deck(seat_id, true))
 
 # 构建 9 位永恒者的专属 8 张卡牌 (依据母本附录 A 权威配置表构建)
 func _build_all_eternal_decks(p_state: GameState) -> void:
@@ -455,7 +455,7 @@ func _build_all_eternal_decks(p_state: GameState) -> void:
 					def.rarity = CardDefinition.Rarity.SPECIAL
 
 				var inst: CardInstance = p_state.create_card_instance(def, -1)
-				CardZones.move_card(p_state, inst.instance_id, CardInstance.Zone.ETERNAL_POOL, {"eternal_id": et_id})
+				CardZones.move_card(p_state, inst.instance_id, CardInstance.Zone.ETERNAL_POOL, ZoneMoveArgs.for_eternal(et_id))
 		else:
 			# Fallback 兼容
 			for i in range(1, 9):
@@ -473,7 +473,7 @@ func _build_all_eternal_decks(p_state: GameState) -> void:
 					def.card_type = CardDefinition.CardType.ETERNAL_SKILL
 
 				var inst: CardInstance = p_state.create_card_instance(def, -1)
-				CardZones.move_card(p_state, inst.instance_id, CardInstance.Zone.ETERNAL_POOL, {"eternal_id": et_id})
+				CardZones.move_card(p_state, inst.instance_id, CardInstance.Zone.ETERNAL_POOL, ZoneMoveArgs.for_eternal(et_id))
 
 # 构建河流奖励堆 (专业模式替换为紫色 1/5/9 星星卡，普通模式为 3 张 R 牌 + 底层 1 张游戏结束牌)
 func _build_river_rare_deck(p_state: GameState) -> void:
@@ -496,7 +496,7 @@ func _build_river_rare_deck(p_state: GameState) -> void:
 			s_def.rarity = CardDefinition.Rarity.SPECIAL
 			s_def.description = "专业模式紫色 %d 星星卡牌" % s_num
 			var inst_s: CardInstance = p_state.create_card_instance(s_def, -1)
-			CardZones.move_card(p_state, inst_s.instance_id, CardInstance.Zone.ETERNAL_POOL, {"is_rare_deck": true})
+			CardZones.move_card(p_state, inst_s.instance_id, CardInstance.Zone.ETERNAL_POOL, ZoneMoveArgs.for_rare_deck())
 	else:
 		# 普通模式: 3 张官方万能神灵鹿 R 牌 (BUG-015)
 		for i in range(1, 4):
@@ -508,7 +508,7 @@ func _build_river_rare_deck(p_state: GameState) -> void:
 			r_def.primary_color = CardDefinition.CardColor.NONE
 			r_def.secondary_color = CardDefinition.CardColor.NONE
 			var inst_r: CardInstance = p_state.create_card_instance(r_def, -1)
-			CardZones.move_card(p_state, inst_r.instance_id, CardInstance.Zone.ETERNAL_POOL, {"is_rare_deck": true})
+			CardZones.move_card(p_state, inst_r.instance_id, CardInstance.Zone.ETERNAL_POOL, ZoneMoveArgs.for_rare_deck())
 
 	# 底层【💀 游戏结束牌】
 	var go_def: CardDefinition = CardDefinition.new()
@@ -518,7 +518,7 @@ func _build_river_rare_deck(p_state: GameState) -> void:
 	go_def.primary_color = CardDefinition.CardColor.NONE
 	go_def.description = "💀 游戏结束牌：摸到此牌全队覆没"
 	var inst_go: CardInstance = p_state.create_card_instance(go_def, -1)
-	CardZones.move_card(p_state, inst_go.instance_id, CardInstance.Zone.ETERNAL_POOL, {"is_rare_deck": true})
+	CardZones.move_card(p_state, inst_go.instance_id, CardInstance.Zone.ETERNAL_POOL, ZoneMoveArgs.for_rare_deck())
 
 func _color_to_string(c: CardDefinition.CardColor) -> String:
 	match c:

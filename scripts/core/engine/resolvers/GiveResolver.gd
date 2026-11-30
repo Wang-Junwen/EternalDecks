@@ -24,7 +24,7 @@ static func resolve(
 		state,
 		cmd.card_instance_id,
 		CardInstance.Zone.PLAYER_HAND,
-		{"seat_id": cmd.to_seat_id, "is_face_down": face_down}
+		ZoneMoveArgs.for_hand(cmd.to_seat_id, face_down)
 	)
 	if not move_ok:
 		return false

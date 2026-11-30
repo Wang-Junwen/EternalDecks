@@ -30,7 +30,7 @@ func use_insight_token() -> bool:
 		game_engine.game_state,
 		card_id,
 		CardInstance.Zone.PLAYER_HAND,
-		{"seat_id": seat_id}
+		ZoneMoveArgs.for_hand(seat_id)
 	)
 	remaining_insight_tokens -= 1
 	
