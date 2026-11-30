@@ -1,0 +1,144 @@
+[gd_resource type="Resource" script_class="EternalDefinition" load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/models/CardDefinition.gd" id="1_04ec1"]
+[ext_resource type="Script" path="res://scripts/core/models/EternalDefinition.gd" id="2_4m7oo"]
+
+[sub_resource type="Resource" id="Resource_lb0lh"]
+script = ExtResource("1_04ec1")
+card_id = &"ET_MEDUSA_CARD_01"
+card_type = 0
+number_value = 1
+primary_color = 4
+secondary_color = 0
+rarity = 2
+ability_id = &""
+eternal_group = &"C"
+display_name = ""
+description = ""
+
+[sub_resource type="Resource" id="Resource_yscm6"]
+script = ExtResource("1_04ec1")
+card_id = &"ET_MEDUSA_CARD_02"
+card_type = 0
+number_value = 2
+primary_color = 3
+secondary_color = 0
+rarity = 2
+ability_id = &""
+eternal_group = &"C"
+display_name = ""
+description = ""
+
+[sub_resource type="Resource" id="Resource_ui22y"]
+script = ExtResource("1_04ec1")
+card_id = &"ET_MEDUSA_CARD_03"
+card_type = 0
+number_value = 3
+primary_color = 4
+secondary_color = 0
+rarity = 2
+ability_id = &""
+eternal_group = &"C"
+display_name = ""
+description = ""
+
+[sub_resource type="Resource" id="Resource_oghvo"]
+script = ExtResource("1_04ec1")
+card_id = &"ET_MEDUSA_CARD_04"
+card_type = 0
+number_value = 4
+primary_color = 4
+secondary_color = 0
+rarity = 2
+ability_id = &""
+eternal_group = &"C"
+display_name = ""
+description = ""
+
+[sub_resource type="Resource" id="Resource_6ipph"]
+script = ExtResource("1_04ec1")
+card_id = &"ET_MEDUSA_CARD_05"
+card_type = 0
+number_value = 6
+primary_color = 2
+secondary_color = 0
+rarity = 2
+ability_id = &""
+eternal_group = &"C"
+display_name = ""
+description = ""
+
+[sub_resource type="Resource" id="Resource_wq2ik"]
+script = ExtResource("1_04ec1")
+card_id = &"ET_MEDUSA_CARD_06"
+card_type = 0
+number_value = 8
+primary_color = 4
+secondary_color = 0
+rarity = 2
+ability_id = &""
+eternal_group = &"C"
+display_name = ""
+description = ""
+
+[sub_resource type="Resource" id="Resource_qxhqs"]
+script = ExtResource("1_04ec1")
+card_id = &"ET_MEDUSA_CARD_07"
+card_type = 0
+number_value = 8
+primary_color = 4
+secondary_color = 0
+rarity = 2
+ability_id = &""
+eternal_group = &"C"
+display_name = ""
+description = ""
+
+[sub_resource type="Resource" id="Resource_wt6yv"]
+script = ExtResource("1_04ec1")
+card_id = &"ET_MEDUSA_CARD_08"
+card_type = 2
+number_value = 0
+primary_color = 0
+secondary_color = 0
+rarity = 2
+ability_id = &"ABILITY_MEDUSA"
+eternal_group = &"C"
+display_name = "石化之眸"
+description = "从弃牌旋涡将 1 张稀有 R 牌放回生命之河。"
+
+[resource]
+script = ExtResource("2_4m7oo")
+eternal_id = &"ET_MEDUSA"
+code = "C-1"
+display_name = "美杜莎"
+en_name = "Medusa"
+title = "蛇发石化女皇"
+group = &"C"
+row_index = 2
+totem_icon = "[ ▲ 红 ❌ ]"
+theme_color = Color(0.984314, 0.572549, 0.235294, 1)
+curse_rule = "禁止打出红色与红绿双色卡"
+curse_description = "石化凝视剥夺了烈火的生机，全场所有玩家禁止向场地放置红色卡牌及红绿双色卡牌。"
+curse_icon = "[ ▲ 红 ❌ ]"
+forbidden_numbers = Array[int]([])
+forbidden_colors = Array[int]([1])
+forbid_rare_cards = false
+forbid_red_green_dual = true
+forbid_blue_yellow_dual = false
+affected_zone = &"FIELD"
+revival_reward = "🌀 回收卡牌"
+jewel_need = "翠绿宝石"
+ability_id = &"ABILITY_MEDUSA"
+ability_name = "石化之眸"
+ability_desc = "从弃牌旋涡中将任意 1 张稀有卡 (R 牌) 放回生命之河奖励区。"
+deck_cards = Array[ExtResource("1_04ec1")]([SubResource("Resource_lb0lh"), SubResource("Resource_yscm6"), SubResource("Resource_ui22y"), SubResource("Resource_oghvo"), SubResource("Resource_6ipph"), SubResource("Resource_wq2ik"), SubResource("Resource_qxhqs"), SubResource("Resource_wt6yv")])
+tooltip_accent_color = Color(0.02, 0.59, 0.41, 1)
+tooltip_group_label = "C 组 · 深渊支配者"
+tooltip_curse_icon = "[ 红/红绿 ✖ ]"
+tooltip_curse_rule = "全场所有玩家，严禁打出红色与红绿双色卡牌！"
+tooltip_curse_lift = "向此卡牌供奉 1 枚【翠绿宝石】覆盖此图标，即可永久破除此诅咒！"
+tooltip_ability_name = "石化逆转"
+tooltip_ability_desc = "从弃牌漩涡中挑选 1 张 R 牌放回河流奖励区，重置神鹿机缘。"
+tooltip_deck_desc = "• 红绿双色卡等: 共 7 张
+• 专属能力卡: 1 张 (【石化逆转】)"

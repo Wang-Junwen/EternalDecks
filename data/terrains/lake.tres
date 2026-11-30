@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="TerrainDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/models/TerrainDefinition.gd" id="1_humd3"]
+
+[resource]
+script = ExtResource("1_humd3")
+terrain_id = &"lake"
+aliases = PackedStringArray("湖泊")
+display_name = "湖泊"
+en_name = "LAKE"
+title_badge = "💧【湖泊】"
+symbol_text = "💧 色相环"
+tooltip_symbol = "红➔蓝➔绿➔黄"
+difficulty_level = 2
+difficulty_stars = "✦✦"
+rule_short = "顺时针五色环"
+rule_detail = "红➔蓝➔绿➔黄"
+tooltip_rule_bbcode = "[b]严格顺时针五色环[/b]！红➔蓝➔绿➔黄➔红……循环轮替（紫色万能色可替代任意颜色但相邻不得同色）。"
+tooltip_example = "颜色严格按色相环单向顺推，起始卡牌颜色自由指定。"
+accent_color = Color(0.25, 0.75, 0.98, 1)
+bg_color = Color(0.06, 0.16, 0.24, 0.95)
+border_color = Color(0.2, 0.65, 0.92, 0.85)
+card_bg_color = Color(0.04, 0.18, 0.18, 0.96)
+card_accent_color = Color(0.25, 0.92, 0.85, 1)
+tooltip_header_color = Color(0.05, 0.58, 0.53, 1)

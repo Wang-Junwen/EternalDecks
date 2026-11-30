@@ -1,0 +1,143 @@
+[gd_resource type="Resource" script_class="EternalDefinition" load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/models/CardDefinition.gd" id="1_f7gay"]
+[ext_resource type="Script" path="res://scripts/core/models/EternalDefinition.gd" id="2_55htp"]
+
+[sub_resource type="Resource" id="Resource_3ocjt"]
+script = ExtResource("1_f7gay")
+card_id = &"ET_VAMPIRE_CARD_01"
+card_type = 0
+number_value = 1
+primary_color = 2
+secondary_color = 0
+rarity = 2
+ability_id = &""
+eternal_group = &"B"
+display_name = ""
+description = ""
+
+[sub_resource type="Resource" id="Resource_n67hp"]
+script = ExtResource("1_f7gay")
+card_id = &"ET_VAMPIRE_CARD_02"
+card_type = 0
+number_value = 3
+primary_color = 2
+secondary_color = 0
+rarity = 2
+ability_id = &""
+eternal_group = &"B"
+display_name = ""
+description = ""
+
+[sub_resource type="Resource" id="Resource_pwg3m"]
+script = ExtResource("1_f7gay")
+card_id = &"ET_VAMPIRE_CARD_03"
+card_type = 0
+number_value = 3
+primary_color = 1
+secondary_color = 0
+rarity = 2
+ability_id = &""
+eternal_group = &"B"
+display_name = ""
+description = ""
+
+[sub_resource type="Resource" id="Resource_2gof5"]
+script = ExtResource("1_f7gay")
+card_id = &"ET_VAMPIRE_CARD_04"
+card_type = 0
+number_value = 3
+primary_color = 1
+secondary_color = 0
+rarity = 2
+ability_id = &""
+eternal_group = &"B"
+display_name = ""
+description = ""
+
+[sub_resource type="Resource" id="Resource_c7xeh"]
+script = ExtResource("1_f7gay")
+card_id = &"ET_VAMPIRE_CARD_05"
+card_type = 0
+number_value = 5
+primary_color = 3
+secondary_color = 0
+rarity = 2
+ability_id = &""
+eternal_group = &"B"
+display_name = ""
+description = ""
+
+[sub_resource type="Resource" id="Resource_6agkb"]
+script = ExtResource("1_f7gay")
+card_id = &"ET_VAMPIRE_CARD_06"
+card_type = 0
+number_value = 8
+primary_color = 4
+secondary_color = 0
+rarity = 2
+ability_id = &""
+eternal_group = &"B"
+display_name = ""
+description = ""
+
+[sub_resource type="Resource" id="Resource_716yb"]
+script = ExtResource("1_f7gay")
+card_id = &"ET_VAMPIRE_CARD_07"
+card_type = 4
+number_value = 0
+primary_color = 0
+secondary_color = 0
+rarity = 1
+ability_id = &""
+eternal_group = &"B"
+display_name = "万能神鹿 R 牌"
+description = "通配任意颜色与数值的万能稀有牌"
+
+[sub_resource type="Resource" id="Resource_jxjtt"]
+script = ExtResource("1_f7gay")
+card_id = &"ET_VAMPIRE_CARD_08"
+card_type = 4
+number_value = 0
+primary_color = 0
+secondary_color = 0
+rarity = 1
+ability_id = &""
+eternal_group = &"B"
+display_name = "万能神鹿 R 牌"
+description = "通配任意颜色与数值的万能稀有牌"
+
+[resource]
+script = ExtResource("2_55htp")
+eternal_id = &"ET_VAMPIRE"
+code = "B-4"
+display_name = "吸血鬼"
+en_name = "Vampire"
+title = "猩红暗夜伯爵"
+group = &"B"
+row_index = 1
+totem_icon = "[ ⬣ 紫 ❌ ]"
+theme_color = Color(0.752941, 0.517647, 0.988235, 1)
+curse_rule = "禁止打出紫色卡牌"
+curse_description = "暗夜的诅咒笼罩了虚空，全场所有玩家禁止向场地放置紫色卡牌。"
+curse_icon = "[ ⬣ 紫 ❌ ]"
+forbidden_numbers = Array[int]([])
+forbidden_colors = Array[int]([5])
+forbid_rare_cards = false
+forbid_red_green_dual = false
+forbid_blue_yellow_dual = false
+affected_zone = &"FIELD"
+revival_reward = "💎 双R牌库"
+jewel_need = "暗红宝石"
+ability_id = &""
+ability_name = "狂暴真祖（双R牌）"
+ability_desc = "吸血鬼无专属能力卡，但专属牌库中包含 2 张万能神鹿稀有卡 (R 牌)！"
+deck_cards = Array[ExtResource("1_f7gay")]([SubResource("Resource_3ocjt"), SubResource("Resource_n67hp"), SubResource("Resource_pwg3m"), SubResource("Resource_2gof5"), SubResource("Resource_c7xeh"), SubResource("Resource_6agkb"), SubResource("Resource_716yb"), SubResource("Resource_jxjtt")])
+tooltip_accent_color = Color(0.53, 0.07, 0.22, 1)
+tooltip_group_label = "B 组 · 幽暗使徒"
+tooltip_curse_icon = "[ 紫 ✖ ]"
+tooltip_curse_rule = "全场所有玩家，严禁打出任何包含紫色的卡牌到场地上！"
+tooltip_curse_lift = "向此卡牌供奉 1 枚【暗红宝石】覆盖此图标，即可永久破除此诅咒！"
+tooltip_ability_name = "永夜降临"
+tooltip_ability_desc = "无专属能力卡（牌库均为强力高阶数字与 2 张万能神鹿 R 牌）。"
+tooltip_deck_desc = "• 纯高阶狂暴牌库: 8 张全数字/高阶牌与 2 张万能神鹿 R 牌 (无能力卡)"

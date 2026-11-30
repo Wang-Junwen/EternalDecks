@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="RecipeDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/models/RecipeDefinition.gd" id="1_e6fm1"]
+
+[resource]
+script = ExtResource("1_e6fm1")
+recipe_id = 8
+recipe_name = "配方 8: 1・5・9 奇迹合成"
+requirement_text = "各 1 张数值为 1、5、9 的卡牌"
+short_req_text = "1、5、9各1张"
+cards_count = 3
+reward_text = "产出 1 颗宝石 + 额外斩获 1 颗黄金星星 (★ 星 4)！"
+short_reward_text = "宝石 + ★黄金星 4"
+is_star_recipe = true
+rule_desc = "必须由数值恰好为 1、5、9 的 3 张卡牌合成（允许万能神鹿 R 牌通配替代）。[b]达成时直接点亮第 4 颗黄金星星 (★ 星 4)！[/b]"

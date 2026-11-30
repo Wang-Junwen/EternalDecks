@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="TerrainDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/models/TerrainDefinition.gd" id="1_mwmyh"]
+
+[resource]
+script = ExtResource("1_mwmyh")
+terrain_id = &"camp"
+aliases = PackedStringArray("营地")
+display_name = "营地"
+en_name = "CAMP"
+title_badge = "≠【营地】"
+symbol_text = "✦ ≠ ✦"
+tooltip_symbol = "✦ ≠ ✦"
+difficulty_level = 1
+difficulty_stars = "✦"
+rule_short = "颜色互斥"
+rule_detail = "相邻花色不同"
+tooltip_rule_bbcode = "仅受通用规则限制：[b]相邻卡牌不得同颜色、不得同数字[/b]。无任何排序与数值约束！"
+tooltip_example = "自由摆放，保证左邻右舍不重色、不重数即可。"
+accent_color = Color(0.3, 0.8, 0.6, 1)
+bg_color = Color(0.08, 0.18, 0.14, 0.95)
+border_color = Color(0.25, 0.68, 0.48, 0.8)
+card_bg_color = Color(0.12, 0.08, 0.04, 0.96)
+card_accent_color = Color(0.96, 0.65, 0.3, 1)
+tooltip_header_color = Color(0.47, 0.21, 0.06, 1)

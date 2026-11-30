@@ -1,0 +1,144 @@
+[gd_resource type="Resource" script_class="EternalDefinition" load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/models/CardDefinition.gd" id="1_hxc6w"]
+[ext_resource type="Script" path="res://scripts/core/models/EternalDefinition.gd" id="2_iwt6k"]
+
+[sub_resource type="Resource" id="Resource_10yab"]
+script = ExtResource("1_hxc6w")
+card_id = &"ET_FAIRY_CARD_01"
+card_type = 0
+number_value = 1
+primary_color = 2
+secondary_color = 0
+rarity = 2
+ability_id = &""
+eternal_group = &"A"
+display_name = ""
+description = ""
+
+[sub_resource type="Resource" id="Resource_ji8ny"]
+script = ExtResource("1_hxc6w")
+card_id = &"ET_FAIRY_CARD_02"
+card_type = 0
+number_value = 1
+primary_color = 2
+secondary_color = 0
+rarity = 2
+ability_id = &""
+eternal_group = &"A"
+display_name = ""
+description = ""
+
+[sub_resource type="Resource" id="Resource_bwulh"]
+script = ExtResource("1_hxc6w")
+card_id = &"ET_FAIRY_CARD_03"
+card_type = 0
+number_value = 2
+primary_color = 3
+secondary_color = 0
+rarity = 2
+ability_id = &""
+eternal_group = &"A"
+display_name = ""
+description = ""
+
+[sub_resource type="Resource" id="Resource_g7c4j"]
+script = ExtResource("1_hxc6w")
+card_id = &"ET_FAIRY_CARD_04"
+card_type = 0
+number_value = 3
+primary_color = 1
+secondary_color = 0
+rarity = 2
+ability_id = &""
+eternal_group = &"A"
+display_name = ""
+description = ""
+
+[sub_resource type="Resource" id="Resource_7jyie"]
+script = ExtResource("1_hxc6w")
+card_id = &"ET_FAIRY_CARD_05"
+card_type = 0
+number_value = 6
+primary_color = 3
+secondary_color = 0
+rarity = 2
+ability_id = &""
+eternal_group = &"A"
+display_name = ""
+description = ""
+
+[sub_resource type="Resource" id="Resource_gy7q3"]
+script = ExtResource("1_hxc6w")
+card_id = &"ET_FAIRY_CARD_06"
+card_type = 0
+number_value = 7
+primary_color = 2
+secondary_color = 0
+rarity = 2
+ability_id = &""
+eternal_group = &"A"
+display_name = ""
+description = ""
+
+[sub_resource type="Resource" id="Resource_rvpbw"]
+script = ExtResource("1_hxc6w")
+card_id = &"ET_FAIRY_CARD_07"
+card_type = 0
+number_value = 8
+primary_color = 4
+secondary_color = 0
+rarity = 2
+ability_id = &""
+eternal_group = &"A"
+display_name = ""
+description = ""
+
+[sub_resource type="Resource" id="Resource_vb1pk"]
+script = ExtResource("1_hxc6w")
+card_id = &"ET_FAIRY_CARD_08"
+card_type = 2
+number_value = 0
+primary_color = 0
+secondary_color = 0
+rarity = 2
+ability_id = &"ABILITY_FAIRY"
+eternal_group = &"A"
+display_name = "妖精幻境之尘"
+description = "在关卡 A 打出至关卡区，集齐 3 张 A 组能力卡立即获 1 星！"
+
+[resource]
+script = ExtResource("2_iwt6k")
+eternal_id = &"ET_FAIRY"
+code = "A-4"
+display_name = "妖精"
+en_name = "Fairy"
+title = "苍穹幻光之精灵"
+group = &"A"
+row_index = 0
+totem_icon = "[ 9 ❌ ]"
+theme_color = Color(0.219608, 0.741176, 0.972549, 1)
+curse_rule = "禁止在场地区域出数字 9"
+curse_description = "妖精的迷雾掩盖了巅峰，全场所有玩家禁止向场地放置数值为 9 的任何卡牌。"
+curse_icon = "[ 9 ❌ ]"
+forbidden_numbers = Array[int]([9])
+forbidden_colors = Array[int]([])
+forbid_rare_cards = false
+forbid_red_green_dual = false
+forbid_blue_yellow_dual = false
+affected_zone = &"FIELD"
+revival_reward = "★ 1 星"
+jewel_need = "绿宝石"
+ability_id = &"ABILITY_FAIRY"
+ability_name = "妖精幻境之尘"
+ability_desc = "在关卡 A 打出至关卡区，集齐 3 张 A 组能力卡立即获 1 星！"
+deck_cards = Array[ExtResource("1_hxc6w")]([SubResource("Resource_10yab"), SubResource("Resource_ji8ny"), SubResource("Resource_bwulh"), SubResource("Resource_g7c4j"), SubResource("Resource_7jyie"), SubResource("Resource_gy7q3"), SubResource("Resource_rvpbw"), SubResource("Resource_vb1pk")])
+tooltip_accent_color = Color(0.06, 0.73, 0.51, 1)
+tooltip_group_label = "A 组 · 远古生灵"
+tooltip_curse_icon = "[ 9 ✖ ]"
+tooltip_curse_rule = "全场所有玩家，严禁将数字为「9」的卡牌打出到场地上！"
+tooltip_curse_lift = "向此卡牌供奉 1 枚【绿宝石】覆盖此图标，即可永久破除此诅咒！"
+tooltip_ability_name = "奇迹"
+tooltip_ability_desc = "献祭进关卡槽；第 3 张 A 组能力卡立即奖 1 星。奇迹之光，创造绝处逢生的逆转契机。"
+tooltip_deck_desc = "• 纯色数字卡: 绿色 1, 2, 3, 4, 5, 6, 7 (共 7 张)
+• 专属能力卡: 1 张 (【奇迹】)"

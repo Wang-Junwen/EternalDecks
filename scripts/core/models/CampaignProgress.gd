@@ -4,79 +4,30 @@ extends RefCounted
 
 const StageRunConfig = preload("res://scripts/core/models/StageRunConfig.gd")
 
-## 官方 6 大关卡标准顺序定义
-const STAGE_ORDER: Array[String] = [
-	"STAGE_A",
-	"STAGE_B",
-	"STAGE_C",
-	"STAGE_D",
-	"STAGE_E",
-	"STAGE_F"
-]
+## 官方 6 大关卡标准顺序定义（向后兼容只读门面，委托 StageDatabase 从 .tres 加载）
+static var STAGE_ORDER: Array[String]:
+	get:
+		return StageDatabase.get_stage_order()
 
-## 关卡静态元数据字典
-const STAGE_METADATA: Dictionary = {
-	"STAGE_A": {
-		"id": "STAGE_A",
-		"code": "A",
-		"title": "自然之星 (Nature Star)",
-		"subtitle": "沉睡的森林与古老生灵",
-		"target_stars": 4,
-		"unlocked_by_default": true,
-		"prerequisite_stage": "",
-		"description": "在古老森林中与生灵共鸣，夺取 4 颗黄金星星唤醒沉睡的永恒者！"
-	},
-	"STAGE_B": {
-		"id": "STAGE_B",
-		"code": "B",
-		"title": "幽灵镇 (Ghost Town)",
-		"subtitle": "迷雾荒原与被困黑猫",
-		"target_stars": 4,
-		"unlocked_by_default": false,
-		"prerequisite_stage": "STAGE_A",
-		"description": "穿越浓雾弥漫的古镇，收集 4 把幽灵钥匙解救被困黑猫！"
-	},
-	"STAGE_C": {
-		"id": "STAGE_C",
-		"code": "C",
-		"title": "迷宫 (Labyrinth)",
-		"subtitle": "变幻莫测的地下回廊",
-		"target_stars": 4,
-		"unlocked_by_default": false,
-		"prerequisite_stage": "STAGE_B",
-		"description": "探索错综复杂的地下迷宫，解开 4 组古老钥匙谜题！"
-	},
-	"STAGE_D": {
-		"id": "STAGE_D",
-		"code": "D",
-		"title": "守门人 (Gate Keeper)",
-		"subtitle": "禁断门前的神殿古神",
-		"target_stars": 4,
-		"unlocked_by_default": false,
-		"prerequisite_stage": "STAGE_C",
-		"description": "挑战神殿门前的巨型守门人，削减其 HP 直至归零！"
-	},
-	"STAGE_E": {
-		"id": "STAGE_E",
-		"code": "E",
-		"title": "寂静 (Silent)",
-		"subtitle": "失去语言的虚空试炼",
-		"target_stars": 4,
-		"unlocked_by_default": false,
-		"prerequisite_stage": "STAGE_D",
-		"description": "在绝对静默中并肩作战，全员达成各自私密任务卡！"
-	},
-	"STAGE_F": {
-		"id": "STAGE_F",
-		"code": "F",
-		"title": "龙之复苏 (Dragon Awakening)",
-		"subtitle": "终极奥秘与神龙涅槃",
-		"target_stars": 4,
-		"unlocked_by_default": false,
-		"prerequisite_stage": "STAGE_E",
-		"description": "战胜一切试炼守护龙蛋，见证神龙涅槃破壳复苏！"
-	}
-}
+## 关卡静态元数据字典（向后兼容只读门面，委托 StageDatabase 从 .tres 加载）
+static var STAGE_METADATA: Dictionary:
+	get:
+		return StageDatabase.get_all_metadata()
+
+## 获取官方关卡顺序列表
+static func get_stage_order() -> Array[String]:
+	return StageDatabase.get_stage_order()
+
+## 获取指定关卡的元数据兼容字典
+static func get_stage_metadata(stage_id: Variant) -> Dictionary:
+	var def := StageDatabase.get_stage(stage_id)
+	if def == null:
+		return {}
+	return def.to_metadata_dict()
+
+## 获取全部关卡的元数据兼容字典
+static func get_all_stage_metadata() -> Dictionary:
+	return StageDatabase.get_all_metadata()
 
 ## 解锁关卡列表 (初始仅 STAGE_A)
 var unlocked_stages: Array[String] = ["STAGE_A"]

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="RecipeDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/models/RecipeDefinition.gd" id="1_s16t7"]
+
+[resource]
+script = ExtResource("1_s16t7")
+recipe_id = 5
+recipe_name = "配方 5: 极值献祭"
+requirement_text = "1 张数值为 1 或 9 的卡牌"
+short_req_text = ""
+cards_count = 1
+reward_text = "产出 1 颗宝石"
+short_reward_text = ""
+is_star_recipe = false
+rule_desc = "仅需消耗 1 张端点极值卡（数字 1 或 9，万能 R 牌亦可通配替代）。"

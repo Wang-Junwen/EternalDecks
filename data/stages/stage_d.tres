@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="StageDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/models/StageDefinition.gd" id="1_xhj1q"]
+
+[resource]
+script = ExtResource("1_xhj1q")
+stage_id = &"STAGE_D"
+run_stage_id = &"STAGE_D_GATE_KEEPER"
+code = "D"
+sort_order = 3
+title = "守门人 (Gate Keeper)"
+subtitle = "禁断门前的神殿古神"
+target_stars = 4
+total_available_stars = 4
+difficulty_stars = 4
+default_difficulty = 0
+unlocked_by_default = false
+prerequisite_stage = &"STAGE_C"
+description = "挑战神殿门前的巨型守门人，削减其 HP 直至归零！"
+lore = "与守门人战斗。通往禁断圣域的大门，巍峨守门人阻断去路。"
+objective_desc = "收集 4 把钥匙 (与守门人激烈交锋，将其生命值削减至 0)"
+eternals_briefing = "• 上层：D 组永恒者与守门人专属牌库
+• 中层：B 组永恒者 (随机 3 位)
+• 下层：C 组永恒者 (随机 3 位)"
+mechanics_briefing = "• 守门人血槽：打出指定克制卡牌或供奉宝石造成伤害
+• 压制诅咒：守门人定期释放全场灵压诅咒，心心消耗加剧"
+row_default_terrains = Array[StringName]([&"mountain", &"cave", &"camp"])
+eternal_groups = Array[StringName]([&"A", &"B", &"C"])
+eternals_per_row = 3

@@ -37,6 +37,7 @@ enum Rarity {
 @export var rarity: Rarity = Rarity.COMMON
 @export var ability_id: StringName = &""
 @export var eternal_group: StringName = &"" # 所属永恒者组别: &"A", &"B", &"C"
+@export var display_name: String = "" # 展示简称（用于永恒者专属能力卡或稀有卡）
 @export_multiline var description: String = ""
 
 # 检查是否为双色卡

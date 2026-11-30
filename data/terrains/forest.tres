@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="TerrainDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/models/TerrainDefinition.gd" id="1_6vybn"]
+
+[resource]
+script = ExtResource("1_6vybn")
+terrain_id = &"forest"
+aliases = PackedStringArray("森林")
+display_name = "森林"
+en_name = "FOREST"
+title_badge = "🌲【森林】"
+symbol_text = "🌲 |Δ| ≥ 2"
+tooltip_symbol = "|A - B| ≥ 2"
+difficulty_level = 2
+difficulty_stars = "✦✦"
+rule_short = "相邻非连续"
+rule_detail = "数值差 |Δ| ≥ 2"
+tooltip_rule_bbcode = "[b]禁止连续数字！[/b] 相邻卡牌数值绝对差必须 ≥ 2（例如数字 4 旁严禁放置 3 和 5）。"
+tooltip_example = "4(红) ➔ 2(绿) ➔ 9(褐) ➔ 3(黄) ➔ 1(红)"
+accent_color = Color(0.22, 0.82, 0.52, 1)
+bg_color = Color(0.06, 0.19, 0.12, 0.95)
+border_color = Color(0.2, 0.75, 0.45, 0.85)
+card_bg_color = Color(0.04, 0.16, 0.1, 0.96)
+card_accent_color = Color(0.25, 0.85, 0.55, 1)
+tooltip_header_color = Color(0.02, 0.31, 0.23, 1)

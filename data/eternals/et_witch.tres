@@ -1,0 +1,144 @@
+[gd_resource type="Resource" script_class="EternalDefinition" load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/models/CardDefinition.gd" id="1_luy8s"]
+[ext_resource type="Script" path="res://scripts/core/models/EternalDefinition.gd" id="2_tx7a5"]
+
+[sub_resource type="Resource" id="Resource_g3kgy"]
+script = ExtResource("1_luy8s")
+card_id = &"ET_WITCH_CARD_01"
+card_type = 0
+number_value = 2
+primary_color = 2
+secondary_color = 0
+rarity = 2
+ability_id = &""
+eternal_group = &"B"
+display_name = ""
+description = ""
+
+[sub_resource type="Resource" id="Resource_bqdcr"]
+script = ExtResource("1_luy8s")
+card_id = &"ET_WITCH_CARD_02"
+card_type = 0
+number_value = 3
+primary_color = 5
+secondary_color = 0
+rarity = 2
+ability_id = &""
+eternal_group = &"B"
+display_name = ""
+description = ""
+
+[sub_resource type="Resource" id="Resource_fx1aa"]
+script = ExtResource("1_luy8s")
+card_id = &"ET_WITCH_CARD_03"
+card_type = 0
+number_value = 4
+primary_color = 4
+secondary_color = 0
+rarity = 2
+ability_id = &""
+eternal_group = &"B"
+display_name = ""
+description = ""
+
+[sub_resource type="Resource" id="Resource_pgd00"]
+script = ExtResource("1_luy8s")
+card_id = &"ET_WITCH_CARD_04"
+card_type = 0
+number_value = 5
+primary_color = 5
+secondary_color = 0
+rarity = 2
+ability_id = &""
+eternal_group = &"B"
+display_name = ""
+description = ""
+
+[sub_resource type="Resource" id="Resource_y1axm"]
+script = ExtResource("1_luy8s")
+card_id = &"ET_WITCH_CARD_05"
+card_type = 0
+number_value = 6
+primary_color = 5
+secondary_color = 0
+rarity = 2
+ability_id = &""
+eternal_group = &"B"
+display_name = ""
+description = ""
+
+[sub_resource type="Resource" id="Resource_487o5"]
+script = ExtResource("1_luy8s")
+card_id = &"ET_WITCH_CARD_06"
+card_type = 0
+number_value = 7
+primary_color = 2
+secondary_color = 0
+rarity = 2
+ability_id = &""
+eternal_group = &"B"
+display_name = ""
+description = ""
+
+[sub_resource type="Resource" id="Resource_61gnb"]
+script = ExtResource("1_luy8s")
+card_id = &"ET_WITCH_CARD_07"
+card_type = 0
+number_value = 8
+primary_color = 5
+secondary_color = 0
+rarity = 2
+ability_id = &""
+eternal_group = &"B"
+display_name = ""
+description = ""
+
+[sub_resource type="Resource" id="Resource_plv84"]
+script = ExtResource("1_luy8s")
+card_id = &"ET_WITCH_CARD_08"
+card_type = 2
+number_value = 0
+primary_color = 0
+secondary_color = 0
+rarity = 2
+ability_id = &"ABILITY_WITCH"
+eternal_group = &"B"
+display_name = "炼金秘药之釜"
+description = "不消耗手牌免费合成 1 个宝石并供奉解咒。"
+
+[resource]
+script = ExtResource("2_tx7a5")
+eternal_id = &"ET_WITCH"
+code = "B-3"
+display_name = "女巫"
+en_name = "Witch"
+title = "秘术炼金魔女"
+group = &"B"
+row_index = 1
+totem_icon = "[ R 牌 ❌ ]"
+theme_color = Color(0.752941, 0.517647, 0.988235, 1)
+curse_rule = "禁止打出稀有卡牌 (R 牌)"
+curse_description = "邪恶的秘药封锁了奇迹，全场所有玩家禁止在场地区域打出稀有卡牌 (R 牌)。"
+curse_icon = "[ R 牌 ❌ ]"
+forbidden_numbers = Array[int]([])
+forbidden_colors = Array[int]([])
+forbid_rare_cards = true
+forbid_red_green_dual = false
+forbid_blue_yellow_dual = false
+affected_zone = &"FIELD"
+revival_reward = "💎 免费宝石"
+jewel_need = "橙宝石"
+ability_id = &"ABILITY_WITCH"
+ability_name = "炼金秘药之釜"
+ability_desc = "不使用任何手牌，免费合成任意 1 个宝石并供奉解咒（配方 8 除外）。"
+deck_cards = Array[ExtResource("1_luy8s")]([SubResource("Resource_g3kgy"), SubResource("Resource_bqdcr"), SubResource("Resource_fx1aa"), SubResource("Resource_pgd00"), SubResource("Resource_y1axm"), SubResource("Resource_487o5"), SubResource("Resource_61gnb"), SubResource("Resource_plv84")])
+tooltip_accent_color = Color(0.98, 0.45, 0.09, 1)
+tooltip_group_label = "B 组 · 幽暗使徒"
+tooltip_curse_icon = "[ R ✖ ]"
+tooltip_curse_rule = "全场所有玩家，严禁打出长角神鹿稀有牌 (万能 R 牌) 到场地上！"
+tooltip_curse_lift = "向此卡牌供奉 1 枚【橙宝石】覆盖此图标，即可永久破除此诅咒！"
+tooltip_ability_name = "秘术炼成"
+tooltip_ability_desc = "零消耗任意免费合成 1 颗宝石（严禁选择配方 8）。"
+tooltip_deck_desc = "• 纯色+双色牌: 共 7 张
+• 专属能力卡: 1 张 (【秘术炼成】)"

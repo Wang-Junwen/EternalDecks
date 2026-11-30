@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="StageDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/models/StageDefinition.gd" id="1_uo0rt"]
+
+[resource]
+script = ExtResource("1_uo0rt")
+stage_id = &"STAGE_C"
+run_stage_id = &"STAGE_C_LABYRINTH"
+code = "C"
+sort_order = 2
+title = "迷宫 (Labyrinth)"
+subtitle = "变幻莫测的地下回廊"
+target_stars = 4
+total_available_stars = 4
+difficulty_stars = 3
+default_difficulty = 0
+unlocked_by_default = false
+prerequisite_stage = &"STAGE_B"
+description = "探索错综复杂的地下迷宫，解开 4 组古老钥匙谜题！"
+lore = "逃离迷宫。错综复杂的古代迷宫，解开谜题方能逃出生天。"
+objective_desc = "收集 4 把钥匙 (全队协力解开 4 张迷宫谜题卡牌 Puzzle Cards)"
+eternals_briefing = "• 上层：C 组永恒者 (美杜莎/米诺陶/克拉肯/木乃伊 随机 3 位)
+• 中层：A 组永恒者 (随机 3 位)
+• 下层：B 组永恒者 (随机 3 位)"
+mechanics_briefing = "• 谜题卡牌机制：关卡卡槽翻开谜题卡，达成指定颜色/数字组合解开谜题
+• 双动态场地：中层与下层均由场地卡堆覆盖，迷宫地形多变"
+row_default_terrains = Array[StringName]([&"mountain", &"cave", &"camp"])
+eternal_groups = Array[StringName]([&"C", &"A", &"B"])
+eternals_per_row = 3

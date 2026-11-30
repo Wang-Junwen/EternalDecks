@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="TerrainDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/models/TerrainDefinition.gd" id="1_rc65f"]
+
+[resource]
+script = ExtResource("1_rc65f")
+terrain_id = &"mountain"
+aliases = PackedStringArray("山脉")
+display_name = "山脉"
+en_name = "MOUNTAIN"
+title_badge = "▲【山脉】"
+symbol_text = "▲ 1 ↗ 9"
+tooltip_symbol = "1 ↗ 9"
+difficulty_level = 3
+difficulty_stars = "✦✦✦"
+rule_short = "严格递增"
+rule_detail = "1 < 2 < 3 < 4"
+tooltip_rule_bbcode = "[b]严格升序打出[/b]。下一张卡牌数字必须严格大于上一张（必须单调递增）。"
+tooltip_example = "1(红) ➔ 2(蓝) ➔ 5(绿) ➔ 8(黄) ➔ 9(紫)"
+accent_color = Color(0.85, 0.38, 0.3, 1)
+bg_color = Color(0.18, 0.11, 0.09, 0.95)
+border_color = Color(0.75, 0.35, 0.25, 0.8)
+card_bg_color = Color(0.11, 0.14, 0.18, 0.96)
+card_accent_color = Color(0.95, 0.45, 0.35, 1)
+tooltip_header_color = Color(0.28, 0.33, 0.41, 1)

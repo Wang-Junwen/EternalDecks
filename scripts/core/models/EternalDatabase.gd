@@ -1,9 +1,9 @@
-# 永恒者权威元数据提供层 (单例数据字典与元数据检索中心，零 UI 依赖)
-# 严格依循 docs/designer/PRD_Task_73_Eternal_Card_And_Tips_Redesign.md 与桌游母本定本规范
+# 永恒者权威元数据提供层 (只读加载与索引薄层，零 UI 依赖)
+# 统一从 res://data/eternals/*.tres 加载 EternalDefinition 资产，100% 保留向后兼容字典门面
 class_name EternalDatabase
 extends RefCounted
 
-const CardDefinition = preload("res://scripts/core/models/CardDefinition.gd")
+const DATA_DIR: String = "res://data/eternals"
 
 # ==============================================================================
 # 1. 三大阵营组别常量与官方色彩体系规范 (PRD 第二节)
@@ -61,470 +61,148 @@ const SUIT_HEX_RARE: String = "#1E1B4B"
 const SUIT_HEX_ABILITY: String = "#4B5563"
 
 # ==============================================================================
-# 2. 全 12 位永恒者 8 张牌库清单权威完整数据表 (PRD 附录 A)
+# 2. 惰性加载与索引缓存
 # ==============================================================================
 static var _database: Dictionary = {}
 static var _code_to_id: Dictionary = {}
+static var _defs_by_id: Dictionary = {}
+static var _alias_to_id: Dictionary = {}
+static var _ordered_defs: Array[EternalDefinition] = []
 static var _initialized: bool = false
 
 static func _ensure_initialized() -> void:
 	if _initialized:
 		return
-	_build_database()
+	_load_from_resources()
 	_initialized = true
 
-static func _build_database() -> void:
+static func reload() -> void:
+	_initialized = false
+	_ensure_initialized()
+
+static func _load_from_resources() -> void:
 	_database.clear()
 	_code_to_id.clear()
+	_defs_by_id.clear()
+	_alias_to_id.clear()
+	_ordered_defs.clear()
 
-	# --------------------------------------------------------------------------
-	# A 组：天界与自然 (上层行 / 山脉地貌 / 主色 #38BDF8)
-	# --------------------------------------------------------------------------
-	_register_eternal({
-		"id": &"ET_PHOENIX",
-		"code": "A-1",
-		"name": "凤凰",
-		"en_name": "Phoenix",
-		"title": "烈焰涅槃之神",
-		"group": GROUP_A,
-		"row_index": 0,
-		"curse_rule": "禁止在场地区域出数字 1",
-		"curse_description": "浴火的羽翼焚尽了一切初始，全场所有玩家禁止向场地放置数值为 1 的任何卡牌。",
-		"curse_icon": "[ 1 ❌ ]",
-		"forbidden_numbers": [1],
-		"forbidden_colors": [],
-		"forbid_rare_cards": false,
-		"forbid_red_green_dual": false,
-		"forbid_blue_yellow_dual": false,
-		"affected_zone": "FIELD",
-		"revival_reward": "★ 1 星",
-		"ability_id": &"ABILITY_PHOENIX",
-		"ability_name": "不死火鸟之羽",
-		"ability_desc": "在关卡 A 打出至关卡区，集齐 3 张 A 组能力卡立即获 1 星！",
-		"cards": [
-			{"color": CardDefinition.CardColor.GREEN, "num": 3},
-			{"color": CardDefinition.CardColor.RED, "num": 6},
-			{"color": CardDefinition.CardColor.YELLOW, "num": 6},
-			{"color": CardDefinition.CardColor.RED, "num": 7},
-			{"color": CardDefinition.CardColor.RED, "num": 8},
-			{"color": CardDefinition.CardColor.RED, "num": 8},
-			{"color": CardDefinition.CardColor.PURPLE, "num": 9},
-			{"type": CardDefinition.CardType.ABILITY, "ability": &"ABILITY_PHOENIX", "name": "不死火鸟之羽", "desc": "在关卡 A 打出至关卡区，集齐 3 张 A 组能力卡立即获 1 星！"}
-		]
-	})
+	var loaded := ResourceCatalogLoader.load_resources_from_dir(DATA_DIR, EternalDefinition)
+	var defs: Array[EternalDefinition] = []
+	for res in loaded:
+		var def := res as EternalDefinition
+		if def == null or def.eternal_id == &"":
+			continue
+		defs.append(def)
 
-	_register_eternal({
-		"id": &"ET_MERMAID",
-		"code": "A-2",
-		"name": "美人鱼",
-		"en_name": "Mermaid",
-		"title": "潮汐碧浪之灵",
-		"group": GROUP_A,
-		"row_index": 0,
-		"curse_rule": "禁止在场地区域出数字 4",
-		"curse_description": "潮汐之音迷乱了心智，全场所有玩家禁止向场地放置数值为 4 的任何卡牌。",
-		"curse_icon": "[ 4 ❌ ]",
-		"forbidden_numbers": [4],
-		"forbidden_colors": [],
-		"forbid_rare_cards": false,
-		"forbid_red_green_dual": false,
-		"forbid_blue_yellow_dual": false,
-		"affected_zone": "FIELD",
-		"revival_reward": "★ 1 星",
-		"ability_id": &"ABILITY_MERMAID",
-		"ability_name": "海妖潮汐之泪",
-		"ability_desc": "在关卡 A 打出至关卡区，集齐 3 张 A 组能力卡立即获 1 星！",
-		"cards": [
-			{"color": CardDefinition.CardColor.BLUE, "num": 1},
-			{"color": CardDefinition.CardColor.GREEN, "num": 2},
-			{"color": CardDefinition.CardColor.RED, "num": 5},
-			{"color": CardDefinition.CardColor.RED, "num": 5},
-			{"color": CardDefinition.CardColor.BLUE, "num": 6},
-			{"color": CardDefinition.CardColor.BLUE, "num": 7},
-			{"color": CardDefinition.CardColor.BLUE, "num": 7},
-			{"type": CardDefinition.CardType.ABILITY, "ability": &"ABILITY_MERMAID", "name": "海妖潮汐之泪", "desc": "在关卡 A 打出至关卡区，集齐 3 张 A 组能力卡立即获 1 星！"}
-		]
-	})
+	# 按官方编号 code (A-1 ~ C-4) 确定性排序，确保抽选池顺序严格稳定
+	defs.sort_custom(func(a: EternalDefinition, b: EternalDefinition) -> bool:
+		return a.code < b.code
+	)
 
-	_register_eternal({
-		"id": &"ET_KING",
-		"code": "A-3",
-		"name": "国王",
-		"en_name": "King",
-		"title": "荣耀王权之尊",
-		"group": GROUP_A,
-		"row_index": 0,
-		"curse_rule": "禁止在场地区域出数字 6",
-		"curse_description": "帝王的敕令封锁了中庸，全场所有玩家禁止向场地放置数值为 6 的任何卡牌。",
-		"curse_icon": "[ 6 ❌ ]",
-		"forbidden_numbers": [6],
-		"forbidden_colors": [],
-		"forbid_rare_cards": false,
-		"forbid_red_green_dual": false,
-		"forbid_blue_yellow_dual": false,
-		"affected_zone": "FIELD",
-		"revival_reward": "★ 1 星",
-		"ability_id": &"ABILITY_KING",
-		"ability_name": "先王统御王权",
-		"ability_desc": "在关卡 A 打出至关卡区，集齐 3 张 A 组能力卡立即获 1 星！",
-		"cards": [
-			{"color": CardDefinition.CardColor.YELLOW, "num": 1},
-			{"color": CardDefinition.CardColor.RED, "num": 3},
-			{"color": CardDefinition.CardColor.GREEN, "num": 4},
-			{"color": CardDefinition.CardColor.YELLOW, "num": 5},
-			{"color": CardDefinition.CardColor.YELLOW, "num": 8},
-			{"color": CardDefinition.CardColor.YELLOW, "num": 9},
-			{"color": CardDefinition.CardColor.YELLOW, "num": 9},
-			{"type": CardDefinition.CardType.ABILITY, "ability": &"ABILITY_KING", "name": "先王统御王权", "desc": "在关卡 A 打出至关卡区，集齐 3 张 A 组能力卡立即获 1 星！"}
-		]
-	})
+	for def in defs:
+		_register_eternal_resource(def)
 
-	_register_eternal({
-		"id": &"ET_FAIRY",
-		"code": "A-4",
-		"name": "妖精",
-		"en_name": "Fairy",
-		"title": "苍穹幻光之精灵",
-		"group": GROUP_A,
-		"row_index": 0,
-		"curse_rule": "禁止在场地区域出数字 9",
-		"curse_description": "妖精的迷雾掩盖了巅峰，全场所有玩家禁止向场地放置数值为 9 的任何卡牌。",
-		"curse_icon": "[ 9 ❌ ]",
-		"forbidden_numbers": [9],
-		"forbidden_colors": [],
-		"forbid_rare_cards": false,
-		"forbid_red_green_dual": false,
-		"forbid_blue_yellow_dual": false,
-		"affected_zone": "FIELD",
-		"revival_reward": "★ 1 星",
-		"ability_id": &"ABILITY_FAIRY",
-		"ability_name": "妖精幻境之尘",
-		"ability_desc": "在关卡 A 打出至关卡区，集齐 3 张 A 组能力卡立即获 1 星！",
-		"cards": [
-			{"color": CardDefinition.CardColor.BLUE, "num": 1},
-			{"color": CardDefinition.CardColor.BLUE, "num": 1},
-			{"color": CardDefinition.CardColor.GREEN, "num": 2},
-			{"color": CardDefinition.CardColor.RED, "num": 3},
-			{"color": CardDefinition.CardColor.GREEN, "num": 6},
-			{"color": CardDefinition.CardColor.BLUE, "num": 7},
-			{"color": CardDefinition.CardColor.YELLOW, "num": 8},
-			{"type": CardDefinition.CardType.ABILITY, "ability": &"ABILITY_FAIRY", "name": "妖精幻境之尘", "desc": "在关卡 A 打出至关卡区，集齐 3 张 A 组能力卡立即获 1 星！"}
-		]
-	})
-
-	# --------------------------------------------------------------------------
-	# B 组：幽冥与死灵 (中层行 / 洞穴地貌 / 主色 #C084FC)
-	# --------------------------------------------------------------------------
-	_register_eternal({
-		"id": &"ET_GHOST",
-		"code": "B-1",
-		"name": "幽灵",
-		"en_name": "Ghost",
-		"title": "冥府虚妄之灵",
-		"group": GROUP_B,
-		"row_index": 1,
-		"curse_rule": "禁止在场地区域出数字 5 和 7",
-		"curse_description": "死灵游荡于缝隙，全场所有玩家禁止向场地放置数值为 5 和 7 的卡牌。",
-		"curse_icon": "[ 5 7 ❌ ]",
-		"forbidden_numbers": [5, 7],
-		"forbidden_colors": [],
-		"forbid_rare_cards": false,
-		"forbid_red_green_dual": false,
-		"forbid_blue_yellow_dual": false,
-		"affected_zone": "FIELD",
-		"revival_reward": "🎴 抽牌奖励",
-		"ability_id": &"ABILITY_GHOST",
-		"ability_name": "摄魂洞察",
-		"ability_desc": "揭示所有玩家手牌并允许讨论；单人模式下改为每个魔像从各自牌库免费抽 1 张牌。",
-		"cards": [
-			{"color": CardDefinition.CardColor.GREEN, "num": 2},
-			{"color": CardDefinition.CardColor.PURPLE, "num": 2},
-			{"color": CardDefinition.CardColor.PURPLE, "num": 3},
-			{"color": CardDefinition.CardColor.GREEN, "num": 6},
-			{"color": CardDefinition.CardColor.GREEN, "num": 8},
-			{"color": CardDefinition.CardColor.PURPLE, "num": 9},
-			{"type": CardDefinition.CardType.RARE, "wild": true, "name": "万能神鹿 R 牌", "desc": "通配任意颜色与数值的万能稀有牌"},
-			{"type": CardDefinition.CardType.ABILITY, "ability": &"ABILITY_GHOST", "name": "摄魂洞察", "desc": "揭示所有玩家手牌，全队自由讨论手牌；单人魔像各抽 1 张牌。"}
-		]
-	})
-
-	_register_eternal({
-		"id": &"ET_SKELETON",
-		"code": "B-2",
-		"name": "骷髅",
-		"en_name": "Skeleton",
-		"title": "不朽白骨统领",
-		"group": GROUP_B,
-		"row_index": 1,
-		"curse_rule": "禁止在场地区域出数字 2 和 8",
-		"curse_description": "枯骨敲响了丧钟，全场所有玩家禁止向场地放置数值为 2 和 8 的卡牌。",
-		"curse_icon": "[ 2 8 ❌ ]",
-		"forbidden_numbers": [2, 8],
-		"forbidden_colors": [],
-		"forbid_rare_cards": false,
-		"forbid_red_green_dual": false,
-		"forbid_blue_yellow_dual": false,
-		"affected_zone": "FIELD",
-		"revival_reward": "+🤍 恢复1心",
-		"ability_id": &"ABILITY_SKELETON",
-		"ability_name": "亡者复苏之骨",
-		"ability_desc": "恢复 1 个已消耗的心心（将 1 个消耗的心心恢复为可用状态）。",
-		"cards": [
-			{"color": CardDefinition.CardColor.PURPLE, "num": 1},
-			{"color": CardDefinition.CardColor.YELLOW, "num": 3},
-			{"color": CardDefinition.CardColor.YELLOW, "num": 4},
-			{"color": CardDefinition.CardColor.PURPLE, "num": 4},
-			{"color": CardDefinition.CardColor.PURPLE, "num": 7},
-			{"color": CardDefinition.CardColor.YELLOW, "num": 9},
-			{"type": CardDefinition.CardType.RARE, "wild": true, "name": "万能神鹿 R 牌", "desc": "通配任意颜色与数值的万能稀有牌"},
-			{"type": CardDefinition.CardType.ABILITY, "ability": &"ABILITY_SKELETON", "name": "亡者复苏之骨", "desc": "恢复 1 个已消耗的心心。"}
-		]
-	})
-
-	_register_eternal({
-		"id": &"ET_WITCH",
-		"code": "B-3",
-		"name": "女巫",
-		"en_name": "Witch",
-		"title": "秘术炼金魔女",
-		"group": GROUP_B,
-		"row_index": 1,
-		"curse_rule": "禁止打出稀有卡牌 (R 牌)",
-		"curse_description": "邪恶的秘药封锁了奇迹，全场所有玩家禁止在场地区域打出稀有卡牌 (R 牌)。",
-		"curse_icon": "[ R 牌 ❌ ]",
-		"forbidden_numbers": [],
-		"forbidden_colors": [],
-		"forbid_rare_cards": true,
-		"forbid_red_green_dual": false,
-		"forbid_blue_yellow_dual": false,
-		"affected_zone": "FIELD",
-		"revival_reward": "💎 免费宝石",
-		"ability_id": &"ABILITY_WITCH",
-		"ability_name": "炼金秘药之釜",
-		"ability_desc": "不使用任何手牌，免费合成任意 1 个宝石并供奉解咒（配方 8 除外）。",
-		"cards": [
-			{"color": CardDefinition.CardColor.BLUE, "num": 2},
-			{"color": CardDefinition.CardColor.PURPLE, "num": 3},
-			{"color": CardDefinition.CardColor.YELLOW, "num": 4},
-			{"color": CardDefinition.CardColor.PURPLE, "num": 5},
-			{"color": CardDefinition.CardColor.PURPLE, "num": 6},
-			{"color": CardDefinition.CardColor.BLUE, "num": 7},
-			{"color": CardDefinition.CardColor.PURPLE, "num": 8},
-			{"type": CardDefinition.CardType.ABILITY, "ability": &"ABILITY_WITCH", "name": "炼金秘药之釜", "desc": "不消耗手牌免费合成 1 个宝石并供奉解咒。"}
-		]
-	})
-
-	_register_eternal({
-		"id": &"ET_VAMPIRE",
-		"code": "B-4",
-		"name": "吸血鬼",
-		"en_name": "Vampire",
-		"title": "猩红暗夜伯爵",
-		"group": GROUP_B,
-		"row_index": 1,
-		"curse_rule": "禁止打出紫色卡牌",
-		"curse_description": "暗夜的诅咒笼罩了虚空，全场所有玩家禁止向场地放置紫色卡牌。",
-		"curse_icon": "[ ⬣ 紫 ❌ ]",
-		"forbidden_numbers": [],
-		"forbidden_colors": [CardDefinition.CardColor.PURPLE],
-		"forbid_rare_cards": false,
-		"forbid_red_green_dual": false,
-		"forbid_blue_yellow_dual": false,
-		"affected_zone": "FIELD",
-		"revival_reward": "💎 双R牌库",
-		"ability_id": &"",
-		"ability_name": "狂暴真祖（双R牌）",
-		"ability_desc": "吸血鬼无专属能力卡，但专属牌库中包含 2 张万能神鹿稀有卡 (R 牌)！",
-		"cards": [
-			{"color": CardDefinition.CardColor.BLUE, "num": 1},
-			{"color": CardDefinition.CardColor.BLUE, "num": 3},
-			{"color": CardDefinition.CardColor.RED, "num": 3},
-			{"color": CardDefinition.CardColor.RED, "num": 3},
-			{"color": CardDefinition.CardColor.GREEN, "num": 5},
-			{"color": CardDefinition.CardColor.YELLOW, "num": 8},
-			{"type": CardDefinition.CardType.RARE, "wild": true, "name": "万能神鹿 R 牌", "desc": "通配任意颜色与数值的万能稀有牌"},
-			{"type": CardDefinition.CardType.RARE, "wild": true, "name": "万能神鹿 R 牌", "desc": "通配任意颜色与数值的万能稀有牌"}
-		]
-	})
-
-	# --------------------------------------------------------------------------
-	# C 组：深渊与巨兽 (下层行 / 营地地貌 / 主色 #FB923C)
-	# --------------------------------------------------------------------------
-	_register_eternal({
-		"id": &"ET_MEDUSA",
-		"code": "C-1",
-		"name": "美杜莎",
-		"en_name": "Medusa",
-		"title": "蛇发石化女皇",
-		"group": GROUP_C,
-		"row_index": 2,
-		"curse_rule": "禁止打出红色与红绿双色卡",
-		"curse_description": "石化凝视剥夺了烈火的生机，全场所有玩家禁止向场地放置红色卡牌及红绿双色卡牌。",
-		"curse_icon": "[ ▲ 红 ❌ ]",
-		"forbidden_numbers": [],
-		"forbidden_colors": [CardDefinition.CardColor.RED],
-		"forbid_rare_cards": false,
-		"forbid_red_green_dual": true,
-		"forbid_blue_yellow_dual": false,
-		"affected_zone": "FIELD",
-		"revival_reward": "🌀 回收卡牌",
-		"ability_id": &"ABILITY_MEDUSA",
-		"ability_name": "石化之眸",
-		"ability_desc": "从弃牌旋涡中将任意 1 张稀有卡 (R 牌) 放回生命之河奖励区。",
-		"cards": [
-			{"color": CardDefinition.CardColor.YELLOW, "num": 1},
-			{"color": CardDefinition.CardColor.GREEN, "num": 2},
-			{"color": CardDefinition.CardColor.YELLOW, "num": 3},
-			{"color": CardDefinition.CardColor.YELLOW, "num": 4},
-			{"color": CardDefinition.CardColor.BLUE, "num": 6},
-			{"color": CardDefinition.CardColor.YELLOW, "num": 8},
-			{"color": CardDefinition.CardColor.YELLOW, "num": 8},
-			{"type": CardDefinition.CardType.ABILITY, "ability": &"ABILITY_MEDUSA", "name": "石化之眸", "desc": "从弃牌旋涡将 1 张稀有 R 牌放回生命之河。"}
-		]
-	})
-
-	_register_eternal({
-		"id": &"ET_MINOTAUR",
-		"code": "C-2",
-		"name": "米诺陶",
-		"en_name": "Minotaur",
-		"title": "迷宫狂暴牛魔",
-		"group": GROUP_C,
-		"row_index": 2,
-		"curse_rule": "禁止打出蓝色与蓝黄双色卡",
-		"curse_description": "迷宫的巨力撕碎了流水，全场所有玩家禁止向场地放置蓝色卡牌及蓝黄双色卡牌。",
-		"curse_icon": "[ ◆ 蓝 ❌ ]",
-		"forbidden_numbers": [],
-		"forbidden_colors": [CardDefinition.CardColor.BLUE],
-		"forbid_rare_cards": false,
-		"forbid_red_green_dual": false,
-		"forbid_blue_yellow_dual": true,
-		"affected_zone": "FIELD",
-		"revival_reward": "↔ 卡牌位移",
-		"ability_id": &"ABILITY_MINOTAUR",
-		"ability_name": "蛮牛撼地置换",
-		"ability_desc": "将此卡与场上任意已有数字卡置换，原卡回手，米诺陶留场视为万能神鹿 R 牌（严禁与营地奖励卡置换）。",
-		"cards": [
-			{"color": CardDefinition.CardColor.RED, "num": 1},
-			{"color": CardDefinition.CardColor.GREEN, "num": 2},
-			{"color": CardDefinition.CardColor.RED, "num": 4},
-			{"color": CardDefinition.CardColor.RED, "num": 4},
-			{"color": CardDefinition.CardColor.RED, "num": 5},
-			{"color": CardDefinition.CardColor.RED, "num": 9},
-			{"color": CardDefinition.CardColor.RED, "num": 9},
-			{"type": CardDefinition.CardType.ABILITY, "ability": &"ABILITY_MINOTAUR", "name": "蛮牛撼地置换", "desc": "与场上卡牌交换，米诺陶留场视为 Wild R 牌。"}
-		]
-	})
-
-	_register_eternal({
-		"id": &"ET_KRAKEN",
-		"code": "C-3",
-		"name": "克拉肯",
-		"en_name": "Kraken",
-		"title": "深海巨触魔神",
-		"group": GROUP_C,
-		"row_index": 2,
-		"curse_rule": "禁止打出绿色与红绿双色卡",
-		"curse_description": "海渊的触须绞碎了大地，全场所有玩家禁止向场地放置绿色卡牌及红绿双色卡牌。",
-		"curse_icon": "[ ✚ 绿 ❌ ]",
-		"forbidden_numbers": [],
-		"forbidden_colors": [CardDefinition.CardColor.GREEN],
-		"forbid_rare_cards": false,
-		"forbid_red_green_dual": true,
-		"forbid_blue_yellow_dual": false,
-		"affected_zone": "FIELD",
-		"revival_reward": "≈ 河流强化",
-		"ability_id": &"ABILITY_KRAKEN",
-		"ability_name": "深渊巨触捞取",
-		"ability_desc": "从生命之河中将任意 2 张卡牌拿入手牌。",
-		"cards": [
-			{"color": CardDefinition.CardColor.YELLOW, "num": 2},
-			{"color": CardDefinition.CardColor.BLUE, "num": 4},
-			{"color": CardDefinition.CardColor.YELLOW, "num": 5},
-			{"color": CardDefinition.CardColor.YELLOW, "num": 5},
-			{"color": CardDefinition.CardColor.YELLOW, "num": 7},
-			{"color": CardDefinition.CardColor.YELLOW, "num": 7},
-			{"color": CardDefinition.CardColor.YELLOW, "num": 9},
-			{"type": CardDefinition.CardType.ABILITY, "ability": &"ABILITY_KRAKEN", "name": "深渊巨触捞取", "desc": "将生命之河中任意 2 张卡牌拿入手牌。"}
-		]
-	})
-
-	_register_eternal({
-		"id": &"ET_MUMMY",
-		"code": "C-4",
-		"name": "木乃伊",
-		"en_name": "Mummy",
-		"title": "沙漠金棺法老",
-		"group": GROUP_C,
-		"row_index": 2,
-		"curse_rule": "禁止打出黄色与蓝黄双色卡",
-		"curse_description": "死寂的黄沙掩埋了日轮，全场所有玩家禁止向场地放置黄色卡牌及蓝黄双色卡牌。",
-		"curse_icon": "[ ● 黄 ❌ ]",
-		"forbidden_numbers": [],
-		"forbidden_colors": [CardDefinition.CardColor.YELLOW],
-		"forbid_rare_cards": false,
-		"forbid_red_green_dual": false,
-		"forbid_blue_yellow_dual": true,
-		"affected_zone": "FIELD",
-		"revival_reward": "🎴 掠取抽牌",
-		"ability_id": &"ABILITY_MUMMY",
-		"ability_name": "法老亡魂引渡",
-		"ability_desc": "从任意玩家牌库连续抽取 3 张卡牌加入当前手牌。",
-		"cards": [
-			{"color": CardDefinition.CardColor.BLUE, "num": 1},
-			{"color": CardDefinition.CardColor.RED, "num": 1},
-			{"color": CardDefinition.CardColor.GREEN, "num": 3},
-			{"color": CardDefinition.CardColor.RED, "num": 5},
-			{"color": CardDefinition.CardColor.BLUE, "num": 6},
-			{"color": CardDefinition.CardColor.BLUE, "num": 7},
-			{"color": CardDefinition.CardColor.YELLOW, "num": 8},
-			{"type": CardDefinition.CardType.ABILITY, "ability": &"ABILITY_MUMMY", "name": "法老亡魂引渡", "desc": "从任意玩家牌库抽取 3 张卡牌加入手牌。"}
-		]
-	})
-
-static func _register_eternal(data: Dictionary) -> void:
-	var et_id: StringName = data["id"]
-	var code: String = data["code"]
-	var group: StringName = data["group"]
-
-	# 补齐组别派生字段
+static func _register_eternal_resource(def: EternalDefinition) -> void:
+	var et_id: StringName = def.eternal_id
+	var code: String = def.code
+	var group: StringName = def.group
 	var grp_info: Dictionary = GROUP_INFOS.get(group, {})
-	data["group_name"] = grp_info.get("name", "")
-	data["theme_color"] = grp_info.get("theme_color", Color.WHITE)
-	data["theme_hex"] = grp_info.get("theme_hex", "#FFFFFF")
 
-	# 格式化 deck_spec 卡牌信息
-	var raw_cards: Array = data.get("cards", [])
+	_defs_by_id[et_id] = def
+	_ordered_defs.append(def)
+	_code_to_id[code] = et_id
+
+	# 建立别名索引 (支持 A-1, A1, ET_PHOENIX, PHOENIX, 凤凰 等)
+	_alias_to_id[String(et_id).to_upper()] = et_id
+	if code != "":
+		_alias_to_id[code.to_upper()] = et_id
+		_alias_to_id[code.replace("-", "").to_upper()] = et_id
+	if def.en_name != "":
+		_alias_to_id[def.en_name.strip_edges().to_upper()] = et_id
+	if def.display_name != "":
+		_alias_to_id[def.display_name.strip_edges().to_upper()] = et_id
+
+	# 1:1 构建向后兼容的 cards 数组与 deck_spec 字典数组
+	var raw_cards: Array[Dictionary] = []
 	var formatted_deck: Array[Dictionary] = []
-	for i in range(raw_cards.size()):
-		var c_spec: Dictionary = raw_cards[i]
-		var c_type: int = c_spec.get("type", CardDefinition.CardType.NUMBER)
-		var col_enum: CardDefinition.CardColor = c_spec.get("color", CardDefinition.CardColor.NONE)
-		var num: int = c_spec.get("num", 0)
-		var is_rare: bool = (c_type == CardDefinition.CardType.RARE or c_spec.get("wild", false))
+	for i in range(def.deck_cards.size()):
+		var c_def: CardDefinition = def.deck_cards[i]
+		if c_def == null:
+			continue
+		var c_type: int = int(c_def.card_type)
+		var col_enum: CardDefinition.CardColor = c_def.primary_color
+		var num: int = c_def.number_value
+		var is_rare: bool = c_def.is_rare()
 		var is_ab: bool = (c_type == CardDefinition.CardType.ABILITY)
+		var c_name: String = c_def.display_name
+		var c_desc: String = c_def.description
 
-		var item := {
+		if is_rare:
+			raw_cards.append({
+				"type": CardDefinition.CardType.RARE,
+				"wild": true,
+				"name": c_name if c_name != "" else "万能神鹿 R 牌",
+				"desc": c_desc
+			})
+		elif is_ab:
+			raw_cards.append({
+				"type": CardDefinition.CardType.ABILITY,
+				"ability": c_def.ability_id,
+				"name": c_name,
+				"desc": c_desc
+			})
+		else:
+			raw_cards.append({
+				"color": col_enum,
+				"num": num
+			})
+
+		formatted_deck.append({
 			"index": i,
 			"card_type": c_type,
 			"color": col_enum,
 			"num": num,
 			"is_rare": is_rare,
 			"is_ability": is_ab,
-			"ability_id": c_spec.get("ability", &""),
-			"name": c_spec.get("name", ""),
-			"desc": c_spec.get("desc", ""),
+			"ability_id": c_def.ability_id,
+			"name": c_name,
+			"desc": c_desc,
 			"color_name": _get_color_name(col_enum, is_rare, is_ab),
 			"color_hex": _get_color_hex(col_enum, is_rare, is_ab),
 			"symbol": _get_color_symbol(col_enum, is_rare, is_ab),
 			"label": _get_card_label(num, is_rare, is_ab),
-			"full_title": _get_card_full_title(col_enum, num, is_rare, is_ab, c_spec.get("name", ""))
-		}
-		formatted_deck.append(item)
+			"full_title": _get_card_full_title(col_enum, num, is_rare, is_ab, c_name)
+		})
 
-	data["deck_spec"] = formatted_deck
+	var data := {
+		"id": et_id,
+		"code": code,
+		"name": def.display_name,
+		"en_name": def.en_name,
+		"title": def.title,
+		"group": group,
+		"row_index": def.row_index,
+		"curse_rule": def.curse_rule,
+		"curse_description": def.curse_description,
+		"curse_icon": def.curse_icon,
+		"forbidden_numbers": def.forbidden_numbers.duplicate(),
+		"forbidden_colors": def.forbidden_colors.duplicate(),
+		"forbid_rare_cards": def.forbid_rare_cards,
+		"forbid_red_green_dual": def.forbid_red_green_dual,
+		"forbid_blue_yellow_dual": def.forbid_blue_yellow_dual,
+		"affected_zone": String(def.affected_zone),
+		"revival_reward": def.revival_reward,
+		"ability_id": def.ability_id,
+		"ability_name": def.ability_name,
+		"ability_desc": def.ability_desc,
+		"cards": raw_cards,
+		"group_name": grp_info.get("name", ""),
+		"theme_color": def.theme_color if def.theme_color != Color.WHITE else grp_info.get("theme_color", Color.WHITE),
+		"theme_hex": grp_info.get("theme_hex", "#FFFFFF"),
+		"deck_spec": formatted_deck
+	}
 	_database[et_id] = data
-	_code_to_id[code] = et_id
 
 # ==============================================================================
 # 3. 辅助格式化方法
@@ -584,7 +262,67 @@ static func _get_card_full_title(col: CardDefinition.CardColor, num: int, is_rar
 	return "%s色 %d" % [c_name, num]
 
 # ==============================================================================
-# 4. 核心查询 API (面向 Core 引擎与 UI 视图)
+# 4. 强类型 Resource 查询 API (PRD 第 5.2 节新增)
+# ==============================================================================
+static func _resolve_eternal_id(id_or_code: Variant) -> StringName:
+	_ensure_initialized()
+	if id_or_code is StringName:
+		if _defs_by_id.has(id_or_code):
+			return id_or_code
+		var sn_key := String(id_or_code).strip_edges().to_upper()
+		if _alias_to_id.has(sn_key):
+			return _alias_to_id[sn_key]
+		return &""
+	elif id_or_code is String:
+		var s: String = (id_or_code as String).strip_edges()
+		if _database.has(StringName(s)):
+			return StringName(s)
+		var up: String = s.to_upper()
+		if _alias_to_id.has(up):
+			return _alias_to_id[up]
+	return &""
+
+## 依据 eternal_id、code 或别名查询强类型 EternalDefinition 资源
+static func get_eternal_def(id_or_code: Variant) -> EternalDefinition:
+	var et_id := _resolve_eternal_id(id_or_code)
+	if et_id == &"":
+		return null
+	return _defs_by_id.get(et_id, null)
+
+## 获取全部 12 位永恒者强类型 EternalDefinition 列表（按 code 排序）
+static func get_all_eternal_defs() -> Array[EternalDefinition]:
+	_ensure_initialized()
+	return _ordered_defs.duplicate()
+
+## 依据组别 (A / B / C) 获取该组 4 位强类型 EternalDefinition 列表
+static func get_eternal_defs_by_group(group: Variant) -> Array[EternalDefinition]:
+	_ensure_initialized()
+	var g_name := StringName(group)
+	var list: Array[EternalDefinition] = []
+	for def in _ordered_defs:
+		if def.group == g_name:
+			list.append(def)
+	return list
+
+## 构造兼容原 GameEngine.ETERNAL_DECK_SPECS 的字典视图
+static func get_engine_deck_specs() -> Dictionary:
+	_ensure_initialized()
+	var specs := {}
+	for def in _ordered_defs:
+		var data: Dictionary = _database.get(def.eternal_id, {})
+		specs[def.eternal_id] = data.get("cards", [])
+	return specs
+
+## 构造兼容原 TooltipData.ETERNAL_MASTER_SPECS 的字典视图
+static func get_all_tooltip_specs() -> Dictionary:
+	_ensure_initialized()
+	var specs := {}
+	for def in _ordered_defs:
+		specs[def.code] = def.to_tooltip_spec_dict()
+	return specs
+
+# ==============================================================================
+# 5. 核心查询 API (100% 保留原有静态签名与返回结构)
 # ==============================================================================
 
 ## 依据 eternal_id (如 &"ET_PHOENIX") 或编号代码 (如 "A-1") 查询完整神明数据
@@ -611,16 +349,16 @@ static func has_eternal(id_or_code: Variant) -> bool:
 static func get_all_eternals() -> Array[Dictionary]:
 	_ensure_initialized()
 	var list: Array[Dictionary] = []
-	for et_id in _database.keys():
-		list.append(_database[et_id])
+	for def in _ordered_defs:
+		list.append(_database[def.eternal_id])
 	return list
 
 ## 获取全部永恒者 ID 列表 (共 12 个 StringName)
 static func get_all_ids() -> Array[StringName]:
 	_ensure_initialized()
 	var ids: Array[StringName] = []
-	for et_id in _database.keys():
-		ids.append(et_id)
+	for def in _ordered_defs:
+		ids.append(def.eternal_id)
 	return ids
 
 ## 获取全部永恒者编号代码列表 (A-1 ~ C-4)
@@ -637,8 +375,8 @@ static func get_eternals_by_group(group: Variant) -> Array[Dictionary]:
 	_ensure_initialized()
 	var g_name := StringName(group)
 	var list: Array[Dictionary] = []
-	for et_id in _database.keys():
-		var data: Dictionary = _database[et_id]
+	for def in _ordered_defs:
+		var data: Dictionary = _database[def.eternal_id]
 		if data.get("group") == g_name:
 			list.append(data)
 	return list

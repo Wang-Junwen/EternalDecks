@@ -1,0 +1,144 @@
+[gd_resource type="Resource" script_class="EternalDefinition" load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/models/CardDefinition.gd" id="1_wqnbi"]
+[ext_resource type="Script" path="res://scripts/core/models/EternalDefinition.gd" id="2_mmbnq"]
+
+[sub_resource type="Resource" id="Resource_yanvy"]
+script = ExtResource("1_wqnbi")
+card_id = &"ET_KRAKEN_CARD_01"
+card_type = 0
+number_value = 2
+primary_color = 4
+secondary_color = 0
+rarity = 2
+ability_id = &""
+eternal_group = &"C"
+display_name = ""
+description = ""
+
+[sub_resource type="Resource" id="Resource_2uu7d"]
+script = ExtResource("1_wqnbi")
+card_id = &"ET_KRAKEN_CARD_02"
+card_type = 0
+number_value = 4
+primary_color = 2
+secondary_color = 0
+rarity = 2
+ability_id = &""
+eternal_group = &"C"
+display_name = ""
+description = ""
+
+[sub_resource type="Resource" id="Resource_42oh5"]
+script = ExtResource("1_wqnbi")
+card_id = &"ET_KRAKEN_CARD_03"
+card_type = 0
+number_value = 5
+primary_color = 4
+secondary_color = 0
+rarity = 2
+ability_id = &""
+eternal_group = &"C"
+display_name = ""
+description = ""
+
+[sub_resource type="Resource" id="Resource_ne6xg"]
+script = ExtResource("1_wqnbi")
+card_id = &"ET_KRAKEN_CARD_04"
+card_type = 0
+number_value = 5
+primary_color = 4
+secondary_color = 0
+rarity = 2
+ability_id = &""
+eternal_group = &"C"
+display_name = ""
+description = ""
+
+[sub_resource type="Resource" id="Resource_fl2hr"]
+script = ExtResource("1_wqnbi")
+card_id = &"ET_KRAKEN_CARD_05"
+card_type = 0
+number_value = 7
+primary_color = 4
+secondary_color = 0
+rarity = 2
+ability_id = &""
+eternal_group = &"C"
+display_name = ""
+description = ""
+
+[sub_resource type="Resource" id="Resource_iers3"]
+script = ExtResource("1_wqnbi")
+card_id = &"ET_KRAKEN_CARD_06"
+card_type = 0
+number_value = 7
+primary_color = 4
+secondary_color = 0
+rarity = 2
+ability_id = &""
+eternal_group = &"C"
+display_name = ""
+description = ""
+
+[sub_resource type="Resource" id="Resource_3sweu"]
+script = ExtResource("1_wqnbi")
+card_id = &"ET_KRAKEN_CARD_07"
+card_type = 0
+number_value = 9
+primary_color = 4
+secondary_color = 0
+rarity = 2
+ability_id = &""
+eternal_group = &"C"
+display_name = ""
+description = ""
+
+[sub_resource type="Resource" id="Resource_hnpxh"]
+script = ExtResource("1_wqnbi")
+card_id = &"ET_KRAKEN_CARD_08"
+card_type = 2
+number_value = 0
+primary_color = 0
+secondary_color = 0
+rarity = 2
+ability_id = &"ABILITY_KRAKEN"
+eternal_group = &"C"
+display_name = "深渊巨触捞取"
+description = "将生命之河中任意 2 张卡牌拿入手牌。"
+
+[resource]
+script = ExtResource("2_mmbnq")
+eternal_id = &"ET_KRAKEN"
+code = "C-3"
+display_name = "克拉肯"
+en_name = "Kraken"
+title = "深海巨触魔神"
+group = &"C"
+row_index = 2
+totem_icon = "[ ✚ 绿 ❌ ]"
+theme_color = Color(0.984314, 0.572549, 0.235294, 1)
+curse_rule = "禁止打出绿色与红绿双色卡"
+curse_description = "海渊的触须绞碎了大地，全场所有玩家禁止向场地放置绿色卡牌及红绿双色卡牌。"
+curse_icon = "[ ✚ 绿 ❌ ]"
+forbidden_numbers = Array[int]([])
+forbidden_colors = Array[int]([3])
+forbid_rare_cards = false
+forbid_red_green_dual = true
+forbid_blue_yellow_dual = false
+affected_zone = &"FIELD"
+revival_reward = "≈ 河流强化"
+jewel_need = "青绿宝石"
+ability_id = &"ABILITY_KRAKEN"
+ability_name = "深渊巨触捞取"
+ability_desc = "从生命之河中将任意 2 张卡牌拿入手牌。"
+deck_cards = Array[ExtResource("1_wqnbi")]([SubResource("Resource_yanvy"), SubResource("Resource_2uu7d"), SubResource("Resource_42oh5"), SubResource("Resource_ne6xg"), SubResource("Resource_fl2hr"), SubResource("Resource_iers3"), SubResource("Resource_3sweu"), SubResource("Resource_hnpxh")])
+tooltip_accent_color = Color(0.05, 0.58, 0.53, 1)
+tooltip_group_label = "C 组 · 深渊支配者"
+tooltip_curse_icon = "[ 绿/红绿 ✖ ]"
+tooltip_curse_rule = "全场所有玩家，严禁打出绿色与红绿双色卡牌！"
+tooltip_curse_lift = "向此卡牌供奉 1 枚【青绿宝石】覆盖此图标，即可永久破除此诅咒！"
+tooltip_ability_name = "深渊触手"
+tooltip_ability_desc = "从当前生命之河中直接捞取 2 张卡牌加入自己手牌！"
+tooltip_deck_desc = "• 绿/双色卡等: 共 7 张
+• 专属能力卡: 1 张 (【深渊触手】)"
