@@ -257,7 +257,7 @@ func close_dialog() -> void:
 func _update_content() -> void:
 	if title_label == null:
 		return
-	var meta = CampaignProgress.STAGE_METADATA.get(stage_id, {})
+	var meta: Dictionary = CampaignProgress.get_stage_metadata(stage_id)
 	var title_str = meta.get("title", stage_id)
 	title_label.text = "⚔ 关卡战备检视 - 【%s: %s】" % [stage_id, title_str]
 	

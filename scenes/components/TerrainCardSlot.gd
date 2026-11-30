@@ -12,60 +12,6 @@ signal terrain_transition_started(row: int)
 signal row_locked_animation_finished(row: int)
 signal slot_clicked(row_index: int)
 
-# 10 大地形卡牌核心视觉配置
-const TERRAIN_VISUALS: Dictionary = {
-	"camp": {
-		"name": "营地", "title": "≠【营地】", "stars": "✦", "symbol": "✦ ≠ ✦", "rule_short": "颜色互斥", "detail": "相邻花色不同",
-		"bg_color": Color(0.12, 0.08, 0.04, 0.96), # 枯草棕 #78350F
-		"accent_color": Color(0.96, 0.65, 0.3)
-	},
-	"grassland": {
-		"name": "草原", "title": "🌾【草原】", "stars": "✦✦", "symbol": "🌾 1-4, 8-9", "rule_short": "严禁 5/6/7", "detail": "仅限 1234 / 89",
-		"bg_color": Color(0.04, 0.16, 0.08, 0.96), # 浅草绿 #16A34A
-		"accent_color": Color(0.3, 0.9, 0.45)
-	},
-	"mountain": {
-		"name": "山脉", "title": "▲【山脉】", "stars": "✦✦✦", "symbol": "▲ 1 ↗ 9", "rule_short": "严格递增", "detail": "1 < 2 < 3 < 4",
-		"bg_color": Color(0.11, 0.14, 0.18, 0.96), # 岩石灰 #475569
-		"accent_color": Color(0.95, 0.45, 0.35)
-	},
-	"riverside": {
-		"name": "河畔", "title": "🌊【河畔】", "stars": "✦✦✦", "symbol": "🌊 奇数", "rule_short": "仅限奇数卡牌", "detail": "1/3/5/7/9 (禁偶)",
-		"bg_color": Color(0.04, 0.16, 0.22, 0.96), # 水波蓝 #0284C7
-		"accent_color": Color(0.25, 0.85, 0.95)
-	},
-	"cave": {
-		"name": "洞窟", "title": "▼【洞窟】", "stars": "✦✦✦", "symbol": "▼ 9 ↘ 1", "rule_short": "严格递减", "detail": "4 > 3 > 2 > 1",
-		"bg_color": Color(0.14, 0.06, 0.22, 0.96), # 幽暗紫 #581C87
-		"accent_color": Color(0.75, 0.45, 0.95)
-	},
-	"valley": {
-		"name": "山谷", "title": "【山谷】", "stars": "✦✦✦✦", "symbol": "谷 偶数", "rule_short": "仅限偶数卡牌", "detail": "2/4/6/8 (禁奇)",
-		"bg_color": Color(0.16, 0.10, 0.04, 0.96), # 泥土褐 #713F12
-		"accent_color": Color(0.92, 0.70, 0.35)
-	},
-	"forest": {
-		"name": "森林", "title": "🌲【森林】", "stars": "✦✦", "symbol": "🌲 |Δ| ≥ 2", "rule_short": "相邻非连续", "detail": "数值差 |Δ| ≥ 2",
-		"bg_color": Color(0.04, 0.16, 0.10, 0.96), # 深林绿 #064E3B
-		"accent_color": Color(0.25, 0.85, 0.55)
-	},
-	"desert": {
-		"name": "沙漠", "title": "【沙漠】", "stars": "✦✦✦✦✦", "symbol": "🏜️ |Δ| = 1", "rule_short": "严格相邻连续", "detail": "相邻差恰好为 1",
-		"bg_color": Color(0.22, 0.14, 0.04, 0.96), # 流沙金 #D97706
-		"accent_color": Color(0.96, 0.75, 0.25)
-	},
-	"lake": {
-		"name": "湖泊", "title": "💧【湖泊】", "stars": "✦✦", "symbol": "💧 色相环", "rule_short": "顺时针五色环", "detail": "红➔蓝➔绿➔黄",
-		"bg_color": Color(0.04, 0.18, 0.18, 0.96), # 湛碧青 #0D9488
-		"accent_color": Color(0.25, 0.92, 0.85)
-	},
-	"swamp": {
-		"name": "沼泽", "title": "【沼泽】", "stars": "✦✦✦✦✦", "symbol": "🐊 环 + ≤5", "rule_short": "五色环且小牌", "detail": "色相环且 ≤ 5",
-		"bg_color": Color(0.06, 0.16, 0.08, 0.96), # 泥泞墨绿 #14532D
-		"accent_color": Color(0.45, 0.85, 0.35)
-	}
-}
-
 const CARD_SIZE := Vector2(100, 140)
 
 # 状态变量
@@ -268,16 +214,19 @@ func _update_view() -> void:
 		return
 
 	var key: String = _resolve_key(terrain_id)
-	var spec: Dictionary = TERRAIN_VISUALS.get(key, TERRAIN_VISUALS["camp"])
+	var spec: Dictionary = TerrainDatabase.get_visual_config(key)
+	if spec.is_empty():
+		spec = TerrainDatabase.get_visual_config(&"camp")
 
-	var title_str: String = spec.get("title", "【%s】" % spec["name"])
-	var rule_str: String = spec["rule_short"]
+	var name_str: String = spec.get("name", String(terrain_id))
+	var title_str: String = spec.get("title", "【%s】" % name_str)
+	var rule_str: String = spec.get("rule_short", "")
 	var detail_str: String = spec.get("detail", "")
-	var accent: Color = spec["accent_color"]
+	var accent: Color = spec.get("accent_color", Color(0.96, 0.65, 0.3))
 
-	terrain_title.text = spec["name"]
-	difficulty_stars.text = spec["stars"]
-	rune_icon.text = spec["symbol"]
+	terrain_title.text = name_str
+	difficulty_stars.text = spec.get("stars", "✦")
+	rune_icon.text = spec.get("symbol", "")
 	rule_short_label.text = rule_str
 
 	terrain_title.add_theme_color_override("font_color", accent)
@@ -297,7 +246,7 @@ func _update_view() -> void:
 
 	# 卡面底板样式
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = spec["bg_color"]
+	sb.bg_color = spec.get("bg_color", Color(0.12, 0.08, 0.04, 0.96))
 	sb.border_color = accent
 	sb.set_border_width_all(2)
 	sb.set_corner_radius_all(6)
