@@ -1,0 +1,144 @@
+[gd_resource type="Resource" script_class="EternalDefinition" load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/models/CardDefinition.gd" id="1_uw5oe"]
+[ext_resource type="Script" path="res://scripts/core/models/EternalDefinition.gd" id="2_fbs4w"]
+
+[sub_resource type="Resource" id="Resource_5rpa5"]
+script = ExtResource("1_uw5oe")
+card_id = &"ET_PHOENIX_CARD_01"
+card_type = 0
+number_value = 3
+primary_color = 3
+secondary_color = 0
+rarity = 2
+ability_id = &""
+eternal_group = &"A"
+display_name = ""
+description = ""
+
+[sub_resource type="Resource" id="Resource_07rqm"]
+script = ExtResource("1_uw5oe")
+card_id = &"ET_PHOENIX_CARD_02"
+card_type = 0
+number_value = 6
+primary_color = 1
+secondary_color = 0
+rarity = 2
+ability_id = &""
+eternal_group = &"A"
+display_name = ""
+description = ""
+
+[sub_resource type="Resource" id="Resource_njjph"]
+script = ExtResource("1_uw5oe")
+card_id = &"ET_PHOENIX_CARD_03"
+card_type = 0
+number_value = 6
+primary_color = 4
+secondary_color = 0
+rarity = 2
+ability_id = &""
+eternal_group = &"A"
+display_name = ""
+description = ""
+
+[sub_resource type="Resource" id="Resource_3biqj"]
+script = ExtResource("1_uw5oe")
+card_id = &"ET_PHOENIX_CARD_04"
+card_type = 0
+number_value = 7
+primary_color = 1
+secondary_color = 0
+rarity = 2
+ability_id = &""
+eternal_group = &"A"
+display_name = ""
+description = ""
+
+[sub_resource type="Resource" id="Resource_5ssn2"]
+script = ExtResource("1_uw5oe")
+card_id = &"ET_PHOENIX_CARD_05"
+card_type = 0
+number_value = 8
+primary_color = 1
+secondary_color = 0
+rarity = 2
+ability_id = &""
+eternal_group = &"A"
+display_name = ""
+description = ""
+
+[sub_resource type="Resource" id="Resource_jqmvm"]
+script = ExtResource("1_uw5oe")
+card_id = &"ET_PHOENIX_CARD_06"
+card_type = 0
+number_value = 8
+primary_color = 1
+secondary_color = 0
+rarity = 2
+ability_id = &""
+eternal_group = &"A"
+display_name = ""
+description = ""
+
+[sub_resource type="Resource" id="Resource_503ao"]
+script = ExtResource("1_uw5oe")
+card_id = &"ET_PHOENIX_CARD_07"
+card_type = 0
+number_value = 9
+primary_color = 5
+secondary_color = 0
+rarity = 2
+ability_id = &""
+eternal_group = &"A"
+display_name = ""
+description = ""
+
+[sub_resource type="Resource" id="Resource_pey6y"]
+script = ExtResource("1_uw5oe")
+card_id = &"ET_PHOENIX_CARD_08"
+card_type = 2
+number_value = 0
+primary_color = 0
+secondary_color = 0
+rarity = 2
+ability_id = &"ABILITY_PHOENIX"
+eternal_group = &"A"
+display_name = "不死火鸟之羽"
+description = "在关卡 A 打出至关卡区，集齐 3 张 A 组能力卡立即获 1 星！"
+
+[resource]
+script = ExtResource("2_fbs4w")
+eternal_id = &"ET_PHOENIX"
+code = "A-1"
+display_name = "凤凰"
+en_name = "Phoenix"
+title = "烈焰涅槃之神"
+group = &"A"
+row_index = 0
+totem_icon = "[ 1 ❌ ]"
+theme_color = Color(0.219608, 0.741176, 0.972549, 1)
+curse_rule = "禁止在场地区域出数字 1"
+curse_description = "浴火的羽翼焚尽了一切初始，全场所有玩家禁止向场地放置数值为 1 的任何卡牌。"
+curse_icon = "[ 1 ❌ ]"
+forbidden_numbers = Array[int]([1])
+forbidden_colors = Array[int]([])
+forbid_rare_cards = false
+forbid_red_green_dual = false
+forbid_blue_yellow_dual = false
+affected_zone = &"FIELD"
+revival_reward = "★ 1 星"
+jewel_need = "红宝石"
+ability_id = &"ABILITY_PHOENIX"
+ability_name = "不死火鸟之羽"
+ability_desc = "在关卡 A 打出至关卡区，集齐 3 张 A 组能力卡立即获 1 星！"
+deck_cards = Array[ExtResource("1_uw5oe")]([SubResource("Resource_5rpa5"), SubResource("Resource_07rqm"), SubResource("Resource_njjph"), SubResource("Resource_3biqj"), SubResource("Resource_5ssn2"), SubResource("Resource_jqmvm"), SubResource("Resource_503ao"), SubResource("Resource_pey6y")])
+tooltip_accent_color = Color(0.94, 0.27, 0.27, 1)
+tooltip_group_label = "A 组 · 远古生灵"
+tooltip_curse_icon = "[ 1 ✖ ]"
+tooltip_curse_rule = "全场所有玩家，严禁将数字为「1」的卡牌打出到场地上！"
+tooltip_curse_lift = "向此卡牌供奉 1 枚【红宝石】覆盖此图标，即可永久破除此诅咒！"
+tooltip_ability_name = "涅槃"
+tooltip_ability_desc = "献祭进关卡槽；第 3 张 A 组能力卡立即奖 1 星。允许从弃牌漩涡中挑选任意一张红色卡牌直接收回手牌。"
+tooltip_deck_desc = "• 纯色数字卡: 红色 1, 2, 3, 4, 5, 6, 7 (共 7 张)
+• 专属能力卡: 1 张 (【涅槃】)"

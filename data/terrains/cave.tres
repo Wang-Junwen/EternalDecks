@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="TerrainDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/models/TerrainDefinition.gd" id="1_xtav2"]
+
+[resource]
+script = ExtResource("1_xtav2")
+terrain_id = &"cave"
+aliases = PackedStringArray("洞穴", "洞窟")
+display_name = "洞穴"
+en_name = "CAVE"
+title_badge = "▼【洞窟】"
+symbol_text = "▼ 9 ↘ 1"
+tooltip_symbol = "9 ↘ 1"
+difficulty_level = 3
+difficulty_stars = "✦✦✦"
+rule_short = "严格递减"
+rule_detail = "4 > 3 > 2 > 1"
+tooltip_rule_bbcode = "[b]严格降序打出[/b]。下一张卡牌数字必须严格小于上一张（必须单调递减）。"
+tooltip_example = "8(褐) ➔ 7(红) ➔ 6(蓝) ➔ 3(紫) ➔ 1(绿)"
+accent_color = Color(0.3, 0.6, 0.85, 1)
+bg_color = Color(0.08, 0.14, 0.22, 0.95)
+border_color = Color(0.25, 0.52, 0.78, 0.8)
+card_bg_color = Color(0.14, 0.06, 0.22, 0.96)
+card_accent_color = Color(0.75, 0.45, 0.95, 1)
+tooltip_header_color = Color(0.35, 0.11, 0.53, 1)

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="RecipeDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/models/RecipeDefinition.gd" id="1_64tyl"]
+
+[resource]
+script = ExtResource("1_64tyl")
+recipe_id = 4
+recipe_name = "配方 4: 三色辉映"
+requirement_text = "3 张两两不同颜色的卡牌"
+short_req_text = ""
+cards_count = 3
+reward_text = "产出 1 颗宝石"
+short_reward_text = ""
+is_star_recipe = false
+rule_desc = "消耗 3 张颜色两两互不相同的卡牌（支持万能 R 牌与双色卡）。"

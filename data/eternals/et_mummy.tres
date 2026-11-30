@@ -1,0 +1,144 @@
+[gd_resource type="Resource" script_class="EternalDefinition" load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/models/CardDefinition.gd" id="1_vugkp"]
+[ext_resource type="Script" path="res://scripts/core/models/EternalDefinition.gd" id="2_qnpsj"]
+
+[sub_resource type="Resource" id="Resource_dmsgt"]
+script = ExtResource("1_vugkp")
+card_id = &"ET_MUMMY_CARD_01"
+card_type = 0
+number_value = 1
+primary_color = 2
+secondary_color = 0
+rarity = 2
+ability_id = &""
+eternal_group = &"C"
+display_name = ""
+description = ""
+
+[sub_resource type="Resource" id="Resource_vjj2b"]
+script = ExtResource("1_vugkp")
+card_id = &"ET_MUMMY_CARD_02"
+card_type = 0
+number_value = 1
+primary_color = 1
+secondary_color = 0
+rarity = 2
+ability_id = &""
+eternal_group = &"C"
+display_name = ""
+description = ""
+
+[sub_resource type="Resource" id="Resource_5ano4"]
+script = ExtResource("1_vugkp")
+card_id = &"ET_MUMMY_CARD_03"
+card_type = 0
+number_value = 3
+primary_color = 3
+secondary_color = 0
+rarity = 2
+ability_id = &""
+eternal_group = &"C"
+display_name = ""
+description = ""
+
+[sub_resource type="Resource" id="Resource_cfsaq"]
+script = ExtResource("1_vugkp")
+card_id = &"ET_MUMMY_CARD_04"
+card_type = 0
+number_value = 5
+primary_color = 1
+secondary_color = 0
+rarity = 2
+ability_id = &""
+eternal_group = &"C"
+display_name = ""
+description = ""
+
+[sub_resource type="Resource" id="Resource_if26m"]
+script = ExtResource("1_vugkp")
+card_id = &"ET_MUMMY_CARD_05"
+card_type = 0
+number_value = 6
+primary_color = 2
+secondary_color = 0
+rarity = 2
+ability_id = &""
+eternal_group = &"C"
+display_name = ""
+description = ""
+
+[sub_resource type="Resource" id="Resource_adwne"]
+script = ExtResource("1_vugkp")
+card_id = &"ET_MUMMY_CARD_06"
+card_type = 0
+number_value = 7
+primary_color = 2
+secondary_color = 0
+rarity = 2
+ability_id = &""
+eternal_group = &"C"
+display_name = ""
+description = ""
+
+[sub_resource type="Resource" id="Resource_q17jk"]
+script = ExtResource("1_vugkp")
+card_id = &"ET_MUMMY_CARD_07"
+card_type = 0
+number_value = 8
+primary_color = 4
+secondary_color = 0
+rarity = 2
+ability_id = &""
+eternal_group = &"C"
+display_name = ""
+description = ""
+
+[sub_resource type="Resource" id="Resource_uf4hr"]
+script = ExtResource("1_vugkp")
+card_id = &"ET_MUMMY_CARD_08"
+card_type = 2
+number_value = 0
+primary_color = 0
+secondary_color = 0
+rarity = 2
+ability_id = &"ABILITY_MUMMY"
+eternal_group = &"C"
+display_name = "法老亡魂引渡"
+description = "从任意玩家牌库抽取 3 张卡牌加入手牌。"
+
+[resource]
+script = ExtResource("2_qnpsj")
+eternal_id = &"ET_MUMMY"
+code = "C-4"
+display_name = "木乃伊"
+en_name = "Mummy"
+title = "沙漠金棺法老"
+group = &"C"
+row_index = 2
+totem_icon = "[ ● 黄 ❌ ]"
+theme_color = Color(0.984314, 0.572549, 0.235294, 1)
+curse_rule = "禁止打出黄色与蓝黄双色卡"
+curse_description = "死寂的黄沙掩埋了日轮，全场所有玩家禁止向场地放置黄色卡牌及蓝黄双色卡牌。"
+curse_icon = "[ ● 黄 ❌ ]"
+forbidden_numbers = Array[int]([])
+forbidden_colors = Array[int]([4])
+forbid_rare_cards = false
+forbid_red_green_dual = false
+forbid_blue_yellow_dual = true
+affected_zone = &"FIELD"
+revival_reward = "🎴 掠取抽牌"
+jewel_need = "苍黄宝石"
+ability_id = &"ABILITY_MUMMY"
+ability_name = "法老亡魂引渡"
+ability_desc = "从任意玩家牌库连续抽取 3 张卡牌加入当前手牌。"
+deck_cards = Array[ExtResource("1_vugkp")]([SubResource("Resource_dmsgt"), SubResource("Resource_vjj2b"), SubResource("Resource_5ano4"), SubResource("Resource_cfsaq"), SubResource("Resource_if26m"), SubResource("Resource_adwne"), SubResource("Resource_q17jk"), SubResource("Resource_uf4hr")])
+tooltip_accent_color = Color(0.79, 0.54, 0.02, 1)
+tooltip_group_label = "C 组 · 深渊支配者"
+tooltip_curse_icon = "[ 黄/蓝黄 ✖ ]"
+tooltip_curse_rule = "全场所有玩家，严禁打出黄色与蓝黄双色卡牌！"
+tooltip_curse_lift = "向此卡牌供奉 1 枚【苍黄宝石】覆盖此图标，即可永久破除此诅咒！"
+tooltip_ability_name = "古墓秘藏"
+tooltip_ability_desc = "从任意其他玩家牌库中累计抽取 3 张牌加入自己手牌！"
+tooltip_deck_desc = "• 黄/双色卡等: 共 7 张
+• 专属能力卡: 1 张 (【古墓秘藏】)"

@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="TerrainDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/models/TerrainDefinition.gd" id="1_4lmge"]
+
+[resource]
+script = ExtResource("1_4lmge")
+terrain_id = &"desert"
+aliases = PackedStringArray("沙漠")
+display_name = "沙漠"
+en_name = "DESERT"
+title_badge = "【沙漠】"
+symbol_text = "🏜️ |Δ| = 1"
+tooltip_symbol = "|A - B| = 1"
+difficulty_level = 5
+difficulty_stars = "✦✦✦✦✦"
+rule_short = "严格相邻连续"
+rule_detail = "相邻差恰好为 1"
+tooltip_rule_bbcode = "[b]严格连续数字！[/b] 相邻卡牌数值差必须恰好为 1（注意：1 与 9 之间不视为连续！）。"
+tooltip_example = "2(红) ➔ 3(蓝) ➔ 4(褐) ➔ 3(红) ➔ 4(绿)"
+accent_color = Color(0.96, 0.75, 0.25, 1)
+bg_color = Color(0.22, 0.14, 0.04, 0.95)
+border_color = Color(0.85, 0.62, 0.18, 0.85)
+card_bg_color = Color(0.22, 0.14, 0.04, 0.96)
+card_accent_color = Color(0.96, 0.75, 0.25, 1)
+tooltip_header_color = Color(0.85, 0.47, 0.02, 1)

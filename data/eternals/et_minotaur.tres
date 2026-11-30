@@ -1,0 +1,144 @@
+[gd_resource type="Resource" script_class="EternalDefinition" load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/models/CardDefinition.gd" id="1_x125b"]
+[ext_resource type="Script" path="res://scripts/core/models/EternalDefinition.gd" id="2_p6hc2"]
+
+[sub_resource type="Resource" id="Resource_gug0c"]
+script = ExtResource("1_x125b")
+card_id = &"ET_MINOTAUR_CARD_01"
+card_type = 0
+number_value = 1
+primary_color = 1
+secondary_color = 0
+rarity = 2
+ability_id = &""
+eternal_group = &"C"
+display_name = ""
+description = ""
+
+[sub_resource type="Resource" id="Resource_pybr0"]
+script = ExtResource("1_x125b")
+card_id = &"ET_MINOTAUR_CARD_02"
+card_type = 0
+number_value = 2
+primary_color = 3
+secondary_color = 0
+rarity = 2
+ability_id = &""
+eternal_group = &"C"
+display_name = ""
+description = ""
+
+[sub_resource type="Resource" id="Resource_65wal"]
+script = ExtResource("1_x125b")
+card_id = &"ET_MINOTAUR_CARD_03"
+card_type = 0
+number_value = 4
+primary_color = 1
+secondary_color = 0
+rarity = 2
+ability_id = &""
+eternal_group = &"C"
+display_name = ""
+description = ""
+
+[sub_resource type="Resource" id="Resource_igab7"]
+script = ExtResource("1_x125b")
+card_id = &"ET_MINOTAUR_CARD_04"
+card_type = 0
+number_value = 4
+primary_color = 1
+secondary_color = 0
+rarity = 2
+ability_id = &""
+eternal_group = &"C"
+display_name = ""
+description = ""
+
+[sub_resource type="Resource" id="Resource_rydu7"]
+script = ExtResource("1_x125b")
+card_id = &"ET_MINOTAUR_CARD_05"
+card_type = 0
+number_value = 5
+primary_color = 1
+secondary_color = 0
+rarity = 2
+ability_id = &""
+eternal_group = &"C"
+display_name = ""
+description = ""
+
+[sub_resource type="Resource" id="Resource_k24st"]
+script = ExtResource("1_x125b")
+card_id = &"ET_MINOTAUR_CARD_06"
+card_type = 0
+number_value = 9
+primary_color = 1
+secondary_color = 0
+rarity = 2
+ability_id = &""
+eternal_group = &"C"
+display_name = ""
+description = ""
+
+[sub_resource type="Resource" id="Resource_ejf8a"]
+script = ExtResource("1_x125b")
+card_id = &"ET_MINOTAUR_CARD_07"
+card_type = 0
+number_value = 9
+primary_color = 1
+secondary_color = 0
+rarity = 2
+ability_id = &""
+eternal_group = &"C"
+display_name = ""
+description = ""
+
+[sub_resource type="Resource" id="Resource_gs38n"]
+script = ExtResource("1_x125b")
+card_id = &"ET_MINOTAUR_CARD_08"
+card_type = 2
+number_value = 0
+primary_color = 0
+secondary_color = 0
+rarity = 2
+ability_id = &"ABILITY_MINOTAUR"
+eternal_group = &"C"
+display_name = "蛮牛撼地置换"
+description = "与场上卡牌交换，米诺陶留场视为 Wild R 牌。"
+
+[resource]
+script = ExtResource("2_p6hc2")
+eternal_id = &"ET_MINOTAUR"
+code = "C-2"
+display_name = "米诺陶"
+en_name = "Minotaur"
+title = "迷宫狂暴牛魔"
+group = &"C"
+row_index = 2
+totem_icon = "[ ◆ 蓝 ❌ ]"
+theme_color = Color(0.984314, 0.572549, 0.235294, 1)
+curse_rule = "禁止打出蓝色与蓝黄双色卡"
+curse_description = "迷宫的巨力撕碎了流水，全场所有玩家禁止向场地放置蓝色卡牌及蓝黄双色卡牌。"
+curse_icon = "[ ◆ 蓝 ❌ ]"
+forbidden_numbers = Array[int]([])
+forbidden_colors = Array[int]([2])
+forbid_rare_cards = false
+forbid_red_green_dual = false
+forbid_blue_yellow_dual = true
+affected_zone = &"FIELD"
+revival_reward = "↔ 卡牌位移"
+jewel_need = "深蓝宝石"
+ability_id = &"ABILITY_MINOTAUR"
+ability_name = "蛮牛撼地置换"
+ability_desc = "将此卡与场上任意已有数字卡置换，原卡回手，米诺陶留场视为万能神鹿 R 牌（严禁与营地奖励卡置换）。"
+deck_cards = Array[ExtResource("1_x125b")]([SubResource("Resource_gug0c"), SubResource("Resource_pybr0"), SubResource("Resource_65wal"), SubResource("Resource_igab7"), SubResource("Resource_rydu7"), SubResource("Resource_k24st"), SubResource("Resource_ejf8a"), SubResource("Resource_gs38n")])
+tooltip_accent_color = Color(0.11, 0.31, 0.85, 1)
+tooltip_group_label = "C 组 · 深渊支配者"
+tooltip_curse_icon = "[ 蓝/蓝黄 ✖ ]"
+tooltip_curse_rule = "全场所有玩家，严禁打出蓝色与蓝黄双色卡牌！"
+tooltip_curse_lift = "向此卡牌供奉 1 枚【深蓝宝石】覆盖此图标，即可永久破除此诅咒！"
+tooltip_ability_name = "迷宫置换"
+tooltip_ability_desc = "与场上任意已出卡牌置换位置，自身化为万能通配 R 牌永久驻场！"
+tooltip_deck_desc = "• 蓝黄双色卡等: 共 7 张
+• 专属能力卡: 1 张 (【迷宫置换】)"

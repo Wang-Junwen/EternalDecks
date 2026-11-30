@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="RecipeDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/models/RecipeDefinition.gd" id="1_fbhr3"]
+
+[resource]
+script = ExtResource("1_fbhr3")
+recipe_id = 6
+recipe_name = "配方 6: 双子齐聚"
+requirement_text = "2 张相同数值的卡牌"
+short_req_text = ""
+cards_count = 2
+reward_text = "产出 1 颗宝石"
+short_reward_text = ""
+is_star_recipe = false
+rule_desc = "消耗 2 张数字完全相同的卡牌（对子，万能 R 牌可通配替代）。"

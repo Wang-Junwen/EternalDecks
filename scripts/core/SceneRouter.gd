@@ -14,39 +14,15 @@ enum GameMode {
 
 const SAVE_PATH: String = "user://campaign_save.json"
 
-const STAGE_CONFIGS: Dictionary = {
-	"STAGE_A": {
-		"title": "自然之星 (Nature Star)",
-		"difficulty": 1,
-		"target_stars": 4,
-		"unlocked_by_default": true,
-		"description": "探索古老森林与沉睡的永恒者。达成4颗黄金星星唤醒自然之力。"
-	},
-	"STAGE_B": {
-		"title": "幽灵镇 (Ghost Town)",
-		"difficulty": 2,
-		"target_stars": 4,
-		"unlocked_by_default": false,
-		"description": "弥漫迷雾的废弃古镇。收集钥匙驱散幽灵迷雾。"
-	},
-	"STAGE_C": {
-		"title": "迷宫 (Labyrinth)",
-		"difficulty": 3,
-		"target_stars": 4,
-		"unlocked_by_default": false,
-		"description": "变幻莫测的地下回廊。拼凑古老谜题逃出生天。"
-	},
-	"STAGE_D": {
-		"title": "守门人 (Gate Keeper)",
-		"difficulty": 4,
-		"target_stars": 4,
-		"unlocked_by_default": false,
-		"description": "神殿门前的巨型机械构造体。破坏所有充能节点。"
-	}
-}
+## 向后兼容只读门面（数据统一委托 StageDatabase 从 res://data/stages/*.tres 加载）
+static var STAGE_CONFIGS: Dictionary:
+	get:
+		return StageDatabase.get_stage_configs_compat()
 
-# 全量 6 大关卡元数据引用 (对齐 CampaignProgress.STAGE_METADATA 与 Stage A~F)
-const ALL_STAGE_CONFIGS: Dictionary = CampaignProgress.STAGE_METADATA
+# 全量 6 大关卡元数据引用 (向后兼容只读门面，对齐 StageDatabase 与 Stage A~F)
+static var ALL_STAGE_CONFIGS: Dictionary:
+	get:
+		return StageDatabase.get_all_metadata()
 
 # 战役进度轻量模型
 var campaign_progress: CampaignProgress = null

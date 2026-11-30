@@ -1,0 +1,144 @@
+[gd_resource type="Resource" script_class="EternalDefinition" load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/models/CardDefinition.gd" id="1_3dctr"]
+[ext_resource type="Script" path="res://scripts/core/models/EternalDefinition.gd" id="2_nwfn5"]
+
+[sub_resource type="Resource" id="Resource_5ydxp"]
+script = ExtResource("1_3dctr")
+card_id = &"ET_GHOST_CARD_01"
+card_type = 0
+number_value = 2
+primary_color = 3
+secondary_color = 0
+rarity = 2
+ability_id = &""
+eternal_group = &"B"
+display_name = ""
+description = ""
+
+[sub_resource type="Resource" id="Resource_f7s5r"]
+script = ExtResource("1_3dctr")
+card_id = &"ET_GHOST_CARD_02"
+card_type = 0
+number_value = 2
+primary_color = 5
+secondary_color = 0
+rarity = 2
+ability_id = &""
+eternal_group = &"B"
+display_name = ""
+description = ""
+
+[sub_resource type="Resource" id="Resource_bojna"]
+script = ExtResource("1_3dctr")
+card_id = &"ET_GHOST_CARD_03"
+card_type = 0
+number_value = 3
+primary_color = 5
+secondary_color = 0
+rarity = 2
+ability_id = &""
+eternal_group = &"B"
+display_name = ""
+description = ""
+
+[sub_resource type="Resource" id="Resource_7mpys"]
+script = ExtResource("1_3dctr")
+card_id = &"ET_GHOST_CARD_04"
+card_type = 0
+number_value = 6
+primary_color = 3
+secondary_color = 0
+rarity = 2
+ability_id = &""
+eternal_group = &"B"
+display_name = ""
+description = ""
+
+[sub_resource type="Resource" id="Resource_ft0jc"]
+script = ExtResource("1_3dctr")
+card_id = &"ET_GHOST_CARD_05"
+card_type = 0
+number_value = 8
+primary_color = 3
+secondary_color = 0
+rarity = 2
+ability_id = &""
+eternal_group = &"B"
+display_name = ""
+description = ""
+
+[sub_resource type="Resource" id="Resource_jni4h"]
+script = ExtResource("1_3dctr")
+card_id = &"ET_GHOST_CARD_06"
+card_type = 0
+number_value = 9
+primary_color = 5
+secondary_color = 0
+rarity = 2
+ability_id = &""
+eternal_group = &"B"
+display_name = ""
+description = ""
+
+[sub_resource type="Resource" id="Resource_kntnd"]
+script = ExtResource("1_3dctr")
+card_id = &"ET_GHOST_CARD_07"
+card_type = 4
+number_value = 0
+primary_color = 0
+secondary_color = 0
+rarity = 1
+ability_id = &""
+eternal_group = &"B"
+display_name = "万能神鹿 R 牌"
+description = "通配任意颜色与数值的万能稀有牌"
+
+[sub_resource type="Resource" id="Resource_xmpv1"]
+script = ExtResource("1_3dctr")
+card_id = &"ET_GHOST_CARD_08"
+card_type = 2
+number_value = 0
+primary_color = 0
+secondary_color = 0
+rarity = 2
+ability_id = &"ABILITY_GHOST"
+eternal_group = &"B"
+display_name = "摄魂洞察"
+description = "揭示所有玩家手牌，全队自由讨论手牌；单人魔像各抽 1 张牌。"
+
+[resource]
+script = ExtResource("2_nwfn5")
+eternal_id = &"ET_GHOST"
+code = "B-1"
+display_name = "幽灵"
+en_name = "Ghost"
+title = "冥府虚妄之灵"
+group = &"B"
+row_index = 1
+totem_icon = "[ 5 7 ❌ ]"
+theme_color = Color(0.752941, 0.517647, 0.988235, 1)
+curse_rule = "禁止在场地区域出数字 5 和 7"
+curse_description = "死灵游荡于缝隙，全场所有玩家禁止向场地放置数值为 5 和 7 的卡牌。"
+curse_icon = "[ 5 7 ❌ ]"
+forbidden_numbers = Array[int]([5, 7])
+forbidden_colors = Array[int]([])
+forbid_rare_cards = false
+forbid_red_green_dual = false
+forbid_blue_yellow_dual = false
+affected_zone = &"FIELD"
+revival_reward = "🎴 抽牌奖励"
+jewel_need = "紫宝石"
+ability_id = &"ABILITY_GHOST"
+ability_name = "摄魂洞察"
+ability_desc = "揭示所有玩家手牌并允许讨论；单人模式下改为每个魔像从各自牌库免费抽 1 张牌。"
+deck_cards = Array[ExtResource("1_3dctr")]([SubResource("Resource_5ydxp"), SubResource("Resource_f7s5r"), SubResource("Resource_bojna"), SubResource("Resource_7mpys"), SubResource("Resource_ft0jc"), SubResource("Resource_jni4h"), SubResource("Resource_kntnd"), SubResource("Resource_xmpv1")])
+tooltip_accent_color = Color(0.66, 0.33, 0.97, 1)
+tooltip_group_label = "B 组 · 幽暗使徒"
+tooltip_curse_icon = "[ 5, 7 ✖ ]"
+tooltip_curse_rule = "全场所有玩家，严禁将数字为「5」和「7」的卡牌打出到场地上！"
+tooltip_curse_lift = "向此卡牌供奉 1 枚【紫宝石】覆盖此图标，即可永久破除此诅咒！"
+tooltip_ability_name = "全知低语"
+tooltip_ability_desc = "全员公开手牌，当前回合内全队打破限制、自由交流讨论！"
+tooltip_deck_desc = "• 纯色+双色牌: 共 7 张
+• 专属能力卡: 1 张 (【全知低语】)"

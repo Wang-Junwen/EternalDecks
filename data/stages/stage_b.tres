@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="StageDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/models/StageDefinition.gd" id="1_7uihj"]
+
+[resource]
+script = ExtResource("1_7uihj")
+stage_id = &"STAGE_B"
+run_stage_id = &"STAGE_B_GHOST_TOWN"
+code = "B"
+sort_order = 1
+title = "幽灵镇 (Ghost Town)"
+subtitle = "迷雾荒原与被困黑猫"
+target_stars = 4
+total_available_stars = 4
+difficulty_stars = 2
+default_difficulty = 0
+unlocked_by_default = false
+prerequisite_stage = &"STAGE_A"
+description = "穿越浓雾弥漫的古镇，收集 4 把幽灵钥匙解救被困黑猫！"
+lore = "解开秘密的钥匙。阴森废弃的古镇，迷途的幽灵等待解脱与救赎。"
+objective_desc = "收集 4 把钥匙 (唤醒全部 4 位 B 组永恒者，每复苏 1 位得 1 把钥匙)"
+eternals_briefing = "• 上层：B 组全部 4 位永恒者 (幽灵、骷髅、女巫、吸血鬼)
+• 中层：C 组永恒者 (随机 3 位)
+• 下层：A 组永恒者 (随机 3 位)"
+mechanics_briefing = "• 星星机制转变：获得星星转为即时奖励 (摸取专属紫色星星卡)
+• 场地轮换：下层引入动态场地牌堆，清行即更迭规则
+• 故事模式救猫：心爱的黑猫被困上层第 4 格等待救援"
+row_default_terrains = Array[StringName]([&"mountain", &"cave", &"camp"])
+eternal_groups = Array[StringName]([&"B", &"C", &"A"])
+eternals_per_row = 3

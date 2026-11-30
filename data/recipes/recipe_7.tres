@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="RecipeDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/models/RecipeDefinition.gd" id="1_7302c"]
+
+[resource]
+script = ExtResource("1_7302c")
+recipe_id = 7
+recipe_name = "配方 7: 三连聚顶"
+requirement_text = "3 张相同数值的卡牌"
+short_req_text = ""
+cards_count = 3
+reward_text = "产出 1 颗宝石"
+short_reward_text = ""
+is_star_recipe = false
+rule_desc = "消耗 3 张数字完全相同的卡牌（豹子，万能 R 牌可通配替代）。"

@@ -160,129 +160,10 @@ func _resolve_run_config(config_or_mode: Variant) -> StageRunConfig:
 	else:
 		return StageRunConfig.create_solo_golems()
 
-# 全 12 位永恒者官方母本 8 张专属卡牌配置表 (附录 A 权威数据字典)
-const ETERNAL_DECK_SPECS: Dictionary = {
-	&"ET_PHOENIX": [
-		{"color": CardDefinition.CardColor.GREEN, "num": 3},
-		{"color": CardDefinition.CardColor.RED, "num": 6},
-		{"color": CardDefinition.CardColor.YELLOW, "num": 6},
-		{"color": CardDefinition.CardColor.RED, "num": 7},
-		{"color": CardDefinition.CardColor.RED, "num": 8},
-		{"color": CardDefinition.CardColor.RED, "num": 8},
-		{"color": CardDefinition.CardColor.PURPLE, "num": 9},
-		{"type": CardDefinition.CardType.ABILITY, "ability": &"ABILITY_PHOENIX", "desc": "凤凰专属能力卡：打入关卡板块区集星"}
-	],
-	&"ET_MERMAID": [
-		{"color": CardDefinition.CardColor.BLUE, "num": 1},
-		{"color": CardDefinition.CardColor.GREEN, "num": 2},
-		{"color": CardDefinition.CardColor.RED, "num": 5},
-		{"color": CardDefinition.CardColor.RED, "num": 5},
-		{"color": CardDefinition.CardColor.BLUE, "num": 6},
-		{"color": CardDefinition.CardColor.BLUE, "num": 7},
-		{"color": CardDefinition.CardColor.BLUE, "num": 7},
-		{"type": CardDefinition.CardType.ABILITY, "ability": &"ABILITY_MERMAID", "desc": "美人鱼专属能力卡：打入关卡板块区集星"}
-	],
-	&"ET_KING": [
-		{"color": CardDefinition.CardColor.YELLOW, "num": 1},
-		{"color": CardDefinition.CardColor.RED, "num": 3},
-		{"color": CardDefinition.CardColor.GREEN, "num": 4},
-		{"color": CardDefinition.CardColor.YELLOW, "num": 5},
-		{"color": CardDefinition.CardColor.YELLOW, "num": 8},
-		{"color": CardDefinition.CardColor.YELLOW, "num": 9},
-		{"color": CardDefinition.CardColor.YELLOW, "num": 9},
-		{"type": CardDefinition.CardType.ABILITY, "ability": &"ABILITY_KING", "desc": "国王专属能力卡：打入关卡板块区集星"}
-	],
-	&"ET_FAIRY": [
-		{"color": CardDefinition.CardColor.BLUE, "num": 1},
-		{"color": CardDefinition.CardColor.BLUE, "num": 1},
-		{"color": CardDefinition.CardColor.GREEN, "num": 2},
-		{"color": CardDefinition.CardColor.RED, "num": 3},
-		{"color": CardDefinition.CardColor.GREEN, "num": 6},
-		{"color": CardDefinition.CardColor.BLUE, "num": 7},
-		{"color": CardDefinition.CardColor.YELLOW, "num": 8},
-		{"type": CardDefinition.CardType.ABILITY, "ability": &"ABILITY_FAIRY", "desc": "妖精专属能力卡：打入关卡板块区集星"}
-	],
-	&"ET_GHOST": [
-		{"color": CardDefinition.CardColor.GREEN, "num": 2},
-		{"color": CardDefinition.CardColor.PURPLE, "num": 2},
-		{"color": CardDefinition.CardColor.PURPLE, "num": 3},
-		{"color": CardDefinition.CardColor.GREEN, "num": 6},
-		{"color": CardDefinition.CardColor.GREEN, "num": 8},
-		{"color": CardDefinition.CardColor.PURPLE, "num": 9},
-		{"type": CardDefinition.CardType.RARE, "wild": true},
-		{"type": CardDefinition.CardType.ABILITY, "ability": &"ABILITY_GHOST", "desc": "幽灵专属能力卡：揭示手牌与抽牌"}
-	],
-	&"ET_SKELETON": [
-		{"color": CardDefinition.CardColor.PURPLE, "num": 1},
-		{"color": CardDefinition.CardColor.YELLOW, "num": 3},
-		{"color": CardDefinition.CardColor.YELLOW, "num": 4},
-		{"color": CardDefinition.CardColor.PURPLE, "num": 4},
-		{"color": CardDefinition.CardColor.PURPLE, "num": 7},
-		{"color": CardDefinition.CardColor.YELLOW, "num": 9},
-		{"type": CardDefinition.CardType.RARE, "wild": true},
-		{"type": CardDefinition.CardType.ABILITY, "ability": &"ABILITY_SKELETON", "desc": "骷髅专属能力卡：恢复 1 个心心"}
-	],
-	&"ET_WITCH": [
-		{"color": CardDefinition.CardColor.BLUE, "num": 2},
-		{"color": CardDefinition.CardColor.PURPLE, "num": 3},
-		{"color": CardDefinition.CardColor.YELLOW, "num": 4},
-		{"color": CardDefinition.CardColor.PURPLE, "num": 5},
-		{"color": CardDefinition.CardColor.PURPLE, "num": 6},
-		{"color": CardDefinition.CardColor.BLUE, "num": 7},
-		{"color": CardDefinition.CardColor.PURPLE, "num": 8},
-		{"type": CardDefinition.CardType.ABILITY, "ability": &"ABILITY_WITCH", "desc": "女巫专属能力卡：免费生成宝石"}
-	],
-	&"ET_VAMPIRE": [
-		{"color": CardDefinition.CardColor.BLUE, "num": 1},
-		{"color": CardDefinition.CardColor.BLUE, "num": 3},
-		{"color": CardDefinition.CardColor.RED, "num": 3},
-		{"color": CardDefinition.CardColor.RED, "num": 3},
-		{"color": CardDefinition.CardColor.GREEN, "num": 5},
-		{"color": CardDefinition.CardColor.YELLOW, "num": 8},
-		{"type": CardDefinition.CardType.RARE, "wild": true},
-		{"type": CardDefinition.CardType.RARE, "wild": true}
-	],
-	&"ET_MEDUSA": [
-		{"color": CardDefinition.CardColor.YELLOW, "num": 1},
-		{"color": CardDefinition.CardColor.GREEN, "num": 2},
-		{"color": CardDefinition.CardColor.YELLOW, "num": 3},
-		{"color": CardDefinition.CardColor.YELLOW, "num": 4},
-		{"color": CardDefinition.CardColor.BLUE, "num": 6},
-		{"color": CardDefinition.CardColor.YELLOW, "num": 8},
-		{"color": CardDefinition.CardColor.YELLOW, "num": 8},
-		{"type": CardDefinition.CardType.ABILITY, "ability": &"ABILITY_MEDUSA", "desc": "美杜莎专属能力卡：回收稀有卡至河流"}
-	],
-	&"ET_MINOTAUR": [
-		{"color": CardDefinition.CardColor.RED, "num": 1},
-		{"color": CardDefinition.CardColor.GREEN, "num": 2},
-		{"color": CardDefinition.CardColor.RED, "num": 4},
-		{"color": CardDefinition.CardColor.RED, "num": 4},
-		{"color": CardDefinition.CardColor.RED, "num": 5},
-		{"color": CardDefinition.CardColor.RED, "num": 9},
-		{"color": CardDefinition.CardColor.RED, "num": 9},
-		{"type": CardDefinition.CardType.ABILITY, "ability": &"ABILITY_MINOTAUR", "desc": "米诺陶专属能力卡：与场上卡牌交换"}
-	],
-	&"ET_KRAKEN": [
-		{"color": CardDefinition.CardColor.YELLOW, "num": 2},
-		{"color": CardDefinition.CardColor.BLUE, "num": 4},
-		{"color": CardDefinition.CardColor.YELLOW, "num": 5},
-		{"color": CardDefinition.CardColor.YELLOW, "num": 5},
-		{"color": CardDefinition.CardColor.YELLOW, "num": 7},
-		{"color": CardDefinition.CardColor.YELLOW, "num": 7},
-		{"color": CardDefinition.CardColor.YELLOW, "num": 9},
-		{"type": CardDefinition.CardType.ABILITY, "ability": &"ABILITY_KRAKEN", "desc": "克拉肯专属能力卡：拿取河流 2 张牌"}
-	],
-	&"ET_MUMMY": [
-		{"color": CardDefinition.CardColor.BLUE, "num": 1},
-		{"color": CardDefinition.CardColor.RED, "num": 1},
-		{"color": CardDefinition.CardColor.GREEN, "num": 3},
-		{"color": CardDefinition.CardColor.RED, "num": 5},
-		{"color": CardDefinition.CardColor.BLUE, "num": 6},
-		{"color": CardDefinition.CardColor.BLUE, "num": 7},
-		{"color": CardDefinition.CardColor.YELLOW, "num": 8},
-		{"type": CardDefinition.CardType.ABILITY, "ability": &"ABILITY_MUMMY", "desc": "木乃伊专属能力卡：抽取任意玩家 3 张手牌"}
-	]
-}
+## 向后兼容只读门面：统一委托 EternalDatabase 从 res://data/eternals/*.tres 加载
+static var ETERNAL_DECK_SPECS: Dictionary:
+	get:
+		return EternalDatabase.get_engine_deck_specs()
 
 # 初始化 Stage A 9 位永恒者及 3 行待复苏牌叠 (支持母本 4 面骰随机 4 选 3 机制)
 func _init_stage_a_eternals(p_state: GameState) -> void:
@@ -290,51 +171,29 @@ func _init_stage_a_eternals(p_state: GameState) -> void:
 	p_state.revival_shrine.clear()
 	p_state.row_eternal_stacks = [[], [], []]
 
-	# 官方母本 A/B/C 三组每组 4 位候选永恒者
-	var group_a_pool: Array = [
-		{"id": &"ET_PHOENIX", "name": "凤凰", "num": [1], "desc": "禁止在场地区域出数字 1"},
-		{"id": &"ET_MERMAID", "name": "美人鱼", "num": [4], "desc": "禁止在场地区域出数字 4"},
-		{"id": &"ET_KING", "name": "国王", "num": [6], "desc": "禁止在场地区域出数字 6"},
-		{"id": &"ET_FAIRY", "name": "妖精", "num": [9], "desc": "禁止在场地区域出数字 9"}
-	]
-	var group_b_pool: Array = [
-		{"id": &"ET_GHOST", "name": "幽灵", "num": [5, 7], "desc": "禁止在场地区域出数字 5 和 7"},
-		{"id": &"ET_SKELETON", "name": "骷髅", "num": [2, 8], "desc": "禁止在场地区域出数字 2 和 8"},
-		{"id": &"ET_WITCH", "name": "女巫", "num": [], "desc": "禁止打出稀有卡牌 (R 牌)", "rare": true},
-		{"id": &"ET_VAMPIRE", "name": "吸血鬼", "num": [], "desc": "禁止打出紫色卡牌", "colors": ["purple"]}
-	]
-	var group_c_pool: Array = [
-		{"id": &"ET_MEDUSA", "name": "美杜莎", "num": [], "desc": "禁止打出红色与红绿双色卡", "colors": ["red"]},
-		{"id": &"ET_MINOTAUR", "name": "米诺陶", "num": [], "desc": "禁止打出蓝色与蓝黄双色卡", "colors": ["blue"]},
-		{"id": &"ET_KRAKEN", "name": "克拉肯", "num": [], "desc": "禁止打出绿色与红绿双色卡", "colors": ["green"]},
-		{"id": &"ET_MUMMY", "name": "木乃伊", "num": [], "desc": "禁止打出黄色与蓝黄双色卡", "colors": ["yellow"]}
-	]
-
-	var pools: Array = [group_a_pool, group_b_pool, group_c_pool]
-	var group_names: Array = [&"A", &"B", &"C"]
+	var group_names: Array[StringName] = [&"A", &"B", &"C"]
 	var do_random_d4: bool = (p_state.run_config != null and p_state.run_config.randomize_eternals)
 
 	for row_idx in range(3):
-		var pool: Array = pools[row_idx].duplicate()
 		var g_name: StringName = group_names[row_idx]
+		var pool: Array[EternalDefinition] = EternalDatabase.get_eternal_defs_by_group(g_name)
 		var remove_idx: int = 3 # 默认剔除第 4 位以保证旧测试行为稳定
-		if do_random_d4:
-			remove_idx = p_state.rng.randi_range(0, 3) # 4 面骰随机剔除 1 位
-		pool.remove_at(remove_idx)
+		if do_random_d4 and pool.size() > 0:
+			remove_idx = p_state.rng.randi_range(0, pool.size() - 1)
+		if remove_idx >= 0 and remove_idx < pool.size():
+			pool.remove_at(remove_idx)
 
 		var stack_ids: Array[StringName] = []
-		for item in pool:
-			var et_id: StringName = item["id"]
-			var et_name: String = item["name"]
-			var et: EternalState = EternalState.new(et_id, et_name, g_name, row_idx)
-			et.forbidden_numbers = item.get("num", [])
-			et.curse_description = item.get("desc", "")
-			if item.get("rare", false):
-				et.forbid_rare_cards = true
-			if item.has("colors"):
-				et.forbidden_colors = item["colors"]
-			p_state.eternals[et_id] = et
-			stack_ids.append(et_id)
+		for def in pool:
+			var et: EternalState = EternalState.new(def.eternal_id, def.display_name, def.group, row_idx)
+			et.forbidden_numbers = def.forbidden_numbers.duplicate()
+			et.curse_description = def.curse_rule if def.curse_rule != "" else def.curse_description
+			et.forbid_rare_cards = def.forbid_rare_cards
+			et.forbidden_colors = def.forbidden_colors.duplicate()
+			et.forbid_red_green_dual = def.forbid_red_green_dual
+			et.forbid_blue_yellow_dual = def.forbid_blue_yellow_dual
+			p_state.eternals[def.eternal_id] = et
+			stack_ids.append(def.eternal_id)
 
 		p_state.row_eternal_stacks[row_idx] = stack_ids
 
@@ -420,41 +279,17 @@ func _add_random_secondary_color_cards(
 		# 垫在牌库底部
 		CardZones.move_card(p_state, inst.instance_id, CardInstance.Zone.PLAYER_DECK, {"seat_id": seat_id, "at_bottom": true})
 
-# 构建 9 位永恒者的专属 8 张卡牌 (依据母本附录 A 权威配置表构建)
+# 构建 9 位永恒者的专属 8 张卡牌 (统一从 EternalDatabase 加载 EternalDefinition.deck_cards)
 func _build_all_eternal_decks(p_state: GameState) -> void:
 	for et_id in p_state.eternals.keys():
 		var et: EternalState = p_state.eternals[et_id]
-		var specs: Array = ETERNAL_DECK_SPECS.get(et_id, [])
+		var et_def: EternalDefinition = EternalDatabase.get_eternal_def(et_id)
 
-		if not specs.is_empty():
-			for i in range(specs.size()):
-				var spec: Dictionary = specs[i]
-				var def: CardDefinition = CardDefinition.new()
-				def.card_id = StringName("%s_CARD_%02d" % [String(et_id), i + 1])
-				def.eternal_group = et.group
-
-				var c_type: int = spec.get("type", CardDefinition.CardType.NUMBER)
-				if c_type == CardDefinition.CardType.ABILITY:
-					def.card_type = CardDefinition.CardType.ABILITY
-					def.ability_id = spec.get("ability", StringName("ABILITY_%s" % String(et_id)))
-					def.description = spec.get("desc", "%s 专属能力卡" % et.eternal_name)
-					def.rarity = CardDefinition.Rarity.SPECIAL
-					def.primary_color = CardDefinition.CardColor.NONE
-					def.number_value = 0
-				elif c_type == CardDefinition.CardType.RARE:
-					def.card_type = CardDefinition.CardType.RARE
-					def.rarity = CardDefinition.Rarity.RARE
-					def.number_value = 0
-					def.primary_color = CardDefinition.CardColor.NONE
-					def.secondary_color = CardDefinition.CardColor.NONE
-					def.description = "万能神灵鹿 R 牌"
-				else:
-					def.card_type = CardDefinition.CardType.NUMBER
-					def.number_value = spec.get("num", 0)
-					def.primary_color = spec.get("color", CardDefinition.CardColor.NONE)
-					def.rarity = CardDefinition.Rarity.SPECIAL
-
-				var inst: CardInstance = p_state.create_card_instance(def, -1)
+		if et_def != null and not et_def.deck_cards.is_empty():
+			for card_def in et_def.deck_cards:
+				if card_def == null:
+					continue
+				var inst: CardInstance = p_state.create_card_instance(card_def, -1)
 				CardZones.move_card(p_state, inst.instance_id, CardInstance.Zone.ETERNAL_POOL, {"eternal_id": et_id})
 		else:
 			# Fallback 兼容

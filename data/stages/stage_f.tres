@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="StageDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/models/StageDefinition.gd" id="1_bepsy"]
+
+[resource]
+script = ExtResource("1_bepsy")
+stage_id = &"STAGE_F"
+run_stage_id = &"STAGE_F_DRAGON_AWAKENING"
+code = "F"
+sort_order = 5
+title = "龙之复苏 (Dragon Awakening)"
+subtitle = "终极奥秘与神龙涅槃"
+target_stars = 4
+total_available_stars = 4
+difficulty_stars = 5
+default_difficulty = 0
+unlocked_by_default = false
+prerequisite_stage = &"STAGE_E"
+description = "战胜一切试炼守护龙蛋，见证神龙涅槃破壳复苏！"
+lore = "见证神龙复苏。永恒世界的终极真相，生命龙蛋破壳涅槃。"
+objective_desc = "收集 4 把钥匙 (复合多元史诗目标，激活龙蛋图腾见证龙之复苏)"
+eternals_briefing = "• 上层：龙族永恒者神像与古龙之卵
+• 中层：全组别精英永恒者
+• 下层：远古神圣遗迹"
+mechanics_briefing = "• 龙蛋孵化能量环：汇聚 5 色至纯能量喂养龙蛋
+• 终极生命循环：全场高频诅咒与高阶宝石合成交织"
+row_default_terrains = Array[StringName]([&"mountain", &"cave", &"camp"])
+eternal_groups = Array[StringName]([&"A", &"B", &"C"])
+eternals_per_row = 3

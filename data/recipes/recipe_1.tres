@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="RecipeDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/models/RecipeDefinition.gd" id="1_lurum"]
+
+[resource]
+script = ExtResource("1_lurum")
+recipe_id = 1
+recipe_name = "配方 1: 基础转化"
+requirement_text = "任意 2 张手牌"
+short_req_text = ""
+cards_count = 2
+reward_text = "产出 1 颗宝石"
+short_reward_text = ""
+is_star_recipe = false
+rule_desc = "将手牌中任意 2 张卡牌送入河流，合成 1 颗供奉宝石。"

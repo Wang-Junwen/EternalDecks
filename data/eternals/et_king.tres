@@ -1,0 +1,144 @@
+[gd_resource type="Resource" script_class="EternalDefinition" load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/models/CardDefinition.gd" id="1_i4va5"]
+[ext_resource type="Script" path="res://scripts/core/models/EternalDefinition.gd" id="2_ddmy4"]
+
+[sub_resource type="Resource" id="Resource_hvw2u"]
+script = ExtResource("1_i4va5")
+card_id = &"ET_KING_CARD_01"
+card_type = 0
+number_value = 1
+primary_color = 4
+secondary_color = 0
+rarity = 2
+ability_id = &""
+eternal_group = &"A"
+display_name = ""
+description = ""
+
+[sub_resource type="Resource" id="Resource_t8r0k"]
+script = ExtResource("1_i4va5")
+card_id = &"ET_KING_CARD_02"
+card_type = 0
+number_value = 3
+primary_color = 1
+secondary_color = 0
+rarity = 2
+ability_id = &""
+eternal_group = &"A"
+display_name = ""
+description = ""
+
+[sub_resource type="Resource" id="Resource_nd3rg"]
+script = ExtResource("1_i4va5")
+card_id = &"ET_KING_CARD_03"
+card_type = 0
+number_value = 4
+primary_color = 3
+secondary_color = 0
+rarity = 2
+ability_id = &""
+eternal_group = &"A"
+display_name = ""
+description = ""
+
+[sub_resource type="Resource" id="Resource_q2o8t"]
+script = ExtResource("1_i4va5")
+card_id = &"ET_KING_CARD_04"
+card_type = 0
+number_value = 5
+primary_color = 4
+secondary_color = 0
+rarity = 2
+ability_id = &""
+eternal_group = &"A"
+display_name = ""
+description = ""
+
+[sub_resource type="Resource" id="Resource_3c6jj"]
+script = ExtResource("1_i4va5")
+card_id = &"ET_KING_CARD_05"
+card_type = 0
+number_value = 8
+primary_color = 4
+secondary_color = 0
+rarity = 2
+ability_id = &""
+eternal_group = &"A"
+display_name = ""
+description = ""
+
+[sub_resource type="Resource" id="Resource_w8mhu"]
+script = ExtResource("1_i4va5")
+card_id = &"ET_KING_CARD_06"
+card_type = 0
+number_value = 9
+primary_color = 4
+secondary_color = 0
+rarity = 2
+ability_id = &""
+eternal_group = &"A"
+display_name = ""
+description = ""
+
+[sub_resource type="Resource" id="Resource_5en8c"]
+script = ExtResource("1_i4va5")
+card_id = &"ET_KING_CARD_07"
+card_type = 0
+number_value = 9
+primary_color = 4
+secondary_color = 0
+rarity = 2
+ability_id = &""
+eternal_group = &"A"
+display_name = ""
+description = ""
+
+[sub_resource type="Resource" id="Resource_umo22"]
+script = ExtResource("1_i4va5")
+card_id = &"ET_KING_CARD_08"
+card_type = 2
+number_value = 0
+primary_color = 0
+secondary_color = 0
+rarity = 2
+ability_id = &"ABILITY_KING"
+eternal_group = &"A"
+display_name = "先王统御王权"
+description = "在关卡 A 打出至关卡区，集齐 3 张 A 组能力卡立即获 1 星！"
+
+[resource]
+script = ExtResource("2_ddmy4")
+eternal_id = &"ET_KING"
+code = "A-3"
+display_name = "国王"
+en_name = "King"
+title = "荣耀王权之尊"
+group = &"A"
+row_index = 0
+totem_icon = "[ 6 ❌ ]"
+theme_color = Color(0.219608, 0.741176, 0.972549, 1)
+curse_rule = "禁止在场地区域出数字 6"
+curse_description = "帝王的敕令封锁了中庸，全场所有玩家禁止向场地放置数值为 6 的任何卡牌。"
+curse_icon = "[ 6 ❌ ]"
+forbidden_numbers = Array[int]([6])
+forbidden_colors = Array[int]([])
+forbid_rare_cards = false
+forbid_red_green_dual = false
+forbid_blue_yellow_dual = false
+affected_zone = &"FIELD"
+revival_reward = "★ 1 星"
+jewel_need = "黄宝石"
+ability_id = &"ABILITY_KING"
+ability_name = "先王统御王权"
+ability_desc = "在关卡 A 打出至关卡区，集齐 3 张 A 组能力卡立即获 1 星！"
+deck_cards = Array[ExtResource("1_i4va5")]([SubResource("Resource_hvw2u"), SubResource("Resource_t8r0k"), SubResource("Resource_nd3rg"), SubResource("Resource_q2o8t"), SubResource("Resource_3c6jj"), SubResource("Resource_w8mhu"), SubResource("Resource_5en8c"), SubResource("Resource_umo22")])
+tooltip_accent_color = Color(0.92, 0.7, 0.03, 1)
+tooltip_group_label = "A 组 · 远古生灵"
+tooltip_curse_icon = "[ 6 ✖ ]"
+tooltip_curse_rule = "全场所有玩家，严禁将数字为「6」的卡牌打出到场地上！"
+tooltip_curse_lift = "向此卡牌供奉 1 枚【黄宝石】覆盖此图标，即可永久破除此诅咒！"
+tooltip_ability_name = "统御"
+tooltip_ability_desc = "献祭进关卡槽；第 3 张 A 组能力卡立即奖 1 星。王者统御，调动全场资源与手牌协同。"
+tooltip_deck_desc = "• 纯色数字卡: 黄色 1, 2, 3, 4, 5, 6, 7 (共 7 张)
+• 专属能力卡: 1 张 (【统御】)"

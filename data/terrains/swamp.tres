@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="TerrainDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/models/TerrainDefinition.gd" id="1_kfbps"]
+
+[resource]
+script = ExtResource("1_kfbps")
+terrain_id = &"swamp"
+aliases = PackedStringArray("沼泽")
+display_name = "沼泽"
+en_name = "SWAMP"
+title_badge = "【沼泽】"
+symbol_text = "🐊 环 + ≤5"
+tooltip_symbol = "环 + (≤5)"
+difficulty_level = 5
+difficulty_stars = "✦✦✦✦✦"
+rule_short = "五色环且小牌"
+rule_detail = "色相环且 ≤ 5"
+tooltip_rule_bbcode = "[b]双重极限枷锁[/b]：卡牌颜色必须按顺时针色相环流动，[b]且卡牌数字只能是 1、2、3、4、5 号小牌[/b]！"
+tooltip_example = "既锁死严格顺时针颜色流动，又严禁出现 6~9 号高阶大牌。"
+accent_color = Color(0.45, 0.85, 0.35, 1)
+bg_color = Color(0.06, 0.16, 0.08, 0.95)
+border_color = Color(0.32, 0.68, 0.26, 0.85)
+card_bg_color = Color(0.06, 0.16, 0.08, 0.96)
+card_accent_color = Color(0.45, 0.85, 0.35, 1)
+tooltip_header_color = Color(0.08, 0.33, 0.18, 1)
