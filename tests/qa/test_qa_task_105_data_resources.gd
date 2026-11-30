@@ -1,11 +1,18 @@
 # tests/qa/test_qa_task_105_data_resources.gd
-# #105 数据驱动 Resource 迁移（Core 阶段）独立 QA 黑盒验收套件
+# #105 数据驱动 Resource 迁移（Core + UI 整单最终验收）独立 QA 黑盒验收套件
 # 依据：《官方规则母本》与 PRD_105_Data_Driven_Resources.md 独立编写
 class_name TestQATask105DataResources
 extends TestCase
 
+const UIGeometryAuditor = preload("res://tests/framework/ui_geometry_auditor.gd")
+const PREFAB_BOARD_VIEW := preload("res://scenes/board/BoardView.tscn")
+const PREFAB_TERRAIN_SLOT := preload("res://scenes/components/TerrainCardSlot.tscn")
+const PREFAB_STAGE_SELECT := preload("res://scenes/stages/StageSelectScreen.tscn")
+const PREFAB_STAGE_BRIEFING := preload("res://scenes/ui/StageBriefingDialog.tscn")
+const PREFAB_STAGE_DETAILS := preload("res://scenes/ui/StageDetailsPanel.tscn")
+
 func _init() -> void:
-	super("【QA 独立验收 #105-Core】数据驱动 Resource (.tres) 迁移与等价性/架构边界审计")
+	super("【QA 独立验收 #105】数据驱动 Resource (.tres) Core+UI 整单验收与架构/几何审计")
 
 func run_tests() -> void:
 	await _test_01_tres_assets_direct_loading_and_completeness()
@@ -16,6 +23,10 @@ func run_tests() -> void:
 	await _test_06_recipes_8_and_tooltip_equivalence()
 	await _test_07_negative_boundaries_isolation_and_reload()
 	await _test_08_core_zero_ui_dependency_and_no_shadow_preload()
+	await _test_09_ui_hardcoding_cleanup_audit()
+	await _test_10_ui_terrain_card_slot_10_tres_and_hover_flow()
+	await _test_11_ui_stages_6_tres_blackbox_click_flow_and_geometry()
+	await _test_12_ui_board_terrain_presenter_10_terrains_and_geometry()
 
 # ==============================================================================
 # 1. 直接文件枚举与 ResourceLoader / ResourceCatalogLoader 加载完整性
@@ -611,3 +622,335 @@ func _collect_gd_files(dir_path: String, out: Array[String]) -> void:
 				out.append(full)
 		name = dir.get_next()
 	dir.list_dir_end()
+
+# ==============================================================================
+# 9. UI 侧冗余硬编码清理源码审计（Static Guard）
+# ==============================================================================
+func _test_09_ui_hardcoding_cleanup_audit() -> void:
+	print("  >>> [QA-105-09] UI 侧 6 个目标文件冗余硬编码清理与统一数据源接入审计")
+
+	var target_files: Dictionary = {
+		"res://scenes/board/BoardView.gd": ["TerrainDatabase."],
+		"res://scenes/board/presenters/BoardTerrainPresenter.gd": ["TerrainDatabase."],
+		"res://scenes/components/TerrainCardSlot.gd": ["TerrainDatabase."],
+		"res://scenes/stages/StageSelectScreen.gd": ["StageDatabase.", "CampaignProgress.get_"],
+		"res://scenes/ui/StageDetailsPanel.gd": ["CampaignProgress.get_stage_metadata"],
+		"res://scenes/ui/StageBriefingDialog.gd": ["StageDatabase.get_stage"]
+	}
+
+	var forbidden_symbols: Array[String] = [
+		"TERRAIN_DISPLAY_CONFIG",
+		"TERRAIN_VISUALS",
+		"_get_stage_difficulty_stars",
+		"_get_stage_master_info",
+		"CampaignProgress.STAGE_METADATA"
+	]
+
+	for path in target_files.keys():
+		var f := FileAccess.open(path, FileAccess.READ)
+		assert_not_null(f, "目标 UI 脚本必须可读: %s" % path)
+		if f == null:
+			continue
+		var content := f.get_as_text()
+		f.close()
+
+		# 剥离纯注释行再检查，防止历史注释误报
+		var code_lines: Array[String] = []
+		for raw_line in content.split("\n"):
+			var stripped := raw_line.strip_edges()
+			if stripped == "" or stripped.begins_with("#"):
+				continue
+			code_lines.append(stripped.split("#")[0])
+		var code_only := "\n".join(code_lines)
+
+		for sym in forbidden_symbols:
+			assert_false(
+				code_only.contains(sym),
+				"%s 不得残留旧硬编码或已废弃常量访问: %s" % [path, sym]
+			)
+
+		var required_tokens: Array = target_files[path]
+		for req in required_tokens:
+			assert_true(
+				code_only.contains(req),
+				"%s 必须接入统一数据接口: %s" % [path, req]
+			)
+
+# ==============================================================================
+# 10. 全 10 种地形 TerrainCardSlot 渲染对齐 .tres、别名/封印与 Tooltip 黑盒交互
+# ==============================================================================
+func _test_10_ui_terrain_card_slot_10_tres_and_hover_flow() -> void:
+	print("  >>> [QA-105-10] 全 10 种官方地形 TerrainCardSlot 渲染对齐 .tres、封印与悬停流")
+
+	var terrain_slugs: Array[String] = [
+		"camp", "mountain", "cave", "forest", "lake",
+		"grassland", "riverside", "valley", "desert", "swamp"
+	]
+
+	var slot: TerrainCardSlot = PREFAB_TERRAIN_SLOT.instantiate()
+	await _mount_1080p(slot, false)
+
+	var inspected_data: Array[TooltipData] = []
+	var cancel_count: Array[int] = [0]
+	slot.inspect_requested.connect(func(d: TooltipData): inspected_data.append(d))
+	slot.inspect_canceled.connect(func(): cancel_count[0] += 1)
+
+	for i in range(terrain_slugs.size()):
+		var slug: String = terrain_slugs[i]
+		var tres_def := ResourceLoader.load("res://data/terrains/%s.tres" % slug) as TerrainDefinition
+		assert_not_null(tres_def, "%s.tres 必须成功加载" % slug)
+		if tres_def == null:
+			continue
+
+		# 1) 动态牌堆有余量态
+		slot.setup(i % 3, tres_def.terrain_id, 3, false, true)
+		assert_equal(slot.terrain_title.text, tres_def.display_name, "[%s] terrain_title 必须对齐 .tres display_name" % slug)
+		assert_equal(slot.difficulty_stars.text, tres_def.difficulty_stars, "[%s] difficulty_stars 必须对齐 .tres" % slug)
+		assert_equal(slot.rune_icon.text, tres_def.symbol_text, "[%s] rune_icon 必须对齐 .tres symbol_text" % slug)
+		assert_equal(slot.rule_short_label.text, tres_def.rule_short, "[%s] rule_short_label 必须对齐 .tres" % slug)
+		assert_true(slot.text.contains(tres_def.title_badge), "[%s] 兼容 Label.text 必须含 title_badge" % slug)
+		assert_true(slot.deck_badge.visible and slot.deck_badge.text.contains("3张"), "[%s] 有余量时 DeckBadge 必须显示 3张" % slug)
+
+		var sb := slot.card_base.get_theme_stylebox("panel") as StyleBoxFlat
+		assert_not_null(sb, "[%s] card_base 必须存在 StyleBoxFlat" % slug)
+		if sb != null:
+			assert_true(sb.bg_color.is_equal_approx(tres_def.card_bg_color), "[%s] 卡面底色必须对齐 .tres card_bg_color" % slug)
+			assert_true(sb.border_color.is_equal_approx(tres_def.card_accent_color), "[%s] 边框高亮色必须对齐 .tres card_accent_color" % slug)
+
+		# 2) 黑盒悬停触发 inspect_requested / inspect_canceled 信号流
+		var prev_count := inspected_data.size()
+		slot.hover_hit_area.mouse_entered.emit()
+		assert_equal(inspected_data.size(), prev_count + 1, "[%s] 悬停进入必须发射 inspect_requested" % slug)
+		if inspected_data.size() > prev_count:
+			var tip: TooltipData = inspected_data[inspected_data.size() - 1]
+			assert_true(tip.title.contains(tres_def.display_name), "[%s] Tooltip 标题必须包含地形名" % slug)
+			assert_equal(tip.source_node, slot, "[%s] Tooltip source_node 必须指向 TerrainCardSlot" % slug)
+		var prev_cancel := cancel_count[0]
+		slot.hover_hit_area.mouse_exited.emit()
+		assert_equal(cancel_count[0], prev_cancel + 1, "[%s] 悬停离开必须发射 inspect_canceled" % slug)
+
+		# 3) 静态无动态牌堆态
+		slot.setup(i % 3, tres_def.terrain_id, 0, false, false)
+		assert_false(slot.deck_badge.visible, "[%s] 无动态牌堆时 DeckBadge 必须隐藏" % slug)
+		assert_true(slot.text.contains(tres_def.rule_detail), "[%s] 静态行兼容文本必须包含 rule_detail" % slug)
+
+		# 4) 第 4 回石门封印遮罩态
+		slot.setup(i % 3, tres_def.terrain_id, 0, true, true)
+		assert_true(slot.seal_overlay.visible, "[%s] 封印态必须显示玄武岩石门遮罩" % slug)
+		assert_true(slot.deck_badge.visible and slot.deck_badge.text.contains("已封印"), "[%s] 封印态 DeckBadge 必须显示已封印" % slug)
+		assert_true(slot.text.contains("封印"), "[%s] 封印态兼容文本必须含封印" % slug)
+
+	# 别名、前缀与非法 ID 逆向边界
+	var cave_tres := ResourceLoader.load("res://data/terrains/cave.tres") as TerrainDefinition
+	slot.setup(1, &"terrain_cave", 1, false, true)
+	assert_equal(slot.terrain_title.text, cave_tres.display_name, "terrain_cave 前缀必须正确渲染洞窟")
+	slot.setup(1, &"洞穴", 1, false, true)
+	assert_equal(slot.terrain_title.text, cave_tres.display_name, "中文别名 '洞穴' 必须正确渲染洞窟")
+
+	var camp_tres := ResourceLoader.load("res://data/terrains/camp.tres") as TerrainDefinition
+	slot.setup(2, &"INVALID_TERRAIN_404", 0, false, false)
+	assert_equal(slot.terrain_title.text, camp_tres.display_name, "非法地形 ID 必须安全回退至营地且不崩溃")
+
+	await _unmount_and_free(slot)
+
+# ==============================================================================
+# 11. 全 6 关 StageSelectScreen / StageBriefingDialog / StageDetailsPanel 对齐 .tres 与 1080p 审计
+# ==============================================================================
+func _test_11_ui_stages_6_tres_blackbox_click_flow_and_geometry() -> void:
+	print("  >>> [QA-105-11] 全 6 关选关/战备指挥台/详情面板对齐 .tres、黑盒点击流与 1920x1080 审计")
+
+	var stage_slugs: Array[String] = ["stage_a", "stage_b", "stage_c", "stage_d", "stage_e", "stage_f"]
+	var stage_tres_list: Array[StageDefinition] = []
+	for slug in stage_slugs:
+		var sd := ResourceLoader.load("res://data/stages/%s.tres" % slug) as StageDefinition
+		assert_not_null(sd, "%s.tres 必须成功加载" % slug)
+		if sd != null:
+			stage_tres_list.append(sd)
+
+	# A) StageSelectScreen 卡片构建、顺序、星级与黑盒点击弹出 Briefing 流
+	var stage_select: StageSelectScreen = PREFAB_STAGE_SELECT.instantiate()
+	await _mount_1080p(stage_select, true)
+	# 在内存中重置为默认战役进度（不覆盖磁盘存档），以独立校验 .tres 的 unlocked_by_default
+	if stage_select.router != null:
+		stage_select.router.campaign_progress = CampaignProgress.create_default()
+		stage_select.router.save_data = {
+			"unlocked_stages": stage_select.router.campaign_progress.unlocked_stages.duplicate(),
+			"stage_stars": {},
+			"best_turns": {}
+		}
+		stage_select._build_stage_cards()
+		await stage_select.get_tree().process_frame
+
+	assert_equal(stage_select.card_nodes.size(), 6, "StageSelectScreen 必须渲染全部 6 张关卡卡片")
+	for sd in stage_tres_list:
+		var sid := String(sd.stage_id)
+		var card: StageCard = stage_select.card_nodes.get(sid, null)
+		assert_not_null(card, "StageSelectScreen 必须包含卡片 %s" % sid)
+		if card != null:
+			assert_equal(card.stage_title, sd.title, "[%s] StageCard.stage_title 必须对齐 .tres" % sid)
+			assert_equal(card.stage_subtitle, sd.subtitle, "[%s] StageCard.stage_subtitle 必须对齐 .tres" % sid)
+			assert_equal(card.difficulty, sd.difficulty_stars, "[%s] StageCard.difficulty 必须对齐 .tres difficulty_stars" % sid)
+			assert_equal(card.target_stars, sd.target_stars, "[%s] StageCard.target_stars 必须对齐 .tres" % sid)
+			assert_equal(card.prerequisite_stage, String(sd.prerequisite_stage), "[%s] StageCard.prerequisite_stage 必须对齐 .tres" % sid)
+			assert_equal(card.is_unlocked, sd.unlocked_by_default, "[%s] 初始解锁态必须对齐 .tres unlocked_by_default" % sid)
+
+	var geo_topbar := UIGeometryAuditor.audit_tree(stage_select.get_node("TopBar"), true)
+	assert_true(geo_topbar.passed, "StageSelectScreen.TopBar 在 1920x1080 下必须通过 UIGeometryAuditor (问题: %s)" % str(geo_topbar.issues))
+	var geo_carousel := UIGeometryAuditor.audit_tree(stage_select.stage_carousel, true)
+	assert_true(geo_carousel.passed, "StageSelectScreen.StageCarousel 在 1920x1080 下必须通过 UIGeometryAuditor (问题: %s)" % str(geo_carousel.issues))
+
+	# 黑盒点击流：通过 Stage A 卡片按钮触发 pressed 弹出 StageBriefingDialog
+	var card_a: StageCard = stage_select.card_nodes.get("STAGE_A", null)
+	assert_not_null(card_a, "STAGE_A 卡片必须存在")
+	if card_a != null and card_a.action_button != null:
+		card_a.action_button.pressed.emit()
+		await stage_select.get_tree().create_timer(0.24).timeout
+		assert_true(stage_select.stage_briefing_dialog.visible, "点击 Stage A 卡片后必须弹出 StageBriefingDialog")
+		assert_true(
+			stage_select.stage_briefing_dialog.stage_title_label.text.contains(stage_tres_list[0].title),
+			"弹出 StageBriefingDialog 标题必须匹配 stage_a.tres"
+		)
+		var geo_popup := UIGeometryAuditor.audit_tree(stage_select.stage_briefing_dialog, true)
+		assert_true(geo_popup.passed, "弹出态 StageBriefingDialog 必须通过 1920x1080 UIGeometryAuditor (问题: %s)" % str(geo_popup.issues))
+
+	await _unmount_and_free(stage_select)
+
+	# B) StageBriefingDialog 全 6 关逐关文本对齐 .tres 与 1080p 审计
+	var briefing: StageBriefingDialog = PREFAB_STAGE_BRIEFING.instantiate()
+	await _mount_1080p(briefing, true)
+
+	for sd in stage_tres_list:
+		var sid := String(sd.stage_id)
+		briefing.open_for_stage(sid)
+		await briefing.get_tree().create_timer(0.22).timeout
+		assert_true(briefing.stage_title_label.text.contains(sd.title), "[%s] Briefing 标题必须包含 .tres title" % sid)
+		assert_true(briefing.bg_lore_label.text.contains(sd.lore), "[%s] Briefing 背景必须包含 .tres lore" % sid)
+		assert_true(briefing.objective_label.text.contains(sd.objective_desc), "[%s] Briefing 目标必须包含 .tres objective_desc" % sid)
+		assert_true(briefing.eternals_label.text.contains(sd.eternals_briefing), "[%s] Briefing 永恒者必须包含 .tres eternals_briefing" % sid)
+		assert_true(briefing.mechanics_label.text.contains(sd.mechanics_briefing), "[%s] Briefing 机制必须包含 .tres mechanics_briefing" % sid)
+		assert_equal(briefing.ways_to_star_panel.visible, sid == "STAGE_A", "[%s] ways_to_star_panel 仅 Stage A 可见" % sid)
+
+	var geo_briefing := UIGeometryAuditor.audit_tree(briefing, true)
+	assert_true(geo_briefing.passed, "StageBriefingDialog 在 1920x1080 下必须通过 UIGeometryAuditor (问题: %s)" % str(geo_briefing.issues))
+
+	# 非法关卡 ID 逆向防御
+	briefing.open_for_stage("STAGE_INVALID_999")
+	await briefing.get_tree().process_frame
+	assert_true(briefing.stage_title_label.text.contains("STAGE_INVALID_999"), "非法关卡 ID 打开 Briefing 应安全回退")
+
+	await _unmount_and_free(briefing)
+
+	# C) StageDetailsPanel 全 6 关逐关对齐 .tres 与 1080p 审计
+	var details: StageDetailsPanel = PREFAB_STAGE_DETAILS.instantiate()
+	await _mount_1080p(details, true)
+
+	for sd in stage_tres_list:
+		var sid := String(sd.stage_id)
+		details.open_for_stage(sid)
+		await details.get_tree().create_timer(0.20).timeout
+		assert_true(details.title_label.text.contains(sd.title), "[%s] StageDetailsPanel 标题必须包含 .tres title" % sid)
+		if sid != "STAGE_A":
+			assert_true(details.objective_label.text.contains(sd.description), "[%s] StageDetailsPanel 目标必须包含 .tres description" % sid)
+			assert_true(details.objective_label.text.contains("收集 4 把钥匙"), "[%s] StageDetailsPanel 必须展示收集 4 把钥匙" % sid)
+
+	var geo_details := UIGeometryAuditor.audit_tree(details, true)
+	assert_true(geo_details.passed, "StageDetailsPanel 在 1920x1080 下必须通过 UIGeometryAuditor (问题: %s)" % str(geo_details.issues))
+
+	details.open_for_stage("STAGE_UNKNOWN_404")
+	await details.get_tree().process_frame
+	assert_true(details.title_label.text.contains("STAGE_UNKNOWN_404"), "非法关卡 ID 打开 StageDetailsPanel 应安全回退")
+
+	await _unmount_and_free(details)
+
+# ==============================================================================
+# 12. BoardView + BoardTerrainPresenter 渲染对齐 .tres 与 1920x1080 几何审计
+# ==============================================================================
+func _test_12_ui_board_terrain_presenter_10_terrains_and_geometry() -> void:
+	print("  >>> [QA-105-12] BoardView + BoardTerrainPresenter 全 10 地形渲染对齐 .tres 与 1080p 几何审计")
+
+	var board: BoardView = PREFAB_BOARD_VIEW.instantiate()
+	await _mount_1080p(board, true)
+
+	var engine := GameEngine.new()
+	var state: GameState = engine.initialize_stage_a(GameState.GameMode.SOLO_GOLEMS, 2026)
+	board.setup(engine)
+	await board.get_tree().process_frame
+	await board.get_tree().process_frame
+
+	var tp: BoardTerrainPresenter = board.terrain_presenter as BoardTerrainPresenter
+	assert_not_null(tp, "BoardView.terrain_presenter 必须为 BoardTerrainPresenter 实例")
+
+	# 1) 验证开局三行均由 TerrainDatabase 对齐 .tres
+	for r in range(FieldState.ROWS_COUNT):
+		var tid: StringName = state.field.get_row_terrain(r)
+		var tres_def := ResourceLoader.load("res://data/terrains/%s.tres" % String(tid)) as TerrainDefinition
+		assert_not_null(tres_def, "开局行 %d 地形 .tres 必须存在: %s" % [r, tid])
+		if tres_def != null:
+			assert_equal(board.get_row_terrain_name(r), tres_def.title_badge, "BoardView.get_row_terrain_name(%d) 必须对齐 .tres" % r)
+			assert_equal(tp.get_row_terrain_name(r), tres_def.title_badge, "Presenter.get_row_terrain_name(%d) 必须对齐 .tres" % r)
+
+	# 2) 验证全 10 种地形（含新增 valley / desert / swamp）动态切换与渲染对齐 .tres
+	var all_slugs: Array[String] = [
+		"camp", "mountain", "cave", "forest", "lake",
+		"grassland", "riverside", "valley", "desert", "swamp"
+	]
+	for slug in all_slugs:
+		var tres_def := ResourceLoader.load("res://data/terrains/%s.tres" % slug) as TerrainDefinition
+		assert_not_null(tres_def, "%s.tres 必须加载成功" % slug)
+		if tres_def == null:
+			continue
+
+		tp.on_terrain_changed(2, tres_def.terrain_id, &"camp", 2)
+		assert_true(
+			tp.rule_explanation_label.text.contains(tres_def.title_badge),
+			"[%s] 更迭播报必须包含 .tres title_badge" % slug
+		)
+		assert_true(
+			tp.rule_explanation_label.text.contains(tres_def.rule_short),
+			"[%s] 更迭播报必须包含 .tres rule_short" % slug
+		)
+		var tag_node: Label = tp.get_terrain_tag_node(2)
+		if tag_node is TerrainCardSlot:
+			var slot := tag_node as TerrainCardSlot
+			assert_equal(slot.terrain_title.text, tres_def.display_name, "[%s] 行 2 TerrainCardSlot 标题必须同步更新" % slug)
+			assert_equal(slot.rule_short_label.text, tres_def.rule_short, "[%s] 行 2 TerrainCardSlot 规则必须同步更新" % slug)
+
+	# 3) 逆向防御：普通 Label 降级路径 + 非法地形 ID
+	var fallback_lbl := Label.new()
+	board.add_child(fallback_lbl)
+	var presenter := BoardTerrainPresenter.new()
+	presenter.setup(board, [fallback_lbl], board.rule_explanation_label)
+	presenter.update_terrain_tag_display(0, &"valley", 1, false, true)
+	var valley_tres := ResourceLoader.load("res://data/terrains/valley.tres") as TerrainDefinition
+	assert_true(fallback_lbl.text.contains(valley_tres.title_badge), "普通 Label 降级路径必须正确渲染 valley.tres")
+	presenter.update_terrain_tag_display(0, &"UNKNOWN_TERRAIN_XYZ", 0, false, false)
+	assert_true(fallback_lbl.text.contains("UNKNOWN_TERRAIN_XYZ"), "非法地形在普通 Label 降级路径应安全回退")
+	presenter.dispose()
+	fallback_lbl.queue_free()
+
+	# 等待翻牌 Tween 与票据完全收束后做 1920x1080 几何审计
+	await board.get_tree().create_timer(0.50).timeout
+	var geo_board := UIGeometryAuditor.audit_tree(board, true)
+	assert_true(geo_board.passed, "BoardView (含全 10 地形切换后) 必须通过 1920x1080 UIGeometryAuditor (问题: %s)" % str(geo_board.issues))
+
+	await _unmount_and_free(board)
+
+func _mount_1080p(node: Node, set_full_size: bool = true) -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree != null and tree.root != null:
+		tree.root.size = Vector2i(1920, 1080)
+		tree.root.add_child(node)
+		if set_full_size and node is Control:
+			(node as Control).set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		await tree.process_frame
+		await tree.process_frame
+
+func _unmount_and_free(node: Node) -> void:
+	if node == null or not is_instance_valid(node):
+		return
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree != null and tree.root != null and node.get_parent() == tree.root:
+		tree.root.remove_child(node)
+	node.free()
+	if tree != null:
+		await tree.process_frame
