@@ -23,15 +23,62 @@ var rule_handbook_dialog: Control = null
 
 var title_screen: TitleScreen
 var stage_select_screen: StageSelectScreen
-var current_run_config: StageRunConfig = null
+var _fallback_run_config: StageRunConfig = null
+var _last_synced_router_mode: SceneRouter.GameMode = SceneRouter.GameMode.SOLO_GOLEM
+
+var current_run_config: StageRunConfig:
+	get:
+		var gs := _get_game_session()
+		if gs != null:
+			return gs.current_run_config
+		return _fallback_run_config
+	set(value):
+		_fallback_run_config = value
+		var gs := _get_game_session()
+		if gs != null:
+			gs.set_run_config(value)
 
 ## 五级常驻 CanvasLayer 容器映射 (layer_id -> CanvasLayer)
 var _ui_layers: Dictionary = {}
 
+func _get_game_session() -> Node:
+	if is_inside_tree():
+		return get_node_or_null("/root/GameSession")
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree != null and tree.root != null:
+		return tree.root.get_node_or_null("GameSession")
+	return null
+
 func _ready() -> void:
 	router = SceneRouter.new()
+	_last_synced_router_mode = router.current_mode
+	if not router.mode_changed.is_connected(_on_router_mode_changed):
+		router.mode_changed.connect(_on_router_mode_changed)
+	var gs := _get_game_session()
+	if gs != null and gs.has_signal("mode_changed"):
+		if not gs.mode_changed.is_connected(_on_session_mode_changed):
+			gs.mode_changed.connect(_on_session_mode_changed)
 	_ensure_ui_layers()
 	show_title_screen()
+
+func _exit_tree() -> void:
+	var gs := _get_game_session()
+	if gs != null and gs.has_signal("mode_changed") and gs.mode_changed.is_connected(_on_session_mode_changed):
+		gs.mode_changed.disconnect(_on_session_mode_changed)
+	if router != null and router.mode_changed.is_connected(_on_router_mode_changed):
+		router.mode_changed.disconnect(_on_router_mode_changed)
+
+func _on_router_mode_changed(new_mode: SceneRouter.GameMode) -> void:
+	_last_synced_router_mode = new_mode
+	var gs := _get_game_session()
+	if gs != null and int(gs.current_mode) != int(new_mode):
+		gs.set_mode(new_mode as int)
+
+func _on_session_mode_changed(new_mode: int) -> void:
+	if router != null:
+		router.current_mode = new_mode as SceneRouter.GameMode
+		router.active_controller_type = "SoloGolemController" if new_mode == 0 else "PassAndPlayController"
+		_last_synced_router_mode = router.current_mode
 
 ## 初始化并确保 5 个常驻 CanvasLayer 容器就绪
 func _ensure_ui_layers() -> void:
@@ -85,8 +132,11 @@ func _clear_screens() -> void:
 ## 显示主菜单/标题界面
 func show_title_screen() -> void:
 	_clear_screens()
+	var gs := _get_game_session()
+	if gs != null:
+		gs.clear_engine()
+		gs.set_screen(gs.ScreenId.TITLE)
 	title_screen = PREFAB_TITLE.instantiate()
-	title_screen.router = router
 	UILayers.mount_to_layer(self, title_screen, UILayers.LAYER_SCREEN)
 	title_screen.mode_selected.connect(_on_mode_selected)
 	title_screen.run_config_selected.connect(func(cfg): current_run_config = cfg)
@@ -109,8 +159,12 @@ func _on_mode_selected(_mode: SceneRouter.GameMode) -> void:
 ## 显示关卡选择大地图
 func show_stage_select_screen() -> void:
 	_clear_screens()
+	var gs := _get_game_session()
+	if gs != null:
+		if _fallback_run_config != null and gs.current_run_config == null:
+			gs.set_run_config(_fallback_run_config)
+		gs.set_screen(gs.ScreenId.STAGE_SELECT)
 	stage_select_screen = PREFAB_STAGE_SELECT.instantiate()
-	stage_select_screen.router = router
 	if current_run_config != null:
 		stage_select_screen.set_run_config(current_run_config)
 	UILayers.mount_to_layer(self, stage_select_screen, UILayers.LAYER_SCREEN)
@@ -129,12 +183,30 @@ func _on_stage_started(stage_id: String) -> void:
 func start_gameplay(stage_id: String, seed_val: int = 0) -> void:
 	_clear_screens()
 
-	if current_run_config == null:
-		current_run_config = StageRunConfig.create_solo_golems(stage_id)
-	# 1. 实例化纯逻辑引擎并开启表现层动画阻塞同步屏障 (Task #94)
-	engine = GameEngine.new()
-	engine.set_presentation_sync_enabled(true)
-	var _state := engine.initialize_stage_a(current_run_config, seed_val)
+	var gs := _get_game_session()
+	var explicit_router_mode_changed: bool = (router != null and router.current_mode != _last_synced_router_mode)
+	var preserved_router_mode: SceneRouter.GameMode = router.current_mode if router != null else SceneRouter.GameMode.SOLO_GOLEM
+
+	var cfg: StageRunConfig = current_run_config
+	if cfg == null:
+		cfg = StageRunConfig.create_solo_golems(StringName(stage_id))
+	elif stage_id != "":
+		cfg.stage_id = StringName(stage_id)
+
+	if gs != null:
+		gs.set_screen(gs.ScreenId.GAMEPLAY)
+		engine = gs.start_new_engine(cfg, seed_val, true)
+		if explicit_router_mode_changed:
+			gs.set_mode(preserved_router_mode as int)
+		if stage_id != "":
+			gs.current_stage_id = CampaignProgress.normalize_stage_id(stage_id)
+		if router != null:
+			router.current_stage_id = gs.current_stage_id
+	else:
+		_fallback_run_config = cfg
+		engine = GameEngine.new()
+		engine.set_presentation_sync_enabled(true)
+		var _state := engine.initialize_stage_a(cfg, seed_val)
 
 	# 连接核心事件
 	var ev := engine.get_events()
@@ -157,7 +229,8 @@ func start_gameplay(stage_id: String, seed_val: int = 0) -> void:
 	# 3. 挂载本地多人 Pass-and-Play 换人遮罩至 HandoverLayer (70)
 	handover_overlay = PREFAB_HANDOVER.instantiate()
 	UILayers.mount_to_layer(self, handover_overlay, UILayers.LAYER_HANDOVER)
-	if router.current_mode == SceneRouter.GameMode.PASS_AND_PLAY:
+	var is_pass_and_play: bool = (gs.current_mode == gs.GameMode.PASS_AND_PLAY) if gs != null else (router != null and router.current_mode == SceneRouter.GameMode.PASS_AND_PLAY)
+	if is_pass_and_play:
 		ev.turn_started.connect(func(seat_id: int, _turn_number: int = 0):
 			if board_view and is_instance_valid(board_view):
 				board_view.hide_tooltip(true)
@@ -177,8 +250,16 @@ func start_gameplay(stage_id: String, seed_val: int = 0) -> void:
 	game_over_dialog.restart_requested.connect(func(): start_gameplay(stage_id, randi()))
 	game_over_dialog.stage_select_requested.connect(show_stage_select_screen)
 	game_over_dialog.next_stage_requested.connect(func(nxt_id: String):
-		if current_run_config != null:
-			current_run_config.stage_id = StringName(nxt_id)
+		var gs_nxt := _get_game_session()
+		if gs_nxt != null:
+			gs_nxt.select_stage(nxt_id)
+		var next_cfg := current_run_config
+		if next_cfg != null:
+			next_cfg.stage_id = StringName(nxt_id)
+			if gs_nxt != null:
+				gs_nxt.set_run_config(next_cfg)
+		if router != null:
+			router.current_stage_id = CampaignProgress.normalize_stage_id(nxt_id)
 		start_gameplay(nxt_id, randi())
 	)
 
@@ -195,8 +276,14 @@ func _on_game_victory(_reason: String) -> void:
 		var st := engine.get_state()
 		var stars: int = st.resources.star_count
 		var turns: int = st.turn_count
-		# 持久化存档
-		router.record_stage_victory(router.current_stage_id, stars, turns)
+		# 持久化存档（由 GameSession + SaveService 统一规范化关卡 ID 与难度）
+		var gs := _get_game_session()
+		if gs != null:
+			gs.record_stage_victory(stars, turns)
+			if router != null:
+				router.load_save_data()
+		elif router != null:
+			router.record_stage_victory(router.current_stage_id, stars, turns)
 		if game_over_dialog:
 			var ctx := SettlementContext.create_context(true, current_run_config, turns, stars)
 			game_over_dialog.show_victory_context(ctx)

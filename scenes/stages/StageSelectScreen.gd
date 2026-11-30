@@ -36,9 +36,34 @@ var stage_briefing_dialog: StageBriefingDialog = null
 var stage_details_panel: StageDetailsPanel = null
 var difficulty_dialog: DifficultyDialog = null
 
+func _get_game_session() -> Node:
+	if is_inside_tree():
+		return get_node_or_null("/root/GameSession")
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree != null and tree.root != null:
+		return tree.root.get_node_or_null("GameSession")
+	return null
+
+func _get_save_service() -> Node:
+	if is_inside_tree():
+		return get_node_or_null("/root/SaveService")
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree != null and tree.root != null:
+		return tree.root.get_node_or_null("SaveService")
+	return null
+
 func _ready() -> void:
-	if router == null:
+	var gs := _get_game_session()
+	var ss := _get_save_service()
+	if gs == null and ss == null and router == null:
 		router = SceneRouter.new()
+	if current_run_config == null and gs != null and gs.current_run_config != null:
+		current_run_config = gs.current_run_config
+	if ss != null:
+		if ss.has_signal("save_loaded") and not ss.save_loaded.is_connected(_on_save_service_loaded):
+			ss.save_loaded.connect(_on_save_service_loaded)
+		if ss.has_signal("stage_unlocked") and not ss.stage_unlocked.is_connected(_on_save_service_stage_unlocked):
+			ss.stage_unlocked.connect(_on_save_service_stage_unlocked)
 	_ensure_components()
 	_init_buttons()
 	_init_scroll_bar()
@@ -51,6 +76,13 @@ func _ready() -> void:
 		briefing_panel.visible = false
 
 func _exit_tree() -> void:
+	var ss := _get_save_service()
+	if ss != null:
+		if ss.has_signal("save_loaded") and ss.save_loaded.is_connected(_on_save_service_loaded):
+			ss.save_loaded.disconnect(_on_save_service_loaded)
+		if ss.has_signal("stage_unlocked") and ss.stage_unlocked.is_connected(_on_save_service_stage_unlocked):
+			ss.stage_unlocked.disconnect(_on_save_service_stage_unlocked)
+
 	if stage_briefing_dialog != null and is_instance_valid(stage_briefing_dialog) and not stage_briefing_dialog.is_queued_for_deletion():
 		stage_briefing_dialog.queue_free()
 	stage_briefing_dialog = null
@@ -62,6 +94,57 @@ func _exit_tree() -> void:
 	if difficulty_dialog != null and is_instance_valid(difficulty_dialog) and not difficulty_dialog.is_queued_for_deletion():
 		difficulty_dialog.queue_free()
 	difficulty_dialog = null
+
+func _on_save_service_loaded(_progress: Variant) -> void:
+	if is_inside_tree():
+		_build_stage_cards()
+		_update_briefing(selected_stage_id)
+
+func _on_save_service_stage_unlocked(_stage_id: String) -> void:
+	if is_inside_tree():
+		_build_stage_cards()
+		_update_briefing(selected_stage_id)
+
+func _is_stage_unlocked_compat(stage_id: String) -> bool:
+	var ss := _get_save_service()
+	if ss != null and ss.has_method("is_stage_unlocked"):
+		return ss.is_stage_unlocked(stage_id)
+	if router != null:
+		return router.is_stage_unlocked(stage_id)
+	return CampaignProgress.normalize_stage_id(stage_id) == "STAGE_A"
+
+func _get_stage_stars_compat(stage_id: String) -> int:
+	var ss := _get_save_service()
+	if ss != null and ss.has_method("get_campaign_progress"):
+		var prog: CampaignProgress = ss.get_campaign_progress()
+		if prog != null:
+			return prog.get_mastery_stars(stage_id)
+	if router != null and router.campaign_progress != null:
+		return router.campaign_progress.get_mastery_stars(stage_id)
+	if router != null and router.save_data != null:
+		return int(router.save_data.get("stage_stars", {}).get(stage_id, 0))
+	return 0
+
+func _get_stage_best_turns_compat(stage_id: String) -> int:
+	var ss := _get_save_service()
+	if ss != null and ss.has_method("get_campaign_progress"):
+		var prog: CampaignProgress = ss.get_campaign_progress()
+		if prog != null:
+			return prog.get_best_turns(stage_id)
+	if router != null and router.campaign_progress != null:
+		return router.campaign_progress.get_best_turns(stage_id)
+	if router != null and router.save_data != null:
+		return int(router.save_data.get("best_turns", {}).get(stage_id, 0))
+	return 0
+
+func _commit_stage_selection(stage_id: String, config: StageRunConfig) -> void:
+	var gs := _get_game_session()
+	if gs != null:
+		gs.select_stage(stage_id)
+		if config != null:
+			gs.set_run_config(config)
+	elif router != null:
+		router.select_stage(stage_id)
 
 func _ensure_components() -> void:
 	if title_label == null and has_node("TopBar/TitleLabel"):
@@ -195,20 +278,9 @@ func _build_stage_cards() -> void:
 
 	for s_id in stage_order:
 		var meta: Dictionary = meta_dict.get(s_id, {})
-		var is_unlocked: bool = false
-		if router != null:
-			is_unlocked = router.is_stage_unlocked(s_id)
-		else:
-			is_unlocked = (s_id == "STAGE_A")
-			
-		var stars: int = 0
-		var turns: int = 0
-		if router != null and router.campaign_progress != null:
-			stars = router.campaign_progress.get_mastery_stars(s_id)
-			turns = router.campaign_progress.get_best_turns(s_id)
-		elif router != null and router.save_data != null:
-			stars = router.save_data.get("stage_stars", {}).get(s_id, 0)
-			turns = router.save_data.get("best_turns", {}).get(s_id, 0)
+		var is_unlocked: bool = _is_stage_unlocked_compat(s_id)
+		var stars: int = _get_stage_stars_compat(s_id)
+		var turns: int = _get_stage_best_turns_compat(s_id)
 			
 		var stage_def: StageDefinition = StageDatabase.get_stage(s_id)
 		var diff_stars: int = stage_def.difficulty_stars if stage_def != null else 1
@@ -238,13 +310,7 @@ func _on_stage_card_clicked(stage_id: String) -> void:
 	selected_stage_id = stage_id
 	_update_briefing(stage_id)
 	
-	var is_unlocked := false
-	if router != null:
-		is_unlocked = router.is_stage_unlocked(stage_id)
-	else:
-		is_unlocked = (stage_id == "STAGE_A")
-		
-	if is_unlocked:
+	if _is_stage_unlocked_compat(stage_id):
 		open_stage_briefing(stage_id)
 
 ## 打开一体化战备与出征指挥台
@@ -256,9 +322,9 @@ func open_stage_briefing(stage_id: String) -> void:
 ## 战备指挥台确认出征
 func _on_briefing_embark_requested(config: StageRunConfig) -> void:
 	current_run_config = config
-	selected_stage_id = config.stage_id if config.stage_id != "" else selected_stage_id
-	if router != null:
-		router.select_stage(selected_stage_id)
+	var cfg_stage: String = String(config.stage_id) if config != null else ""
+	selected_stage_id = cfg_stage if cfg_stage != "" else selected_stage_id
+	_commit_stage_selection(selected_stage_id, config)
 	embark_requested.emit(config)
 	stage_started.emit(selected_stage_id)
 
@@ -266,11 +332,7 @@ func _update_briefing(stage_id: String) -> void:
 	var meta: Dictionary = CampaignProgress.get_stage_metadata(stage_id)
 	var stage_def: StageDefinition = StageDatabase.get_stage(stage_id)
 	var diff_stars: int = stage_def.difficulty_stars if stage_def != null else 1
-	var is_unlocked := false
-	if router != null:
-		is_unlocked = router.is_stage_unlocked(stage_id)
-	else:
-		is_unlocked = (stage_id == "STAGE_A")
+	var is_unlocked := _is_stage_unlocked_compat(stage_id)
 	
 	if briefing_label:
 		var target_desc = "夺取 %d 颗黄金星星" % meta.get("target_stars", 4) if stage_id == "STAGE_A" else "收集 4 把钥匙"
@@ -305,26 +367,20 @@ func open_difficulty_dialog(stage_id: String) -> void:
 
 ## 兼容性：底部按钮点击 (直接出征转场并进入对局)
 func _on_start_pressed() -> void:
-	var is_unlocked := false
-	if router != null:
-		is_unlocked = router.is_stage_unlocked(selected_stage_id)
-	else:
-		is_unlocked = (selected_stage_id == "STAGE_A")
-		
-	if is_unlocked:
-		if router != null:
-			router.select_stage(selected_stage_id)
+	if _is_stage_unlocked_compat(selected_stage_id):
 		var cfg = current_run_config
 		if cfg == null:
-			cfg = StageRunConfig.create_solo_golems(selected_stage_id, StageRunConfig.Difficulty.NOVICE)
+			cfg = StageRunConfig.create_solo_golems(StringName(selected_stage_id), StageRunConfig.Difficulty.NOVICE)
+		_commit_stage_selection(selected_stage_id, cfg)
 		embark_requested.emit(cfg)
 		stage_started.emit(selected_stage_id)
 
 ## 兼容性：难度选择完成并确认立即出征
 func _on_difficulty_embark_confirmed(config: StageRunConfig) -> void:
 	current_run_config = config
-	if router != null:
-		router.select_stage(config.stage_id if config.stage_id != "" else selected_stage_id)
+	var cfg_stage: String = String(config.stage_id) if config != null else ""
+	var target_stage: String = cfg_stage if cfg_stage != "" else selected_stage_id
+	_commit_stage_selection(target_stage, config)
 	embark_requested.emit(config)
 	stage_started.emit(selected_stage_id)
 

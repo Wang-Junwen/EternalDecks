@@ -19,8 +19,17 @@ var router: SceneRouter = null
 var current_run_config: StageRunConfig = null
 var player_count_modal: PlayerCountModal = null
 
+func _get_game_session() -> Node:
+	if is_inside_tree():
+		return get_node_or_null("/root/GameSession")
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree != null and tree.root != null:
+		return tree.root.get_node_or_null("GameSession")
+	return null
+
 func _ready() -> void:
-	if router == null:
+	var gs := _get_game_session()
+	if gs == null and router == null:
 		router = SceneRouter.new()
 	if solo_btn:
 		ThemeStyles.apply_button_theme(solo_btn)
@@ -57,7 +66,12 @@ func _ensure_player_count_modal() -> void:
 
 func _on_solo_pressed() -> void:
 	current_run_config = StageRunConfig.create_solo_golems()
-	router.set_mode(SceneRouter.GameMode.SOLO_GOLEM)
+	var gs := _get_game_session()
+	if gs != null:
+		gs.set_mode(gs.GameMode.SOLO_GOLEM)
+		gs.set_run_config(current_run_config)
+	elif router != null:
+		router.set_mode(SceneRouter.GameMode.SOLO_GOLEM)
 	run_config_selected.emit(current_run_config)
 	mode_selected.emit(SceneRouter.GameMode.SOLO_GOLEM)
 
@@ -67,7 +81,12 @@ func _on_passplay_pressed() -> void:
 
 func _on_player_count_selected(count: int) -> void:
 	current_run_config = StageRunConfig.create_multiplayer(count)
-	router.set_mode(SceneRouter.GameMode.PASS_AND_PLAY)
+	var gs := _get_game_session()
+	if gs != null:
+		gs.set_mode(gs.GameMode.PASS_AND_PLAY)
+		gs.set_run_config(current_run_config)
+	elif router != null:
+		router.set_mode(SceneRouter.GameMode.PASS_AND_PLAY)
 	run_config_selected.emit(current_run_config)
 	mode_selected.emit(SceneRouter.GameMode.PASS_AND_PLAY)
 
