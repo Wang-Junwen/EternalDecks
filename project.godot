@@ -26,3 +26,9 @@ window/stretch/mode="canvas_items"
 
 textures/vram_compression/import_etc2_astc=true
 environment/defaults/default_clear_color=Color(0.133333, 0.145098, 0.164706, 1)
+
+[autoload]
+
+SaveService="*res://scripts/services/SaveService.gd"
+SettingsService="*res://scripts/services/SettingsService.gd"
+GameSession="*res://scripts/services/GameSession.gd"

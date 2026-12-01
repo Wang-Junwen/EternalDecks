@@ -2,6 +2,9 @@ class_name SceneRouter
 extends RefCounted
 
 ## 《永恒牌》全局场景路由与战役持久化调度器 (Scene & Campaign Router)
+## @deprecated 过渡期向后兼容外观 (PRD #107 方案 A)：
+##   全局会话与存档职责已迁移至 res://scripts/services/ 下的 GameSession / SaveService / SettingsService Autoload。
+##   本类保留纯 RefCounted 接口以兼容存量单测与 Main 兼容代理，严禁在此处引入任何 Node / Autoload / /root/ 引用。
 ## 遵循 DOC-DESIGN-2026-STAGEA-FLOW-V1 定本
 
 const CampaignProgress = preload("res://scripts/core/models/CampaignProgress.gd")
