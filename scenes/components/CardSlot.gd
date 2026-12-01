@@ -12,6 +12,7 @@ signal slot_clicked(row_index: int, slot_index: int, is_river: bool)
 @export var is_legal: bool = false
 @export var is_camp_highlight: bool = false
 @export var is_special_reward_slot: bool = false
+@export var is_sealed: bool = false
 
 var current_card_view: Control = null
 var current_card_id: int = -1
@@ -64,7 +65,26 @@ func set_as_reward_slot(reward: bool, label_text: String = "") -> void:
 		guide_label.text = label_text if label_text != "" else tr(LocalizationKeys.UI_SLOT_REWARD_POOL)
 	_update_style()
 
+func set_sealed(sealed: bool) -> void:
+	var changed := (is_sealed != sealed)
+	is_sealed = sealed
+	if is_sealed:
+		is_legal = false
+		is_camp_highlight = false
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_update_guide_text()
+		_update_style()
+	elif changed:
+		mouse_filter = Control.MOUSE_FILTER_STOP
+		_update_guide_text()
+		_update_style()
+
 func set_legal(legal: bool) -> void:
+	if is_sealed:
+		is_legal = false
+		is_camp_highlight = false
+		_update_style()
+		return
 	if is_special_reward_slot or (is_river and slot_index == 5):
 		is_legal = false
 		is_camp_highlight = false
@@ -77,6 +97,11 @@ func set_legal(legal: bool) -> void:
 
 # Task #81: 营地奖励卡待放置专属高辨识度高亮模式
 func set_camp_highlight(active: bool) -> void:
+	if is_sealed:
+		is_camp_highlight = false
+		is_legal = false
+		_update_style()
+		return
 	if is_special_reward_slot or (is_river and slot_index == 5):
 		is_camp_highlight = false
 		is_legal = false
@@ -93,7 +118,7 @@ func _get_drag_data(_at_position: Vector2) -> Variant:
 	return null
 
 func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
-	if is_special_reward_slot or (is_river and slot_index == 5):
+	if is_sealed or is_special_reward_slot or (is_river and slot_index == 5):
 		return false
 	if not (data is Dictionary and data.get("type", "") == "card"):
 		return false
@@ -321,6 +346,18 @@ func _update_style() -> void:
 		return
 	
 	bg_panel.visible = true
+	if is_sealed:
+		is_legal = false
+		is_camp_highlight = false
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		mouse_default_cursor_shape = Control.CURSOR_ARROW
+		modulate = Color(0.45, 0.45, 0.45, 0.6)
+		bg_panel.modulate = Color.WHITE
+		var sb := ThemeStyles.create_slot_style(false, occupied)
+		bg_panel.add_theme_stylebox_override("panel", sb)
+		if guide_label != null:
+			guide_label.remove_theme_color_override("font_color")
+		return
 	if is_camp_highlight and not occupied:
 		# Task #81: 营地奖励卡放置专属耀眼翠金脉动边框与光晕
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -398,6 +435,8 @@ func _set_stacked_fan_out(is_open: bool) -> void:
 			_fan_tween.tween_property(cv, "rotation", 0.0, 0.16)
 
 func _on_mouse_entered() -> void:
+	if is_sealed:
+		return
 	if is_special_reward_slot:
 		if not stacked_card_views.is_empty():
 			_set_stacked_fan_out(true)
@@ -408,6 +447,8 @@ func _on_mouse_entered() -> void:
 		t.tween_property(self, "scale", Vector2(1.05, 1.05), 0.1)
 
 func _on_mouse_exited() -> void:
+	if is_sealed:
+		return
 	if is_special_reward_slot:
 		if not stacked_card_views.is_empty():
 			_set_stacked_fan_out(false)
@@ -424,7 +465,7 @@ func _set_node_mouse_filter_recursive(node: Node, filter_mode: int) -> void:
 
 
 func _on_gui_input(event: InputEvent) -> void:
-	if is_special_reward_slot:
-		return # 特殊奖励槽拒斥普通点击落牌
+	if is_sealed or is_special_reward_slot:
+		return # 已封印槽与特殊奖励槽拒斥普通点击落牌
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 		slot_clicked.emit(row_index, slot_index, is_river)

@@ -1,25 +1,120 @@
-# 生命之河表现调度器 (负责河流插槽、R 牌错位叠放展示、溢流抽 R 牌动效与漩涡弃牌)
+# 生命之河表现调度器 (负责河流插槽构建、R 牌错位叠放展示、溢流抽 R 牌动效与 Hover 提示)
 class_name BoardRiverPresenter
-extends RefCounted
+extends BoardPresenterBase
+
+signal slot_clicked(row: int, slot: int, is_river: bool)
 
 const CardSlot = preload("res://scenes/components/CardSlot.gd")
+const DEFAULT_PREFAB_CARD_SLOT := preload("res://scenes/components/CardSlot.tscn")
+const TooltipData := preload("res://scripts/core/models/TooltipData.gd")
 
-var view: BoardView
+const REF_RIVER_SLOTS_CONTAINER := &"river_slots_container"
+const REF_RIVER_SLOT_NODES := &"river_slot_nodes"
+const REF_RIVER_COUNT_LABEL := &"river_count_label"
+const REF_RIVER_RARE_PREVIEW := &"river_rare_preview"
+const REF_PREFAB_CARD_SLOT := &"prefab_card_slot"
+
+var river_slots_container: HBoxContainer = null
 var river_slot_nodes: Array[CardSlot] = []
 var river_count_label: Label = null
 var river_rare_preview: Label = null
+var _prefab_card_slot: PackedScene = DEFAULT_PREFAB_CARD_SLOT
 
-func setup(p_view: BoardView, p_slots: Array[CardSlot], p_count_lbl: Label, p_preview_lbl: Label) -> void:
-	view = p_view
-	river_slot_nodes = p_slots
-	river_count_label = p_count_lbl
-	river_rare_preview = p_preview_lbl
+func _on_setup(refs: Dictionary) -> void:
+	river_slots_container = refs.get(REF_RIVER_SLOTS_CONTAINER, null) as HBoxContainer
+	var ext_slots = refs.get(REF_RIVER_SLOT_NODES, null)
+	if ext_slots is Array[CardSlot]:
+		river_slot_nodes = ext_slots
+	else:
+		river_slot_nodes = []
+	river_count_label = refs.get(REF_RIVER_COUNT_LABEL, null) as Label
+	river_rare_preview = refs.get(REF_RIVER_RARE_PREVIEW, null) as Label
+	var custom_slot := refs.get(REF_PREFAB_CARD_SLOT, null) as PackedScene
+	_prefab_card_slot = custom_slot if custom_slot != null else DEFAULT_PREFAB_CARD_SLOT
 
-func dispose() -> void:
-	view = null
+	_build_river_slots()
+	_bind_hover_tips()
+
+func _build_river_slots() -> void:
+	if river_slots_container == null:
+		return
+	for child in river_slots_container.get_children():
+		river_slots_container.remove_child(child)
+		child.queue_free()
 	river_slot_nodes.clear()
-	river_count_label = null
-	river_rare_preview = null
+	for s in range(6):
+		if s == 5:
+			# 在 Slot 4 与 Slot 5 之间插入物理分区隔离带，防止高亮与 R 牌叠放区碰撞
+			var divider := Control.new()
+			divider.name = "RareDeckDivider"
+			divider.custom_minimum_size = Vector2(20, 120)
+			divider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var divider_line := ColorRect.new()
+			divider_line.name = "DividerLine"
+			divider_line.color = Color(0.83, 0.69, 0.22, 0.25)
+			divider_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			divider_line.anchor_left = 0.5
+			divider_line.anchor_right = 0.5
+			divider_line.anchor_top = 0.0
+			divider_line.anchor_bottom = 1.0
+			divider_line.offset_left = -0.5
+			divider_line.offset_right = 0.5
+			divider.add_child(divider_line)
+			river_slots_container.add_child(divider)
+
+		var r_slot: CardSlot = _prefab_card_slot.instantiate()
+		river_slots_container.add_child(r_slot)
+		r_slot.setup(-1, s, true)
+		if s == 5:
+			r_slot.set_as_reward_slot(true, "✦ R牌池 ✦")
+		r_slot.slot_clicked.connect(_on_card_slot_clicked)
+		river_slot_nodes.append(r_slot)
+
+	# 在 Slot 5 右侧增加保护留白，确保悬停扇形展开不触碰 VSeparator 或被截断
+	var right_pad := Control.new()
+	right_pad.name = "RareDeckRightPad"
+	right_pad.custom_minimum_size = Vector2(16, 0)
+	right_pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	river_slots_container.add_child(right_pad)
+
+func _bind_hover_tips() -> void:
+	if river_slots_container != null:
+		river_slots_container.mouse_filter = Control.MOUSE_FILTER_PASS
+		if not river_slots_container.mouse_entered.is_connected(_on_river_hovered):
+			river_slots_container.mouse_entered.connect(_on_river_hovered)
+		if not river_slots_container.mouse_exited.is_connected(_on_river_mouse_exited):
+			river_slots_container.mouse_exited.connect(_on_river_mouse_exited)
+	if river_rare_preview != null:
+		river_rare_preview.mouse_filter = Control.MOUSE_FILTER_PASS
+		if not river_rare_preview.mouse_entered.is_connected(_on_river_hovered):
+			river_rare_preview.mouse_entered.connect(_on_river_hovered)
+		if not river_rare_preview.mouse_exited.is_connected(_on_river_mouse_exited):
+			river_rare_preview.mouse_exited.connect(_on_river_mouse_exited)
+
+func _on_card_slot_clicked(row: int, slot: int, is_river: bool) -> void:
+	slot_clicked.emit(row, slot, is_river)
+
+func _on_river_hovered() -> void:
+	var r_count: int = 0
+	var rare_rem: int = 3
+	var st := _get_state()
+	if st != null:
+		r_count = st.river_cards.size()
+		rare_rem = 0
+		for cid in st.river_rare_deck:
+			var card := st.get_card(cid)
+			if card != null and not card.is_game_over_card():
+				rare_rem += 1
+	var data := TooltipData.build_river_tooltip_data(r_count, rare_rem)
+	data.source_node = river_slots_container
+	_emit_tooltip(data)
+
+func _on_river_mouse_exited() -> void:
+	_emit_tooltip_canceled(false)
+
+func _on_render(state: GameState) -> void:
+	refresh_river(state)
 
 func refresh_river(state: GameState) -> void:
 	if state == null:
@@ -43,11 +138,11 @@ func refresh_river(state: GameState) -> void:
 	if river_slot_nodes.size() > 5:
 		var rare_slot: CardSlot = river_slot_nodes[5]
 		_refresh_rare_slot(rare_slot, state)
-			
+
 	# 3. 刷新容量标签与预览提示
-	if river_count_label:
+	if river_count_label != null:
 		river_count_label.text = "容量: %d / 5" % mini(r_cards.size(), 5)
-	if river_rare_preview:
+	if river_rare_preview != null:
 		var rare_count := 0
 		var has_game_over := false
 		for cid in state.river_rare_deck:
@@ -63,6 +158,21 @@ func refresh_river(state: GameState) -> void:
 			river_rare_preview.text = "R牌池已空 (底牌: 💀游戏结束)"
 		else:
 			river_rare_preview.text = "R牌池已空"
+
+func highlight_river_slots(legal_slots: Array[SlotRef]) -> void:
+	clear_highlights()
+	for slot_info: SlotRef in legal_slots:
+		if slot_info == null:
+			continue
+		if slot_info.is_river:
+			var s: int = slot_info.slot
+			if s >= 0 and s < river_slot_nodes.size() and s < 5:
+				river_slot_nodes[s].set_legal(true)
+
+func clear_highlights() -> void:
+	for r_slot in river_slot_nodes:
+		if r_slot != null and is_instance_valid(r_slot):
+			r_slot.set_legal(false)
 
 func _refresh_rare_slot(slot: CardSlot, state: GameState) -> void:
 	if slot == null:
@@ -80,7 +190,6 @@ func _refresh_rare_slot(slot: CardSlot, state: GameState) -> void:
 			else:
 				rare_cards.append(card)
 
-	# 最多取前 3 张展示
 	var display_cards: Array[CardInstance] = []
 	for i in range(mini(rare_cards.size(), 3)):
 		display_cards.append(rare_cards[i])
@@ -93,7 +202,6 @@ func _refresh_rare_slot(slot: CardSlot, state: GameState) -> void:
 			slot.set_as_reward_slot(true, "✦ 已取尽 ✦")
 		return
 
-	# 检查是否需要重新构建叠放视图
 	var need_rebuild := false
 	if slot.stacked_card_views.size() != display_cards.size():
 		need_rebuild = true
@@ -118,7 +226,7 @@ func _refresh_rare_slot(slot: CardSlot, state: GameState) -> void:
 		slot.set_stacked_card_views(views, Vector2(8, -4))
 
 func on_river_bonus_triggered(_drawn_card_id: int) -> void:
-	if view == null or not view.is_inside_tree():
+	if not _is_tree_ready():
 		return
 	var valid_views: Array[Control] = []
 	# 仅收集前 5 格普通河流卡牌执行清空漩涡动效，严禁将 Slot 5 奖励牌吸入漩涡
@@ -127,18 +235,33 @@ func on_river_bonus_triggered(_drawn_card_id: int) -> void:
 		if slot.current_card_view != null and slot.current_card_view.is_inside_tree():
 			valid_views.append(slot.current_card_view)
 
-	# Task #94: 河流满溢清空动画接入表现层同步票据锁
-	var ticket_id: int = view.acquire_presentation_ticket("river_clear", 1.5)
-	CardAnimator.animate_river_clear(valid_views, view.get_tree(), 0.35, func():
+	var ticket_id: int = _acquire_ticket("river_clear", 1.5)
+	CardAnimator.animate_river_clear(valid_views, _get_tree(), 0.35, func():
 		_on_river_clear_animated()
-		if view != null:
-			view.release_presentation_ticket(ticket_id)
+		_release_ticket(ticket_id)
 	)
 
 func _on_river_clear_animated() -> void:
-	if view != null:
-		view.refresh_all()
+	_emit_refresh()
 
 func on_river_cleared() -> void:
-	if view != null:
-		view.refresh_all()
+	_emit_refresh()
+
+func _on_dispose() -> void:
+	if river_slots_container != null and is_instance_valid(river_slots_container):
+		if river_slots_container.mouse_entered.is_connected(_on_river_hovered):
+			river_slots_container.mouse_entered.disconnect(_on_river_hovered)
+		if river_slots_container.mouse_exited.is_connected(_on_river_mouse_exited):
+			river_slots_container.mouse_exited.disconnect(_on_river_mouse_exited)
+	if river_rare_preview != null and is_instance_valid(river_rare_preview):
+		if river_rare_preview.mouse_entered.is_connected(_on_river_hovered):
+			river_rare_preview.mouse_entered.disconnect(_on_river_hovered)
+		if river_rare_preview.mouse_exited.is_connected(_on_river_mouse_exited):
+			river_rare_preview.mouse_exited.disconnect(_on_river_mouse_exited)
+	for r_slot in river_slot_nodes:
+		if r_slot != null and is_instance_valid(r_slot) and r_slot.slot_clicked.is_connected(_on_card_slot_clicked):
+			r_slot.slot_clicked.disconnect(_on_card_slot_clicked)
+	river_slots_container = null
+	river_slot_nodes.clear()
+	river_count_label = null
+	river_rare_preview = null

@@ -6,6 +6,9 @@ var state: GameState
 var events: GameEvents
 var lifecycle: TurnLifecycleManager
 var _presentation_sync_enabled: bool = false
+var replay_recording_enabled: bool = true
+var _replay_log: ReplayLog = null
+var _pending_replay_record: ReplayActionRecord = null # 仅在 require_presentation_sync == true 时暂存待后置提交记录
 
 var game_state: GameState:
 	get:
@@ -34,6 +37,7 @@ func initialize_stage_a(
 	state.set_seed(seed_val)
 	lifecycle = TurnLifecycleManager.new(state, events)
 	lifecycle.require_presentation_sync = _presentation_sync_enabled
+	_pending_replay_record = null
 
 	# 1. 解析对局运行配置 (StageRunConfig)
 	var config: StageRunConfig = _resolve_run_config(config_or_mode)
@@ -80,11 +84,44 @@ func initialize_stage_a(
 	# 8. 启动第一回合 (自动执行席位合法性前检)
 	lifecycle.start_turn()
 
+	# 9. 初始化确定性回放日志
+	if replay_recording_enabled:
+		_init_replay_log(seed_val, config)
+		_sync_replay_log_summary()
+	else:
+		_replay_log = null
+
 	return state
 
-# 执行操作命令
+# 执行操作命令（含原子录制确定性回放日志）
 func execute_command(cmd: GameCommand) -> ValidationResult:
-	return lifecycle.execute_action(cmd)
+	if not replay_recording_enabled:
+		return lifecycle.execute_action(cmd)
+
+	var rng_before_hex: String = MatchSnapshot.uint64_to_hex(state.rng.state)
+	var turn_before: int = state.turn_count
+	var res: ValidationResult = lifecycle.execute_action(cmd)
+	if not res.is_valid:
+		return res
+
+	if _replay_log == null:
+		_init_replay_log(state.rng_seed, state.run_config)
+
+	var record: ReplayActionRecord = ReplayActionRecord.from_command(cmd, _replay_log.actions.size(), turn_before)
+	if record.acting_seat_id < 0:
+		record.acting_seat_id = state.current_seat_id
+	record.rng_state_before_hex = rng_before_hex
+
+	if lifecycle.require_presentation_sync and state.phase == GameState.Phase.AWAITING_PRESENTATION:
+		# 表现层异步模式下暂存记录，待 complete_presentation_sync 结算后置补牌与回合轮转再写入日志
+		_pending_replay_record = record
+	else:
+		record.rng_state_after_hex = MatchSnapshot.uint64_to_hex(state.rng.state)
+		record.post_state_hash = state.compute_state_hash()
+		_replay_log.actions.append(record)
+		_sync_replay_log_summary()
+
+	return res
 
 ## 开启/关闭表现层动画阻塞同步（默认 false，纯引擎/headless 测试保持全同步）
 func set_presentation_sync_enabled(enabled: bool) -> void:
@@ -103,7 +140,108 @@ func is_awaiting_presentation() -> bool:
 func complete_presentation_sync(sync_id: int) -> bool:
 	if lifecycle == null:
 		return false
-	return lifecycle.complete_presentation_sync(sync_id)
+	var ok: bool = lifecycle.complete_presentation_sync(sync_id)
+	if ok and _pending_replay_record != null:
+		if replay_recording_enabled:
+			if _replay_log == null:
+				_init_replay_log(state.rng_seed, state.run_config)
+			_pending_replay_record.rng_state_after_hex = MatchSnapshot.uint64_to_hex(state.rng.state)
+			_pending_replay_record.post_state_hash = state.compute_state_hash()
+			_replay_log.actions.append(_pending_replay_record)
+			_sync_replay_log_summary()
+		_pending_replay_record = null
+	return ok
+
+## 获取当前对局累计的 ReplayLog 副本（含实时更新的 final_state_hash 与终局标志）
+func get_replay_log() -> ReplayLog:
+	if _replay_log == null:
+		return null
+	_sync_replay_log_summary()
+	return _replay_log.duplicate_log()
+
+## 导出完整强类型 SaveData（含 MatchSnapshot + ReplayLog + 顶层摘要字段）
+## 铁律防呆：若当前处于 AWAITING_PRESENTATION，严禁导出半成品快照，返回 null
+func export_save_data(campaign_data: Dictionary = {}) -> SaveData:
+	if state == null:
+		return null
+	if state.phase == GameState.Phase.AWAITING_PRESENTATION or is_awaiting_presentation():
+		push_warning("GameEngine.export_save_data: 当前处于 AWAITING_PRESENTATION，禁止导出半成品存档")
+		return null
+
+	var snap: MatchSnapshot = state.to_save()
+	if snap == null:
+		return null
+
+	var save := SaveData.new()
+	save.schema_version = SaveData.CURRENT_SCHEMA_VERSION
+	save.save_kind = SaveData.SaveKind.MID_MATCH
+	save.saved_at_unix = int(Time.get_unix_time_from_system())
+	save.stage_id = state.stage_id
+	save.rng_seed = snap.rng_seed
+	save.rng_seed_hex = snap.rng_seed_hex
+	save.rng_state = snap.rng_state
+	save.rng_state_hex = snap.rng_state_hex
+	save.current_seat_id = state.current_seat_id
+	save.turn_count = state.turn_count
+	save.stars_collected = state.resources.star_count if state.resources != null else 0
+	save.active_curses = state.get_active_curses()
+	save.match_snapshot = snap
+	save.replay_log = get_replay_log()
+	save.campaign_data = campaign_data.duplicate(true)
+	return save
+
+## 从 SaveData 恢复完整对局（内部自动调用 SaveSchemaMigrator 迁移与校验）
+## 恢复后可直接调用 execute_command() 继续实玩，并无缝接续写入 _replay_log
+func restore_from_save_data(save_data: SaveData) -> ValidationResult:
+	if save_data == null:
+		return ValidationResult.failure(&"ERR_NULL_SAVE_DATA", "SaveData 对象为 null")
+
+	var mig := SaveSchemaMigrator.migrate_resource_to_latest(save_data)
+	if not mig["ok"]:
+		return ValidationResult.failure(mig["error_code"], mig["message"])
+
+	var valid_save: SaveData = mig["save_data"] as SaveData
+	if valid_save == null or valid_save.match_snapshot == null:
+		return ValidationResult.failure(&"ERR_MISSING_SNAPSHOT", "存档中缺少有效的 MatchSnapshot")
+
+	var restored_state := GameState.new()
+	var res := restored_state.from_save(valid_save.match_snapshot)
+	if not res.is_valid:
+		return res
+
+	state = restored_state
+	lifecycle = TurnLifecycleManager.new(state, events)
+	lifecycle.require_presentation_sync = _presentation_sync_enabled
+	_pending_replay_record = null
+
+	if valid_save.replay_log != null:
+		_replay_log = valid_save.replay_log.duplicate_log()
+	else:
+		_init_replay_log(state.rng_seed, state.run_config)
+	_sync_replay_log_summary()
+	return ValidationResult.success()
+
+## 初始化确定性回放日志对象
+func _init_replay_log(seed_val: int, config: StageRunConfig) -> void:
+	var log := ReplayLog.new()
+	log.schema_version = ReplayLog.CURRENT_SCHEMA_VERSION
+	log.stage_id = state.stage_id if state != null else &"STAGE_A_NATURE_STAR"
+	log.initial_seed = seed_val
+	log.initial_seed_hex = MatchSnapshot.uint64_to_hex(seed_val)
+	log.run_config_data = config.to_dict() if config != null else {}
+	log.actions.clear()
+	log.recorded_at_unix = int(Time.get_unix_time_from_system())
+	_replay_log = log
+
+## 同步刷新回放日志的终局/当前节点摘要字段
+func _sync_replay_log_summary() -> void:
+	if _replay_log == null or state == null:
+		return
+	_replay_log.final_turn_count = state.turn_count
+	_replay_log.final_is_game_over = state.is_game_over
+	_replay_log.final_is_victory = state.is_victory
+	_replay_log.final_stars_collected = state.resources.star_count if state.resources != null else 0
+	_replay_log.final_state_hash = state.compute_state_hash()
 
 # 获取当前激活席位的所有合法行动
 func get_legal_actions() -> Array[GameCommand]:

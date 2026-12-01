@@ -367,7 +367,286 @@ func verify_state_invariants() -> Dictionary:
 		"locations": locations
 	}
 
-# 序列化为深度快照
+# 序列化单张卡牌实例（供 serialize 与 to_save 共用）
+func _serialize_card_instance(inst: CardInstance) -> Dictionary:
+	var mods_arr: Array = []
+	for mod in inst.modifiers:
+		if mod != null:
+			mods_arr.append({
+				"modifier_id": String(mod.modifier_id),
+				"modifier_type": int(mod.modifier_type),
+				"int_param": int(mod.int_param),
+				"string_param": String(mod.string_param),
+				"turns_remaining": int(mod.turns_remaining)
+			})
+	return {
+		"instance_id": inst.instance_id,
+		"card_id": String(inst.definition.card_id) if inst.definition else "",
+		"owner_seat_id": inst.owner_seat_id,
+		"current_zone": int(inst.current_zone),
+		"slot_coord_x": inst.slot_coord.x,
+		"slot_coord_y": inst.slot_coord.y,
+		"is_face_down": inst.is_face_down,
+		"is_rotated": inst.is_rotated,
+		"modifiers": mods_arr,
+		"definition_data": MatchSnapshot.serialize_card_definition(inst.definition)
+	}
+
+
+# 从卡牌序列化条目列表还原/重建全局 card_instances 注册表
+func _restore_card_instances(cards_data: Array, clear_unlisted: bool = true) -> void:
+	var valid_ids: Dictionary = {}
+	for c_dict in cards_data:
+		if not (c_dict is Dictionary):
+			continue
+		var inst_id: int = int(c_dict.get("instance_id", 0))
+		if inst_id <= 0:
+			continue
+		valid_ids[inst_id] = true
+
+		var inst: CardInstance = card_instances.get(inst_id, null)
+		if inst == null:
+			var raw_def: Variant = c_dict.get("definition_data", {})
+			var def_dict: Dictionary = (raw_def as Dictionary) if raw_def is Dictionary else {}
+			var fallback_cid: String = String(c_dict.get("card_id", ""))
+			if def_dict.is_empty() and fallback_cid != "":
+				def_dict = SaveSchemaMigrator.infer_definition_data_from_card_id(fallback_cid)
+			var def: CardDefinition = MatchSnapshot.deserialize_card_definition(def_dict, fallback_cid)
+			inst = CardInstance.new(inst_id, def, int(c_dict.get("owner_seat_id", -1)))
+			card_instances[inst_id] = inst
+		elif inst.definition == null:
+			var raw_def2: Variant = c_dict.get("definition_data", {})
+			var def_dict2: Dictionary = (raw_def2 as Dictionary) if raw_def2 is Dictionary else {}
+			var fallback_cid2: String = String(c_dict.get("card_id", ""))
+			if not def_dict2.is_empty() or fallback_cid2 != "":
+				inst.definition = MatchSnapshot.deserialize_card_definition(def_dict2, fallback_cid2)
+
+		inst.owner_seat_id = int(c_dict.get("owner_seat_id", -1))
+		inst.current_zone = int(c_dict.get("current_zone", CardInstance.Zone.UNKNOWN)) as CardInstance.Zone
+		inst.slot_coord = Vector2i(int(c_dict.get("slot_coord_x", -1)), int(c_dict.get("slot_coord_y", -1)))
+		inst.is_face_down = bool(c_dict.get("is_face_down", false))
+		inst.is_rotated = bool(c_dict.get("is_rotated", false))
+
+		inst.modifiers.clear()
+		var raw_mods: Variant = c_dict.get("modifiers", [])
+		if raw_mods is Array:
+			for m_dict in raw_mods:
+				if m_dict is Dictionary:
+					var mod := CardModifier.new()
+					mod.modifier_id = StringName(m_dict.get("modifier_id", ""))
+					mod.modifier_type = int(m_dict.get("modifier_type", CardModifier.ModifierType.MODIFY_NUMBER)) as CardModifier.ModifierType
+					mod.int_param = int(m_dict.get("int_param", 0))
+					mod.string_param = StringName(m_dict.get("string_param", ""))
+					mod.turns_remaining = int(m_dict.get("turns_remaining", 1))
+					inst.modifiers.append(mod)
+
+	if clear_unlisted:
+		var existing_keys: Array = card_instances.keys()
+		for k in existing_keys:
+			if not valid_ids.has(k):
+				card_instances.erase(k)
+
+
+# 构建当前状态对应的 MatchSnapshot（内部共用，不直接拦截 phase，由公开 API 把关）
+func _build_snapshot_internal() -> MatchSnapshot:
+	var snap := MatchSnapshot.new()
+	snap.schema_version = MatchSnapshot.CURRENT_SCHEMA_VERSION
+	snap.stage_id = stage_id
+	snap.game_mode = int(game_mode)
+	snap.phase = int(phase)
+	snap.turn_count = turn_count
+	snap.current_seat_id = current_seat_id
+	snap.is_game_over = is_game_over
+	snap.is_victory = is_victory
+	snap.game_over_reason = game_over_reason
+
+	var cur_rng_state: int = rng.state if rng != null else rng_state
+	snap.rng_seed = rng_seed
+	snap.rng_seed_hex = MatchSnapshot.uint64_to_hex(rng_seed)
+	snap.rng_state = cur_rng_state
+	snap.rng_state_hex = MatchSnapshot.uint64_to_hex(cur_rng_state)
+
+	snap.run_config_data = run_config.to_dict() if run_config != null else {}
+
+	snap.pending_revival_row = pending_revival_row
+	snap.pending_revival_candidates = pending_revival_candidates.duplicate()
+	snap.pending_revival_seat = pending_revival_seat
+	snap.pending_camp_reward_card_id = pending_camp_reward_card_id
+	snap.pending_camp_reward_seat = pending_camp_reward_seat
+	snap.pending_mummy_seat = pending_mummy_seat
+	snap.pending_mummy_draws_left = pending_mummy_draws_left
+	snap.pending_mummy_drawn_cards = pending_mummy_drawn_cards.duplicate()
+	snap.pending_ghost_seat = pending_ghost_seat
+
+	snap.next_instance_id = next_instance_id
+
+	var sorted_inst_ids: Array = card_instances.keys()
+	sorted_inst_ids.sort()
+	snap.card_instances_data.clear()
+	for inst_id in sorted_inst_ids:
+		var inst: CardInstance = card_instances[inst_id]
+		if inst != null:
+			snap.card_instances_data.append(_serialize_card_instance(inst))
+
+	snap.players_data.clear()
+	for p in players:
+		if p != null:
+			snap.players_data.append(p.serialize())
+
+	snap.field_data = field.serialize() if field != null else {}
+	snap.resources_data = resources.serialize() if resources != null else {}
+
+	snap.eternals_data = {}
+	var et_keys: Array[String] = []
+	for k in eternals.keys():
+		et_keys.append(String(k))
+	et_keys.sort()
+	for k_str in et_keys:
+		var et: EternalState = eternals[StringName(k_str)]
+		if et != null:
+			snap.eternals_data[k_str] = et.serialize()
+
+	snap.revival_shrine = _revival_shrine.duplicate()
+	snap.row_eternal_stacks = [[], [], []]
+	for r in range(mini(3, row_eternal_stacks.size())):
+		var row_arr: Array = []
+		for et_name in row_eternal_stacks[r]:
+			row_arr.append(StringName(et_name))
+		snap.row_eternal_stacks[r] = row_arr
+
+	snap.used_recipes = _used_recipes.duplicate()
+	snap.river_cards = river_cards.duplicate()
+	snap.vortex_cards = vortex_cards.duplicate()
+	snap.river_rare_deck = river_rare_deck.duplicate()
+	snap.stage_a_abilities_played = stage_a_abilities_played.duplicate()
+	return snap
+
+
+## 计算当前全量状态的确定性 SHA-256 指纹（键序严格确定，排除时间戳等非状态字段）
+func compute_state_hash() -> String:
+	return _build_snapshot_internal().compute_checksum()
+
+
+## 导出强类型中盘状态快照（禁止在未结算 AWAITING_PRESENTATION 时导出半成品）
+func to_save() -> MatchSnapshot:
+	if phase == Phase.AWAITING_PRESENTATION:
+		push_warning("GameState.to_save: 禁止在 Phase.AWAITING_PRESENTATION 期间导出半成品快照")
+		return null
+	var snap := _build_snapshot_internal()
+	snap.state_checksum = snap.compute_checksum()
+	return snap
+
+
+## 从强类型 MatchSnapshot 从零完整还原 GameState，并校验状态不变量与校验和
+func from_save(snapshot: MatchSnapshot) -> ValidationResult:
+	if snapshot == null:
+		return ValidationResult.failure(&"ERR_NULL_SNAPSHOT", "存档快照为 null")
+	if snapshot.phase == Phase.AWAITING_PRESENTATION:
+		return ValidationResult.failure(&"ERR_AWAITING_PRESENTATION", "禁止恢复未结算的 AWAITING_PRESENTATION 快照")
+	if snapshot.players_data.is_empty():
+		return ValidationResult.failure(&"ERR_CORRUPTED_SAVE_DATA", "快照中玩家席位列表为空")
+
+	stage_id = snapshot.stage_id
+	game_mode = snapshot.game_mode as GameMode
+	phase = snapshot.phase as Phase
+	turn_count = snapshot.turn_count
+	current_seat_id = snapshot.current_seat_id
+	is_game_over = snapshot.is_game_over
+	is_victory = snapshot.is_victory
+	game_over_reason = snapshot.game_over_reason
+
+	pending_revival_row = snapshot.pending_revival_row
+	pending_revival_candidates = snapshot.pending_revival_candidates.duplicate()
+	pending_revival_seat = snapshot.pending_revival_seat
+	pending_camp_reward_card_id = snapshot.pending_camp_reward_card_id
+	pending_camp_reward_seat = snapshot.pending_camp_reward_seat
+	pending_mummy_seat = snapshot.pending_mummy_seat
+	pending_mummy_draws_left = snapshot.pending_mummy_draws_left
+	pending_mummy_drawn_cards = snapshot.pending_mummy_drawn_cards.duplicate()
+	pending_ghost_seat = snapshot.pending_ghost_seat
+
+	# 严格按顺序恢复 64 位 RNG（必须先写 seed 再写 state，最后回写成员变量）
+	var resolved_seed: int = MatchSnapshot.resolve_uint64(snapshot.rng_seed, snapshot.rng_seed_hex)
+	var resolved_state: int = MatchSnapshot.resolve_uint64(snapshot.rng_state, snapshot.rng_state_hex)
+	if rng == null:
+		rng = RandomNumberGenerator.new()
+	rng.seed = resolved_seed
+	rng.state = resolved_state
+	rng_seed = resolved_seed
+	rng_state = rng.state
+
+	if not snapshot.run_config_data.is_empty():
+		run_config = StageRunConfig.from_dict(snapshot.run_config_data)
+	else:
+		run_config = null
+
+	next_instance_id = snapshot.next_instance_id
+
+	if field == null:
+		field = FieldState.new()
+	field.deserialize(snapshot.field_data)
+
+	if resources == null:
+		resources = GameResources.new()
+	resources.deserialize(snapshot.resources_data)
+
+	players.clear()
+	for p_dict in snapshot.players_data:
+		var p := PlayerState.new()
+		p.deserialize(p_dict)
+		players.append(p)
+
+	if current_seat_id < 0 or current_seat_id >= players.size():
+		return ValidationResult.failure(&"ERR_INVALID_SEAT", "当前行动席位索引越界: %d" % current_seat_id)
+
+	eternals.clear()
+	for k in snapshot.eternals_data.keys():
+		var et_dict: Variant = snapshot.eternals_data[k]
+		if et_dict is Dictionary:
+			var et := EternalState.new()
+			et.deserialize(et_dict as Dictionary)
+			eternals[StringName(k)] = et
+
+	revival_shrine = snapshot.revival_shrine.duplicate()
+
+	row_eternal_stacks = [[], [], []]
+	for r in range(mini(3, snapshot.row_eternal_stacks.size())):
+		var row_arr: Array = []
+		if snapshot.row_eternal_stacks[r] is Array:
+			for et_str in snapshot.row_eternal_stacks[r]:
+				row_arr.append(StringName(et_str))
+		row_eternal_stacks[r] = row_arr
+
+	used_recipes = snapshot.used_recipes.duplicate()
+	river_cards = snapshot.river_cards.duplicate()
+	vortex_cards = snapshot.vortex_cards.duplicate()
+	river_rare_deck = snapshot.river_rare_deck.duplicate()
+	stage_a_abilities_played = snapshot.stage_a_abilities_played.duplicate()
+
+	card_instances.clear()
+	_restore_card_instances(snapshot.card_instances_data, true)
+
+	# 校验卡牌唯一容器不变量
+	var inv := verify_state_invariants()
+	if not inv.get("is_valid", false):
+		return ValidationResult.failure(
+			&"ERR_STATE_INVARIANT_VIOLATION",
+			"存档恢复后卡牌唯一容器不变量校验失败，异常卡牌: %s" % str(inv.get("violated_cards", []))
+		)
+
+	# 若快照携带校验和，核对数据未被篡改或截断
+	if snapshot.state_checksum != "":
+		var actual_hash: String = compute_state_hash()
+		if actual_hash != snapshot.state_checksum:
+			return ValidationResult.failure(
+				&"ERR_CHECKSUM_MISMATCH",
+				"快照校验和不匹配 (期望: %s, 实际: %s)" % [snapshot.state_checksum, actual_hash]
+			)
+
+	return ValidationResult.success()
+
+
+# 序列化为深度快照（用于 ActionTransaction 事务回滚与轻量状态导出）
 func serialize() -> Dictionary:
 	var serialized_players: Array = []
 	for p in players:
@@ -380,16 +659,8 @@ func serialize() -> Dictionary:
 	var serialized_cards: Array = []
 	for inst_id in card_instances.keys():
 		var inst: CardInstance = card_instances[inst_id]
-		var card_dict: Dictionary = {
-			"instance_id": inst.instance_id,
-			"card_id": String(inst.definition.card_id) if inst.definition else "",
-			"owner_seat_id": inst.owner_seat_id,
-			"current_zone": int(inst.current_zone),
-			"slot_coord_x": inst.slot_coord.x,
-			"slot_coord_y": inst.slot_coord.y,
-			"is_face_down": inst.is_face_down
-		}
-		serialized_cards.append(card_dict)
+		if inst != null:
+			serialized_cards.append(_serialize_card_instance(inst))
 
 	var shrine_arr: Array = []
 	for s in revival_shrine:
@@ -405,6 +676,8 @@ func serialize() -> Dictionary:
 	var used_rec: Array = []
 	for r_id in used_recipes:
 		used_rec.append(String(r_id))
+
+	var cur_rng_state: int = rng.state if rng != null else rng_state
 
 	return {
 		"stage_id": String(stage_id),
@@ -425,7 +698,10 @@ func serialize() -> Dictionary:
 		"is_victory": is_victory,
 		"game_over_reason": game_over_reason,
 		"rng_seed": rng_seed,
-		"rng_state": rng.state,
+		"rng_seed_hex": MatchSnapshot.uint64_to_hex(rng_seed),
+		"rng_state": cur_rng_state,
+		"rng_state_hex": MatchSnapshot.uint64_to_hex(cur_rng_state),
+		"run_config": run_config.to_dict() if run_config != null else {},
 		"next_instance_id": next_instance_id,
 		"field": field.serialize(),
 		"resources": resources.serialize(),
@@ -442,7 +718,7 @@ func serialize() -> Dictionary:
 		"card_instances": serialized_cards
 	}
 
-# 反序列化恢复快照
+# 反序列化恢复快照（支持从零重建缺失的 CardInstance 与回滚清除冗余卡牌）
 func deserialize(data: Dictionary) -> void:
 	stage_id = StringName(data.get("stage_id", "STAGE_A_NATURE_STAR"))
 	game_mode = data.get("game_mode", GameMode.SOLO_GOLEMS) as GameMode
@@ -479,9 +755,22 @@ func deserialize(data: Dictionary) -> void:
 	is_game_over = data.get("is_game_over", false)
 	is_victory = data.get("is_victory", false)
 	game_over_reason = data.get("game_over_reason", "")
-	rng_seed = data.get("rng_seed", 0)
-	rng.seed = rng_seed
-	rng.state = data.get("rng_state", 0)
+
+	var resolved_seed: int = MatchSnapshot.resolve_uint64(int(data.get("rng_seed", 0)), String(data.get("rng_seed_hex", "")))
+	var resolved_state: int = MatchSnapshot.resolve_uint64(int(data.get("rng_state", 0)), String(data.get("rng_state_hex", "")))
+	if rng == null:
+		rng = RandomNumberGenerator.new()
+	rng.seed = resolved_seed
+	rng.state = resolved_state
+	rng_seed = resolved_seed
+	rng_state = rng.state
+
+	var rc_data: Variant = data.get("run_config", data.get("run_config_data", {}))
+	if rc_data is Dictionary and not (rc_data as Dictionary).is_empty():
+		run_config = StageRunConfig.from_dict(rc_data as Dictionary)
+	elif data.has("run_config"):
+		run_config = null
+
 	next_instance_id = data.get("next_instance_id", 1)
 
 	field.deserialize(data.get("field", {}))
@@ -533,11 +822,4 @@ func deserialize(data: Dictionary) -> void:
 		stage_a_abilities_played.append(int(id))
 
 	var cards_data: Array = data.get("card_instances", [])
-	for c_dict in cards_data:
-		var inst_id: int = int(c_dict.get("instance_id", 0))
-		if card_instances.has(inst_id):
-			var inst: CardInstance = card_instances[inst_id]
-			inst.owner_seat_id = int(c_dict.get("owner_seat_id", -1))
-			inst.current_zone = c_dict.get("current_zone", CardInstance.Zone.UNKNOWN) as CardInstance.Zone
-			inst.slot_coord = Vector2i(int(c_dict.get("slot_coord_x", -1)), int(c_dict.get("slot_coord_y", -1)))
-			inst.is_face_down = c_dict.get("is_face_down", false)
+	_restore_card_instances(cards_data, true)

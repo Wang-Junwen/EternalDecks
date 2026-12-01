@@ -1,13 +1,18 @@
-# 永恒者实体牌与复苏神殿表现协调器 (负责靠右对齐、金色高光流光与升空飞行动效)
+# 永恒者实体牌与复苏神殿表现协调器 (靠右对齐、金色高光流光、升空飞行动效、宝石飞跃净化调度)
 class_name BoardRevivalCoordinator
-extends RefCounted
+extends BoardPresenterBase
 
 const PREFAB_ETERNAL_CARD := preload("res://scenes/cards/EternalCardView.tscn")
 const EternalCardView := preload("res://scenes/cards/EternalCardView.gd")
 const RevivalAreaView := preload("res://scenes/board/RevivalAreaView.gd")
 const ChooseRevivalEternalCommand := preload("res://scripts/core/commands/ChooseRevivalEternalCommand.gd")
+const TooltipData := preload("res://scripts/core/models/TooltipData.gd")
 
-var view: BoardView
+const REF_ROW_ETERNAL_NODES := &"row_eternal_nodes"
+const REF_ETERNAL_VIEW_NODES := &"eternal_view_nodes"
+const REF_REVIVAL_AREA := &"revival_area"
+const REF_ROW_BOXES_ETERNALS := &"row_boxes_eternals"
+
 var row_eternal_nodes: Array = [[], [], []]
 var eternal_view_nodes: Dictionary = {} # et_id -> EternalCardView
 var revival_area: RevivalAreaView = null
@@ -16,26 +21,51 @@ var row_boxes_eternals: Array = []
 var pending_revival_row: int = -1
 var pending_revival_candidates: Array[StringName] = []
 
-func setup(
-	p_view: BoardView,
-	p_row_nodes: Array,
-	p_view_nodes: Dictionary,
-	p_revival_area: RevivalAreaView,
-	p_boxes: Array
-) -> void:
-	view = p_view
-	row_eternal_nodes = p_row_nodes
-	eternal_view_nodes = p_view_nodes
-	revival_area = p_revival_area
-	row_boxes_eternals = p_boxes
+func _on_setup(refs: Dictionary) -> void:
+	var ext_rows = refs.get(REF_ROW_ETERNAL_NODES, null)
+	row_eternal_nodes = ext_rows if ext_rows is Array else [[], [], []]
+	var ext_views = refs.get(REF_ETERNAL_VIEW_NODES, null)
+	eternal_view_nodes = ext_views if ext_views is Dictionary else {}
+	revival_area = refs.get(REF_REVIVAL_AREA, null) as RevivalAreaView
+	var ext_boxes = refs.get(REF_ROW_BOXES_ETERNALS, null)
+	row_boxes_eternals = ext_boxes if ext_boxes is Array else []
 
-func dispose() -> void:
-	view = null
+	if revival_area != null:
+		if _engine != null:
+			revival_area.setup(_engine)
+		if not revival_area.inspect_requested.is_connected(_on_inspect_requested):
+			revival_area.inspect_requested.connect(_on_inspect_requested)
+		if not revival_area.inspect_canceled.is_connected(_on_inspect_canceled):
+			revival_area.inspect_canceled.connect(_on_inspect_canceled)
+
+func _on_render(state: GameState) -> void:
+	refresh_eternals(state)
+
+func _on_dispose() -> void:
+	if revival_area != null and is_instance_valid(revival_area):
+		if revival_area.inspect_requested.is_connected(_on_inspect_requested):
+			revival_area.inspect_requested.disconnect(_on_inspect_requested)
+		if revival_area.inspect_canceled.is_connected(_on_inspect_canceled):
+			revival_area.inspect_canceled.disconnect(_on_inspect_canceled)
+	for et_id in eternal_view_nodes:
+		var ev = eternal_view_nodes[et_id]
+		if ev != null and is_instance_valid(ev):
+			if ev.inspect_requested.is_connected(_on_inspect_requested):
+				ev.inspect_requested.disconnect(_on_inspect_requested)
+			if ev.inspect_canceled.is_connected(_on_inspect_canceled):
+				ev.inspect_canceled.disconnect(_on_inspect_canceled)
 	row_eternal_nodes.clear()
 	eternal_view_nodes.clear()
 	revival_area = null
 	row_boxes_eternals.clear()
+	pending_revival_row = -1
 	pending_revival_candidates.clear()
+
+func _on_inspect_requested(data: TooltipData, pos: Vector2 = Vector2.ZERO) -> void:
+	_emit_tooltip(data, pos)
+
+func _on_inspect_canceled(immediate: bool = false) -> void:
+	_emit_tooltip_canceled(immediate)
 
 func _on_eternal_card_clicked_proxy(card_view: EternalCardView, row_idx: int) -> void:
 	on_eternal_card_clicked(row_idx, card_view)
@@ -43,7 +73,7 @@ func _on_eternal_card_clicked_proxy(card_view: EternalCardView, row_idx: int) ->
 func refresh_eternals(state: GameState) -> void:
 	if state == null:
 		return
-	if revival_area and is_instance_valid(revival_area):
+	if revival_area != null and is_instance_valid(revival_area):
 		if revival_area.has_method("refresh_view"):
 			revival_area.refresh_view()
 		elif revival_area.has_method("update_from_state"):
@@ -64,13 +94,13 @@ func refresh_eternals(state: GameState) -> void:
 		if target_et_box == null:
 			continue
 		var stack_ids: Array = state.row_eternal_stacks[r] if r < state.row_eternal_stacks.size() else []
-		
+
 		var current_views: Array = row_eternal_nodes[r] if r < row_eternal_nodes.size() else []
 		var existing_ids: Array[StringName] = []
 		for v in current_views:
 			if is_instance_valid(v):
 				existing_ids.append(v.eternal_id)
-				
+
 		if existing_ids != stack_ids:
 			for child in target_et_box.get_children():
 				if child is EternalCardView:
@@ -83,9 +113,8 @@ func refresh_eternals(state: GameState) -> void:
 				target_et_box.add_child(ev)
 				ev.setup_from_state(et_state)
 				ev.eternal_clicked.connect(_on_eternal_card_clicked_proxy.bind(r))
-				if view != null:
-					ev.inspect_requested.connect(view.show_tooltip)
-					ev.inspect_canceled.connect(view.hide_tooltip)
+				ev.inspect_requested.connect(_on_inspect_requested)
+				ev.inspect_canceled.connect(_on_inspect_canceled)
 				current_views.append(ev)
 				eternal_view_nodes[et_id] = ev
 		else:
@@ -94,49 +123,94 @@ func refresh_eternals(state: GameState) -> void:
 					var et_state: EternalState = state.get_eternal(v.eternal_id)
 					v.setup_from_state(et_state)
 
+func defer_purify_visual(eternal_id: StringName) -> void:
+	if revival_area != null and is_instance_valid(revival_area) and eternal_id != &"":
+		revival_area.defer_purify_visual(eternal_id)
+
+func sync_craft_selection(new_state: InputStateMachine.State, ctx: StateChangeContext) -> void:
+	if revival_area == null or not is_instance_valid(revival_area):
+		return
+	var c := ctx if ctx != null else StateChangeContext.empty()
+	var is_craft: bool = (new_state == InputStateMachine.State.CRAFT_MODE)
+	var is_witch_eternal: bool = (new_state == InputStateMachine.State.ABILITY_TARGET_MODE and c.ability_id == &"ABILITY_WITCH" and c.ability_step == &"SELECT_ETERNAL")
+	revival_area.update_craft_selection(is_craft or is_witch_eternal, c.target_slot, 2 if is_witch_eternal else c.craft_stage)
+
+func play_jewel_purify_vfx(start_pos: Vector2, slot_idx: int, eternal_id: StringName) -> void:
+	var resolved_slot: int = slot_idx
+	var st := _get_state()
+	if resolved_slot < 0 and eternal_id != &"" and st != null:
+		resolved_slot = st.revival_shrine.find(eternal_id)
+
+	var target_node: Control = null
+	var curse_anchor: Vector2 = Vector2.INF
+	if resolved_slot >= 0 and revival_area != null and resolved_slot < revival_area.slot_panels.size():
+		target_node = revival_area.slot_panels[resolved_slot]
+		curse_anchor = revival_area.get_curse_anchor_global_pos(resolved_slot)
+
+	var ticket_id: int = _acquire_ticket("jewel_purify", 2.5)
+	if revival_area != null and eternal_id != &"" and ticket_id > 0:
+		revival_area.defer_purify_visual(eternal_id)
+
+	CardAnimator.animate_jewel_fly_and_purify(
+		start_pos,
+		target_node,
+		_board_view,
+		_get_tree(),
+		0.48,
+		func():
+			if revival_area != null and is_instance_valid(revival_area) and eternal_id != &"":
+				revival_area.clear_deferred_purify_visual(eternal_id)
+			_emit_refresh()
+			_release_ticket(ticket_id),
+		curse_anchor,
+		func():
+			if revival_area != null and is_instance_valid(revival_area):
+				if eternal_id != &"":
+					revival_area.clear_deferred_purify_visual(eternal_id)
+				revival_area.refresh_view()
+	)
+
 func on_eternal_revival_choice_requested(row_index: int, candidate_ids: Array[StringName]) -> void:
 	pending_revival_row = row_index
 	pending_revival_candidates = candidate_ids.duplicate()
-	
+
 	if row_index >= 0 and row_index < row_eternal_nodes.size():
 		for ev in row_eternal_nodes[row_index]:
 			if is_instance_valid(ev) and ev.eternal_id in pending_revival_candidates:
 				ev.set_revival_candidate(true)
-				
-	if view != null:
-		view.on_feedback_updated("✦ 【场地填满复苏】请点击选择你要复苏的一位永恒者！", true)
+
+	_emit_feedback("✦ 【场地填满复苏】请点击选择你要复苏的一位永恒者！", true)
 
 func on_eternal_card_clicked(row_index: int, card_view: EternalCardView) -> void:
 	if card_view == null or not is_instance_valid(card_view):
 		return
-		
+
 	if pending_revival_row == row_index and card_view.eternal_id in pending_revival_candidates:
 		var chosen_id: StringName = card_view.eternal_id
-		
+
 		if pending_revival_row >= 0 and pending_revival_row < row_eternal_nodes.size():
 			for ev in row_eternal_nodes[pending_revival_row]:
 				if is_instance_valid(ev):
 					ev.set_revival_candidate(false)
-					
+
 		animate_eternal_revival_flight(card_view, _on_revival_flight_completed.bind(pending_revival_row, chosen_id, card_view.eternal_name))
 		return
-		
-	if view != null:
-		view.on_feedback_updated("永恒者【%s】: %s (专属牌 %d 张)" % [card_view.eternal_name, card_view.curse_desc, card_view.remaining_deck_count], false)
+
+	_emit_feedback("永恒者【%s】: %s (专属牌 %d 张)" % [card_view.eternal_name, card_view.curse_desc, card_view.remaining_deck_count], false)
 
 func _on_revival_flight_completed(row_idx: int, chosen_id: StringName, eternal_name: String) -> void:
-	if view == null or view.engine == null:
+	if _engine == null:
 		return
 	var cmd := ChooseRevivalEternalCommand.new(row_idx, chosen_id)
-	var res := view.engine.execute_command(cmd)
+	var res := _engine.execute_command(cmd)
 	pending_revival_row = -1
 	pending_revival_candidates.clear()
 	if res.is_valid:
-		view.on_feedback_updated("✦ 永恒者【%s】已成功复苏升入神座！诅咒降临，可用卡槽扩展！" % eternal_name, false)
-		view.refresh_all()
+		_emit_feedback("✦ 永恒者【%s】已成功复苏升入神座！诅咒降临，可用卡槽扩展！" % eternal_name, false)
+		_emit_refresh()
 	else:
-		view.on_feedback_updated("复苏选择失败: %s" % res.error_message, true)
-		view.refresh_all()
+		_emit_feedback("复苏选择失败: %s" % res.error_message, true)
+		_emit_refresh()
 
 func _on_flying_card_tween_finished(flying_card: EternalCardView, on_complete: Callable) -> void:
 	if is_instance_valid(flying_card):
@@ -145,30 +219,37 @@ func _on_flying_card_tween_finished(flying_card: EternalCardView, on_complete: C
 		on_complete.call()
 
 func animate_eternal_revival_flight(card_view: EternalCardView, on_complete: Callable) -> void:
-	if view == null or not view.is_inside_tree() or revival_area == null:
+	if not _is_tree_ready() or revival_area == null:
 		if on_complete.is_valid():
 			on_complete.call()
 		return
-		
+
 	var start_pos := card_view.global_position
 	var target_pos := revival_area.get_next_shrine_slot_global_pos()
-	
+
 	var flying_card: EternalCardView = PREFAB_ETERNAL_CARD.instantiate()
-	UILayers.mount_to_layer(view, flying_card, UILayers.LAYER_FX)
+	UILayers.mount_to_layer(_board_view, flying_card, UILayers.LAYER_FX)
 	flying_card.global_position = start_pos
 	flying_card.size = card_view.size
 	flying_card.custom_minimum_size = card_view.custom_minimum_size
 	flying_card.z_index = 0
 	flying_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if view.engine and view.engine.get_state():
-		flying_card.setup_from_state(view.engine.get_state().get_eternal(card_view.eternal_id))
-		
+	var st := _get_state()
+	if st != null:
+		flying_card.setup_from_state(st.get_eternal(card_view.eternal_id))
+
 	card_view.modulate.a = 0.0
-	
-	var tw := view.create_tween().set_parallel(true)
+
+	var tw := _create_tween()
+	if tw == null:
+		flying_card.queue_free()
+		if on_complete.is_valid():
+			on_complete.call()
+		return
+	tw.set_parallel(true)
 	tw.bind_node(flying_card)
 	tw.tween_property(flying_card, "global_position", target_pos, 0.42).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.tween_property(flying_card, "scale", Vector2(1.15, 1.15), 0.21).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tw.chain().tween_property(flying_card, "scale", Vector2(1.0, 1.0), 0.21).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	
+
 	tw.finished.connect(_on_flying_card_tween_finished.bind(flying_card, on_complete))
