@@ -253,7 +253,7 @@ func setup_standard_mode_terrains(rng: RandomNumberGenerator = null) -> void:
 			standard_deck[i] = standard_deck[j]
 			standard_deck[j] = tmp
 	else:
-		standard_deck.shuffle()
+		push_warning("FieldState.setup_standard_mode_terrains: 未传入确定性 rng，保持固定默认顺序（禁止全局随机 shuffle）")
 	
 	init_terrain_deck(ROW_CAMP, standard_deck)
 
