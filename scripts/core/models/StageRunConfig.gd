@@ -213,10 +213,10 @@ static func get_difficulty_display_name(diff: Difficulty) -> String:
 		_:
 			return "新手模式"
 
-## 将变体（整型、字符串）安全解析为 Difficulty 枚举
+## 将变体（整型、浮点、字符串）安全解析为 Difficulty 枚举
 static func parse_difficulty(val: Variant) -> Difficulty:
-	if val is int:
-		var i: int = val as int
+	if val is int or val is float:
+		var i: int = int(val)
 		if i in [Difficulty.NOVICE, Difficulty.STANDARD, Difficulty.VETERAN, Difficulty.EXPERT]:
 			return i as Difficulty
 		return Difficulty.NOVICE
@@ -259,21 +259,22 @@ func to_dict() -> Dictionary:
 		"dynamic_terrain_bottom": dynamic_terrain_bottom,
 		"target_stars": target_stars,
 		"total_available_stars": total_available_stars,
+		"randomize_eternals": randomize_eternals,
 		"seat_configs": serialized_seats
 	}
 
 ## 从字典还原
 static func from_dict(data: Dictionary) -> StageRunConfig:
 	var cfg = StageRunConfig.new()
-	cfg.game_mode = data.get("game_mode", GameMode.SOLO_GOLEMS) as GameMode
+	cfg.game_mode = int(data.get("game_mode", GameMode.SOLO_GOLEMS)) as GameMode
 	cfg.difficulty = parse_difficulty(data.get("difficulty", Difficulty.NOVICE))
-	cfg.player_count = data.get("player_count", 3)
+	cfg.player_count = int(data.get("player_count", 3))
 	cfg.stage_id = StringName(data.get("stage_id", "STAGE_A_NATURE_STAR"))
-	cfg.starting_deck_size = data.get("starting_deck_size", 5)
-	cfg.main_seat_hand_limit = data.get("main_seat_hand_limit", 3)
-	cfg.sub_seat_hand_limit = data.get("sub_seat_hand_limit", 2)
-	cfg.target_stars = data.get("target_stars", 4)
-	cfg.total_available_stars = data.get("total_available_stars", 6)
+	cfg.starting_deck_size = int(data.get("starting_deck_size", 5))
+	cfg.main_seat_hand_limit = int(data.get("main_seat_hand_limit", 3))
+	cfg.sub_seat_hand_limit = int(data.get("sub_seat_hand_limit", 2))
+	cfg.target_stars = int(data.get("target_stars", 4))
+	cfg.total_available_stars = int(data.get("total_available_stars", 6))
 	var raw_seats: Array = data.get("seat_configs", [])
 	var typed_seats: Array[SeatConfig] = []
 	for item in raw_seats:
@@ -283,4 +284,20 @@ static func from_dict(data: Dictionary) -> StageRunConfig:
 			typed_seats.append(SeatConfig.from_dict(item as Dictionary))
 	cfg.seat_configs = typed_seats
 	cfg.recalculate_parameters()
+	# 在 recalculate_parameters() 之后保留持久化的开关与派生参数，防止被默认值覆盖
+	cfg.randomize_eternals = bool(data.get("randomize_eternals", false))
+	if data.has("has_r_cards_pool"):
+		cfg.has_r_cards_pool = bool(data.get("has_r_cards_pool"))
+	if data.has("dynamic_terrain_middle"):
+		cfg.dynamic_terrain_middle = bool(data.get("dynamic_terrain_middle"))
+	if data.has("dynamic_terrain_bottom"):
+		cfg.dynamic_terrain_bottom = bool(data.get("dynamic_terrain_bottom"))
+	if data.has("removed_eternals_count"):
+		cfg.removed_eternals_count = int(data.get("removed_eternals_count"))
+	if data.has("total_jewels_in_bank"):
+		cfg.total_jewels_in_bank = int(data.get("total_jewels_in_bank"))
+	if data.has("initial_hearts"):
+		cfg.initial_hearts = int(data.get("initial_hearts"))
+	if data.has("max_hearts"):
+		cfg.max_hearts = int(data.get("max_hearts"))
 	return cfg
