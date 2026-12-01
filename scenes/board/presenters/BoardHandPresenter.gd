@@ -1,8 +1,19 @@
 # 手牌与魔像席位表现调度器 (负责单人魔像托盘池化复用、多人同机手牌与免费抓牌技能)
 class_name BoardHandPresenter
-extends RefCounted
+extends BoardPresenterBase
 
-var view: BoardView
+signal active_card_clicked(card_id: int)
+signal inactive_card_clicked(seat_id: int)
+signal golem_panel_mummy_clicked(seat_id: int)
+
+const REF_HAND_CARD_NODES := &"hand_card_nodes"
+const REF_SOLO_GOLEMS_TRAY := &"solo_golems_tray"
+const REF_CENTER_HAND_AREA := &"center_hand_area"
+const REF_LEFT_SEATS_CONTAINER := &"left_seats_container"
+const REF_RIGHT_SEATS_CONTAINER := &"right_seats_container"
+const REF_CURRENT_PLAYER_LABEL := &"current_player_label"
+const REF_HAND_CONTAINER := &"hand_container"
+
 var hand_card_nodes: Dictionary = {} # card_id -> Control
 var solo_golems_tray: HBoxContainer = null
 var center_hand_area: VBoxContainer = null
@@ -16,28 +27,21 @@ var _cached_panel_players: Array[int] = []
 var golem_panel_nodes: Dictionary = {} # seat_id -> PanelContainer
 var _mummy_pulse_tweens: Dictionary = {} # seat_id -> Tween
 
-func setup(
-	p_view: BoardView,
-	p_hand_nodes: Dictionary,
-	p_solo_tray: HBoxContainer,
-	p_center_area: VBoxContainer,
-	p_left_seats: VBoxContainer,
-	p_right_seats: VBoxContainer,
-	p_cur_lbl: Label,
-	p_hand_cnt: HBoxContainer
-) -> void:
-	view = p_view
-	hand_card_nodes = p_hand_nodes
-	solo_golems_tray = p_solo_tray
-	center_hand_area = p_center_area
-	left_seats_container = p_left_seats
-	right_seats_container = p_right_seats
-	current_player_label = p_cur_lbl
-	hand_container = p_hand_cnt
+func _on_setup(refs: Dictionary) -> void:
+	var ext_hand_nodes = refs.get(REF_HAND_CARD_NODES, null)
+	hand_card_nodes = ext_hand_nodes if ext_hand_nodes is Dictionary else {}
+	solo_golems_tray = refs.get(REF_SOLO_GOLEMS_TRAY, null) as HBoxContainer
+	center_hand_area = refs.get(REF_CENTER_HAND_AREA, null) as VBoxContainer
+	left_seats_container = refs.get(REF_LEFT_SEATS_CONTAINER, null) as VBoxContainer
+	right_seats_container = refs.get(REF_RIGHT_SEATS_CONTAINER, null) as VBoxContainer
+	current_player_label = refs.get(REF_CURRENT_PLAYER_LABEL, null) as Label
+	hand_container = refs.get(REF_HAND_CONTAINER, null) as HBoxContainer
 
-func dispose() -> void:
+func _on_render(state: GameState) -> void:
+	refresh_hand(state)
+
+func _on_dispose() -> void:
 	_kill_mummy_tweens()
-	view = null
 	hand_card_nodes.clear()
 	_cached_panel_players.clear()
 	golem_panel_nodes.clear()
@@ -51,44 +55,35 @@ func dispose() -> void:
 func _kill_mummy_tweens() -> void:
 	for sid in _mummy_pulse_tweens:
 		var tw: Tween = _mummy_pulse_tweens[sid]
-		if tw and tw.is_valid():
+		if tw != null and tw.is_valid():
 			tw.kill()
 	_mummy_pulse_tweens.clear()
 
 func _on_active_hand_card_clicked(_view_node: Control, cid: int) -> void:
-	if view != null and view.engine != null and view.engine.get_state() != null:
-		var st := view.engine.get_state()
-		if st.phase == GameState.Phase.AWAITING_MUMMY_DRAW and view.state_machine != null:
-			var card := st.get_card(cid)
-			if card != null and card.owner_seat_id >= 0:
-				view.state_machine.submit_mummy_draw_seat(card.owner_seat_id)
-			return
-	if view != null and view.state_machine != null:
-		view.state_machine.on_hand_card_clicked(cid)
+	active_card_clicked.emit(cid)
 
 func _on_inactive_hand_card_clicked(_view_node: Control, seat_id: int = -1) -> void:
-	if view != null and view.engine != null and view.engine.get_state() != null:
-		var st := view.engine.get_state()
-		if st.phase == GameState.Phase.AWAITING_MUMMY_DRAW and seat_id >= 0 and view.state_machine != null:
-			view.state_machine.submit_mummy_draw_seat(seat_id)
-			return
-		view.on_feedback_updated("当前为【%s】的回合，请操作其高亮手牌。" % st.get_current_player().seat_name, false)
+	inactive_card_clicked.emit(seat_id)
 
 func _on_golem_panel_gui_input(event: InputEvent, panel: PanelContainer) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
-		if view == null or view.engine == null or view.engine.get_state() == null:
-			return
-		var st := view.engine.get_state()
-		if st.phase == GameState.Phase.AWAITING_MUMMY_DRAW and view.state_machine != null:
-			var sid: int = int(panel.get_meta("seat_id", -1))
-			if sid >= 0:
-				view.state_machine.submit_mummy_draw_seat(sid)
+		var sid: int = int(panel.get_meta("seat_id", -1))
+		if sid >= 0:
+			golem_panel_mummy_clicked.emit(sid)
 
 func _on_insight_button_pressed(seat_id: int) -> void:
 	on_use_insight_pressed(seat_id)
 
 func _on_use_insight_pressed(seat_id: int) -> void:
 	on_use_insight_pressed(seat_id)
+
+func set_selected_cards(ctx: StateChangeContext) -> void:
+	var c := ctx if ctx != null else StateChangeContext.empty()
+	for cid in hand_card_nodes:
+		var node = hand_card_nodes[cid]
+		if is_instance_valid(node) and node.has_method("set_selected"):
+			var is_sel: bool = (cid == c.selected_card_id) or c.selected_cards.has(cid) or (cid == c.give_card_id) or (cid == c.extra_discard)
+			node.set_selected(is_sel)
 
 func refresh_hand(state: GameState) -> void:
 	if state == null:
@@ -97,44 +92,44 @@ func refresh_hand(state: GameState) -> void:
 	hand_card_nodes.clear()
 
 	if state.game_mode == GameState.GameMode.SOLO_GOLEMS:
-		if center_hand_area:
+		if center_hand_area != null:
 			center_hand_area.visible = false
-		if left_seats_container:
+		if left_seats_container != null:
 			left_seats_container.visible = false
-		if right_seats_container:
+		if right_seats_container != null:
 			right_seats_container.visible = false
-		if solo_golems_tray:
+		if solo_golems_tray != null:
 			solo_golems_tray.visible = true
 			render_solo_golems_tray(state)
 	else:
-		if solo_golems_tray:
+		if solo_golems_tray != null:
 			solo_golems_tray.visible = false
-		if left_seats_container:
+		if left_seats_container != null:
 			left_seats_container.visible = true
-		if right_seats_container:
+		if right_seats_container != null:
 			right_seats_container.visible = true
-		if center_hand_area:
+		if center_hand_area != null:
 			center_hand_area.visible = true
-			if current_player_label:
+			if current_player_label != null:
 				current_player_label.text = "【%s】专属手牌 (共 %d 张)" % [cur_player.seat_name, cur_player.hand.size()]
-			for child in hand_container.get_children():
-				child.queue_free()
-			for cid in cur_player.hand:
-				var card: CardInstance = state.get_card(cid)
-				var cv := CardViewFactory.create_card_view(card, CardViewFactory.DisplayContext.INTERACTIVE_HAND)
-				if cv != null:
-					cv.card_clicked.connect(_on_active_hand_card_clicked.bind(cid))
-					hand_container.add_child(cv)
-					hand_card_nodes[cid] = cv
+			if hand_container != null:
+				for child in hand_container.get_children():
+					child.queue_free()
+				for cid in cur_player.hand:
+					var card: CardInstance = state.get_card(cid)
+					var cv := CardViewFactory.create_card_view(card, CardViewFactory.DisplayContext.INTERACTIVE_HAND)
+					if cv != null:
+						cv.card_clicked.connect(_on_active_hand_card_clicked.bind(cid))
+						hand_container.add_child(cv)
+						hand_card_nodes[cid] = cv
 
 func render_solo_golems_tray(state: GameState) -> void:
 	if solo_golems_tray == null:
 		return
 
-	# 为满足外部测试断言 (assert_equal child_count 3)，在结构未建立时完整构建
 	var cur_seat := state.current_seat_id
 	var need_rebuild := (solo_golems_tray.get_child_count() != state.players.size())
-	
+
 	if need_rebuild:
 		_kill_mummy_tweens()
 		for child in solo_golems_tray.get_children():
@@ -145,7 +140,7 @@ func render_solo_golems_tray(state: GameState) -> void:
 	for idx in range(state.players.size()):
 		var p: PlayerState = state.players[idx]
 		var is_active_seat := (p.seat_id == cur_seat)
-		
+
 		var panel: PanelContainer
 		if need_rebuild:
 			panel = _create_golem_panel_container(p, is_active_seat)
@@ -155,18 +150,17 @@ func render_solo_golems_tray(state: GameState) -> void:
 			_update_golem_panel_container(panel, p, is_active_seat)
 		panel.set_meta("seat_id", p.seat_id)
 		golem_panel_nodes[p.seat_id] = panel
-			
-		# 渲染内部卡牌
+
 		var cards_row: HBoxContainer = panel.get_node("Margin/VBox/CardsRow") as HBoxContainer
 		if cards_row != null:
 			for child in cards_row.get_children():
 				child.queue_free()
-				
+
 			var card_sep := 6
 			if p.hand.size() > 3:
 				card_sep = int((300.0 - 110.0 * p.hand.size()) / max(1, p.hand.size() - 1))
 			cards_row.add_theme_constant_override("separation", card_sep)
-			
+
 			for cid in p.hand:
 				var card: CardInstance = state.get_card(cid)
 				var cv := CardViewFactory.create_card_view(card, CardViewFactory.DisplayContext.INTERACTIVE_HAND)
@@ -205,7 +199,6 @@ func _create_golem_panel_container(p: PlayerState, is_active_seat: bool) -> Pane
 	vbox.add_theme_constant_override("separation", 4)
 	margin.add_child(vbox)
 
-	# 木乃伊逐张选库抽牌目标提示条 (PRD #95，非木乃伊阶段隐藏)
 	var mummy_banner := Label.new()
 	mummy_banner.name = "MummyBanner"
 	mummy_banner.text = ""
@@ -285,17 +278,16 @@ func _update_insight_button(btn: Button, p: PlayerState) -> void:
 		btn.pressed.connect(_on_insight_button_pressed.bind(p.seat_id))
 
 func on_use_insight_pressed(seat_id: int) -> void:
-	if view == null or view.engine == null:
+	if _engine == null:
 		return
 	var cmd := UseInsightCommand.new(seat_id)
-	var res := view.engine.execute_command(cmd)
+	var res := _engine.execute_command(cmd)
 	if res.is_valid:
-		view.on_feedback_updated("✦ 魔像 Seat %d 成功使用洞察沟通，免费抽得 1 张手牌！" % seat_id, false)
-		view.refresh_all()
+		_emit_feedback("✦ 魔像 Seat %d 成功使用洞察沟通，免费抽得 1 张手牌！" % seat_id, false)
+		_emit_refresh()
 	else:
-		view.on_feedback_updated("抓牌失败: %s" % res.error_message, true)
+		_emit_feedback("抓牌失败: %s" % res.error_message, true)
 
-# PRD #95: 刷新单人模式魔像面板的木乃伊选库高亮与空牌库置灰
 func refresh_mummy_target_highlights(state: GameState) -> void:
 	if state == null:
 		return
@@ -328,7 +320,7 @@ func set_golem_mummy_targetable(seat_id: int, targetable: bool, deck_count: int)
 		sb.shadow_size = 14
 		panel.modulate = Color.WHITE
 		panel.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		if banner:
+		if banner != null:
 			banner.text = "▼ 点击抽牌 (牌库余 %d)" % deck_count
 			banner.add_theme_color_override("font_color", Color(1.0, 0.86, 0.35))
 			banner.visible = true
@@ -343,7 +335,7 @@ func set_golem_mummy_targetable(seat_id: int, targetable: bool, deck_count: int)
 		sb.set_border_width_all(1)
 		panel.modulate = Color(0.65, 0.65, 0.68, 0.85)
 		panel.mouse_default_cursor_shape = Control.CURSOR_ARROW
-		if banner:
+		if banner != null:
 			banner.text = "(牌库已空)"
 			banner.add_theme_color_override("font_color", Color(0.55, 0.58, 0.62))
 			banner.visible = true
@@ -362,11 +354,10 @@ func _restore_golem_normal_style(seat_id: int, is_active_seat: bool) -> void:
 	_apply_panel_stylebox(sb, is_active_seat)
 	panel.add_theme_stylebox_override("panel", sb)
 	var banner := panel.get_node_or_null("Margin/VBox/MummyBanner") as Label
-	if banner:
+	if banner != null:
 		banner.text = ""
 		banner.visible = false
 
-# PRD #95: 刚通过木乃伊抽到的手牌短暂金光微弹高亮提示
 func highlight_drawn_card(card_id: int) -> void:
 	if not hand_card_nodes.has(card_id):
 		return
