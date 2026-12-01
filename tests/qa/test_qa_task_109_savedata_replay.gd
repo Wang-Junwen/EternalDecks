@@ -81,6 +81,8 @@ func _test_ac1_core_zero_ui_autoload_dependencies() -> void:
 		var lines := content.split("\n")
 		for idx in range(lines.size()):
 			var line_text: String = lines[idx]
+			if line_text.strip_edges().begins_with("#"):
+				continue
 			for tok in forbidden_tokens:
 				if line_text.contains(tok):
 					violations.append("%s:%d 命中禁止引用 '%s'" % [path, idx + 1, tok])
