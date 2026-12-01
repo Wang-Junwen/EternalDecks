@@ -2,6 +2,8 @@
 class_name NumberCardView
 extends Control
 
+const LocalizationKeys = preload("res://scripts/presentation/LocalizationKeys.gd")
+
 signal card_clicked(card_view: NumberCardView)
 signal card_rotated(card_view: NumberCardView)
 
@@ -107,23 +109,23 @@ func _get_drag_data(_at_position: Vector2) -> Variant:
 	preview_panel.size = size
 	var sb: StyleBoxFlat
 	if is_rare_wild:
-		sb = ThemeStyles.create_rare_card_base_style(ThemeStyles.COLOR_RARE_AURA_CYAN, 6)
-		sb.shadow_color = Color(0.22, 0.85, 0.84, 0.6)
+		sb = ThemeStyles.create_rare_card_base_style(ThemeStyles.COLOR_RARE_AURA_CYAN, ThemeStyles.RADIUS_MD)
+		sb.shadow_color = ThemeStyles.with_alpha(ThemeStyles.COLOR_RARE_AURA_CYAN, 0.6)
 	else:
-		sb = ThemeStyles.create_card_base_style(ThemeStyles.COLOR_IVORY_PAPER, ThemeStyles.COLOR_GOLD_ACCENT, 6)
-		sb.shadow_color = Color(0, 0, 0, 0.45)
+		sb = ThemeStyles.create_card_base_style(ThemeStyles.COLOR_IVORY_PAPER, ThemeStyles.COLOR_GOLD_ACCENT, ThemeStyles.RADIUS_MD)
+		sb.shadow_color = ThemeStyles.COLOR_SHADOW_CARD_STRONG
 	sb.shadow_size = 12
 	preview_panel.add_theme_stylebox_override("panel", sb)
 	preview.add_child(preview_panel)
 	
 	var center_lbl := Label.new()
 	if is_rare_wild:
-		center_lbl.text = "R✦"
+		center_lbl.text = "%s✦" % tr(LocalizationKeys.UI_CARD_RARE_LABEL)
 		center_lbl.add_theme_color_override("font_color", ThemeStyles.COLOR_RARE_DIAMOND_WHITE)
 	else:
 		center_lbl.text = "%s%s" % [str(number_value), ThemeStyles.get_suit_symbol(primary_color)]
 		center_lbl.add_theme_color_override("font_color", ThemeStyles.get_suit_color(primary_color))
-	center_lbl.add_theme_font_size_override("font_size", 20)
+	center_lbl.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_TITLE)
 	center_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	center_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	center_lbl.size = size
@@ -178,19 +180,20 @@ func _update_view() -> void:
 		return
 
 	if is_camp_reward:
-		var camp_col := Color(0.25, 0.90, 0.58)
+		var camp_col := ThemeStyles.COLOR_CAMP_CARD_TEXT
 		var gold_col := ThemeStyles.COLOR_GOLD_ACCENT
+		var camp_title := tr(LocalizationKeys.UI_CARD_CAMP_REWARD_TITLE)
 		corner_num_label.text = "⛺"
 		corner_num_label.add_theme_color_override("font_color", gold_col)
-		corner_suit_label.text = "营地"
+		corner_suit_label.text = camp_title
 		corner_suit_label.add_theme_color_override("font_color", camp_col)
 		center_num_label.text = "⛺"
 		center_num_label.add_theme_color_override("font_color", camp_col)
-		bottom_suit_label.text = "营地"
+		bottom_suit_label.text = camp_title
 		bottom_suit_label.add_theme_color_override("font_color", camp_col)
 		bottom_num_label.text = "⛺"
 		bottom_num_label.add_theme_color_override("font_color", gold_col)
-		tooltip_text = "【营地奖励卡】\n✦ 局部规则突变：自本卡起，所在行后续卡槽变更为【营地法则】（相邻异色异数），清行时随牌弃入漩涡"
+		tooltip_text = tr(LocalizationKeys.UI_CARD_CAMP_REWARD_TOOLTIP)
 		_update_style()
 		queue_redraw()
 		return
@@ -198,7 +201,7 @@ func _update_view() -> void:
 	if is_rare_wild:
 		var white_col: Color = ThemeStyles.COLOR_RARE_DIAMOND_WHITE
 		var cyan_col: Color = ThemeStyles.COLOR_RARE_AURA_CYAN
-		var rare_text: String = "R"
+		var rare_text: String = tr(LocalizationKeys.UI_CARD_RARE_LABEL)
 		var deer_sym: String = "✦"
 		
 		corner_num_label.text = rare_text
@@ -215,7 +218,7 @@ func _update_view() -> void:
 		bottom_num_label.text = rare_text
 		bottom_num_label.add_theme_color_override("font_color", white_col)
 		
-		tooltip_text = "【稀有卡牌】万能长角神鹿 (R牌)\n✦ 万能通配：可作为任意数字 (1~9) 与任意五色卡牌打入场地或用于宝石合成"
+		tooltip_text = tr(LocalizationKeys.UI_CARD_RARE_TOOLTIP)
 		_update_style()
 		queue_redraw()
 		return
@@ -241,13 +244,13 @@ func _update_view() -> void:
 		bottom_suit_label.add_theme_color_override("font_color", sec_col)
 		bottom_num_label.text = num_str
 		bottom_num_label.add_theme_color_override("font_color", sec_col)
-		tooltip_text = "【双色牌】主色：%s / 副色：%s\n[按 R 键或右击可旋转对调颜色]" % [ThemeStyles.get_suit_name_cn(primary_color), ThemeStyles.get_suit_name_cn(secondary_color)]
+		tooltip_text = tr(LocalizationKeys.UI_CARD_DUAL_TOOLTIP_FMT) % [ThemeStyles.get_suit_name_cn(primary_color), ThemeStyles.get_suit_name_cn(secondary_color)]
 	else:
 		bottom_suit_label.text = suit_sym
 		bottom_suit_label.add_theme_color_override("font_color", main_col)
 		bottom_num_label.text = num_str
 		bottom_num_label.add_theme_color_override("font_color", main_col)
-		tooltip_text = "【数字牌】%s %d" % [ThemeStyles.get_suit_name_cn(primary_color), number_value]
+		tooltip_text = tr(LocalizationKeys.UI_CARD_NUMBER_TOOLTIP_FMT) % [ThemeStyles.get_suit_name_cn(primary_color), number_value]
 		
 	_update_style()
 	queue_redraw()
@@ -269,45 +272,45 @@ func _update_style() -> void:
 		var border_color := ThemeStyles.COLOR_RARE_AURA_CYAN
 		var border_width := 2
 		if is_selected:
-			border_color = Color(1.0, 1.0, 1.0, 0.95)
+			border_color = ThemeStyles.COLOR_RARE_BORDER_SELECTED
 			border_width = 3
 		elif suppress_aura_glow and is_stacked_bottom:
 			# 展台底层态：降为 1px 低调暗晶青卡边剪影，彻底去除叠加刺眼亮框
-			border_color = Color(0.22, 0.85, 0.84, 0.45)
+			border_color = ThemeStyles.COLOR_RARE_BORDER_MUTED
 			border_width = 1
-		sb = ThemeStyles.create_rare_card_base_style(border_color, 6)
+		sb = ThemeStyles.create_rare_card_base_style(border_color, ThemeStyles.RADIUS_MD)
 		sb.set_border_width_all(border_width)
 		if is_selected:
-			sb.shadow_color = Color(0.35, 0.95, 1.0, 0.8)
+			sb.shadow_color = ThemeStyles.COLOR_RARE_SHADOW_SELECTED
 			sb.shadow_size = 10
 		elif suppress_aura_glow and is_stacked_bottom:
 			# 展台底层态：shadow_size 归 0，无外发光扩散
 			sb.shadow_size = 0
-			sb.shadow_color = Color(0, 0, 0, 0)
+			sb.shadow_color = ThemeStyles.COLOR_TRANSPARENT
 			sb.set_expand_margin_all(0)
 		elif suppress_aura_glow:
 			# 展台顶层态：保留单层 2px 冰青轮廓 + 2px 紧致暗色微投影
-			sb.shadow_color = Color(0, 0, 0, 0.45)
+			sb.shadow_color = ThemeStyles.COLOR_SHADOW_CARD_STRONG
 			sb.shadow_size = 2
 			sb.shadow_offset = Vector2(0, 2)
 			sb.set_expand_margin_all(0)
 		else:
-			sb.shadow_color = Color(0.22, 0.85, 0.84, 0.45)
+			sb.shadow_color = ThemeStyles.COLOR_RARE_SHADOW
 			sb.shadow_size = 7
 		bg_panel.add_theme_stylebox_override("panel", sb)
 		return
 
-	var border_color: Color = Color(0, 0, 0, 0.15)
+	var border_color: Color = ThemeStyles.COLOR_CARD_BORDER_SUBTLE
 	var border_width: int = 1
 	if is_selected:
 		# PRD Task #80: 破空亮天蓝 (Sky Cyan)
 		border_color = ThemeStyles.COLOR_ACTIVE_CARD_CYAN
 		border_width = 3
 		
-	sb = ThemeStyles.create_card_base_style(ThemeStyles.COLOR_IVORY_PAPER, border_color, 6)
+	sb = ThemeStyles.create_card_base_style(ThemeStyles.COLOR_IVORY_PAPER, border_color, ThemeStyles.RADIUS_MD)
 	sb.set_border_width_all(border_width)
 	if is_selected:
-		sb.shadow_color = Color(0.22, 0.74, 0.97, 0.75) # #38BDF8 天蓝外轮廓
+		sb.shadow_color = ThemeStyles.COLOR_SELECTED_CARD_SHADOW # #38BDF8 天蓝外轮廓
 		sb.shadow_size = 12
 	bg_panel.add_theme_stylebox_override("panel", sb)
 

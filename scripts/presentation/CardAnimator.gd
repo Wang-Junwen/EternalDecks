@@ -106,11 +106,11 @@ static func animate_illegal_slot_reject(slot_node: Control, tree: SceneTree) -> 
 		return
 	var bg = slot_node.get_node_or_null("BgPanel") as Control
 	var target = bg if bg != null else slot_node
-	target.modulate = Color(1.3, 0.5, 0.5, 1.0)
+	target.modulate = ThemeStyles.COLOR_FLASH_REJECT
 	
 	var tween: Tween = tree.create_tween().set_trans(Tween.TRANS_SINE)
 	tween.bind_node(target)
-	tween.tween_property(target, "modulate", Color(1.0, 1.0, 1.0, 1.0), 0.18)
+	tween.tween_property(target, "modulate", Color.WHITE, 0.18)
 
 # 6. 河流满溢清空淡出下沉动画
 static func animate_river_clear(
@@ -249,8 +249,8 @@ static func animate_terrain_highlight(card_node: Control, tree: SceneTree) -> vo
 		return
 	var highlight_tween: Tween = tree.create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	highlight_tween.bind_node(card_node)
-	card_node.modulate = Color(1.4, 1.3, 0.8, 1.0) # 亮金高光
-	highlight_tween.tween_property(card_node, "modulate", Color(1.0, 1.0, 1.0, 1.0), 0.45)
+	card_node.modulate = ThemeStyles.COLOR_FLASH_GOLD # 亮金高光
+	highlight_tween.tween_property(card_node, "modulate", Color.WHITE, 0.45)
 
 # 11. 合成宝石飞向神殿永恒者诅咒位置并爆散消散净化动效 (Task #83 / #94 / #98)
 # 四阶段时序 (默认 duration=0.48 时总长 0.95s)：
@@ -278,7 +278,7 @@ static func animate_jewel_fly_and_purify(
 	var jewel_fx := Label.new()
 	jewel_fx.name = "FlyingJewelPurifyFX"
 	jewel_fx.text = "💎"
-	jewel_fx.add_theme_font_size_override("font_size", 24)
+	jewel_fx.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_HEADING)
 	jewel_fx.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	jewel_fx.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	jewel_fx.custom_minimum_size = Vector2(32, 32)
@@ -338,7 +338,7 @@ static func animate_jewel_fly_and_purify(
 			on_impact.call()
 		if target_node != null and is_instance_valid(target_node) and target_node.is_inside_tree():
 			target_node.pivot_offset = target_node.size * 0.5
-			target_node.modulate = Color(1.6, 2.0, 1.6, 1.0)
+			target_node.modulate = ThemeStyles.COLOR_FLASH_PURIFY
 			var flash_tw: Tween = tree.create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 			flash_tw.bind_node(target_node)
 			flash_tw.tween_property(target_node, "modulate", Color.WHITE, t_burst + t_settle)

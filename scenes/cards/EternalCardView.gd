@@ -5,6 +5,7 @@ extends Control
 
 const TooltipData = preload("res://scripts/core/models/TooltipData.gd")
 const EternalDatabase = preload("res://scripts/core/models/EternalDatabase.gd")
+const LocalizationKeys = preload("res://scripts/presentation/LocalizationKeys.gd")
 const GRAYSCALE_SHADER := preload("res://assets/shaders/grayscale_desaturate.gdshader")
 
 signal appease_requested(eternal_id: StringName)
@@ -24,9 +25,9 @@ enum DisplayContext {
 }
 
 @export var eternal_id: StringName = &"ET_PHOENIX"
-@export var eternal_name: String = "凤凰"
-@export var curse_name: String = "灰烬禁制"
-@export var curse_desc: String = "所有席位禁止打出偶数牌"
+@export var eternal_name: String = ""
+@export var curse_name: String = ""
+@export var curse_desc: String = ""
 @export var remaining_deck_count: int = 8
 @export var max_deck_count: int = 8
 @export var current_status: EternalState.Status = EternalState.Status.SLEEPING
@@ -85,6 +86,12 @@ var _craft_highlight_mode: String = ""
 @onready var popup_curse_desc: Label = $HoverPopup/Margin/VBox/CurseDetail
 
 func _ready() -> void:
+	if eternal_name == "":
+		eternal_name = tr(LocalizationKeys.UI_CARD_ETERNAL_DEFAULT_NAME)
+	if curse_name == "":
+		curse_name = tr(LocalizationKeys.UI_CARD_ETERNAL_DEFAULT_CURSE)
+	if curse_desc == "":
+		curse_desc = tr(LocalizationKeys.UI_CARD_ETERNAL_DEFAULT_CURSE_DESC)
 	custom_minimum_size = ThemeStyles.CARD_SIZE_SLOT
 	size = ThemeStyles.CARD_SIZE_SLOT
 	size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -95,7 +102,26 @@ func _ready() -> void:
 	if hover_popup:
 		hover_popup.visible = false
 		hover_popup.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var popup_sb := ThemeStyles.make_flat_style(ThemeStyles.COLOR_SURFACE_OBSIDIAN, ThemeStyles.with_alpha(ThemeStyles.COLOR_GOLD_ACCENT, 0.8), ThemeStyles.RADIUS_MD, 1)
+		popup_sb.shadow_color = ThemeStyles.COLOR_SHADOW_PANEL_DARK
+		popup_sb.shadow_size = 8
+		hover_popup.add_theme_stylebox_override("panel", popup_sb)
+	if rule_footer_panel:
+		var footer_sb := ThemeStyles.make_flat_style(ThemeStyles.COLOR_SURFACE_OBSIDIAN, ThemeStyles.COLOR_BORDER_SUBTLE, ThemeStyles.RADIUS_SM, 1)
+		footer_sb.set_content_margin_all(0.0)
+		rule_footer_panel.add_theme_stylebox_override("panel", footer_sb)
+	if popup_curse_name:
+		popup_curse_name.add_theme_color_override("font_color", ThemeStyles.COLOR_HIGHLIGHT_SELECT)
+	if popup_curse_desc:
+		popup_curse_desc.add_theme_color_override("font_color", ThemeStyles.COLOR_LIGHT_TEXT)
+	if purged_icon_label:
+		purged_icon_label.add_theme_color_override("font_color", ThemeStyles.COLOR_ETERNAL_PURIFIED_BDR)
+	if deck_label:
+		deck_label.add_theme_color_override("font_color", ThemeStyles.COLOR_TEXT_SECONDARY)
+	if curse_summary_label:
+		curse_summary_label.add_theme_color_override("font_color", ThemeStyles.COLOR_TEXT_MUTED)
 	if appease_btn:
+		appease_btn.text = tr(LocalizationKeys.UI_CARD_ETERNAL_APPEASE_BTN)
 		ThemeStyles.apply_button_theme(appease_btn)
 	if jewel_badge_compat:
 		jewel_badge_compat.visible = false
@@ -191,9 +217,9 @@ func play_curse_purify_transition() -> void:
 	if curse_badge_panel == null or not is_inside_tree():
 		return
 	_kill_tween(_purify_flash_tween)
-	curse_badge_panel.modulate = Color(1.5, 2.0, 1.6, 1.0)
+	curse_badge_panel.modulate = ThemeStyles.COLOR_FLASH_BADGE_PURIFY
 	_purify_flash_tween = create_tween()
-	_purify_flash_tween.tween_property(curse_badge_panel, "modulate", Color(0.45, 0.47, 0.50, 0.42), 0.25).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_purify_flash_tween.tween_property(curse_badge_panel, "modulate", ThemeStyles.COLOR_SLATE_BADGE_DIM, 0.25).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 ## 供奉选目标模式边框高亮与顶部悬浮提示条 (不覆写底部诅咒区)
 func set_craft_highlight(mode: String) -> void:
@@ -213,7 +239,7 @@ func _update_craft_banner() -> void:
 
 	craft_hint_banner.visible = true
 	var sb := StyleBoxFlat.new()
-	sb.set_corner_radius_all(4)
+	sb.set_corner_radius_all(ThemeStyles.RADIUS_SM)
 	sb.set_border_width_all(1)
 	sb.content_margin_left = 2.0
 	sb.content_margin_right = 2.0
@@ -222,20 +248,20 @@ func _update_craft_banner() -> void:
 
 	match _craft_highlight_mode:
 		"call":
-			sb.bg_color = Color(0.06, 0.20, 0.14, 0.92)
+			sb.bg_color = ThemeStyles.COLOR_CRAFT_CALL_BG
 			sb.border_color = ThemeStyles.COLOR_CONSEC_HOLY_MINT
-			craft_hint_label.text = "✦ 点击解咒 ✦"
+			craft_hint_label.text = tr(LocalizationKeys.UI_CARD_ETERNAL_CONSECRATE_HINT)
 			craft_hint_label.add_theme_color_override("font_color", ThemeStyles.COLOR_CONSEC_HOLY_MINT)
 		"selected":
-			sb.bg_color = Color(0.24, 0.16, 0.04, 0.94)
+			sb.bg_color = ThemeStyles.COLOR_CRAFT_SEL_BG
 			sb.border_color = ThemeStyles.COLOR_ACTIVE_SEAT_GOLD
-			craft_hint_label.text = "✦ 已选定 ✦"
+			craft_hint_label.text = tr(LocalizationKeys.UI_CARD_ETERNAL_SELECTED_HINT)
 			craft_hint_label.add_theme_color_override("font_color", ThemeStyles.COLOR_ACTIVE_SEAT_GOLD)
 		"candidate":
-			sb.bg_color = Color(0.20, 0.11, 0.07, 0.90)
-			sb.border_color = Color(0.95, 0.65, 0.25, 0.95)
-			craft_hint_label.text = "点击选定"
-			craft_hint_label.add_theme_color_override("font_color", Color(1.0, 0.78, 0.45))
+			sb.bg_color = ThemeStyles.COLOR_CRAFT_CAND_BG
+			sb.border_color = ThemeStyles.COLOR_CRAFT_CAND_BORDER
+			craft_hint_label.text = tr(LocalizationKeys.UI_CARD_ETERNAL_SELECT_HINT)
+			craft_hint_label.add_theme_color_override("font_color", ThemeStyles.COLOR_CRAFT_CAND_TEXT)
 		_:
 			craft_hint_banner.visible = false
 			return
@@ -257,7 +283,7 @@ func setup_from_state(et_state: EternalState) -> void:
 func get_group_color() -> Color:
 	var spec := EternalDatabase.get_eternal(eternal_id)
 	var group: Variant = spec.get("group", EternalDatabase.GROUP_A)
-	return EternalDatabase.get_group_color(group)
+	return ThemeStyles.get_group_color(group)
 
 ## 获取对应图腾符号
 static func get_totem_icon(p_id: Variant) -> String:
@@ -280,7 +306,7 @@ static func get_totem_icon(p_id: Variant) -> String:
 func update_deck_count(count: int) -> void:
 	remaining_deck_count = count
 	if deck_label:
-		deck_label.text = "专属牌: %d/%d" % [remaining_deck_count, max_deck_count]
+		deck_label.text = tr(LocalizationKeys.UI_CARD_ETERNAL_DECK_FMT) % [remaining_deck_count, max_deck_count]
 
 func update_status(new_status: EternalState.Status) -> void:
 	current_status = new_status
@@ -297,10 +323,10 @@ func set_revival_candidate(candidate: bool) -> void:
 	if is_revival_candidate:
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		if status_text:
-			status_text.text = "✦ 点击复苏 ✦"
-			status_text.add_theme_color_override("font_color", Color(1.0, 0.9, 0.3))
+			status_text.text = tr(LocalizationKeys.UI_CARD_ETERNAL_REVIVAL_CANDIDATE)
+			status_text.add_theme_color_override("font_color", ThemeStyles.COLOR_HIGHLIGHT_SELECT)
 		if status_light:
-			status_light.color = Color(1.0, 0.85, 0.2)
+			status_light.color = ThemeStyles.COLOR_SLOT_OCCUPIED_BORDER_L
 
 		candidate_glow_tween = create_tween().set_loops()
 		candidate_glow_tween.tween_property(self, "scale", Vector2(1.05, 1.05), 0.45).set_trans(Tween.TRANS_SINE)
@@ -348,7 +374,7 @@ func play_revival_awakening_animation(target_pos: Vector2, on_complete: Callable
 func _set_visual_state(state: VisualState) -> void:
 	match state:
 		VisualState.SLEEPING_STONE:
-			modulate = Color(0.92, 0.94, 0.98, 1.0)
+			modulate = ThemeStyles.COLOR_ETERNAL_SLEEP_MODULATE
 			if portrait_icon:
 				portrait_icon.material = _get_portrait_grayscale_material()
 			if aura_backdrop:
@@ -361,11 +387,11 @@ func _set_visual_state(state: VisualState) -> void:
 				aura_backdrop.visible = true
 				var grp_color: Color = get_group_color()
 				var aura_sb := StyleBoxFlat.new()
-				aura_sb.bg_color = Color(grp_color.r, grp_color.g, grp_color.b, 0.24)
-				aura_sb.border_color = Color(grp_color.r, grp_color.g, grp_color.b, 0.72)
+				aura_sb.bg_color = ThemeStyles.with_alpha(grp_color, 0.24)
+				aura_sb.border_color = ThemeStyles.with_alpha(grp_color, 0.72)
 				aura_sb.set_border_width_all(2)
-				aura_sb.set_corner_radius_all(30)
-				aura_sb.shadow_color = Color(grp_color.r, grp_color.g, grp_color.b, 0.45)
+				aura_sb.set_corner_radius_all(ThemeStyles.RADIUS_PILL)
+				aura_sb.shadow_color = ThemeStyles.with_alpha(grp_color, 0.45)
 				aura_sb.shadow_size = 8
 				aura_backdrop.add_theme_stylebox_override("panel", aura_sb)
 		VisualState.PURIFIED_GLORY:
@@ -375,11 +401,11 @@ func _set_visual_state(state: VisualState) -> void:
 			if aura_backdrop:
 				aura_backdrop.visible = true
 				var aura_sb := StyleBoxFlat.new()
-				aura_sb.bg_color = Color(0.22, 0.88, 0.58, 0.24)
-				aura_sb.border_color = Color(0.22, 0.88, 0.58, 0.95)
+				aura_sb.bg_color = ThemeStyles.with_alpha(ThemeStyles.COLOR_ETERNAL_PURIFIED_BDR, 0.24)
+				aura_sb.border_color = ThemeStyles.COLOR_ETERNAL_PURIFIED_BDR
 				aura_sb.set_border_width_all(2)
-				aura_sb.set_corner_radius_all(30)
-				aura_sb.shadow_color = Color(0.22, 0.88, 0.58, 0.45)
+				aura_sb.set_corner_radius_all(ThemeStyles.RADIUS_PILL)
+				aura_sb.shadow_color = ThemeStyles.with_alpha(ThemeStyles.COLOR_ETERNAL_PURIFIED_BDR, 0.45)
 				aura_sb.shadow_size = 8
 				aura_backdrop.add_theme_stylebox_override("panel", aura_sb)
 
@@ -415,13 +441,14 @@ func _update_view() -> void:
 
 	# 5. 向下兼容老字段
 	if deck_label:
-		deck_label.text = "专属牌: %d/%d" % [remaining_deck_count, max_deck_count]
+		deck_label.text = tr(LocalizationKeys.UI_CARD_ETERNAL_DECK_FMT) % [remaining_deck_count, max_deck_count]
 	if popup_curse_name:
-		popup_curse_name.text = "【%s】" % spec.get("title", curse_name)
+		var c_title: String = spec.get("title", curse_name if curse_name != "" else tr(LocalizationKeys.UI_CARD_ETERNAL_DEFAULT_CURSE))
+		popup_curse_name.text = "【%s】" % c_title
 	if popup_curse_desc:
-		popup_curse_desc.text = spec.get("curse_description", curse_desc)
+		popup_curse_desc.text = spec.get("curse_description", curse_desc if curse_desc != "" else tr(LocalizationKeys.UI_CARD_ETERNAL_DEFAULT_CURSE_DESC))
 	if curse_summary_label:
-		curse_summary_label.text = spec.get("curse_rule", curse_name)
+		curse_summary_label.text = spec.get("curse_rule", curse_name if curse_name != "" else tr(LocalizationKeys.UI_CARD_ETERNAL_DEFAULT_CURSE))
 		curse_summary_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 	_kill_tween(pulse_tween)
@@ -430,28 +457,28 @@ func _update_view() -> void:
 	if _is_sleeping_status():
 		_set_visual_state(VisualState.SLEEPING_STONE)
 		if status_text:
-			status_text.text = "沉睡中"
-			status_text.add_theme_color_override("font_color", Color(0.6, 0.6, 0.6))
+			status_text.text = tr(LocalizationKeys.UI_CARD_ETERNAL_STATUS_SLEEPING)
+			status_text.add_theme_color_override("font_color", ThemeStyles.COLOR_TEXT_SECONDARY)
 		if status_light:
-			status_light.color = Color(0.4, 0.4, 0.4, 0.8)
+			status_light.color = ThemeStyles.COLOR_SLATE_MUTED_ICON
 		if appease_btn:
 			appease_btn.visible = false
 	elif _is_purified_status():
 		_set_visual_state(VisualState.PURIFIED_GLORY)
 		if status_text:
-			status_text.text = "已净化"
-			status_text.add_theme_color_override("font_color", Color(0.2, 0.9, 0.5))
+			status_text.text = tr(LocalizationKeys.UI_CARD_ETERNAL_STATUS_PURIFIED)
+			status_text.add_theme_color_override("font_color", ThemeStyles.COLOR_STATUS_SUCCESS)
 		if status_light:
-			status_light.color = Color(0.1, 0.85, 0.45, 1.0)
+			status_light.color = ThemeStyles.COLOR_STATUS_SUCCESS
 		if appease_btn:
 			appease_btn.visible = false
 	else:
 		_set_visual_state(VisualState.AWAKENED_FULL_COLOR)
 		if status_text:
-			status_text.text = "诅咒激活"
-			status_text.add_theme_color_override("font_color", Color(1.0, 0.35, 0.35))
+			status_text.text = tr(LocalizationKeys.UI_CARD_ETERNAL_STATUS_CURSE_ACTIVE)
+			status_text.add_theme_color_override("font_color", ThemeStyles.COLOR_CURSE_TEXT_RED)
 		if status_light:
-			status_light.color = Color(0.95, 0.2, 0.2, 1.0)
+			status_light.color = ThemeStyles.COLOR_ETERNAL_CURSE_ACTIVE_BDR
 			pulse_tween = create_tween().set_loops()
 			pulse_tween.tween_property(status_light, "modulate:a", 0.3, 0.6)
 			pulse_tween.tween_property(status_light, "modulate:a", 1.0, 0.6)
@@ -472,19 +499,19 @@ func _sync_compat_labels(spec: Dictionary = {}) -> void:
 
 	if compat_eternal_name:
 		if _is_purified_status():
-			compat_eternal_name.text = "✦ 已净化 ✦"
+			compat_eternal_name.text = tr(LocalizationKeys.UI_CARD_ETERNAL_COMPAT_PURIFIED)
 		elif _craft_highlight_mode == "call":
-			compat_eternal_name.text = "✦ 圣光呼唤 · 点击供奉解咒 ✦"
+			compat_eternal_name.text = tr(LocalizationKeys.UI_CARD_ETERNAL_COMPAT_CALL)
 		elif _craft_highlight_mode == "selected":
-			compat_eternal_name.text = "✦ 已选定目标 ✦"
+			compat_eternal_name.text = tr(LocalizationKeys.UI_CARD_ETERNAL_COMPAT_SELECTED)
 		elif _craft_highlight_mode == "candidate":
-			compat_eternal_name.text = "▲ 点击选择解咒"
+			compat_eternal_name.text = tr(LocalizationKeys.UI_CARD_ETERNAL_COMPAT_CANDIDATE)
 		else:
 			compat_eternal_name.text = "▲ %s" % c_name
 
 	if compat_curse_label:
 		if _is_purified_status():
-			compat_curse_label.text = "✔ 诅咒已解除"
+			compat_curse_label.text = tr(LocalizationKeys.UI_CARD_ETERNAL_COMPAT_CURSE_CLEAR)
 		else:
 			compat_curse_label.text = c_desc
 
@@ -512,7 +539,7 @@ func _build_mini_deck_chips(spec: Dictionary) -> void:
 		sb.content_margin_right = 0.0
 		sb.content_margin_bottom = 0.0
 		if chip["is_rare"]:
-			sb.border_color = Color("#F59E0B")
+			sb.border_color = ThemeStyles.COLOR_ACCENT_AMBER
 			sb.set_border_width_all(1)
 		elif chip["is_ability"]:
 			sb.border_color = get_group_color()
@@ -532,7 +559,7 @@ func _build_mini_deck_chips(spec: Dictionary) -> void:
 		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		lbl.clip_text = true
-		lbl.add_theme_font_size_override("font_size", 8)
+		lbl.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_MICRO)
 		lbl.add_theme_color_override("font_color", Color.WHITE)
 		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		chip_panel.add_child(lbl)
@@ -545,14 +572,14 @@ func _resolve_curse_badge_data(spec: Dictionary) -> Dictionary:
 		return {
 			"text": "1",
 			"color": ThemeStyles.COLOR_CURSE_TEXT_NUMBER,
-			"font_size": 11
+			"font_size": ThemeStyles.FONT_SIZE_CAPTION
 		}
 
 	if bool(spec.get("forbid_rare_cards", false)):
 		return {
 			"text": "R",
 			"color": ThemeStyles.get_curse_target_color(CardDefinition.CardColor.NONE, true),
-			"font_size": 11
+			"font_size": ThemeStyles.FONT_SIZE_CAPTION
 		}
 
 	var f_colors: Array = spec.get("forbidden_colors", [])
@@ -561,7 +588,7 @@ func _resolve_curse_badge_data(spec: Dictionary) -> Dictionary:
 		return {
 			"text": ThemeStyles.get_suit_name_cn(col_enum),
 			"color": ThemeStyles.get_curse_target_color(col_enum, false),
-			"font_size": 11
+			"font_size": ThemeStyles.FONT_SIZE_CAPTION
 		}
 
 	var f_nums: Array = spec.get("forbidden_numbers", [])
@@ -572,13 +599,13 @@ func _resolve_curse_badge_data(spec: Dictionary) -> Dictionary:
 		return {
 			"text": "·".join(parts),
 			"color": ThemeStyles.get_curse_target_color(CardDefinition.CardColor.NONE, false),
-			"font_size": 10 if f_nums.size() > 1 else 11
+			"font_size": ThemeStyles.FONT_SIZE_MICRO if f_nums.size() > 1 else ThemeStyles.FONT_SIZE_CAPTION
 		}
 
 	return {
 		"text": "!",
 		"color": ThemeStyles.COLOR_CURSE_TEXT_NUMBER,
-		"font_size": 11
+		"font_size": ThemeStyles.FONT_SIZE_CAPTION
 	}
 
 ## 更新诅咒与解咒槽三态呈现与生效红光脉动 / 净化置灰 (PRD 2.3 & 2.4)
@@ -597,7 +624,7 @@ func _update_curse_consecration_slot(spec: Dictionary) -> void:
 
 	if curse_ban_label:
 		curse_ban_label.text = "✖"
-		curse_ban_label.add_theme_font_size_override("font_size", 10)
+		curse_ban_label.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_MICRO)
 		curse_ban_label.add_theme_color_override("font_color", ThemeStyles.COLOR_CURSE_BAN_ICON)
 
 	if curse_num_label:
@@ -614,7 +641,7 @@ func _update_curse_consecration_slot(spec: Dictionary) -> void:
 	curse_badge_panel.pivot_offset = curse_badge_panel.size * 0.5 if curse_badge_panel.size.x > 0.0 else Vector2(19.0, 17.0)
 
 	var badge_sb := StyleBoxFlat.new()
-	badge_sb.set_corner_radius_all(4)
+	badge_sb.set_corner_radius_all(ThemeStyles.RADIUS_SM)
 	badge_sb.content_margin_left = 0.0
 	badge_sb.content_margin_top = 0.0
 	badge_sb.content_margin_right = 0.0
@@ -622,13 +649,13 @@ func _update_curse_consecration_slot(spec: Dictionary) -> void:
 
 	if _is_purified_status():
 		# 3. 宝石净化已解除 (PURIFIED)：置灰失活态 + 柔和 ✦✔ 标记，严禁显示 💎
-		badge_sb.bg_color = Color(0.10, 0.12, 0.14, 0.40)
-		badge_sb.border_color = Color(0.35, 0.38, 0.42, 0.35)
+		badge_sb.bg_color = ThemeStyles.COLOR_SLOT_EMPTY_BG
+		badge_sb.border_color = ThemeStyles.COLOR_SLOT_EMPTY_BORDER
 		badge_sb.set_border_width_all(1)
 		badge_sb.shadow_size = 0
 		curse_badge_panel.add_theme_stylebox_override("panel", badge_sb)
 		curse_badge_panel.material = _get_curse_grayscale_material()
-		curse_badge_panel.modulate = Color(0.45, 0.47, 0.50, 0.42)
+		curse_badge_panel.modulate = ThemeStyles.COLOR_SLATE_BADGE_DIM
 		curse_badge_panel.self_modulate = Color.WHITE
 		curse_badge_panel.scale = Vector2.ONE
 
@@ -640,10 +667,10 @@ func _update_curse_consecration_slot(spec: Dictionary) -> void:
 			purged_icon_label.text = "✦✔"
 	elif _is_awakened_status() and display_context == DisplayContext.REVIVAL_SHRINE:
 		# 2. 诅咒生效中 (AWAKENED，复苏区)：炽红暗底 + 亮红发光框 + 1.4s 呼吸脉动特效
-		badge_sb.bg_color = Color(0.30, 0.06, 0.08, 0.96)
-		badge_sb.border_color = Color("#FF3B30")
+		badge_sb.bg_color = ThemeStyles.COLOR_ETERNAL_CURSE_ACTIVE_BG
+		badge_sb.border_color = ThemeStyles.COLOR_ETERNAL_CURSE_ACTIVE_BDR
 		badge_sb.set_border_width_all(2)
-		badge_sb.shadow_color = Color(1.0, 0.18, 0.18, 0.85)
+		badge_sb.shadow_color = ThemeStyles.COLOR_ETERNAL_CURSE_ACTIVE_SHD
 		badge_sb.shadow_size = 8
 		curse_badge_panel.add_theme_stylebox_override("panel", badge_sb)
 		curse_badge_panel.material = null
@@ -659,15 +686,15 @@ func _update_curse_consecration_slot(spec: Dictionary) -> void:
 		_curse_glow_active = true
 		curse_glow_tween = create_tween().set_loops()
 		curse_glow_tween.set_parallel(true)
-		curse_glow_tween.tween_property(curse_badge_panel, "self_modulate", Color(1.38, 1.12, 1.12, 1.0), 0.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		curse_glow_tween.tween_property(curse_badge_panel, "self_modulate", ThemeStyles.COLOR_MODULATE_CURSE_PEAK, 0.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 		curse_glow_tween.tween_property(curse_badge_panel, "scale", Vector2(1.06, 1.06), 0.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 		curse_glow_tween.chain().set_parallel(true)
 		curse_glow_tween.tween_property(curse_badge_panel, "self_modulate", Color.WHITE, 0.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 		curse_glow_tween.tween_property(curse_badge_panel, "scale", Vector2.ONE, 0.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	else:
 		# 1. 沉睡未生效 (SLEEPING，场地或静态上下文)：暗沉底板 + 细暗红框，无脉冲
-		badge_sb.bg_color = Color(0.10, 0.08, 0.11, 0.88)
-		badge_sb.border_color = Color(0.55, 0.24, 0.24, 0.55)
+		badge_sb.bg_color = ThemeStyles.COLOR_SURFACE_OBSIDIAN
+		badge_sb.border_color = ThemeStyles.with_alpha(ThemeStyles.COLOR_ETERNAL_CURSE_CARD_BDR, 0.55)
 		badge_sb.set_border_width_all(1)
 		badge_sb.shadow_size = 0
 		curse_badge_panel.add_theme_stylebox_override("panel", badge_sb)
@@ -686,48 +713,48 @@ func _update_style() -> void:
 		return
 	var grp_color: Color = get_group_color()
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.10, 0.11, 0.14, 0.96)
-	sb.set_corner_radius_all(6)
+	sb.bg_color = ThemeStyles.COLOR_ETERNAL_DARK_PANEL
+	sb.set_corner_radius_all(ThemeStyles.RADIUS_MD)
 	sb.set_border_width_all(2)
 
 	if is_revival_candidate:
 		# 场地复苏候选：金色高亮流光边框
-		sb.border_color = Color(1.0, 0.85, 0.2, 1.0)
-		sb.shadow_color = Color(1.0, 0.8, 0.1, 0.7)
+		sb.border_color = ThemeStyles.COLOR_SLOT_OCCUPIED_BORDER_L
+		sb.shadow_color = ThemeStyles.with_alpha(ThemeStyles.COLOR_SLOT_OCCUPIED_BORDER_L, 0.7)
 		sb.shadow_size = 12
 		sb.set_border_width_all(3)
 	elif _craft_highlight_mode == "call" and not _is_purified_status():
-		sb.bg_color = Color(0.08, 0.18, 0.14, 0.98)
+		sb.bg_color = ThemeStyles.COLOR_CRAFT_CALL_CARD_BG
 		sb.border_color = ThemeStyles.COLOR_CONSEC_HOLY_MINT
-		sb.shadow_color = Color(0.43, 0.91, 0.72, 0.75)
+		sb.shadow_color = ThemeStyles.with_alpha(ThemeStyles.COLOR_CONSEC_HOLY_MINT, 0.75)
 		sb.shadow_size = 12
 		sb.set_border_width_all(3)
 	elif _craft_highlight_mode == "selected" and not _is_purified_status():
-		sb.bg_color = Color(0.22, 0.15, 0.07, 0.98)
+		sb.bg_color = ThemeStyles.COLOR_CRAFT_SEL_CARD_BG
 		sb.border_color = ThemeStyles.COLOR_ACTIVE_SEAT_GOLD
-		sb.shadow_color = Color(1.0, 0.85, 0.2, 0.55)
+		sb.shadow_color = ThemeStyles.COLOR_SLOT_OCCUPIED_SHADOW_L
 		sb.shadow_size = 8
 		sb.set_border_width_all(3)
 	elif _craft_highlight_mode == "candidate" and not _is_purified_status():
-		sb.bg_color = Color(0.18, 0.10, 0.09, 0.96)
-		sb.border_color = Color(0.95, 0.65, 0.25, 0.90)
-		sb.shadow_color = Color(0.95, 0.5, 0.1, 0.25)
+		sb.bg_color = ThemeStyles.COLOR_CRAFT_CAND_CARD_BG
+		sb.border_color = ThemeStyles.COLOR_CRAFT_CAND_BORDER
+		sb.shadow_color = ThemeStyles.with_alpha(ThemeStyles.COLOR_RECIPE_FORGE_AMBER, 0.25)
 		sb.shadow_size = 4
 		sb.set_border_width_all(2)
 	elif _is_awakened_status():
 		sb.bg_color = Color(grp_color.r * 0.18 + 0.08, grp_color.g * 0.12 + 0.06, grp_color.b * 0.18 + 0.08, 0.97)
-		sb.border_color = Color(0.95, 0.30, 0.30, 0.92)
-		sb.shadow_color = Color(0.8, 0.1, 0.1, 0.45)
+		sb.border_color = ThemeStyles.COLOR_ETERNAL_CURSE_CARD_BDR
+		sb.shadow_color = ThemeStyles.COLOR_ETERNAL_CURSE_CARD_SHD
 		sb.shadow_size = 6
 	elif _is_purified_status():
-		sb.bg_color = Color(0.07, 0.15, 0.13, 0.96)
-		sb.border_color = Color(0.22, 0.88, 0.58, 0.90)
-		sb.shadow_color = Color(0.20, 0.88, 0.58, 0.30)
+		sb.bg_color = ThemeStyles.COLOR_ETERNAL_PURIFIED_BG
+		sb.border_color = ThemeStyles.COLOR_ETERNAL_PURIFIED_BDR
+		sb.shadow_color = ThemeStyles.COLOR_ETERNAL_PURIFIED_SHD
 		sb.shadow_size = 6
 	else:
 		# 沉睡状态：带有微弱阵营色边框
 		sb.border_color = Color(grp_color.r * 0.5, grp_color.g * 0.5, grp_color.b * 0.5, 0.6)
-		sb.shadow_color = Color(0, 0, 0, 0.5)
+		sb.shadow_color = ThemeStyles.COLOR_SHADOW_TEXT
 		sb.shadow_size = 6
 
 	sb.shadow_offset = Vector2(0, 3)
@@ -744,14 +771,14 @@ func _on_mouse_entered() -> void:
 	if display_context == DisplayContext.REVIVAL_SHRINE:
 		return
 	if is_revival_candidate:
-		modulate = Color(1.15, 1.15, 1.15, 1.0)
+		modulate = ThemeStyles.COLOR_PULSE_LEGAL
 	inspect_requested.emit(build_tooltip_data())
 
 func _on_mouse_exited() -> void:
 	if display_context == DisplayContext.REVIVAL_SHRINE:
 		return
 	if is_revival_candidate:
-		modulate = Color(0.92, 0.94, 0.98, 1.0) if _is_sleeping_status() else Color.WHITE
+		modulate = ThemeStyles.COLOR_ETERNAL_SLEEP_MODULATE if _is_sleeping_status() else Color.WHITE
 	inspect_canceled.emit()
 
 func _on_gui_input(event: InputEvent) -> void:

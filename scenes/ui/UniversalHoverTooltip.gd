@@ -7,14 +7,14 @@ extends PanelContainer
 const TooltipData = preload("res://scripts/core/models/TooltipData.gd")
 const EternalDatabase = preload("res://scripts/core/models/EternalDatabase.gd")
 
-# 视觉规范色板 (极简雅致桌游印刷与深邃石板质感)
-const COLOR_BG_COMPACT := Color(0.059, 0.090, 0.165, 0.94) # #0F172AF0 (深邃石板蓝)
-const COLOR_BG_ETERNAL := Color(0.08, 0.09, 0.12, 0.96)    # #14171FF5 (深黑磨砂玻璃)
-const COLOR_BORDER_GOLD := Color(0.961, 0.620, 0.043, 1.0) # #F59E0B (暗金磨砂描边)
-const COLOR_TITLE_DEFAULT := Color(0.961, 0.620, 0.043, 1.0)
-const COLOR_SUBTITLE := Color(0.580, 0.639, 0.722, 1.0)
-const COLOR_FOOTER := Color(0.392, 0.455, 0.545, 1.0)
-const COLOR_SEPARATOR := Color(0.961, 0.620, 0.043, 0.25)
+# 视觉规范色板 (极简雅致桌游印刷与深邃石板质感，全部收敛至 ThemeStyles 语义色)
+const COLOR_BG_COMPACT := ThemeStyles.COLOR_SURFACE_DEEP
+const COLOR_BG_ETERNAL := ThemeStyles.COLOR_SURFACE_OBSIDIAN
+const COLOR_BORDER_GOLD := ThemeStyles.COLOR_ACCENT_AMBER
+const COLOR_TITLE_DEFAULT := ThemeStyles.COLOR_ACCENT_AMBER
+const COLOR_SUBTITLE := ThemeStyles.COLOR_TEXT_SECONDARY
+const COLOR_FOOTER := ThemeStyles.COLOR_TEXT_MUTED
+const COLOR_SEPARATOR := ThemeStyles.COLOR_SEPARATOR_GOLD
 
 # 尺寸 Token - 常规紧凑模式
 const MIN_WIDTH: float = 240.0
@@ -104,8 +104,8 @@ func _build_ui_if_needed() -> void:
 
 	title_label = Label.new()
 	title_label.name = "TitleLabel"
-	title_label.text = "检视标题"
-	title_label.add_theme_font_size_override("font_size", 12)
+	title_label.text = tr(LocalizationKeys.UI_TOOLTIP_DEFAULT_TITLE)
+	title_label.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_CAPTION)
 	title_label.add_theme_color_override("font_color", COLOR_TITLE_DEFAULT)
 	header_hbox.add_child(title_label)
 
@@ -118,9 +118,9 @@ func _build_ui_if_needed() -> void:
 	tag_badge.name = "TagBadge"
 	tag_label = Label.new()
 	tag_label.name = "TagLabel"
-	tag_label.text = "标签"
-	tag_label.add_theme_font_size_override("font_size", 10)
-	tag_label.add_theme_color_override("font_color", Color.WHITE)
+	tag_label.text = tr(LocalizationKeys.UI_TOOLTIP_DEFAULT_TAG)
+	tag_label.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_MICRO)
+	tag_label.add_theme_color_override("font_color", ThemeStyles.COLOR_TEXT_BADGE)
 	var badge_margin := MarginContainer.new()
 	badge_margin.add_theme_constant_override("margin_left", 4)
 	badge_margin.add_theme_constant_override("margin_top", 1)
@@ -132,7 +132,7 @@ func _build_ui_if_needed() -> void:
 
 	subtitle_label = Label.new()
 	subtitle_label.name = "SubtitleLabel"
-	subtitle_label.add_theme_font_size_override("font_size", 10)
+	subtitle_label.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_MICRO)
 	subtitle_label.add_theme_color_override("font_color", COLOR_SUBTITLE)
 	subtitle_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	subtitle_label.custom_minimum_size = Vector2(MIN_WIDTH - 20, 0)
@@ -158,7 +158,7 @@ func _build_ui_if_needed() -> void:
 
 	footer_label = Label.new()
 	footer_label.name = "FooterLabel"
-	footer_label.add_theme_font_size_override("font_size", 10)
+	footer_label.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_MICRO)
 	footer_label.add_theme_color_override("font_color", COLOR_FOOTER)
 	footer_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	footer_label.custom_minimum_size = Vector2(CONTENT_WIDTH, 0)
@@ -171,15 +171,15 @@ func _apply_visual_styles(border_col: Color = COLOR_BORDER_GOLD, is_eternal: boo
 		panel_sb.bg_color = COLOR_BG_ETERNAL
 		panel_sb.border_color = border_col
 		panel_sb.set_border_width_all(2)
-		panel_sb.set_corner_radius_all(8)
+		panel_sb.set_corner_radius_all(ThemeStyles.RADIUS_LG)
 		panel_sb.shadow_color = Color(border_col.r * 0.4, border_col.g * 0.4, border_col.b * 0.4, 0.45)
 		panel_sb.shadow_size = 12
 	else:
 		panel_sb.bg_color = COLOR_BG_COMPACT
 		panel_sb.border_color = border_col
 		panel_sb.set_border_width_all(1)
-		panel_sb.set_corner_radius_all(8)
-		panel_sb.shadow_color = Color(0, 0, 0, 0.55)
+		panel_sb.set_corner_radius_all(ThemeStyles.RADIUS_LG)
+		panel_sb.shadow_color = ThemeStyles.COLOR_SHADOW_PANEL
 		panel_sb.shadow_size = 10
 
 	panel_sb.shadow_offset = Vector2(0, 3)
@@ -261,10 +261,10 @@ func display(data: TooltipData, global_mouse_pos: Vector2 = Vector2.ZERO) -> voi
 ## 渲染永恒者大版面图鉴 Tips (PRD Task #73 定本规范)
 func _display_enhanced_eternal(data: TooltipData, et_spec: Dictionary, global_mouse_pos: Vector2) -> void:
 	var group: Variant = et_spec.get("group", EternalDatabase.GROUP_A)
-	var grp_color: Color = EternalDatabase.get_group_color(group)
+	var grp_color: Color = ThemeStyles.get_group_color(group)
 	var grp_name: String = EternalDatabase.get_group_name(group)
 	var code_str: String = et_spec.get("code", "A-1")
-	var et_name: String = et_spec.get("name", "永恒者")
+	var et_name: String = et_spec.get("name", "")
 	var totem: String = EternalCardView.get_totem_icon(et_spec.get("id", ""))
 
 	# 1. 内边距扩容与宽度锁定 (锁定 420px 宽度基准，防止 autowrap 垂直暴涨)
@@ -277,22 +277,23 @@ func _display_enhanced_eternal(data: TooltipData, et_spec: Dictionary, global_mo
 
 	# 2. 顶栏标题 (22sp 阵营色 + 阴影)
 	title_label.text = "%s %s" % [totem, et_name]
-	title_label.add_theme_font_size_override("font_size", 22)
+	title_label.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_HEADING)
 	title_label.add_theme_color_override("font_color", grp_color)
 	title_label.add_theme_color_override("font_shadow_color", Color(grp_color.r * 0.3, grp_color.g * 0.3, grp_color.b * 0.3, 0.8))
 	title_label.add_theme_constant_override("shadow_offset_x", 1)
 	title_label.add_theme_constant_override("shadow_offset_y", 2)
 
 	# 3. 标签徽章 (同组同色)
-	tag_label.text = "【%s组 · %s】 %s" % [String(group), grp_name, code_str]
-	tag_label.add_theme_font_size_override("font_size", 12)
+	tag_label.text = tr(LocalizationKeys.UI_TOOLTIP_ETERNAL_TAG_FMT) % [String(group), grp_name, code_str]
+	tag_label.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_CAPTION)
 	tag_label.add_theme_color_override("font_color", grp_color)
 	
-	var badge_sb := StyleBoxFlat.new()
-	badge_sb.bg_color = Color(grp_color.r, grp_color.g, grp_color.b, 0.16)
-	badge_sb.border_color = Color(grp_color.r, grp_color.g, grp_color.b, 0.7)
-	badge_sb.set_border_width_all(1)
-	badge_sb.set_corner_radius_all(6)
+	var badge_sb := ThemeStyles.make_flat_style(
+		Color(grp_color, 0.16),
+		Color(grp_color, 0.7),
+		ThemeStyles.RADIUS_MD,
+		1
+	)
 	tag_badge.add_theme_stylebox_override("panel", badge_sb)
 	tag_badge.visible = true
 
@@ -308,31 +309,31 @@ func _display_enhanced_eternal(data: TooltipData, et_spec: Dictionary, global_mo
 		child.free()
 
 	# --------------------------------------------------------------------------
-	# 模块 1: 【全场神威诅咒】 (15sp / 16sp / 14sp)
+	# 模块 1: 【全场神威诅咒】
 	# --------------------------------------------------------------------------
 	var curse_box := VBoxContainer.new()
 	curse_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	curse_box.add_theme_constant_override("separation", 3)
 
 	var curse_header := Label.new()
-	curse_header.text = "📜 【全场神威诅咒】 (▲ 场地区域生效)"
-	curse_header.add_theme_font_size_override("font_size", 15)
-	curse_header.add_theme_color_override("font_color", Color(0.96, 0.82, 0.2)) # 亮金黄
+	curse_header.text = tr(LocalizationKeys.UI_TOOLTIP_ETERNAL_CURSE_HEADER)
+	curse_header.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_SUBTITLE)
+	curse_header.add_theme_color_override("font_color", ThemeStyles.COLOR_HIGHLIGHT_SELECT)
 	curse_box.add_child(curse_header)
 
 	var curse_rule_label := Label.new()
-	var rule_text: String = et_spec.get("curse_rule", "全场禁止打出指定卡牌")
+	var rule_text: String = et_spec.get("curse_rule", tr(LocalizationKeys.UI_TOOLTIP_ETERNAL_CURSE_FALLBACK))
 	curse_rule_label.text = "   ❌ %s" % rule_text
-	curse_rule_label.add_theme_font_size_override("font_size", 16)
-	curse_rule_label.add_theme_color_override("font_color", Color(0.94, 0.27, 0.27)) # 鲜红警告
+	curse_rule_label.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_SUBTITLE)
+	curse_rule_label.add_theme_color_override("font_color", ThemeStyles.COLOR_STATUS_DANGER)
 	curse_rule_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	curse_rule_label.custom_minimum_size = Vector2(ETERNAL_WIDTH - 40.0, 0)
 	curse_box.add_child(curse_rule_label)
 
 	var curse_desc_label := Label.new()
-	curse_desc_label.text = "   \"%s\"" % et_spec.get("curse_description", "远古的神明威严压制了场域规则。")
-	curse_desc_label.add_theme_font_size_override("font_size", 14)
-	curse_desc_label.add_theme_color_override("font_color", Color(0.85, 0.88, 0.95))
+	curse_desc_label.text = "   \"%s\"" % et_spec.get("curse_description", tr(LocalizationKeys.UI_TOOLTIP_ETERNAL_CURSE_DESC_FALLBACK))
+	curse_desc_label.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_BODY)
+	curse_desc_label.add_theme_color_override("font_color", ThemeStyles.COLOR_LIGHT_TEXT)
 	curse_desc_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	curse_desc_label.custom_minimum_size = Vector2(ETERNAL_WIDTH - 40.0, 0)
 	curse_box.add_child(curse_desc_label)
@@ -343,7 +344,7 @@ func _display_enhanced_eternal(data: TooltipData, et_spec: Dictionary, global_mo
 	var mid_sep1 := HSeparator.new()
 	mid_sep1.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var sep_sb1 := StyleBoxLine.new()
-	sep_sb1.color = Color(grp_color.r, grp_color.g, grp_color.b, 0.25)
+	sep_sb1.color = Color(grp_color, 0.25)
 	sep_sb1.thickness = 1
 	mid_sep1.add_theme_stylebox_override("separator", sep_sb1)
 	sections_container.add_child(mid_sep1)
@@ -356,8 +357,8 @@ func _display_enhanced_eternal(data: TooltipData, et_spec: Dictionary, global_mo
 	deck_box.add_theme_constant_override("separation", 6)
 
 	var deck_header := Label.new()
-	deck_header.text = "🎴 【专属 8 张牌库清单】 (Deck Composition)"
-	deck_header.add_theme_font_size_override("font_size", 15)
+	deck_header.text = tr(LocalizationKeys.UI_TOOLTIP_ETERNAL_DECK_HEADER)
+	deck_header.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_SUBTITLE)
 	deck_header.add_theme_color_override("font_color", grp_color)
 	deck_box.add_child(deck_header)
 
@@ -377,9 +378,9 @@ func _display_enhanced_eternal(data: TooltipData, et_spec: Dictionary, global_mo
 
 		var cell_sb := StyleBoxFlat.new()
 		cell_sb.bg_color = Color(item["color_hex"])
-		cell_sb.set_corner_radius_all(4)
+		cell_sb.set_corner_radius_all(ThemeStyles.RADIUS_SM)
 		if item["is_rare"]:
-			cell_sb.border_color = Color("#F59E0B")
+			cell_sb.border_color = ThemeStyles.COLOR_ACCENT_AMBER
 			cell_sb.set_border_width_all(2)
 		elif item["is_ability"]:
 			cell_sb.border_color = grp_color
@@ -390,14 +391,12 @@ func _display_enhanced_eternal(data: TooltipData, et_spec: Dictionary, global_mo
 		cell_lbl.text = item["label"]
 		cell_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		cell_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		cell_lbl.add_theme_font_size_override("font_size", 14)
+		cell_lbl.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_BODY)
 		if item["is_rare"]:
-			cell_lbl.add_theme_color_override("font_color", Color(1.0, 0.9, 0.3))
-		elif item["is_ability"]:
-			cell_lbl.add_theme_color_override("font_color", Color.WHITE)
+			cell_lbl.add_theme_color_override("font_color", ThemeStyles.COLOR_HIGHLIGHT_SELECT)
 		else:
-			cell_lbl.add_theme_color_override("font_color", Color.WHITE)
-		cell_lbl.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
+			cell_lbl.add_theme_color_override("font_color", ThemeStyles.COLOR_TEXT_BADGE)
+		cell_lbl.add_theme_color_override("font_shadow_color", ThemeStyles.COLOR_SHADOW_TEXT)
 		cell_lbl.add_theme_constant_override("shadow_offset_x", 1)
 		cell_lbl.add_theme_constant_override("shadow_offset_y", 1)
 		cell.add_child(cell_lbl)
@@ -411,21 +410,20 @@ func _display_enhanced_eternal(data: TooltipData, et_spec: Dictionary, global_mo
 	var ability_desc: String = et_spec.get("ability_desc", "")
 	if not ability_name.is_empty():
 		var ab_lbl := Label.new()
-		ab_lbl.text = "   ✦ 专属能力卡【%s】：%s" % [ability_name, ability_desc]
-		ab_lbl.add_theme_font_size_override("font_size", 13)
-		ab_lbl.add_theme_color_override("font_color", Color(0.8, 0.85, 0.95))
+		ab_lbl.text = tr(LocalizationKeys.UI_TOOLTIP_ETERNAL_ABILITY_FMT) % [ability_name, ability_desc]
+		ab_lbl.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_CAPTION)
+		ab_lbl.add_theme_color_override("font_color", ThemeStyles.COLOR_LIGHT_TEXT)
 		ab_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		ab_lbl.custom_minimum_size = Vector2(ETERNAL_WIDTH - 40.0, 0)
 		deck_box.add_child(ab_lbl)
 
 	sections_container.add_child(deck_box)
 
-	# 分割线
 	# 底部提示
-	var jewel_need: String = et_spec.get("jewel_need", "对应宝石")
-	footer_label.text = "💡 提示：向此永恒者神座供奉 1 枚【%s】，即可永久破除全场神威诅咒！" % jewel_need
-	footer_label.add_theme_font_size_override("font_size", 12)
-	footer_label.add_theme_color_override("font_color", Color(0.7, 0.75, 0.85))
+	var jewel_need: String = et_spec.get("jewel_need", tr(LocalizationKeys.UI_TOOLTIP_ETERNAL_JEWEL_FALLBACK))
+	footer_label.text = tr(LocalizationKeys.UI_TOOLTIP_ETERNAL_FOOTER_FMT) % jewel_need
+	footer_label.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_CAPTION)
+	footer_label.add_theme_color_override("font_color", ThemeStyles.COLOR_TEXT_SECONDARY)
 	footer_label.custom_minimum_size = Vector2(ETERNAL_WIDTH - 28, 0)
 	footer_label.visible = true
 	separator2.visible = true
@@ -453,10 +451,11 @@ func _display_compact(data: TooltipData, global_mouse_pos: Vector2) -> void:
 	root_vbox.custom_minimum_size = Vector2(CONTENT_WIDTH, 0)
 	sections_container.add_theme_constant_override("separation", 1)
 
-	# 1. 填充标题与颜色
+	# 1. 填充标题与颜色 (优先使用语义 Token)
+	var resolved_header_color: Color = ThemeStyles.resolve_color(data.header_color_token, data.header_color)
 	title_label.text = data.title
-	title_label.add_theme_font_size_override("font_size", 12)
-	title_label.add_theme_color_override("font_color", data.header_color)
+	title_label.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_CAPTION)
+	title_label.add_theme_color_override("font_color", resolved_header_color)
 	title_label.remove_theme_color_override("font_shadow_color")
 
 	# 2. 填充副标题
@@ -466,16 +465,18 @@ func _display_compact(data: TooltipData, global_mouse_pos: Vector2) -> void:
 	else:
 		subtitle_label.visible = false
 
-	# 3. 填充标签徽章
+	# 3. 填充标签徽章 (优先使用语义 Token)
 	if not data.tag_text.is_empty():
+		var resolved_tag_color: Color = ThemeStyles.resolve_color(data.tag_color_token, data.tag_color)
 		tag_label.text = data.tag_text
-		tag_label.add_theme_font_size_override("font_size", 10)
-		tag_label.add_theme_color_override("font_color", data.tag_color)
-		var badge_sb := StyleBoxFlat.new()
-		badge_sb.bg_color = Color(data.tag_color.r, data.tag_color.g, data.tag_color.b, 0.18)
-		badge_sb.border_color = Color(data.tag_color.r, data.tag_color.g, data.tag_color.b, 0.6)
-		badge_sb.set_border_width_all(1)
-		badge_sb.set_corner_radius_all(6)
+		tag_label.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_MICRO)
+		tag_label.add_theme_color_override("font_color", resolved_tag_color)
+		var badge_sb := ThemeStyles.make_flat_style(
+			Color(resolved_tag_color, 0.18),
+			Color(resolved_tag_color, 0.6),
+			ThemeStyles.RADIUS_MD,
+			1
+		)
 		tag_badge.add_theme_stylebox_override("panel", badge_sb)
 		tag_badge.visible = true
 	else:
@@ -490,7 +491,8 @@ func _display_compact(data: TooltipData, global_mouse_pos: Vector2) -> void:
 
 	for sec in data.sections:
 		var sec_title: String = sec.get("title", "")
-		var sec_color: Color = sec.get("color", COLOR_TITLE_DEFAULT)
+		var sec_token: StringName = sec.get("color_token", &"")
+		var sec_color: Color = ThemeStyles.resolve_color(sec_token, sec.get("color", COLOR_TITLE_DEFAULT))
 		var sec_bbcode: String = sec.get("bbcode", "")
 
 		var rtl := RichTextLabel.new()
@@ -498,13 +500,13 @@ func _display_compact(data: TooltipData, global_mouse_pos: Vector2) -> void:
 		
 		var display_title: String = sec_title
 		if display_title.begins_with("⚡ 场地诅咒"):
-			display_title = "⚡ 禁令:"
+			display_title = tr(LocalizationKeys.UI_TOOLTIP_PREFIX_CURSE_ACTIVE)
 		elif display_title.begins_with("✓ 场地诅咒"):
-			display_title = "✓ 禁令:"
+			display_title = tr(LocalizationKeys.UI_TOOLTIP_PREFIX_CURSE_PURIFIED)
 		elif display_title.begins_with("📜 专属 8 张牌库分布"):
-			display_title = "📜 牌库:"
+			display_title = tr(LocalizationKeys.UI_TOOLTIP_PREFIX_DECK)
 		elif display_title.begins_with("✨ 专属能力卡"):
-			display_title = "✨ 能力:"
+			display_title = tr(LocalizationKeys.UI_TOOLTIP_PREFIX_ABILITY)
 
 		if not display_title.is_empty() and not sec_bbcode.is_empty():
 			var color_hex: String = sec_color.to_html(false)
@@ -520,18 +522,18 @@ func _display_compact(data: TooltipData, global_mouse_pos: Vector2) -> void:
 		rtl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		rtl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		rtl.custom_minimum_size = Vector2(CONTENT_WIDTH, 0)
-		rtl.add_theme_font_size_override("normal_font_size", 10)
-		rtl.add_theme_font_size_override("bold_font_size", 10)
-		rtl.add_theme_font_size_override("italics_font_size", 10)
-		rtl.add_theme_font_size_override("bold_italics_font_size", 10)
-		rtl.add_theme_color_override("default_color", Color(0.85, 0.88, 0.95))
+		rtl.add_theme_font_size_override("normal_font_size", ThemeStyles.FONT_SIZE_MICRO)
+		rtl.add_theme_font_size_override("bold_font_size", ThemeStyles.FONT_SIZE_MICRO)
+		rtl.add_theme_font_size_override("italics_font_size", ThemeStyles.FONT_SIZE_MICRO)
+		rtl.add_theme_font_size_override("bold_italics_font_size", ThemeStyles.FONT_SIZE_MICRO)
+		rtl.add_theme_color_override("default_color", ThemeStyles.COLOR_LIGHT_TEXT)
 		
 		sections_container.add_child(rtl)
 
 	# 5. 填充底部提示
 	if not data.footer_hint.is_empty():
 		footer_label.text = data.footer_hint
-		footer_label.add_theme_font_size_override("font_size", 10)
+		footer_label.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_MICRO)
 		footer_label.add_theme_color_override("font_color", COLOR_FOOTER)
 		footer_label.custom_minimum_size = Vector2(CONTENT_WIDTH, 0)
 		footer_label.visible = true

@@ -19,10 +19,16 @@ var tag_text: String = ""
 ## 标签主题颜色
 var tag_color: Color = Color.WHITE
 
+## 标签语义颜色令牌 (可选，UI 层优先解析，为空时回退 tag_color)
+var tag_color_token: StringName = &""
+
 ## 标题及顶栏主视觉色调
 var header_color: Color = Color(0.96, 0.62, 0.04) # 默认金色 #F59E0B
 
-## 正文分块内容列表 (Array of Dictionary: {"title": String, "color": Color, "bbcode": String})
+## 标题及顶栏语义颜色令牌 (可选，UI 层优先解析，为空时回退 header_color)
+var header_color_token: StringName = &""
+
+## 正文分块内容列表 (Array of Dictionary: {"title": String, "color": Color, "color_token": StringName, "bbcode": String})
 var sections: Array[Dictionary] = []
 
 ## 底部斜体提示文本 (如 "💡 提示：供奉红宝石可永久破除此诅咒")
@@ -39,21 +45,24 @@ var source_node: Variant = null
 # 2. 链式构建辅助方法
 # ==============================================================================
 
-func set_header(p_title: String, p_subtitle: String = "", p_color: Color = Color(0.96, 0.62, 0.04)):
+func set_header(p_title: String, p_subtitle: String = "", p_color: Color = Color(0.96, 0.62, 0.04), p_color_token: StringName = &""):
 	title = p_title
 	subtitle = p_subtitle
 	header_color = p_color
+	header_color_token = p_color_token
 	return self
 
-func set_tag(p_text: String, p_color: Color = Color.WHITE):
+func set_tag(p_text: String, p_color: Color = Color.WHITE, p_color_token: StringName = &""):
 	tag_text = p_text
 	tag_color = p_color
+	tag_color_token = p_color_token
 	return self
 
-func add_section(p_title: String, p_bbcode: String, p_color: Color = Color(0.96, 0.62, 0.04)):
+func add_section(p_title: String, p_bbcode: String, p_color: Color = Color(0.96, 0.62, 0.04), p_color_token: StringName = &""):
 	sections.append({
 		"title": p_title,
 		"color": p_color,
+		"color_token": p_color_token,
 		"bbcode": p_bbcode
 	})
 	return self
@@ -87,6 +96,9 @@ static func build_eternal_tooltip_data(et_id: String, state = null) -> TooltipDa
 	data.tag_text = def.tooltip_group_label
 	data.tag_color = def.tooltip_accent_color
 	data.header_color = def.tooltip_accent_color
+	var grp_token := &"group_a" if def.group == &"A" else (&"group_b" if def.group == &"B" else (&"group_c" if def.group == &"C" else &"accent_amber"))
+	data.tag_color_token = grp_token
+	data.header_color_token = grp_token
 	data.icon_badge = "供奉: %s" % def.jewel_need
 	
 	# --------------------------------------------------------------------------
@@ -104,7 +116,7 @@ static func build_eternal_tooltip_data(et_id: String, state = null) -> TooltipDa
 			deck_bbcode = "纯色 6 张 + 2 张万能神鹿 R 牌"
 		else:
 			deck_bbcode = "纯色 7 张 + 能力【%s】" % def.tooltip_ability_name
-	data.add_section("📜 专属 8 张牌库分布", deck_bbcode, Color(0.22, 0.74, 0.97))
+	data.add_section("📜 专属 8 张牌库分布", deck_bbcode, Color(0.22, 0.74, 0.97), &"info")
 	
 	# --------------------------------------------------------------------------
 	# Section 2: 常驻场地诅咒 (▲ Passive Field Curse) 状态呈现
@@ -121,32 +133,37 @@ static func build_eternal_tooltip_data(et_id: String, state = null) -> TooltipDa
 	
 	var curse_title: String = "⚡ 场地诅咒"
 	var curse_color: Color = Color(0.94, 0.27, 0.27)
+	var curse_token: StringName = &"danger"
 	var curse_bbcode: String = ""
 	var curse_short: String = (def.tooltip_curse_rule if not def.tooltip_curse_rule.is_empty() else "禁牌").replace("全场所有玩家，严禁将数字为「", "").replace("」的卡牌打出到场地上！", "").replace("全场所有玩家，严禁打出", "")
 	
 	if is_purified:
 		curse_title = "✓ 场地诅咒 [已供奉解咒]"
 		curse_color = Color(0.58, 0.64, 0.72) # #94A3B8
+		curse_token = &"text_secondary"
 		curse_bbcode = "[color=#10B981]✓ 诅咒 %s 已被宝石供奉彻底破除！[/color]" % def.tooltip_curse_icon
 	elif is_revived:
 		curse_title = "⚡ 场地诅咒 [生效中]"
 		curse_color = Color(0.94, 0.27, 0.27)
+		curse_token = &"danger"
 		curse_bbcode = "%s [color=#EF4444]禁出数字「%s」[/color] (供奉%s破除)" % [
 			def.tooltip_curse_icon, curse_short, def.jewel_need
 		]
 	else:
 		curse_title = "⚡ 场地诅咒 (沉睡中待激活)"
 		curse_color = Color(0.96, 0.62, 0.04)
+		curse_token = &"warning"
 		curse_bbcode = "%s 禁出数字「%s」 (供奉%s破除)" % [
 			def.tooltip_curse_icon, curse_short, def.jewel_need
 		]
-	data.add_section(curse_title, curse_bbcode, curse_color)
+	data.add_section(curse_title, curse_bbcode, curse_color, curse_token)
 	
 	# --------------------------------------------------------------------------
 	# Section 3: 专属能力卡牌机制与 Stage A 献祭特性
 	# --------------------------------------------------------------------------
 	var ability_title: String = "✨ 专属能力卡"
 	var ability_color: Color = Color(0.06, 0.73, 0.51)
+	var ability_token: StringName = &"success"
 	var ability_bbcode: String = ""
 	
 	if def.group == &"A":
@@ -154,10 +171,11 @@ static func build_eternal_tooltip_data(et_id: String, state = null) -> TooltipDa
 	elif def.code == "B-4":
 		ability_title = "✨ 专属牌库特性 (永夜降临)"
 		ability_color = Color(0.53, 0.07, 0.22)
+		ability_token = &"danger"
 		ability_bbcode = "【纯高阶狂暴牌库】6 张高阶数字卡 + 2 张万能神鹿 R 牌"
 	else:
 		ability_bbcode = "【%s】%s" % [def.tooltip_ability_name, def.tooltip_ability_desc]
-	data.add_section(ability_title, ability_bbcode, ability_color)
+	data.add_section(ability_title, ability_bbcode, ability_color, ability_token)
 	
 	return data
 
@@ -217,6 +235,7 @@ static func build_terrain_tooltip_data(terrain_id: String, remaining_deck_count:
 	if is_sealed:
 		data.tag_text = "🔒 已封印"
 		data.tag_color = Color(0.94, 0.27, 0.27)
+		data.tag_color_token = &"danger"
 	else:
 		data.tag_text = "难度: %s" % def.difficulty_stars
 		data.tag_color = def.tooltip_header_color
@@ -225,15 +244,15 @@ static func build_terrain_tooltip_data(terrain_id: String, remaining_deck_count:
 	var rule_bbcode: String = def.tooltip_rule_bbcode
 	if is_sealed:
 		rule_bbcode += "\n[color=#EF4444][b]⚠️ 严禁向该行打出任何卡牌！[/b][/color]"
-	data.add_section("📜 核心放置法则", rule_bbcode, Color(0.96, 0.62, 0.04))
+	data.add_section("📜 核心放置法则", rule_bbcode, Color(0.96, 0.62, 0.04), &"accent_amber")
 	
 	# Section 2: 官方图解正例说明
-	data.add_section("💡 官方图解正例说明", def.tooltip_example, Color(0.06, 0.73, 0.51))
+	data.add_section("💡 官方图解正例说明", def.tooltip_example, Color(0.06, 0.73, 0.51), &"success")
 	
 	# Section 3: 动态卡堆轮换（如有）
 	if remaining_deck_count > 0:
 		var deck_hint: String = "备选卡堆剩余: [color=#F59E0B][b]%d 张[/b][/color] (清行后轮换)" % remaining_deck_count
-		data.add_section("🔄 动态卡堆", deck_hint, Color(0.22, 0.74, 0.97))
+		data.add_section("🔄 动态卡堆", deck_hint, Color(0.22, 0.74, 0.97), &"info")
 	
 	return data
 
@@ -279,28 +298,34 @@ static func build_recipe_tooltip_data(recipe_id: Variant, player_hand: Array = [
 		data.tag_text = "[已使用 (本局已封印)]"
 		data.tag_color = Color(0.58, 0.64, 0.72) # 灰色 #94A3B8
 		data.header_color = Color(0.58, 0.64, 0.72)
+		data.tag_color_token = &"text_secondary"
+		data.header_color_token = &"text_secondary"
 	elif can_craft:
 		data.tag_text = "[可合成]"
 		data.tag_color = Color(0.06, 0.73, 0.51) # 绿色 #10B981
 		data.header_color = Color(0.06, 0.73, 0.51)
+		data.tag_color_token = &"success"
+		data.header_color_token = &"success"
 	else:
 		data.tag_text = "[素材不足]"
 		data.tag_color = Color(0.96, 0.62, 0.04) # 橙黄色 #F59E0B
 		data.header_color = Color(0.96, 0.62, 0.04)
+		data.tag_color_token = &"warning"
+		data.header_color_token = &"warning"
 	
 	# Section 1: 配方要求与产出
 	var req_str: String = def.short_req_text if not def.short_req_text.is_empty() else def.requirement_text
 	var rew_str: String = def.short_reward_text if not def.short_reward_text.is_empty() else def.reward_text
 	var spec_bbcode: String = "材料: %s ➔ 产出: %s" % [req_str, rew_str]
-	data.add_section("💎 规约", spec_bbcode, Color(0.22, 0.74, 0.97))
+	data.add_section("💎 规约", spec_bbcode, Color(0.22, 0.74, 0.97), &"info")
 	
 	# Section 2: 当前手牌匹配度透视
 	var match_bbcode: String = match_eval["summary"]
-	data.add_section("🔍 透视", match_bbcode, data.header_color)
+	data.add_section("🔍 透视", match_bbcode, data.header_color, data.header_color_token)
 	
 	# Section 3: 素材流向警示
 	var flow_bbcode: String = "打入生命之河蓄水 (支持神鹿通配)"
-	data.add_section("⚠️ 归宿", flow_bbcode, Color(0.94, 0.27, 0.27))
+	data.add_section("⚠️ 归宿", flow_bbcode, Color(0.94, 0.27, 0.27), &"danger")
 	
 	return data
 
@@ -518,20 +543,22 @@ static func build_river_tooltip_data(river_card_count: int, rare_remaining: int)
 	data.subtitle = "波浪槽容量: 5 格 | 稀有奖赏: 万能长角神鹿 R 牌"
 	data.tag_text = "蓄水: %d / 5 张" % river_card_count
 	data.tag_color = Color(0.22, 0.74, 0.97) # #38BDF8
+	data.tag_color_token = &"info"
 	data.header_color = Color(0.01, 0.52, 0.78)
+	data.header_color_token = &"info"
 	data.icon_badge = "波浪槽 %d/5" % river_card_count
 	
 	# Section 1: 波浪槽蓄水规则
 	var river_bbcode: String = "当前蓄水: %d / 5 张 (满 5 张清空全部卡牌移入弃牌漩涡，奖 1 张 R 牌)" % river_card_count
-	data.add_section("🌊 波浪槽蓄水", river_bbcode, Color(0.22, 0.74, 0.97))
+	data.add_section("🌊 波浪槽蓄水", river_bbcode, Color(0.22, 0.74, 0.97), &"info")
 	
 	# Section 2: 稀有长角神鹿牌堆
 	var rare_bbcode: String = "剩余神鹿 R 牌: %d / 3 张 (万能通配，极值破限)" % rare_remaining
-	data.add_section("🦌 神鹿奖池", rare_bbcode, Color(0.96, 0.62, 0.04))
+	data.add_section("🦌 神鹿奖池", rare_bbcode, Color(0.96, 0.62, 0.04), &"accent_amber")
 	
 	# Section 3: 致命游戏结束牌警示
 	var fatal_bbcode: String = "⚠️ 极度致命警告: 3 张神鹿领空后暴露底层的【游戏结束牌】！此后再抽牌直接判定全队溃败！"
-	data.add_section("💀 败北深渊警告", fatal_bbcode, Color(0.94, 0.27, 0.27))
+	data.add_section("💀 败北深渊警告", fatal_bbcode, Color(0.94, 0.27, 0.27), &"danger")
 	
 	return data
 
@@ -548,13 +575,15 @@ static func build_heart_tooltip_data(current_hearts: int, max_hearts: int) -> To
 	data.tag_text = "%d / %d 颗" % [current_hearts, max_hearts]
 	data.tag_color = Color(0.94, 0.27, 0.27)
 	data.header_color = Color(0.94, 0.27, 0.27)
+	data.tag_color_token = &"danger"
+	data.header_color_token = &"danger"
 	data.icon_badge = "💖 %d" % current_hearts
 	
 	var cost_bbcode: String = "可用心心: [color=#EF4444][b]%d / %d 颗[/b][/color] | 行动 3 [b]向队友传牌[/b]每次消耗 1 颗心心" % [current_hearts, max_hearts]
-	data.add_section("💖 心心消耗", cost_bbcode, Color(0.94, 0.27, 0.27))
+	data.add_section("💖 心心消耗", cost_bbcode, Color(0.94, 0.27, 0.27), &"danger")
 	
 	var rec_bbcode: String = "洞穴第 4 回清空全满 / 骷髅【[b]亡者苏生[/b]】复原 1 颗"
-	data.add_section("🔄 恢复途径", rec_bbcode, Color(0.06, 0.73, 0.51))
+	data.add_section("🔄 恢复途径", rec_bbcode, Color(0.06, 0.73, 0.51), &"success")
 	
 	return data
 
@@ -566,6 +595,8 @@ static func build_star_tooltip_data(current_stars: int, target_stars: int, compl
 	data.tag_text = "%d / %d 星" % [current_stars, target_stars]
 	data.tag_color = Color(0.96, 0.62, 0.04)
 	data.header_color = Color(0.96, 0.62, 0.04)
+	data.tag_color_token = &"accent_amber"
+	data.header_color_token = &"accent_amber"
 	data.icon_badge = "★ %d/%d" % [current_stars, target_stars]
 	
 	var lines: Array[String] = []
@@ -601,7 +632,7 @@ static func build_star_tooltip_data(current_stars: int, target_stars: int, compl
 	else:
 		lines.append("[color=#94A3B8]○ 星 6: 供奉 3 张 A 组能力卡[/color]")
 		
-	data.add_section("🌟 夺星途径", "\n".join(lines), Color(0.96, 0.62, 0.04))
+	data.add_section("🌟 夺星途径", "\n".join(lines), Color(0.96, 0.62, 0.04), &"accent_amber")
 	return data
 
 ## 构建第 4 回封印专属奖励 Tips
@@ -609,32 +640,36 @@ static func build_tier4_reward_tooltip_data(row_index: int) -> TooltipData:
 	var data: TooltipData = TooltipData.new()
 	data.title = "【第 4 回封印专属奖励】"
 	data.header_color = Color(0.96, 0.62, 0.04)
+	data.header_color_token = &"accent_amber"
 	
 	match row_index:
 		0: # FieldState.ROW_MOUNTAIN
 			data.subtitle = "上层行 (山脉) 累计清空 4 次奖励"
 			data.tag_text = "奖励: 营地场地卡"
 			data.tag_color = Color(0.47, 0.21, 0.06)
+			data.tag_color_token = &"warning"
 			data.icon_badge = "营地卡"
 			var r_bbcode: String = "专属奖励: 获得【营地】卡替换中层洞穴行，石门永久降下封锁"
-			data.add_section("📜 封印奖励规约", r_bbcode, Color(0.96, 0.62, 0.04))
+			data.add_section("📜 封印奖励规约", r_bbcode, Color(0.96, 0.62, 0.04), &"accent_amber")
 		1: # FieldState.ROW_CAVE
 			data.subtitle = "中层行 (洞穴) 累计清空 4 次奖励"
 			data.tag_text = "奖励: 全满心心"
 			data.tag_color = Color(0.94, 0.27, 0.27)
+			data.tag_color_token = &"danger"
 			data.icon_badge = "全满心心"
 			var r_bbcode: String = "专属奖励: 触发【全满心心】恢复所有已消耗心心，石门永久降下封锁"
-			data.add_section("📜 封印奖励规约", r_bbcode, Color(0.94, 0.27, 0.27))
+			data.add_section("📜 封印奖励规约", r_bbcode, Color(0.94, 0.27, 0.27), &"danger")
 		2: # FieldState.ROW_CAMP
 			data.subtitle = "下层行 (营地) 累计清空 4 次奖励"
 			data.tag_text = "奖励: ★ 黄金星 5"
 			data.tag_color = Color(0.96, 0.62, 0.04)
+			data.tag_color_token = &"accent_amber"
 			data.icon_badge = "★ 星 5"
 			var r_bbcode: String = "专属奖励: 直接斩获第 5 颗黄金星星 (★ 星 5)，石门永久降下封锁"
-			data.add_section("📜 封印奖励规约", r_bbcode, Color(0.96, 0.62, 0.04))
+			data.add_section("📜 封印奖励规约", r_bbcode, Color(0.96, 0.62, 0.04), &"accent_amber")
 		_:
 			data.subtitle = "未知行封印奖励"
 			data.tag_text = "未定义"
-			data.add_section("提示", "未定义的行索引封印奖励。")
+			data.add_section("提示", "未定义的行索引封印奖励。", Color(0.96, 0.62, 0.04), &"text_secondary")
 	
 	return data

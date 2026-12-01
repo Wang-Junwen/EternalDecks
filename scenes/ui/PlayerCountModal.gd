@@ -67,15 +67,22 @@ func _ensure_nodes() -> void:
 
 func _init_styles() -> void:
 	_ensure_nodes()
+	var backdrop := get_node_or_null("DimBackdrop") as ColorRect
+	if backdrop:
+		backdrop.color = ThemeStyles.COLOR_SURFACE_OVERLAY
 	if panel:
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(0.10, 0.11, 0.14, 0.98)
-		sb.border_color = ThemeStyles.COLOR_GOLD_ACCENT
-		sb.set_border_width_all(2)
-		sb.set_corner_radius_all(12)
-		sb.shadow_color = Color(0, 0, 0, 0.7)
+		var sb := ThemeStyles.make_flat_style(
+			ThemeStyles.COLOR_SURFACE_OBSIDIAN,
+			ThemeStyles.COLOR_GOLD_ACCENT,
+			ThemeStyles.RADIUS_XL,
+			2
+		)
+		sb.shadow_color = ThemeStyles.COLOR_SHADOW_PANEL
 		sb.shadow_size = 18
 		panel.add_theme_stylebox_override("panel", sb)
+	if title_label:
+		title_label.add_theme_color_override("font_color", ThemeStyles.COLOR_ACCENT_AMBER)
+		title_label.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_HEADING)
 	
 	if card_2p_btn:
 		ThemeStyles.apply_button_theme(card_2p_btn)

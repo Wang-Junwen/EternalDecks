@@ -20,7 +20,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 0
-color = Color(0, 0, 0, 0.7)
+color = Color(0.03, 0.04, 0.06, 0.82)
 
 [node name="CenterContainer" type="CenterContainer" parent="."]
 layout_mode = 1
@@ -57,9 +57,8 @@ alignment = 1
 
 [node name="TitleLabel" type="Label" parent="CenterContainer/Panel/Margin/VBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.83, 0.69, 0.22, 1)
-theme_override_font_sizes/font_size = 22
-text = "⏸ 战 局 暂 停"
+theme_type_variation = &"LabelTitle"
+text = "UI_DIALOG_PAUSE_TITLE"
 horizontal_alignment = 1
 
 [node name="HSeparator" type="HSeparator" parent="CenterContainer/Panel/Margin/VBox"]
@@ -69,17 +68,16 @@ mouse_filter = 2
 [node name="ResumeButton" type="Button" parent="CenterContainer/Panel/Margin/VBox"]
 custom_minimum_size = Vector2(0, 42)
 layout_mode = 2
-theme_override_font_sizes/font_size = 15
-text = "▶ 继续游戏 (RESUME)"
+theme_type_variation = &"ButtonPrimary"
+text = "UI_DIALOG_PAUSE_RESUME"
 
 [node name="RestartButton" type="Button" parent="CenterContainer/Panel/Margin/VBox"]
 custom_minimum_size = Vector2(0, 42)
 layout_mode = 2
-theme_override_font_sizes/font_size = 15
-text = "🔄 重新开始本局"
+text = "UI_DIALOG_PAUSE_RESTART"
 
 [node name="ExitButton" type="Button" parent="CenterContainer/Panel/Margin/VBox"]
 custom_minimum_size = Vector2(0, 42)
 layout_mode = 2
-theme_override_font_sizes/font_size = 15
-text = "🚪 放弃并返回关卡选择"
+theme_type_variation = &"ButtonDanger"
+text = "UI_DIALOG_PAUSE_STAGE_SELECT"

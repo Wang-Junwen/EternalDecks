@@ -2,11 +2,13 @@
 class_name AbilityCardView
 extends Control
 
+const LocalizationKeys = preload("res://scripts/presentation/LocalizationKeys.gd")
+
 signal card_clicked(card_view: AbilityCardView)
 
 @export var card_instance_id: int = 0
-@export var ability_title: String = "稀有能力"
-@export var ability_desc: String = "打出时产生强力共鸣效果。"
+@export var ability_title: String = ""
+@export var ability_desc: String = ""
 @export var ability_symbol: String = "✦"
 
 var is_selected: bool = false
@@ -16,67 +18,67 @@ var hover_tween: Tween
 var suppress_aura_glow: bool = false
 var is_stacked_bottom: bool = false
 
-## 全量永恒者能力卡及兼容条目静态展示配置表
+## 全量永恒者能力卡及兼容条目静态展示配置表（使用本地化键）
 const ABILITY_DISPLAY_CONFIG: Dictionary = {
 	&"ABILITY_PHOENIX": {
-		"title": "不死火鸟之羽",
+		"title_key": LocalizationKeys.UI_ABILITY_PHOENIX_TITLE,
 		"symbol": "🔥",
-		"desc": "在关卡 A 打出至关卡区，集齐 3 张 A 组能力卡立即获 1 星（非关卡 A 打入弃牌区获 1 星）。"
+		"desc_key": LocalizationKeys.UI_ABILITY_PHOENIX_DESC
 	},
 	&"ABILITY_MERMAID": {
-		"title": "海妖潮汐之泪",
+		"title_key": LocalizationKeys.UI_ABILITY_MERMAID_TITLE,
 		"symbol": "🧜",
-		"desc": "在关卡 A 打出至关卡区，集齐 3 张 A 组能力卡立即获 1 星（非关卡 A 打入弃牌区获 1 星）。"
+		"desc_key": LocalizationKeys.UI_ABILITY_MERMAID_DESC
 	},
 	&"ABILITY_KING": {
-		"title": "先王统御王权",
+		"title_key": LocalizationKeys.UI_ABILITY_KING_TITLE,
 		"symbol": "👑",
-		"desc": "在关卡 A 打出至关卡区，集齐 3 张 A 组能力卡立即获 1 星（非关卡 A 打入弃牌区获 1 星）。"
+		"desc_key": LocalizationKeys.UI_ABILITY_KING_DESC
 	},
 	&"ABILITY_FAIRY": {
-		"title": "妖精幻境之尘",
+		"title_key": LocalizationKeys.UI_ABILITY_FAIRY_TITLE,
 		"symbol": "🧚",
-		"desc": "在关卡 A 打出至关卡区，集齐 3 张 A 组能力卡立即获 1 星（非关卡 A 打入弃牌区获 1 星）。"
+		"desc_key": LocalizationKeys.UI_ABILITY_FAIRY_DESC
 	},
 	&"ABILITY_GHOST": {
-		"title": "摄魂洞察",
+		"title_key": LocalizationKeys.UI_ABILITY_GHOST_TITLE,
 		"symbol": "👻",
-		"desc": "揭示所有玩家手牌并允许讨论；单人模式下每个魔像从各自牌库免费抽 1 张牌。"
+		"desc_key": LocalizationKeys.UI_ABILITY_GHOST_DESC
 	},
 	&"ABILITY_SKELETON": {
-		"title": "亡者复苏之骨",
+		"title_key": LocalizationKeys.UI_ABILITY_SKELETON_TITLE,
 		"symbol": "💀",
-		"desc": "恢复 1 个已消耗的心心（将 1 个消耗的心心恢复为可用状态）。"
+		"desc_key": LocalizationKeys.UI_ABILITY_SKELETON_DESC
 	},
 	&"ABILITY_WITCH": {
-		"title": "炼金秘药之釜",
+		"title_key": LocalizationKeys.UI_ABILITY_WITCH_TITLE,
 		"symbol": "🧙",
-		"desc": "不使用任何手牌，免费合成任意 1 个宝石并供奉解咒（配方 8 除外）。"
+		"desc_key": LocalizationKeys.UI_ABILITY_WITCH_DESC
 	},
 	&"ABILITY_MEDUSA": {
-		"title": "石化之眸",
+		"title_key": LocalizationKeys.UI_ABILITY_MEDUSA_TITLE,
 		"symbol": "🐍",
-		"desc": "从弃牌旋涡中将任意 1 张稀有卡 (R 牌) 放回生命之河奖励区。"
+		"desc_key": LocalizationKeys.UI_ABILITY_MEDUSA_DESC
 	},
 	&"ABILITY_MINOTAUR": {
-		"title": "蛮牛撼地置换",
+		"title_key": LocalizationKeys.UI_ABILITY_MINOTAUR_TITLE,
 		"symbol": "🐂",
-		"desc": "将此卡与场上任意已有数字卡置换，原卡回手，米诺陶留场视为万能神鹿 R 牌（禁换营地卡）。"
+		"desc_key": LocalizationKeys.UI_ABILITY_MINOTAUR_DESC
 	},
 	&"ABILITY_KRAKEN": {
-		"title": "深渊巨触捞取",
+		"title_key": LocalizationKeys.UI_ABILITY_KRAKEN_TITLE,
 		"symbol": "🐙",
-		"desc": "从生命之河中将任意 2 张卡牌拿入手牌。"
+		"desc_key": LocalizationKeys.UI_ABILITY_KRAKEN_DESC
 	},
 	&"ABILITY_MUMMY": {
-		"title": "法老亡魂引渡",
+		"title_key": LocalizationKeys.UI_ABILITY_MUMMY_TITLE,
 		"symbol": "🧟",
-		"desc": "从任意玩家牌库连续抽取 3 张卡牌加入当前手牌。"
+		"desc_key": LocalizationKeys.UI_ABILITY_MUMMY_DESC
 	},
 	&"ABILITY_REFRESH_HEART": {
-		"title": "涌潮之泉",
+		"title_key": LocalizationKeys.UI_ABILITY_REFRESH_HEART_TITLE,
 		"symbol": "♥",
-		"desc": "打出时恢复 1 颗已消耗的心心"
+		"desc_key": LocalizationKeys.UI_ABILITY_REFRESH_HEART_DESC
 	}
 }
 
@@ -86,6 +88,10 @@ const ABILITY_DISPLAY_CONFIG: Dictionary = {
 @onready var desc_label: Label = $Margin/Content/DescBox/DescLabel
 
 func _ready() -> void:
+	if ability_title == "":
+		ability_title = tr(LocalizationKeys.UI_CARD_ABILITY_DEFAULT_TITLE)
+	if ability_desc == "":
+		ability_desc = tr(LocalizationKeys.UI_CARD_ABILITY_DEFAULT_DESC)
 	if custom_minimum_size == Vector2.ZERO:
 		custom_minimum_size = ThemeStyles.CARD_SIZE_NORMAL
 	if size == Vector2.ZERO:
@@ -96,6 +102,13 @@ func _ready() -> void:
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	else:
 		mouse_default_cursor_shape = Control.CURSOR_ARROW
+
+	if title_label:
+		title_label.add_theme_color_override("font_color", ThemeStyles.COLOR_SUIT_PURPLE)
+	if icon_label:
+		icon_label.add_theme_color_override("font_color", ThemeStyles.COLOR_GOLD_ACCENT)
+	if desc_label:
+		desc_label.add_theme_color_override("font_color", ThemeStyles.COLOR_INK_SOFT)
 	
 	mouse_entered.connect(_on_mouse_entered)
 	mouse_exited.connect(_on_mouse_exited)
@@ -112,17 +125,17 @@ func setup_from_instance(card: CardInstance) -> void:
 
 	if ABILITY_DISPLAY_CONFIG.has(norm_id):
 		var cfg: Dictionary = ABILITY_DISPLAY_CONFIG[norm_id]
-		ability_title = cfg["title"]
+		ability_title = tr(cfg["title_key"])
 		ability_symbol = cfg["symbol"]
-		ability_desc = def.description if def.description != "" else cfg["desc"]
+		ability_desc = def.description if def.description != "" else tr(cfg["desc_key"])
 	elif def.card_type == CardDefinition.CardType.DUAL_COLOR:
-		ability_title = "双生辉映"
+		ability_title = tr(LocalizationKeys.UI_CARD_DUAL_ABILITY_TITLE)
 		ability_symbol = "▲◆"
-		ability_desc = def.description if def.description != "" else ("数值 %d 的红蓝双色共鸣牌" % def.number_value)
+		ability_desc = def.description if def.description != "" else (tr(LocalizationKeys.UI_CARD_DUAL_ABILITY_DESC_FMT) % def.number_value)
 	else:
-		ability_title = "秘技卡"
+		ability_title = tr(LocalizationKeys.UI_CARD_SECRET_TITLE)
 		ability_symbol = "★"
-		ability_desc = def.description if def.description != "" else "稀有奥术加护"
+		ability_desc = def.description if def.description != "" else tr(LocalizationKeys.UI_CARD_SECRET_DESC)
 		
 	_update_view()
 
@@ -158,8 +171,8 @@ func _get_drag_data(_at_position: Vector2) -> Variant:
 	
 	var preview_panel := Panel.new()
 	preview_panel.size = size
-	var sb := ThemeStyles.create_card_base_style(Color("#f5f0e6"), ThemeStyles.COLOR_GOLD_ACCENT, 6)
-	sb.shadow_color = Color(0, 0, 0, 0.45)
+	var sb := ThemeStyles.create_card_base_style(ThemeStyles.COLOR_PAPER_WARM, ThemeStyles.COLOR_GOLD_ACCENT, ThemeStyles.RADIUS_MD)
+	sb.shadow_color = ThemeStyles.COLOR_SHADOW_CARD_STRONG
 	sb.shadow_size = 12
 	preview_panel.add_theme_stylebox_override("panel", sb)
 	preview.add_child(preview_panel)
@@ -167,7 +180,7 @@ func _get_drag_data(_at_position: Vector2) -> Variant:
 	var title_lbl := Label.new()
 	title_lbl.text = "%s %s" % [ability_symbol, ability_title]
 	title_lbl.add_theme_color_override("font_color", ThemeStyles.COLOR_GOLD_ACCENT)
-	title_lbl.add_theme_font_size_override("font_size", 14)
+	title_lbl.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_BODY)
 	title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	title_lbl.size = size
@@ -190,10 +203,12 @@ func _get_drag_data(_at_position: Vector2) -> Variant:
 func _update_view() -> void:
 	if not is_inside_tree() or bg_panel == null:
 		return
-	title_label.text = ability_title
+	var resolved_title := ability_title if ability_title != "" else tr(LocalizationKeys.UI_CARD_ABILITY_DEFAULT_TITLE)
+	var resolved_desc := ability_desc if ability_desc != "" else tr(LocalizationKeys.UI_CARD_ABILITY_DEFAULT_DESC)
+	title_label.text = resolved_title
 	icon_label.text = ability_symbol
-	desc_label.text = ability_desc
-	tooltip_text = "【%s】\n%s" % [ability_title, ability_desc]
+	desc_label.text = resolved_desc
+	tooltip_text = tr(LocalizationKeys.UI_CARD_ABILITY_TOOLTIP_FMT) % [resolved_title, resolved_desc]
 	_update_style()
 
 func _update_style() -> void:
@@ -206,18 +221,17 @@ func _update_style() -> void:
 		border_width = 3
 		
 	# 浅金紫调纸底
-	var paper_color := Color("#f5f0e6")
-	var sb := ThemeStyles.create_card_base_style(paper_color, border_color, 6)
+	var sb := ThemeStyles.create_card_base_style(ThemeStyles.COLOR_PAPER_WARM, border_color, ThemeStyles.RADIUS_MD)
 	sb.set_border_width_all(border_width)
 	if is_selected:
-		sb.shadow_color = Color(1.0, 0.82, 0.4, 0.7)
+		sb.shadow_color = ThemeStyles.COLOR_ABILITY_SELECT_SHADOW
 		sb.shadow_size = 8
 	elif suppress_aura_glow and is_stacked_bottom:
 		sb.shadow_size = 0
-		sb.shadow_color = Color(0, 0, 0, 0)
+		sb.shadow_color = ThemeStyles.COLOR_TRANSPARENT
 		sb.set_expand_margin_all(0)
 	elif suppress_aura_glow:
-		sb.shadow_color = Color(0, 0, 0, 0.45)
+		sb.shadow_color = ThemeStyles.COLOR_SHADOW_CARD_STRONG
 		sb.shadow_size = 2
 		sb.shadow_offset = Vector2(0, 2)
 		sb.set_expand_margin_all(0)

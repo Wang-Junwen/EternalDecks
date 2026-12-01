@@ -250,11 +250,11 @@ func _update_mode_display() -> void:
 	if mode_label:
 		if current_run_config != null:
 			if current_run_config.game_mode == StageRunConfig.GameMode.MULTIPLAYER_PASS_PLAY:
-				mode_label.text = "👥 本地多人 (%d人局)" % current_run_config.player_count
+				mode_label.text = tr(LocalizationKeys.UI_STAGE_MODE_MULTI_FMT) % current_run_config.player_count
 			else:
-				mode_label.text = "🔮 单人探索 (3魔像)"
+				mode_label.text = tr(LocalizationKeys.UI_STAGE_MODE_SOLO_TAG)
 		else:
-			mode_label.text = "⚔ 标准战役"
+			mode_label.text = tr(LocalizationKeys.UI_STAGE_MODE_DEFAULT)
 
 ## 构建全量 Stage A ~ Stage F 展台卡片
 func _build_stage_cards() -> void:
@@ -335,8 +335,8 @@ func _update_briefing(stage_id: String) -> void:
 	var is_unlocked := _is_stage_unlocked_compat(stage_id)
 	
 	if briefing_label:
-		var target_desc = "夺取 %d 颗黄金星星" % meta.get("target_stars", 4) if stage_id == "STAGE_A" else "收集 4 把钥匙"
-		briefing_label.text = "【%s - %s】\n%s\n• 核心目标: %s | 阶梯难度: %s" % [
+		var target_desc: String = (tr(LocalizationKeys.UI_STAGE_TARGET_STARS_FMT) % meta.get("target_stars", 4)) if stage_id == "STAGE_A" else tr(LocalizationKeys.UI_STAGE_TARGET_KEYS)
+		briefing_label.text = tr(LocalizationKeys.UI_STAGE_BRIEFING_BAR_FMT) % [
 			stage_id,
 			meta.get("title", stage_id),
 			meta.get("description", ""),
@@ -345,7 +345,7 @@ func _update_briefing(stage_id: String) -> void:
 		]
 	if start_btn:
 		start_btn.disabled = not is_unlocked
-		start_btn.text = "⚔ 立即出征 (START)" if is_unlocked else "🔒 关卡封印中"
+		start_btn.text = tr(LocalizationKeys.UI_STAGE_START_EXPEDITION) if is_unlocked else tr(LocalizationKeys.UI_STAGE_LOCKED_BTN)
 
 ## 兼容性：打开战备详情检视浮层
 func open_stage_details(stage_id: String) -> void:

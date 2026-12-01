@@ -6,16 +6,16 @@ extends Control
 signal embark_requested(config: StageRunConfig)
 signal closed()
 
-const COLOR_PANEL_BG := Color("#131D31")
-const COLOR_PANEL_BORDER := Color("#2A3A5A")
-const COLOR_GOLD_ACCENT := Color("#F59E0B")
-const COLOR_CYAN_FOCUS := Color("#38BDF8")
-const COLOR_MUTED_TEXT := Color("#94A3B8")
+const COLOR_PANEL_BG := ThemeStyles.COLOR_SURFACE_DEEP
+const COLOR_PANEL_BORDER := ThemeStyles.COLOR_BORDER_MUTED
+const COLOR_GOLD_ACCENT := ThemeStyles.COLOR_ACCENT_AMBER
+const COLOR_CYAN_FOCUS := ThemeStyles.COLOR_STATUS_INFO
+const COLOR_MUTED_TEXT := ThemeStyles.COLOR_TEXT_SECONDARY
 
-const COLOR_DIFF_NOVICE := Color("#10B981")   # 翠绿
-const COLOR_DIFF_STANDARD := Color("#38BDF8") # 天蓝
-const COLOR_DIFF_VETERAN := Color("#F59E0B")  # 流金
-const COLOR_DIFF_EXPERT := Color("#EF4444")   # 赤红
+const COLOR_DIFF_NOVICE := ThemeStyles.COLOR_STATUS_SUCCESS   # 翠绿
+const COLOR_DIFF_STANDARD := ThemeStyles.COLOR_STATUS_INFO    # 天蓝
+const COLOR_DIFF_VETERAN := ThemeStyles.COLOR_ACCENT_AMBER    # 流金
+const COLOR_DIFF_EXPERT := ThemeStyles.COLOR_STATUS_DANGER    # 赤红
 
 @export var current_stage_id: String = "STAGE_A"
 @export var selected_difficulty: StageRunConfig.Difficulty = StageRunConfig.Difficulty.NOVICE
@@ -134,27 +134,27 @@ func _populate_stage_intel(stage_id: String) -> void:
 	var stage_def: StageDefinition = StageDatabase.get_stage(stage_id)
 	var info: Dictionary = stage_def.to_briefing_dict() if stage_def != null else {
 		"title": stage_id,
-		"lore": "神秘的未勘探战役领域。",
-		"objective": "达成关卡指定目标以获胜",
-		"eternals": "未知永恒者阵营",
-		"mechanics": "标准战场规则"
+		"lore": tr(LocalizationKeys.UI_STAGE_BRIEFING_FALLBACK_LORE),
+		"objective": tr(LocalizationKeys.UI_STAGE_BRIEFING_FALLBACK_OBJ),
+		"eternals": tr(LocalizationKeys.UI_STAGE_BRIEFING_FALLBACK_ETERNALS),
+		"mechanics": tr(LocalizationKeys.UI_STAGE_BRIEFING_FALLBACK_MECH)
 	}
 	
 	if stage_title_label:
-		stage_title_label.text = "⚔ 关卡战备与出征指挥台 - 【%s: %s】" % [stage_id, info.get("title", "")]
+		stage_title_label.text = tr(LocalizationKeys.UI_STAGE_BRIEFING_TITLE_FMT) % [stage_id, info.get("title", "")]
 	if bg_lore_label:
-		bg_lore_label.text = "【世界观背景】\n%s" % info.get("lore", "")
+		bg_lore_label.text = tr(LocalizationKeys.UI_STAGE_BRIEFING_LORE_FMT) % info.get("lore", "")
 	if objective_label:
-		objective_label.text = "【核心获胜条件】\n%s" % info.get("objective", "")
+		objective_label.text = tr(LocalizationKeys.UI_STAGE_BRIEFING_OBJ_FMT) % info.get("objective", "")
 	
 	# Stage A 特有：6 大夺星途径精炼清单展示
 	if ways_to_star_panel:
 		ways_to_star_panel.visible = (stage_id == "STAGE_A")
 		
 	if eternals_label:
-		eternals_label.text = "【登场永恒者阵营 (Eternals)】\n%s" % info.get("eternals", "")
+		eternals_label.text = tr(LocalizationKeys.UI_STAGE_BRIEFING_ETERNALS_FMT) % info.get("eternals", "")
 	if mechanics_label:
-		mechanics_label.text = "【核心战场地形与机制】\n%s" % info.get("mechanics", "")
+		mechanics_label.text = tr(LocalizationKeys.UI_STAGE_BRIEFING_MECHANICS_FMT) % info.get("mechanics", "")
 
 ## 选中指定难度并动态更新战备参数摘要
 func select_difficulty(diff: StageRunConfig.Difficulty) -> void:
@@ -171,19 +171,17 @@ func select_difficulty(diff: StageRunConfig.Difficulty) -> void:
 
 func _update_diff_card_style(btn: Button, is_selected: bool, diff: StageRunConfig.Difficulty) -> void:
 	var accent_color: Color = _get_difficulty_color(diff)
-	var sb := StyleBoxFlat.new()
-	sb.set_corner_radius_all(8)
-	sb.set_border_width_all(2 if is_selected else 1)
-	
+	var sb := ThemeStyles.make_flat_style(
+		ThemeStyles.COLOR_BTN_BG_HOVER if is_selected else ThemeStyles.COLOR_BTN_BG,
+		accent_color if is_selected else ThemeStyles.COLOR_BORDER_SUBTLE,
+		ThemeStyles.RADIUS_LG,
+		2 if is_selected else 1
+	)
 	if is_selected:
-		sb.bg_color = Color(0.12, 0.16, 0.24, 0.95)
-		sb.border_color = accent_color
-		sb.shadow_color = Color(accent_color.r, accent_color.g, accent_color.b, 0.35)
+		sb.shadow_color = Color(accent_color, 0.35)
 		sb.shadow_size = 8
 	else:
-		sb.bg_color = Color(0.08, 0.10, 0.14, 0.8)
-		sb.border_color = Color(0.25, 0.28, 0.35, 0.5)
-		sb.shadow_color = Color(0, 0, 0, 0.3)
+		sb.shadow_color = ThemeStyles.COLOR_SHADOW_PANEL
 		sb.shadow_size = 3
 		
 	sb.content_margin_left = 14
@@ -218,20 +216,15 @@ func _update_readiness_summary() -> void:
 	test_cfg.difficulty = selected_difficulty
 	test_cfg.recalculate_parameters()
 	
-	var mode_str := "🔮 单人探索 (3魔像)" if test_cfg.game_mode == StageRunConfig.GameMode.SOLO_GOLEMS else "👥 本地多人 (%d人局)" % test_cfg.player_count
-	var r_str := "全额 3 张万能神鹿 (高容错)" if test_cfg.has_r_cards_pool else "已彻底剔除 (替换为紫色星星卡，极限试炼)"
-	var terrain_str := "全场三行静态地形"
+	var mode_str := tr(LocalizationKeys.UI_STAGE_MODE_SOLO_TAG) if test_cfg.game_mode == StageRunConfig.GameMode.SOLO_GOLEMS else (tr(LocalizationKeys.UI_STAGE_MODE_MULTI_FMT) % test_cfg.player_count)
+	var r_str := tr(LocalizationKeys.UI_STAGE_BRIEFING_R_FULL) if test_cfg.has_r_cards_pool else tr(LocalizationKeys.UI_STAGE_BRIEFING_R_NONE)
+	var terrain_str := tr(LocalizationKeys.UI_STAGE_BRIEFING_TERRAIN_STATIC)
 	if test_cfg.dynamic_terrain_middle and test_cfg.dynamic_terrain_bottom:
-		terrain_str = "中层 + 下层 双动态场地卡堆轮换"
+		terrain_str = tr(LocalizationKeys.UI_STAGE_BRIEFING_TERRAIN_DUAL_DYN)
 	elif test_cfg.dynamic_terrain_bottom:
-		terrain_str = "中层固定洞穴 / 下层动态场地卡堆轮换"
+		terrain_str = tr(LocalizationKeys.UI_STAGE_BRIEFING_TERRAIN_BOT_DYN)
 		
-	readiness_summary_label.text = """【出征战备参数动态摘要】
-• 出征模式: %s
-• 初始生命: %d 颗心心代币 (上限 %d 颗)
-• 宝石工坊: 初始储备 %d 颗神圣宝石
-• 河流 R 牌池: %s
-• 战场地形: %s""" % [
+	readiness_summary_label.text = tr(LocalizationKeys.UI_STAGE_BRIEFING_SUMMARY_FMT) % [
 		mode_str,
 		test_cfg.initial_hearts,
 		test_cfg.max_hearts,

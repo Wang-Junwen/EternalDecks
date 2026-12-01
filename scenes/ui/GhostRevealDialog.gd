@@ -36,7 +36,7 @@ func _build_ui() -> void:
 	backdrop = ColorRect.new()
 	backdrop.name = "Backdrop"
 	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
-	backdrop.color = Color(0.03, 0.03, 0.06, 0.82)
+	backdrop.color = ThemeStyles.COLOR_SURFACE_OVERLAY
 	backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(backdrop)
 
@@ -51,12 +51,13 @@ func _build_ui() -> void:
 	panel.custom_minimum_size = Vector2(820, 560)
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.08, 0.07, 0.13, 0.98) # 深邃秘境紫黑
-	sb.border_color = Color(0.68, 0.52, 0.96, 0.95) # 幽灵秘境紫金边框
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(12)
-	sb.shadow_color = Color(0.38, 0.18, 0.68, 0.45)
+	var sb := ThemeStyles.make_flat_style(
+		ThemeStyles.COLOR_SURFACE_OBSIDIAN,
+		ThemeStyles.COLOR_GROUP_B,
+		ThemeStyles.RADIUS_XL,
+		2
+	)
+	sb.shadow_color = Color(ThemeStyles.COLOR_GROUP_B, 0.45)
 	sb.shadow_size = 20
 	panel.add_theme_stylebox_override("panel", sb)
 	center.add_child(panel)
@@ -75,19 +76,19 @@ func _build_ui() -> void:
 	# 顶部标题与说明
 	title_label = Label.new()
 	title_label.name = "TitleLabel"
-	title_label.text = "👻 幽灵·摄魂洞察 — 全员手牌公开讨论"
+	title_label.text = tr(LocalizationKeys.UI_DIALOG_GHOST_TITLE)
 	title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title_label.add_theme_font_size_override("font_size", 18)
-	title_label.add_theme_color_override("font_color", Color(0.95, 0.85, 0.52))
+	title_label.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_TITLE)
+	title_label.add_theme_color_override("font_color", ThemeStyles.COLOR_GOLD_ACCENT)
 	vbox.add_child(title_label)
 
 	subtitle_label = Label.new()
 	subtitle_label.name = "SubtitleLabel"
-	subtitle_label.text = "全员手牌已揭示！请队友们围观讨论后续战术，讨论完毕后点击下方按钮归还手牌并结束本回合。"
+	subtitle_label.text = tr(LocalizationKeys.UI_DIALOG_GHOST_SUBTITLE)
 	subtitle_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	subtitle_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	subtitle_label.add_theme_font_size_override("font_size", 12)
-	subtitle_label.add_theme_color_override("font_color", Color(0.78, 0.82, 0.92))
+	subtitle_label.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_CAPTION)
+	subtitle_label.add_theme_color_override("font_color", ThemeStyles.COLOR_TEXT_SECONDARY)
 	vbox.add_child(subtitle_label)
 
 	var sep := HSeparator.new()
@@ -115,9 +116,9 @@ func _build_ui() -> void:
 
 	finish_btn = Button.new()
 	finish_btn.name = "FinishDiscussionButton"
-	finish_btn.text = "讨论完毕，归还手牌并结束回合"
+	finish_btn.text = tr(LocalizationKeys.UI_DIALOG_GHOST_CONFIRM)
 	finish_btn.custom_minimum_size = Vector2(320, 42)
-	finish_btn.add_theme_font_size_override("font_size", 14)
+	finish_btn.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_BODY)
 	ThemeStyles.apply_button_theme(finish_btn)
 	finish_btn.pressed.connect(_on_finish_btn_pressed)
 	footer.add_child(finish_btn)
@@ -173,11 +174,12 @@ func _create_seat_hand_section(st: GameState, p: PlayerState) -> PanelContainer:
 	section.name = "SeatSection_%d" % p.seat_id
 	section.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.14, 0.13, 0.21, 0.92) if is_caster else Color(0.11, 0.12, 0.17, 0.88)
-	sb.border_color = Color(0.95, 0.82, 0.42, 0.85) if is_caster else Color(0.35, 0.38, 0.50, 0.65)
-	sb.set_border_width_all(2 if is_caster else 1)
-	sb.set_corner_radius_all(8)
+	var sb := ThemeStyles.make_flat_style(
+		ThemeStyles.COLOR_SURFACE_DEEP if is_caster else ThemeStyles.COLOR_TABLE_PANEL,
+		ThemeStyles.COLOR_GOLD_ACCENT if is_caster else ThemeStyles.COLOR_BORDER_SUBTLE,
+		ThemeStyles.RADIUS_LG,
+		2 if is_caster else 1
+	)
 	section.add_theme_stylebox_override("panel", sb)
 
 	var margin := MarginContainer.new()
@@ -193,10 +195,10 @@ func _create_seat_hand_section(st: GameState, p: PlayerState) -> PanelContainer:
 
 	var header := Label.new()
 	header.name = "SeatHeader"
-	var role_tag := " 【当前行动】" if is_caster else ""
-	header.text = "%s%s  —  当前手牌: %d 张  |  牌库余牌: %d 张" % [p.seat_name, role_tag, p.hand.size(), p.draw_pile.size()]
-	header.add_theme_font_size_override("font_size", 12)
-	header.add_theme_color_override("font_color", Color(0.98, 0.86, 0.48) if is_caster else Color(0.84, 0.88, 0.96))
+	var role_tag := tr(LocalizationKeys.UI_DIALOG_GHOST_ACTIVE_TAG) if is_caster else ""
+	header.text = tr(LocalizationKeys.UI_DIALOG_GHOST_SEAT_FMT) % [p.seat_name, role_tag, p.hand.size(), p.draw_pile.size()]
+	header.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_CAPTION)
+	header.add_theme_color_override("font_color", ThemeStyles.COLOR_GOLD_ACCENT if is_caster else ThemeStyles.COLOR_LIGHT_TEXT)
 	vb.add_child(header)
 
 	var cards_row := HBoxContainer.new()
@@ -208,9 +210,9 @@ func _create_seat_hand_section(st: GameState, p: PlayerState) -> PanelContainer:
 	if p.hand.is_empty():
 		var empty_lbl := Label.new()
 		empty_lbl.name = "EmptyHandLabel"
-		empty_lbl.text = "（当前无手牌）"
-		empty_lbl.add_theme_font_size_override("font_size", 12)
-		empty_lbl.add_theme_color_override("font_color", Color(0.55, 0.58, 0.66))
+		empty_lbl.text = tr(LocalizationKeys.UI_DIALOG_GHOST_EMPTY_HAND)
+		empty_lbl.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_CAPTION)
+		empty_lbl.add_theme_color_override("font_color", ThemeStyles.COLOR_TEXT_MUTED)
 		cards_row.add_child(empty_lbl)
 	else:
 		for cid in p.hand:

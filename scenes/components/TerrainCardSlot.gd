@@ -5,6 +5,7 @@ class_name TerrainCardSlot
 extends Label
 
 const TooltipData = preload("res://scripts/core/models/TooltipData.gd")
+const LocalizationKeys = preload("res://scripts/presentation/LocalizationKeys.gd")
 
 signal inspect_requested(data: TooltipData)
 signal inspect_canceled()
@@ -50,7 +51,7 @@ func _build_ui_if_needed() -> void:
 		return
 
 	mouse_filter = Control.MOUSE_FILTER_PASS
-	add_theme_color_override("font_color", Color(1, 1, 1, 0)) # 将自身的背景文字设为透明，视觉完全由子卡面渲染
+	add_theme_color_override("font_color", ThemeStyles.COLOR_TRANSPARENT) # 将自身的背景文字设为透明，视觉完全由子卡面渲染
 
 	# 1. 卡背叠放厚度阴影渲染层 (自绘)
 	stack_shadows = Control.new()
@@ -83,17 +84,17 @@ func _build_ui_if_needed() -> void:
 
 	terrain_title = Label.new()
 	terrain_title.name = "TerrainTitle"
-	terrain_title.text = "山脉"
+	terrain_title.text = tr(LocalizationKeys.UI_TERRAIN_DEFAULT_NAME)
 	terrain_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	terrain_title.add_theme_font_size_override("font_size", 13)
+	terrain_title.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_BODY)
 	vbox.add_child(terrain_title)
 
 	difficulty_stars = Label.new()
 	difficulty_stars.name = "DifficultyStars"
 	difficulty_stars.text = "✦✦✦"
 	difficulty_stars.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	difficulty_stars.add_theme_font_size_override("font_size", 10)
-	difficulty_stars.add_theme_color_override("font_color", Color(0.96, 0.62, 0.04))
+	difficulty_stars.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_MICRO)
+	difficulty_stars.add_theme_color_override("font_color", ThemeStyles.COLOR_ACCENT_AMBER)
 	vbox.add_child(difficulty_stars)
 
 	rune_icon = Label.new()
@@ -101,24 +102,24 @@ func _build_ui_if_needed() -> void:
 	rune_icon.text = "▲ 1 ↗ 9"
 	rune_icon.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	rune_icon.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	rune_icon.add_theme_font_size_override("font_size", 13)
+	rune_icon.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_BODY)
 	vbox.add_child(rune_icon)
 
 	rule_short_label = Label.new()
 	rule_short_label.name = "RuleShort"
-	rule_short_label.text = "严格递增"
+	rule_short_label.text = ""
 	rule_short_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	rule_short_label.add_theme_font_size_override("font_size", 10)
+	rule_short_label.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_MICRO)
 	rule_short_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vbox.add_child(rule_short_label)
 
 	# 牌堆角标 (直接挂在根节点，以兼容 get_node_or_null("DeckBadge"))
 	deck_badge = Label.new()
 	deck_badge.name = "DeckBadge"
-	deck_badge.text = "🂠 牌堆: 0张"
+	deck_badge.text = tr(LocalizationKeys.UI_TERRAIN_DECK_COUNT_FMT) % 0
 	deck_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	deck_badge.add_theme_font_size_override("font_size", 10)
-	deck_badge.add_theme_color_override("font_color", Color(0.95, 0.82, 0.45))
+	deck_badge.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_MICRO)
+	deck_badge.add_theme_color_override("font_color", ThemeStyles.COLOR_HIGHLIGHT_SELECT)
 	add_child(deck_badge)
 
 	# 3. 第 4 回封门锁定遮罩 (玄武岩石门)
@@ -129,12 +130,8 @@ func _build_ui_if_needed() -> void:
 	seal_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	seal_overlay.visible = false
 
-	var seal_sb := StyleBoxFlat.new()
-	seal_sb.bg_color = Color(0.08, 0.09, 0.12, 0.98) # 暗黑石质纹理
-	seal_sb.border_color = Color(0.4, 0.45, 0.55, 0.9)
-	seal_sb.set_border_width_all(2)
-	seal_sb.set_corner_radius_all(6)
-	seal_sb.shadow_color = Color(0, 0, 0, 0.8)
+	var seal_sb := ThemeStyles.make_flat_style(ThemeStyles.COLOR_SURFACE_OBSIDIAN, ThemeStyles.COLOR_SLATE_SLEEP_BORDER, ThemeStyles.RADIUS_MD, 2)
+	seal_sb.shadow_color = ThemeStyles.COLOR_SHADOW_PANEL_DARK
 	seal_sb.shadow_size = 8
 	seal_overlay.add_theme_stylebox_override("panel", seal_sb)
 
@@ -146,11 +143,11 @@ func _build_ui_if_needed() -> void:
 
 	seal_label = Label.new()
 	seal_label.name = "LockedLabel"
-	seal_label.text = "🔒\n玄武岩石门\n已封死"
+	seal_label.text = tr(LocalizationKeys.UI_TERRAIN_SEAL_OVERLAY)
 	seal_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	seal_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	seal_label.add_theme_font_size_override("font_size", 11)
-	seal_label.add_theme_color_override("font_color", Color(0.95, 0.3, 0.3))
+	seal_label.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_CAPTION)
+	seal_label.add_theme_color_override("font_color", ThemeStyles.COLOR_STATUS_DANGER)
 	seal_m.add_child(seal_label)
 
 	add_child(seal_overlay)
@@ -222,7 +219,7 @@ func _update_view() -> void:
 	var title_str: String = spec.get("title", "【%s】" % name_str)
 	var rule_str: String = spec.get("rule_short", "")
 	var detail_str: String = spec.get("detail", "")
-	var accent: Color = spec.get("accent_color", Color(0.96, 0.65, 0.3))
+	var accent: Color = spec.get("accent_color", ThemeStyles.COLOR_ACCENT_AMBER)
 
 	terrain_title.text = name_str
 	difficulty_stars.text = spec.get("stars", "✦")
@@ -231,12 +228,12 @@ func _update_view() -> void:
 
 	terrain_title.add_theme_color_override("font_color", accent)
 	rune_icon.add_theme_color_override("font_color", accent)
-	rule_short_label.add_theme_color_override("font_color", Color(0.85, 0.88, 0.95))
+	rule_short_label.add_theme_color_override("font_color", ThemeStyles.COLOR_LIGHT_TEXT)
 
 	# 兼容 Label 自身的 text 属性 (满足既有单元测试 contains 判断)
 	if is_sealed:
-		text = "%s (封印)\n%s" % [title_str, rule_str]
-		tooltip_text = "🔒 玄武岩石门已封死"
+		text = tr(LocalizationKeys.UI_TERRAIN_SEALED_FMT) % [title_str, rule_str]
+		tooltip_text = tr(LocalizationKeys.UI_TERRAIN_SEALED_TOOLTIP)
 	elif has_dynamic_deck or remaining_deck_count > 0:
 		text = "%s\n%s" % [title_str, rule_str]
 		tooltip_text = detail_str
@@ -246,11 +243,11 @@ func _update_view() -> void:
 
 	# 卡面底板样式
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = spec.get("bg_color", Color(0.12, 0.08, 0.04, 0.96))
+	sb.bg_color = spec.get("bg_color", ThemeStyles.COLOR_TERRAIN_DEFAULT_BG)
 	sb.border_color = accent
 	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(6)
-	sb.shadow_color = Color(0, 0, 0, 0.45)
+	sb.set_corner_radius_all(ThemeStyles.RADIUS_MD)
+	sb.shadow_color = ThemeStyles.COLOR_SHADOW_CARD_STRONG
 	sb.shadow_size = 6
 	sb.shadow_offset = Vector2(0, 2)
 	card_base.add_theme_stylebox_override("panel", sb)
@@ -258,24 +255,24 @@ func _update_view() -> void:
 	# 牌堆角标表现
 	if deck_badge:
 		if is_sealed:
-			deck_badge.text = "🔒 已封印"
+			deck_badge.text = tr(LocalizationKeys.UI_TERRAIN_SEALED_BADGE)
 			deck_badge.visible = true
-			deck_badge.add_theme_color_override("font_color", Color(0.7, 0.4, 0.4))
+			deck_badge.add_theme_color_override("font_color", ThemeStyles.COLOR_TERRAIN_SEAL_BADGE)
 		elif has_dynamic_deck or remaining_deck_count > 0:
 			deck_badge.visible = true
 			if remaining_deck_count > 0:
-				deck_badge.text = "🂠 牌堆: %d张" % remaining_deck_count
-				deck_badge.add_theme_color_override("font_color", Color(0.96, 0.82, 0.35))
+				deck_badge.text = tr(LocalizationKeys.UI_TERRAIN_DECK_COUNT_FMT) % remaining_deck_count
+				deck_badge.add_theme_color_override("font_color", ThemeStyles.COLOR_HIGHLIGHT_SELECT)
 			else:
-				deck_badge.text = "🂠 最终回"
-				deck_badge.add_theme_color_override("font_color", Color(0.95, 0.5, 0.3))
+				deck_badge.text = tr(LocalizationKeys.UI_TERRAIN_FINAL_ROUND)
+				deck_badge.add_theme_color_override("font_color", ThemeStyles.COLOR_TERRAIN_FINAL_BADGE)
 		else:
 			deck_badge.visible = false
 
 	# 封门展示
 	if is_sealed:
 		seal_overlay.visible = true
-		seal_label.text = "🔒\n玄武岩石门\n已封死"
+		seal_label.text = tr(LocalizationKeys.UI_TERRAIN_SEAL_OVERLAY)
 	else:
 		seal_overlay.visible = false
 
@@ -297,8 +294,8 @@ func _on_stack_shadows_draw() -> void:
 	for i in range(layers, 0, -1):
 		var offset := Vector2(i * 3.0, i * 3.0)
 		var rect := Rect2(offset, CARD_SIZE)
-		stack_shadows.draw_rect(rect, Color(0.04, 0.05, 0.07, 0.65), true)
-		stack_shadows.draw_rect(rect, Color(0.96, 0.62, 0.04, 0.25), false, 1.0)
+		stack_shadows.draw_rect(rect, ThemeStyles.COLOR_TERRAIN_STACK_FILL, true)
+		stack_shadows.draw_rect(rect, ThemeStyles.COLOR_SEPARATOR_GOLD, false, 1.0)
 
 ## 播放翻牌/滑出动效 (清行地貌突变转场)
 func play_flip_transition(new_terrain_id: StringName, new_count: int) -> void:

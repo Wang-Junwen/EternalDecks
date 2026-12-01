@@ -1,0 +1,555 @@
+keys,zh_CN,en
+UI_COMMON_CONFIRM,确认,Confirm
+UI_COMMON_CANCEL,取消,Cancel
+UI_COMMON_BACK,返回,Back
+UI_COMMON_CLOSE,关闭,Close
+UI_COMMON_CONTINUE,继续,Continue
+UI_COMMON_LOCKED,未解锁,Locked
+UI_COMMON_UNLOCKED,已解锁,Unlocked
+UI_COMMON_TURN_FMT,第 %d 回合,Turn %d
+UI_COMMON_CARDS_COUNT_FMT,%d 张,%d cards
+UI_COMMON_UNKNOWN_GROUP,未知阵营,Unknown Faction
+UI_SUIT_RED,红,Red
+UI_SUIT_BLUE,蓝,Blue
+UI_SUIT_GREEN,绿,Green
+UI_SUIT_YELLOW,黄,Yellow
+UI_SUIT_PURPLE,紫,Purple
+UI_SUIT_NONE,无,None
+UI_TITLE_GAME_SUBTITLE,ETERNAL DECKS,ETERNAL DECKS
+UI_TITLE_GAME_TITLE,永恒牌 · 轮回契约,Eternal Decks
+UI_TITLE_SOLO_GOLEM,🔮 单人探索 (魔像崛起),🔮 Solo (Rise of Golems)
+UI_TITLE_PASS_AND_PLAY,👥 本地多人 (同机传屏),👥 Local Pass & Play
+UI_TITLE_HANDBOOK,📖 诸神图鉴与规则手册,📖 Compendium & Rules
+UI_TITLE_QUIT,🚪 退出游戏,🚪 Quit Game
+UI_TITLE_VERSION,v1.0.0 · 原版桌面规则完整版,v1.0.0 · Complete Tabletop Edition
+UI_TITLE_MODAL_HEADER,✦ 本地多人合作人数选择 (PASS-AND-PLAY) ✦,✦ Local Co-op Player Count (PASS-AND-PLAY) ✦
+UI_TITLE_PLAYERS_2_LABEL,👥 2 人合作局,👥 2-Player Co-op
+UI_TITLE_PLAYERS_2_DESC,"• 起始牌库: 7 张 (主色5+混抽2张垫底防猝死)
+• 宝石工坊: 8 颗标准储备
+• 手牌: 各 3 张 (私密换人遮罩)
+• 目标: 夺取 4 颗黄金星星","• Starting Deck: 7 cards
+• Jewel Bank: 8 jewels
+• Hand: 3 cards each
+• Goal: 4 Golden Stars"
+UI_TITLE_PLAYERS_3_LABEL,👥 3 人合作局,👥 3-Player Co-op
+UI_TITLE_PLAYERS_3_DESC,"• 起始牌库: 5 张专属单色
+• 宝石工坊: 6 颗稀缺储备 (3人宝石板，防牌库枯竭)
+• 手牌: 各 3 张 (私密换人遮罩)
+• 目标: 夺取 4 颗黄金星星","• Starting Deck: 5 mono-color cards
+• Jewel Bank: 6 jewels
+• Hand: 3 cards each
+• Goal: 4 Golden Stars"
+UI_TITLE_PLAYERS_4_LABEL,👥 4 人合作局,👥 4-Player Co-op
+UI_TITLE_PLAYERS_4_DESC,"• 起始牌库: 4色全开各 5 张 (红蓝绿黄)
+• 宝石工坊: 8 颗标准储备
+• 手牌: 各 3 张 (私密换人遮罩)
+• 目标: 夺取 4 颗黄金星星","• Starting Deck: 5 cards (4 suits)
+• Jewel Bank: 8 jewels
+• Hand: 3 cards each
+• Goal: 4 Golden Stars"
+UI_TITLE_PLAYERS_FMT,%d人局,%d Players
+UI_TITLE_START_WITH_COUNT_FMT,开始 %d 人战役选关,Start %d-Player Campaign
+UI_STAGE_SELECT_TITLE,⚔ 永恒战役大地图 (CAMPAIGN MAP) ⚔,⚔ Eternal Campaign Map ⚔
+UI_STAGE_SELECT_SUBTITLE,选择已解锁的关卡展开冒险,Select an unlocked stage to embark
+UI_STAGE_MODE_SOLO_TAG,🔮 单人探索 (3魔像),🔮 Solo (3 Golems)
+UI_STAGE_MODE_MULTI_TAG,多人传屏模式,Pass & Play Mode
+UI_STAGE_MODE_PLAYERS_FMT,%d人局,%d Players
+UI_STAGE_CAMPAIGN_PROGRESS_FMT,已攻克 %d/%d 关,%d/%d Stages Cleared
+UI_STAGE_RETURN_TITLE,◀ 返回模式选择,◀ Back to Mode Select
+UI_STAGE_START_EXPEDITION,⚔ 立即出征 (START),⚔ Start Expedition
+UI_STAGE_BRIEFING_BTN,战备简报,Stage Briefing
+UI_STAGE_CLEARED_BADGE,★ 已通关,★ Cleared
+UI_STAGE_LOCKED_OVERLAY,🔒 尚未解锁,🔒 Locked
+UI_STAGE_STAR_LABEL_FMT,★ %d 星目标,★ %d Stars Goal
+UI_STAGE_TARGET_STARS_FMT,夺取 %d 颗黄金星星,Collect %d Golden Stars
+UI_STAGE_DIFF_TITLE,⚔ 选 择 出 征 难 度 等 级 ⚔,⚔ Select Expedition Difficulty ⚔
+UI_STAGE_DIFF_SUBTITLE,不同难度影响初始诅咒压力与惩罚强度,Difficulty affects initial curse pressure and penalties
+UI_STAGE_DIFF_NOVICE,🌿 新手模式,🌿 Novice
+UI_STAGE_DIFF_NOVICE_DESC,Novice (★),Novice (★)
+UI_STAGE_DIFF_STANDARD,💧 标准模式,💧 Standard
+UI_STAGE_DIFF_STANDARD_DESC,Standard (★★),Standard (★★)
+UI_STAGE_DIFF_VETERAN,⚡ 资深模式,⚡ Veteran
+UI_STAGE_DIFF_VETERAN_DESC,Veteran (★★★),Veteran (★★★)
+UI_STAGE_DIFF_EXPERT,🔥 专业模式,🔥 Expert
+UI_STAGE_DIFF_EXPERT_DESC,Expert (★★★★),Expert (★★★★)
+UI_STAGE_DIFF_CONFIRM,⚔ 立即出征 (Embark) ➔,⚔ Embark ➔
+UI_STAGE_BRIEFING_HEADER,战备指挥台 · 关卡简报,War Room · Stage Briefing
+UI_STAGE_BRIEFING_ETERNALS_TITLE,本关镇守永恒者,Stage Guardians
+UI_STAGE_BRIEFING_RULES_TITLE,核心法则与胜利条件,Core Rules & Victory Conditions
+UI_STAGE_BRIEFING_DIFF_FMT,难度: %s,Difficulty: %s
+UI_STAGE_BRIEFING_PLAYERS_FMT,%d 人出征,%d-Player Party
+UI_STAGE_BRIEFING_START,⚔ 立即出征 (EMBARK),⚔ Embark Now
+UI_STAGE_DETAILS_EMPTY_HINT,点击左侧关卡卡片查看详情,Select a stage card on the left for details
+UI_STAGE_DETAILS_TERRAIN_TITLE,地形风貌,Terrains
+UI_STAGE_DETAILS_VICTORY_TITLE,胜利条件,Victory Condition
+UI_STAGE_DETAILS_ETERNALS_TITLE,镇守永恒者,Guardians
+UI_CARD_PURIFIED_COUNT,已净化: %d/%d,Purified: %d/%d
+UI_CARD_RARE_LABEL,R,R
+UI_CARD_CAMP_REWARD_TITLE,营地,Camp
+UI_CARD_CAMP_REWARD_BADGE,★ 规则突变,★ Rule Shift
+UI_CARD_CAMP_REWARD_TOOLTIP,"【营地奖励卡】
+✦ 局部规则突变：自本卡起，所在行后续卡槽变更为【营地法则】（相邻异色异数），清行时随牌弃入漩涡","[Camp Reward Card]
+✦ Local Rule Shift: Subsequent slots in this row follow Camp rules (diff color & number). Discarded to Vortex on row clear."
+UI_CARD_RARE_TOOLTIP,"【稀有卡牌】万能长角神鹿 (R牌)
+✦ 万能通配：可作为任意数字 (1~9) 与任意五色卡牌打入场地或用于宝石合成","[Rare Card] Hart of the Wild (R)
+✦ Wildcard: Acts as any number (1~9) and any color for field placement or jewel crafting."
+UI_CARD_DUAL_TOOLTIP_FMT,"【双色牌】主色：%s / 副色：%s
+[按 R 键或右击可旋转对调颜色]","[Dual-Color Card] Primary: %s / Secondary: %s
+[Press R or Right-Click to rotate colors]"
+UI_CARD_NUMBER_TOOLTIP_FMT,【数字牌】%s %d,[Number Card] %s %d
+UI_CARD_GAME_OVER_TITLE,游戏结束,Game Over
+UI_CARD_GAME_OVER_FALLBACK_DESC,摸到此牌全队立即判负！,Drawing this card causes immediate team defeat!
+UI_CARD_ETERNAL_SLEEPING,沉睡未唤醒,Sleeping
+UI_CARD_ETERNAL_PURIFIED,已供奉净化,Purified
+UI_CARD_ETERNAL_ACTIVE,诅咒生效中,Curse Active
+UI_CARD_ETERNAL_CONSECRATE_HINT,✦ 点击解咒 ✦,✦ Click to Purify ✦
+UI_CARD_ETERNAL_SELECTED_HINT,✦ 已选定 ✦,✦ Selected ✦
+UI_CARD_ETERNAL_SELECT_HINT,点击选定,Click to Select
+UI_RECIPE_1_SHORT,任意 2 张,Any 2
+UI_RECIPE_2_SHORT,任意 3 张,Any 3
+UI_RECIPE_3_SHORT,同色 3 张,Same Color 3
+UI_RECIPE_4_SHORT,异色 3 张,Diff Color 3
+UI_RECIPE_5_SHORT,1 或 9 (1张),1 or 9 (1 card)
+UI_RECIPE_6_SHORT,同数 2 张,Same Num 2
+UI_RECIPE_7_SHORT,同数 3 张,Same Num 3
+UI_RECIPE_8_SHORT,1・5・9 ★,1・5・9 ★
+UI_SEAT_ACTIVE_CROWN,👑 【当前回合】,👑 [Active Turn]
+UI_SEAT_GIVE_POINTER,▼ 点击传牌给TA,▼ Give Card Here
+UI_SEAT_MUMMY_POINTER,▼ 点击抽取该牌库,▼ Draw From Here
+UI_SEAT_EMPTY_DECK,牌库已空,Deck Empty
+UI_SEAT_HAND_COUNT_FMT,手牌: %d,Hand: %d
+UI_SEAT_DECK_COUNT_FMT,牌库: %d,Deck: %d
+UI_SEAT_HAND_EMPTY,空,Empty
+UI_TERRAIN_SEALED_BADGE,🔒 已封印,🔒 Sealed
+UI_TERRAIN_REMAINING_DECK_FMT,余牌: %d,Deck: %d
+UI_VORTEX_COUNT_FMT,漩涡弃牌: %d 张,Vortex: %d
+UI_STAGE_ABILITY_SLOT_TITLE,★ 能力牌收集,★ Ability Slots
+UI_STAGE_ABILITY_SLOT_PROGRESS_FMT,%d / 3 张,%d / 3
+UI_REVIVAL_SHRINE_TITLE,永恒者复苏神殿,Eternal Revival Shrine
+UI_REVIVAL_ROW_0,山脉行复苏,Mountain Shrine
+UI_REVIVAL_ROW_1,洞穴行复苏,Cave Shrine
+UI_REVIVAL_ROW_2,营地行复苏,Camp Shrine
+UI_DIALOG_VICTORY_TITLE,★ 永恒辉映 · 战役大捷 (胜利) ★,★ Eternal Radiance · Victory! ★
+UI_DIALOG_DEFEAT_TITLE,☠ 阵线崩溃 · 战役告负 (失败) ☠,☠ Frontline Collapsed · Defeat ☠
+UI_DIALOG_VICTORY_SUBTITLE_FMT,成功攻克 %s 《%s》,"Conquered %s ""%s"""
+UI_DIALOG_DEFEAT_SUBTITLE_FMT,%s 《%s》 探索中止,"%s ""%s"" Expedition Failed"
+UI_DIALOG_TURNS_FMT,%d 回合,%d Turns
+UI_DIALOG_STARS_FMT,黄金星星: %d / %d,Stars: %d / %d
+UI_DIALOG_NEXT_STAGE_BTN_FMT,⚔ 前往下一关卡 (%s),⚔ Next Stage (%s)
+UI_DIALOG_ALL_CLEARED_BTN,全战役已通关,All Stages Cleared
+UI_DIALOG_RETRY_BTN,↺ 再战一局,↺ Play Again
+UI_DIALOG_BACK_STAGES_BTN,🗺 关卡大地图,🗺 Campaign Map
+UI_DIALOG_BACK_TITLE_BTN,返回主菜单,Main Menu
+UI_DIALOG_RANK_S,至臻神契,Supreme Pact
+UI_DIALOG_RANK_A,超卓协同,Superior Synergy
+UI_DIALOG_RANK_B,坚韧探求,Resolute Seeker
+UI_DIALOG_RANK_C,险象环生,Narrow Escape
+UI_DIALOG_DIFF_NOVICE,新手,Novice
+UI_DIALOG_DIFF_STANDARD,标准,Standard
+UI_DIALOG_DIFF_VETERAN,资深,Veteran
+UI_DIALOG_DIFF_EXPERT,专业,Expert
+UI_DIALOG_STAGE_A_TITLE,自然之星,Star of Nature
+UI_DIALOG_STAGE_B_TITLE,幽灵镇,Ghost Town
+UI_DIALOG_STAGE_C_TITLE,迷宫,Labyrinth
+UI_DIALOG_STAGE_D_TITLE,守门人,Gatekeeper
+UI_DIALOG_STAGE_E_TITLE,寂静,Silence
+UI_DIALOG_STAGE_F_TITLE,龙之复苏,Dragon Awakening
+UI_DIALOG_STAR_TARGET,黄金星星,Golden Star
+UI_DIALOG_KEY_TARGET,古老钥匙,Ancient Key
+UI_DIALOG_PAUSE_TITLE,⏸ 战 局 暂 停,⏸ GAME PAUSED
+UI_DIALOG_PAUSE_RESUME,▶ 继续游戏 (RESUME),▶ Resume Game
+UI_DIALOG_PAUSE_HANDBOOK,规则与图鉴手册,Rule Handbook
+UI_DIALOG_PAUSE_RESTART,🔄 重新开始本局,🔄 Restart Stage
+UI_DIALOG_PAUSE_STAGE_SELECT,🚪 放弃并返回关卡选择,🚪 Return to Stage Select
+UI_DIALOG_PAUSE_MAIN_MENU,返回主菜单,Main Menu
+UI_DIALOG_HANDOVER_TITLE_FMT,请将设备交还给【%s】,Pass device to [%s]
+UI_DIALOG_HANDOVER_SUBTITLE,"请其他玩家暂时回避屏幕以保持纯粹的限制交流机制
+独享私密推演视野",Please have other players look away to preserve limited communication
+UI_DIALOG_HANDOVER_CONFIRM,[ 点击屏幕任意位置揭示私密手牌 ],[ Click anywhere to reveal private hand ]
+UI_DIALOG_HANDBOOK_TITLE,📖 《永恒牌》(Eternal Decks) 诸神图鉴与规则手册,📖 Eternal Decks · Handbook & Compendium
+UI_DIALOG_HANDBOOK_CLOSE,✖ 关 闭,✖ Close
+UI_DIALOG_VORTEX_TITLE,🌀 战场弃牌区（漩涡）视窗,🌀 Vortex Discard Pile
+UI_DIALOG_VORTEX_MEDUSA_HINT,【美杜莎石化之眸】请点击选择 1 张稀有 R 牌回收至生命之河！,[Medusa Gaze] Click 1 Rare R card to return to the River!
+UI_DIALOG_VORTEX_EMPTY,"【弃牌区当前空空如也】
+所有被清空弃置或生效打出的卡牌将在此汇聚。","[Vortex is currently empty]
+Discarded and activated cards gather here."
+UI_DIALOG_GHOST_TITLE,👻 幽灵·摄魂洞察 — 全员手牌公开讨论,👻 Ghost Insight — Open Hand Discussion
+UI_DIALOG_GHOST_SUBTITLE,全员手牌已揭示！请队友们围观讨论后续战术，讨论完毕后点击下方按钮归还手牌并结束本回合。,"All hands revealed! Discuss tactics freely, then click below to return hands and end turn."
+UI_DIALOG_GHOST_CONFIRM,讨论完毕，归还手牌并结束回合,Finish Discussion & End Turn
+UI_TOOLTIP_DECK_GRID_TITLE,🃏 专属 8 张牌库构成图解,🃏 Exclusive 8-Card Deck
+UI_TOOLTIP_DECK_GRID_SUB_FMT,%s 专属卡组（2×4 矩阵）,%s Exclusive Deck (2x4)
+UI_TOOLTIP_SACRIFICE_PREFIX,供奉:,Sacrifice:
+UI_SM_IDLE_DEFAULT_FMT,当前轮到【%s】行动。请点击手牌出牌，或选择右侧行动。,Current turn: [%s]. Select a hand card or choose an action.
+UI_SM_IDLE_REVIVAL_CHOICE,✦ 【场地填满复苏】请点击选择你要复苏的一位永恒者！,✦ [Row Filled Revival] Click an Eternal to revive!
+UI_SM_IDLE_CAMP_REWARD_TARGET,✦ 【营地奖励】请选择放置营地奖励卡的目标行！,✦ [Camp Reward] Select a target row for the Camp reward card!
+UI_SM_IDLE_MUMMY_DRAW_FMT,🏺【木乃伊·法老亡魂引渡】还需抽取 %d/%d 张，请点击任意有余牌的玩家/魔像牌库（可抽自身牌库）！,🏺 [Mummy Draw] Draw %d/%d more cards from any non-empty deck!
+UI_SM_IDLE_GHOST_DISCUSSION,👻【幽灵·摄魂洞察】全员手牌公开讨论中，请讨论完毕后点击弹窗底部按钮归还手牌并结束回合！,👻 [Ghost Discussion] Hands revealed! Click confirm in the dialog when ready.
+UI_SM_IDLE_UNDO_PRESERVED,已撤销行动。手牌保持选中，请选择出牌位置或重新选择操作。,Action cancelled. Selection kept; choose a target or another action.
+UI_SM_LOCKED_MUMMY_CANCEL_FMT,【木乃伊抽牌锁定】亡魂引渡已开启，请完成剩余 %d 次抽牌，不可撤销！,[Mummy Lock] %d draws remaining. Cannot cancel!
+UI_SM_LOCKED_GHOST_CANCEL,【幽灵讨论锁定】全员手牌已揭示，请点击弹窗底部【讨论完毕，归还手牌并结束回合】按钮，不可撤销！,[Ghost Lock] Click confirm in the dialog to finish discussion. Cannot cancel!
+UI_SM_LOCKED_MUMMY_GUARD_FMT,【木乃伊抽牌中】请先点击任意有余牌的玩家/魔像牌库完成剩余 %d 次抽牌！,[Mummy Drawing] Click a non-empty deck for the remaining %d draws!
+UI_SM_LOCKED_GHOST_GUARD,【幽灵讨论中】请先在公开讨论弹窗中点击【讨论完毕，归还手牌并结束回合】！,[Ghost Discussion] Please confirm in the discussion dialog first!
+UI_SM_GAME_OVER_BLOCK,对局已结束，无法进行操作。,Game is over. No further actions allowed.
+UI_SM_MODE_SWITCH_BLOCK_FMT,当前能力卡结算尚未完成，无法切换至%s！,Ability resolution in progress; cannot switch to %s!
+UI_SM_SELECT_ABILITY_FIRST,请先选中手牌中的专属能力卡！,Please select an ability card in your hand first!
+UI_SM_PLAY_FAILED_FMT,出牌失败: %s,Play failed: %s
+UI_SM_STAGE_ZONE_FAILED_FMT,打入关卡区失败: %s,Stage Zone play failed: %s
+UI_SM_VORTEX_FAILED_FMT,打入弃牌区失败: %s,Vortex play failed: %s
+UI_SM_CAMP_REWARD_FAILED_FMT,放置营地奖励卡失败: %s,Camp reward placement failed: %s
+UI_SM_PLAY_NO_SLOTS_FMT,%s %s (可打入河流弃置),%s %s (Can discard to River)
+UI_SM_PLAY_CURSE_PHOENIX_EVEN,Phoenix 灰烬禁制生效中：禁止放置偶数数值卡牌！,Phoenix Curse Active: Even-numbered cards forbidden!
+UI_SM_PLAY_CURSE_MEDUSA_GREEN,Medusa 石化凝视生效中：禁止放置绿色卡牌！,Medusa Curse Active: Green cards forbidden!
+UI_SM_PLAY_NO_SLOTS_FALLBACK,该卡牌当前无法打入任何场域槽位,This card cannot be placed in any field slot right now
+UI_SM_PLAY_STAGE_ZONE_HINT_FMT,已选中 A 组能力卡【%s】，点击或拖拽至右侧金色【★ 能力牌收集】槽位（当前进度 %d/3，集齐 3 张获星 6）！,Selected Group A ability [%s]. Play to the right Ability Slot (%d/3 for Star 6)!
+UI_SM_PLAY_NORMAL_HINT_FMT,已选中手牌 %s，青色光晕槽位为合法放置位置，点击即可出牌。,Selected %s. Click a glowing legal slot to play.
+UI_SM_PLAY_VORTEX_SKELETON_HINT_FMT,已选中能力卡【亡者复苏之骨】，点击右侧紫色弃牌区可立即恢复 1 颗已消耗的心心（当前可用 %d/%d）。,Selected [Skeleton]. Play to Vortex to restore 1 heart (%d/%d available).
+UI_SM_PLAY_VORTEX_SKELETON_FULL_FMT,【满心提示】当前心心已满（%d/%d），将【亡者复苏之骨】打入弃牌区将无法额外回复（仍可空放消耗回合，或打入河流占位）。,[Hearts Full] Hearts full (%d/%d). Playing [Skeleton] to Vortex will restore 0 hearts.
+UI_SM_PLAY_VORTEX_GHOST_SOLO,已选中能力卡【摄魂洞察】（单人模式）：打入弃牌区，所有魔像将从各自牌库免费抽取 1 张牌！,Selected [Ghost] (Solo): Play to Vortex so all Golems draw 1 card!
+UI_SM_PLAY_VORTEX_GHOST_MULTI,已选中能力卡【摄魂洞察】：打入弃牌区后将公开展示全员手牌，供大家自由讨论至本回合结束！,Selected [Ghost]: Play to Vortex to reveal all hands for discussion!
+UI_SM_PLAY_VORTEX_MUMMY_HINT_FMT,已选中能力卡【法老亡魂引渡】，打入右侧紫色弃牌区后，可逐张选择从任意玩家牌库抽取共 %d 张牌（抽 1 看 1 再选下 1 张）。,Selected [Mummy]: Play to Vortex to draw %d cards sequentially from any decks.
+UI_SM_PLAY_VORTEX_MUMMY_EMPTY,【注意】当前所有玩家牌库均已耗尽，打入弃牌区将无法抽到任何卡牌（可作为空过打出或打入河流）。,[Notice] All decks empty. Playing to Vortex will draw 0 cards.
+UI_SM_PLAY_VORTEX_GENERIC_FMT,已选中能力卡 %s，点击右侧紫色【弃牌区 / 生效槽】即可触发能力！,Selected ability %s. Click the Vortex slot to activate!
+UI_SM_CRAFT_LOCKED_HAND_CLICK,【供奉锁定】请在神殿中点击选择一位未净化的永恒者进行供奉！,[Consecration Lock] Click an unpurified Eternal in the Shrine!
+UI_SM_CRAFT_LOCKED_CANCEL,【供奉锁定】宝石已诞生，必须选择神明供奉，不可撤销！,[Consecration Lock] Jewel forged! Must select an Eternal; cannot cancel!
+UI_SM_CRAFT_INSUFFICIENT_CARDS_FMT,素材不足: 当前配方需要选定 %d 张素材手牌（当前仅选 %d 张）。,Insufficient materials: Recipe needs %d cards (%d selected).
+UI_SM_CRAFT_NO_ETERNAL,合成失败: 神殿中没有需要供奉解除诅咒的永恒者！,Craft failed: No unpurified Eternal in the Shrine!
+UI_SM_CRAFT_STAGE2_PROMPT,【供奉宝石】请先在顶部神殿中点击选择要解除诅咒的永恒者！,[Consecrate Jewel] Select an unpurified Eternal in the top Shrine!
+UI_SM_CRAFT_STAGE2_FEEDBACK,【Stage 2 神殿供奉锁定】宝石已诞生！请在神殿中点击选择一位未净化的永恒者供奉解咒！,[Stage 2 Locked] Jewel forged! Click an unpurified Eternal to purify!
+UI_SM_CRAFT_FAILED_FMT,合成失败: %s,Craft failed: %s
+UI_SM_CRAFT_NEED_TARGET,【待指定解咒目标：请点击顶部神殿中未解咒的神明】,[Target Needed: Click an unpurified Eternal in the Shrine]
+UI_SM_CRAFT_TARGET_SELECTED_FMT,【已指定解咒目标: %s】,[Target Selected: %s]
+UI_SM_CRAFT_STAGE1_NEED_CARDS_FMT,【%s】需选定 %d 张素材手牌打入河流%s（已选 %d/%d）。%s,[%s] Select %d hand cards%s (%d/%d). %s
+UI_SM_CRAFT_STAGE1_READY_FMT,【%s】素材已就绪（%d/%d）。%s 点击下方【确认合成】打入河流并制宝。,[%s] Materials ready (%d/%d). %s Click [Confirm Craft] to forge.
+UI_SM_CRAFT_STAR_EXTRA_HINT,（合成可同时获得 1 宝石与 ★黄金星 4）, (also grants Star 4)
+UI_SM_GIVE_NO_HEARTS,心心不足！传牌需要消耗 1 颗可用心心。,Not enough hearts! Giving a card costs 1 heart.
+UI_SM_GIVE_MULTI_DOWNGRADE,已为您选定待传递手牌，请指定接收队友席位。,Selected card to give. Please choose a teammate seat.
+UI_SM_GIVE_SELF_BLOCK,不能向自身传递卡牌，请选择其他魔像席位。,Cannot give a card to yourself; choose another seat.
+UI_SM_GIVE_FAILED_FMT,传牌失败: %s,Give failed: %s
+UI_SM_GIVE_NEED_CARD,【传牌模式】消耗 1 颗心心：请先在手牌中选择要传递的卡牌。,[Give Mode] Costs 1 heart: select a hand card to give.
+UI_SM_GIVE_NEED_TARGET,【传牌模式】已选传递牌，请点击绿色指示箭头的目标队友席位（▼ 点击传牌给TA）。,[Give Mode] Card selected. Click a highlighted teammate seat.
+UI_SM_GIVE_SKELETON_TAX,【传牌模式】Skeleton 骨冢重压生效：必须额外选择 1 张手牌弃入河流！,[Give Mode] Skeleton Tax active: select 1 extra card to discard!
+UI_SM_GIVE_READY,【传牌模式】已就绪，点击【确认传牌】将卡牌转交给目标席位。,[Give Mode] Ready. Click [Confirm Give] to transfer.
+UI_SM_APPEASE_NO_JEWEL,当前没有可用宝石进行供奉！,No available jewel to consecrate!
+UI_SM_APPEASE_SUCCESS,已供奉 1 宝石，成功净化安抚目标永恒者！,Spent 1 jewel to purify the target Eternal!
+UI_SM_APPEASE_FAILED,目标诅咒未处于激活状态或供奉失败。,Target curse is not active or consecration failed.
+UI_SM_MUMMY_EMPTY_DECK,【木乃伊抽牌】该席位牌库已空，请选择其他有余牌的玩家/魔像牌库！,[Mummy Draw] This deck is empty. Choose another non-empty deck!
+UI_SM_MUMMY_DRAW_FAILED_FMT,木乃伊抽牌失败: %s,Mummy draw failed: %s
+UI_SM_GHOST_END_FAILED_FMT,结束幽灵讨论失败: %s,End Ghost discussion failed: %s
+UI_SM_ABILITY_WITCH_NO_JEWEL,女巫能力卡不可用：宝石工坊储备宝石不足！,Witch unavailable: No jewels left in reserve!
+UI_SM_ABILITY_WITCH_NO_ETERNAL,女巫能力卡不可用：神殿中没有需要解咒的永恒者！,Witch unavailable: No unpurified Eternal in the Shrine!
+UI_SM_ABILITY_WITCH_NO_RECIPES,女巫能力卡不可用：配方 1~7 已全部消耗（女巫不能使用配方 8）！,Witch unavailable: Recipes 1~7 are all consumed!
+UI_SM_ABILITY_KRAKEN_EMPTY_RIVER,克拉肯能力卡不可用：生命之河当前没有卡牌！,Kraken unavailable: River is currently empty!
+UI_SM_ABILITY_MEDUSA_NO_RARE,美杜莎能力卡不可用：弃牌区（漩涡）中没有稀有神鹿 R 牌！,Medusa unavailable: No Rare R card in the Vortex!
+UI_SM_ABILITY_WITCH_ENTER,【女巫炼金秘药】请先在左侧宝石工坊点击选择 1 个未用配方（配方 1~7）！,[Witch Elixir] Click an unused recipe (1~7) in the Workshop!
+UI_SM_ABILITY_KRAKEN_ENTER_FMT,【克拉肯深渊捞取】请点击生命之河中的卡牌进行选择（需选 %d 张，已选 0/%d）,"[Kraken Salvage] Click cards in the River (need %d, 0/%d selected)"
+UI_SM_ABILITY_MEDUSA_ENTER,【美杜莎石化之眸】请在弃牌区视窗中点选 1 张要放回河流的稀有 R 牌！,[Medusa Gaze] Select 1 Rare R card in the Vortex dialog!
+UI_SM_ABILITY_WITCH_RECIPE8_BAN,女巫能力不可使用配方 8（奇迹星配方）！请选择配方 1~7。,Witch cannot use Recipe 8! Choose Recipes 1~7.
+UI_SM_ABILITY_WITCH_RECIPE_USED,该配方本局已消耗，请选择其他可用配方（1~7）！,This recipe is already used; choose another (1~7)!
+UI_SM_ABILITY_WITCH_SELECT_ETERNAL,【女巫炼金】已选定配方！请点击顶部神殿选择 1 位被诅咒的永恒者完成免费解咒！,[Witch] Recipe chosen! Click a cursed Eternal in the Shrine!
+UI_SM_ABILITY_WITCH_NEED_RECIPE,请先在左侧宝石工坊选择 1 个配方（1~7），再选择要供奉的永恒者！,Select a recipe (1~7) before choosing an Eternal!
+UI_SM_ABILITY_WITCH_FAILED_FMT,女巫炼金解咒失败: %s,Witch alchemy failed: %s
+UI_SM_ABILITY_MEDUSA_FAILED_FMT,美杜莎回收稀有牌失败: %s,Medusa recovery failed: %s
+UI_SM_ABILITY_KRAKEN_FAILED_FMT,克拉肯捞取失败: %s,Kraken salvage failed: %s
+UI_SM_ABILITY_KRAKEN_NEXT_FMT,【克拉肯深渊捞取】已选 %d/%d 张，请继续点击生命之河中的下一张牌！,[Kraken Salvage] %d/%d selected. Click the next card in the River!
+UI_TITLE_BRAND_CN,《 永 恒 牌 》,Eternal Decks
+UI_TITLE_MODAL_SUBTITLE,同机传递设备 · 限制交流推演 · 各人数官方开局特化,Pass device · Limited communication · Official setup per player count
+UI_TITLE_PLAYERS_2_BTN,选择 2 人局,Select 2 Players
+UI_TITLE_PLAYERS_3_BTN,选择 3 人局,Select 3 Players
+UI_TITLE_PLAYERS_4_BTN,选择 4 人局,Select 4 Players
+UI_TITLE_MODAL_CANCEL,✕ 取消并返回,✕ Cancel & Return
+UI_STAGE_MODE_MULTI_FMT,👥 本地多人 (%d人局),👥 Pass & Play (%dP)
+UI_STAGE_MODE_DEFAULT,⚔ 标准战役,⚔ Standard Campaign
+UI_STAGE_BRIEFING_BAR_FMT,"【%s - %s】
+%s
+• 核心目标: %s | 阶梯难度: %s","[%s - %s]
+%s
+• Objective: %s | Difficulty: %s"
+UI_STAGE_TARGET_KEYS,收集 4 把钥匙,Collect 4 Keys
+UI_STAGE_LOCKED_BTN,🔒 关卡封印中,🔒 Stage Locked
+UI_STAGE_CARD_DIFF_PREFIX,难度: ,Difficulty: 
+UI_STAGE_CARD_OPEN,【已开放】,[Unlocked]
+UI_STAGE_CARD_SEALED,【暗金锁链封印】,[Sealed]
+UI_STAGE_CARD_BEST_FMT,"最佳星级: %s
+最佳回合: %d","Best Stars: %s
+Best Turns: %d"
+UI_STAGE_CARD_TARGET_FMT,"目标: %s
+尚未通关","Goal: %s
+Not Cleared"
+UI_STAGE_CARD_PREREQ_FMT,需通关 %s 解锁,Clear %s to unlock
+UI_STAGE_CARD_PREREQ_FALLBACK,通关前置关卡,Clear prerequisite stage
+UI_STAGE_CARD_UNLOCK_COND_FMT,"解锁条件:
+%s","Unlock Condition:
+%s"
+UI_STAGE_CARD_INSPECT_BTN,【点击检视战备】,[Inspect & Ready]
+UI_STAGE_CARD_SEALED_BTN,🔒 暗金锁链封印,🔒 Sealed
+UI_STAGE_CARD_LOCK_HINT_FMT,🔒 需先通关前置关卡【%s】以解除封印,🔒 Clear [%s] first to unseal
+UI_STAGE_DIFF_NOVICE_TAG,推荐 • M1基准,Recommended • Baseline
+UI_STAGE_DIFF_STANDARD_TAG,官方基准,Official Standard
+UI_STAGE_DIFF_VETERAN_TAG,高难严苛,Tough Challenge
+UI_STAGE_DIFF_EXPERT_TAG,极限压制,Extreme Trial
+UI_STAGE_DIFF_SPEC_HEADER,💡 选中难度实效说明 (Parameter Dynamic Inspection):,💡 Selected Difficulty Details:
+UI_STAGE_DIFF_NOVICE_TERRAIN,• 场地机制: 全场三行均为静态地形（上层山脉升序 / 中层洞穴降序 / 下层营地互斥），无随机洗牌扰动,"• Terrains: All 3 rows static (Mountain/Cave/Camp), no dynamic deck"
+UI_STAGE_DIFF_NOVICE_HEARTS,• 初始生命: 3 颗公共心心代币 (上限 3 颗，全额充盈),• Initial Hearts: 3 shared hearts (Max 3)
+UI_STAGE_DIFF_NOVICE_RIVER,• 河流生态: 奖励区配备全额 3 张长角神鹿万能牌 (R 牌)，未移除永恒者,• River: Full 3 Rare Hart (R) wildcards included
+UI_STAGE_DIFF_STANDARD_TERRAIN,• 场地机制: 中层固定洞穴；下层引入【动态场地卡堆】，每次清行更迭轮换新地形,• Terrains: Static Cave middle; Dynamic terrain deck on bottom row
+UI_STAGE_DIFF_STANDARD_HEARTS,• 初始生命: 3 颗公共心心代币 (上限 3 颗),• Initial Hearts: 3 shared hearts (Max 3)
+UI_STAGE_DIFF_STANDARD_RIVER,• 河流生态: 奖励区保留 3 张长角神鹿万能牌 (R 牌),• River: 3 Rare Hart (R) wildcards included
+UI_STAGE_DIFF_VETERAN_TERRAIN,• 场地机制: 中层与下层同时变为【双动态场地卡堆】，每次清行均换新规则,• Terrains: Both middle and bottom rows use dynamic terrain decks
+UI_STAGE_DIFF_VETERAN_HEARTS,• 初始生命: 2 颗公共心心代币 (上限 2 颗，严苛压制),• Initial Hearts: 2 shared hearts (Max 2)
+UI_STAGE_DIFF_VETERAN_RIVER,• 河流生态: 奖励区配备 3 张长角神鹿万能牌 (R 牌),• River: 3 Rare Hart (R) wildcards included
+UI_STAGE_DIFF_EXPERT_TERRAIN,• 场地机制: 中下双动态轮换场地，极限压制,"• Terrains: Dual dynamic terrain decks, extreme pressure"
+UI_STAGE_DIFF_EXPERT_HEARTS,• 初始生命: 2 颗公共心心代币 (上限 2 颗),• Initial Hearts: 2 shared hearts (Max 2)
+UI_STAGE_DIFF_EXPERT_RIVER,• 河流生态: ⚠ 剔除 3 张长角神鹿 R 牌！替换为紫色 1/5/9 星星卡，无万能卡护体！,• River: ⚠ All 3 R wildcards removed! Replaced by Purple 1/5/9 Star cards!
+UI_STAGE_DIFF_READINESS_FMT,⚔ 出征战备配置: [%s] | 初始心心: %d颗 | 宝石工坊: %d颗 | 初始牌库: %d张,⚔ Readiness: [%s] | Hearts: %d | Jewels: %d | Deck: %d
+UI_STAGE_DIFF_MODE_SOLO,单人魔像 (Rise of Golems),Solo (Rise of Golems)
+UI_STAGE_DIFF_MODE_MULTI_FMT,本地多人 Pass-and-Play (%d人局),Pass-and-Play (%dP)
+UI_STAGE_DIFF_BACK,◀ 返回战备,◀ Back
+UI_STAGE_BRIEFING_TITLE_FMT,⚔ 关卡战备与出征指挥台 - 【%s: %s】,⚔ War Room - [%s: %s]
+UI_STAGE_BRIEFING_INTEL_TITLE,【官方战役情报与战场机制】,[Campaign Intel & Field Mechanics]
+UI_STAGE_BRIEFING_LORE_FMT,"【世界观背景】
+%s","[Lore]
+%s"
+UI_STAGE_BRIEFING_OBJ_FMT,"【核心获胜条件】
+%s","[Core Victory Condition]
+%s"
+UI_STAGE_BRIEFING_WAYS_TITLE,★ 官方权威 6 大夺星途径 (达成任 4 项获胜):,★ 6 Ways to Earn Stars (Win at 4):
+UI_STAGE_BRIEFING_WAY_1,1. ⭐ 神座前排解咒: 为复苏区第 1、2、3 个永恒者成功供奉宝石,1. ⭐ Purify Shrine 1~3
+UI_STAGE_BRIEFING_WAY_2,2. ⭐ 神座中排解咒: 为复苏区第 4、5、6 个永恒者成功供奉宝石,2. ⭐ Purify Shrine 4~6
+UI_STAGE_BRIEFING_WAY_3,3. ⭐ 唤醒全员功绩: 成功复苏全部 9 个永恒者 (无需宝石，唤醒即得),3. ⭐ Awaken all 9 Eternals
+UI_STAGE_BRIEFING_WAY_4,4. ⭐ 炼金奇迹工坊: 使用 1・5・9 稀有配方合成宝石 (得宝石与星星),4. ⭐ Craft 1・5・9 Miracle Jewel
+UI_STAGE_BRIEFING_WAY_5,5. ⭐ 下层行四回大捷: 完成下层行 (营地) 的第 4 回挑战,5. ⭐ Seal Bottom Row (Tier 4)
+UI_STAGE_BRIEFING_WAY_6,6. ⭐ 远古传承共鸣: 将 3 张 A 组永恒者专属能力卡打入关卡板块,6. ⭐ Play 3 Group A Abilities
+UI_STAGE_BRIEFING_ETERNALS_FMT,"【登场永恒者阵营 (Eternals)】
+%s","[Stage Eternals]
+%s"
+UI_STAGE_BRIEFING_MECHANICS_FMT,"【核心战场地形与机制】
+%s","[Field Terrains & Mechanics]
+%s"
+UI_STAGE_BRIEFING_DIFF_TITLE,【出征难度阶梯选择】,[Select Difficulty Tier]
+UI_STAGE_BRIEFING_NOVICE_TITLE,🌿 新手模式 (NOVICE),🌿 Novice
+UI_STAGE_BRIEFING_NOVICE_TAG,【官方推荐 • M1标准基准】,[Recommended]
+UI_STAGE_BRIEFING_NOVICE_DESC,• 地形: 全静态地形 (山脉升序/洞穴降序/营地互斥)  • 资源: 3心心，全额3张神鹿R牌,"• Static terrains • 3 Hearts, 3 R wildcards"
+UI_STAGE_BRIEFING_STANDARD_TITLE,💧 标准模式 (STANDARD),💧 Standard
+UI_STAGE_BRIEFING_STANDARD_TAG,【动态地形 • 官方进阶挑战】,[Dynamic Terrain]
+UI_STAGE_BRIEFING_STANDARD_DESC,• 地形: 中层固定，下层动态场地牌堆轮换  • 资源: 3心心，保留3张神鹿R牌,"• Dynamic bottom row • 3 Hearts, 3 R wildcards"
+UI_STAGE_BRIEFING_VETERAN_TITLE,⚡ 资深模式 (VETERAN),⚡ Veteran
+UI_STAGE_BRIEFING_VETERAN_TAG,【严苛压制 • 双层地形轮换】,[Dual Dynamic]
+UI_STAGE_BRIEFING_VETERAN_DESC,• 地形: 中层+下层双动态场地卡堆轮换  • 资源: 严苛压制为 2 心心，保留R牌,"• Dual dynamic rows • 2 Hearts, R wildcards"
+UI_STAGE_BRIEFING_EXPERT_TITLE,🔥 专业模式 (EXPERT),🔥 Expert
+UI_STAGE_BRIEFING_EXPERT_TAG,【极限试炼 • 剔除万能R牌】,[No R Wildcards]
+UI_STAGE_BRIEFING_EXPERT_DESC,• 地形: 双动态场地轮换  • 资源: 2心心，剔除全部神鹿R牌(换为紫色星星卡)，零万能容错,"• Dual dynamic rows • 2 Hearts, No R wildcards"
+UI_STAGE_BRIEFING_R_FULL,全额 3 张万能神鹿 (高容错),Full 3 R Wildcards
+UI_STAGE_BRIEFING_R_NONE,已彻底剔除 (替换为紫色星星卡，极限试炼),Removed (Replaced by Purple Star cards)
+UI_STAGE_BRIEFING_TERRAIN_STATIC,全场三行静态地形,All 3 rows static
+UI_STAGE_BRIEFING_TERRAIN_DUAL_DYN,中层 + 下层 双动态场地卡堆轮换,Middle + Bottom dynamic decks
+UI_STAGE_BRIEFING_TERRAIN_BOT_DYN,中层固定洞穴 / 下层动态场地卡堆轮换,Static middle / Dynamic bottom
+UI_STAGE_BRIEFING_SUMMARY_FMT,"【出征战备参数动态摘要】
+• 出征模式: %s
+• 初始生命: %d 颗心心代币 (上限 %d 颗)
+• 宝石工坊: 初始储备 %d 颗神圣宝石
+• 河流 R 牌池: %s
+• 战场地形: %s","[Expedition Summary]
+• Mode: %s
+• Hearts: %d / %d
+• Jewels: %d
+• R Pool: %s
+• Terrains: %s"
+UI_STAGE_BRIEFING_FALLBACK_LORE,神秘的未勘探战役领域。,Mysterious uncharted campaign realm.
+UI_STAGE_BRIEFING_FALLBACK_OBJ,达成关卡指定目标以获胜,Achieve stage objectives to win.
+UI_STAGE_BRIEFING_FALLBACK_ETERNALS,未知永恒者阵营,Unknown Eternal Faction
+UI_STAGE_BRIEFING_FALLBACK_MECH,标准战场规则,Standard Field Rules
+UI_STAGE_BRIEFING_RETURN,◀ 返回关卡选择,◀ Back to Stages
+UI_STAGE_DETAILS_TITLE_FMT,⚔ 关卡战备检视 - 【%s: %s】,⚔ Stage Inspection - [%s: %s]
+UI_STAGE_DETAILS_ETERNALS_HEADER,【登场永恒者神像阵容 (Eternals)】,[Stage Eternals]
+UI_STAGE_DETAILS_ROW0_A,"• 上层 (行 0): 🔥 凤凰 (Phoenix)
+  登场阵容: A 组永恒者 (凤凰、美人鱼、国王、妖精 随机 3 位)
+  场地地形: 山脉 (卡牌升序排列，山脉高处禁止放置数字 1)",• Top (Row 0): Phoenix / Group A / Mountain
+UI_STAGE_DETAILS_ROW1_A,"• 中层 (行 1): 🧜 美人鱼 (Mermaid)
+  登场阵容: B 组永恒者 (幽灵、骷髅、女巫、吸血鬼 随机 3 位)
+  场地地形: 洞穴 (卡牌降序排列，水流湍急禁止打出奇数牌)",• Middle (Row 1): Mermaid / Group B / Cave
+UI_STAGE_DETAILS_ROW2_A,"• 下层 (行 2): 👑 国王 (King)
+  登场阵容: C 组永恒者 (美杜莎、米诺陶、克拉肯、木乃伊 随机 3 位)
+  场地地形: 营地 (相邻异色异数，守卫威严严格大于上一张)",• Bottom (Row 2): King / Group C / Camp
+UI_STAGE_DETAILS_ETERNAL_TIP,💡 提示: 达成该行所有卡槽放置后唤醒神像，向右靠齐并扩展新卡槽！,💡 Tip: Fill a row to awaken its Eternal and expand slots!
+UI_STAGE_DETAILS_RIGHT_TITLE,【关卡胜利目标与核心机制】,[Victory Goals & Mechanics]
+UI_STAGE_DETAILS_OBJ_A,"★ 核心获胜条件: 全场夺取 4 颗黄金星星 (共 6 条夺星途径，达成任 4 项即获胜)
+  - 为复苏区前排/中排供奉宝石
+  - 唤醒全部 9 位永恒者 / 炼金奇迹工坊 (1・5・9 合成)
+  - 完成下层行第 4 回挑战 / 专属能力卡共鸣满 3 张",★ Victory: Collect 4 Golden Stars via 6 possible paths.
+UI_STAGE_DETAILS_MECH_A,"⚙ 官方母本战场机制:
+  • 基础三行地形: 上层山脉 / 中层洞穴 / 下层营地
+  • 专属能力卡打到关卡板块，满 3 张得星
+  • 第 4 回清行触发强大清行奖励 (上层营地卡/中层回心/下层得星)","⚙ Field Mechanics: Mountain/Cave/Camp, Stage Ability Slots, Tier-4 Seals."
+UI_STAGE_DETAILS_OBJ_OTHER_FMT,"★ 核心目标: %s
+  %s","★ Objective: %s
+  %s"
+UI_STAGE_DETAILS_MECH_OTHER,⚙ 官方母本战场机制: 严格依循官方实体说明书母本规约,⚙ Follows official tabletop ruleset.
+UI_STAGE_DETAILS_ALERT,⚠ 败北警戒: 全体成员陷入行动死锁 或 生命之河抽牌见底抽到结束卡 即判负！,⚠ Defeat Alert: Deadlock or drawing Game Over card loses immediately!
+UI_STAGE_DETAILS_BACK_BTN,◀ 返回大地图,◀ Back to Map
+UI_STAGE_DETAILS_SELECT_DIFF_BTN,⚔ 选择出征难度 ➔ (NEXT),⚔ Select Difficulty ➔
+UI_STAGE_DETAILS_DEFAULT_DESC,探索世界并唤醒永恒者。,Explore and awaken the Eternals.
+UI_DIALOG_VICTORY_BANNER_FMT,✦ %s (%s) · 战役大捷 ✦,✦ %s (%s) · Victory ✦
+UI_DIALOG_DEFEAT_BANNER,✦ 生命能量流失 · 阵线瓦解 ✦,✦ Life Energy Drained · Line Broken ✦
+UI_DIALOG_VICTORY_STATS_FMT,%s 战役目标: 收集%s %d/%d | 耗费回合: %d 回合 | 战役难度: %s,%s Objective: %s %d/%d | Turns: %d | Difficulty: %s
+UI_DIALOG_DEFEAT_STATS_FMT,阵线崩溃于第 %d 回合  |  战役难度: %s,Collapsed at Turn %d  |  Difficulty: %s
+UI_DIALOG_MATRIX_TARGET_LABEL,战役目标,Objective
+UI_DIALOG_MATRIX_TURNS_LABEL,耗费回合,Turns
+UI_DIALOG_MATRIX_DIFF_LABEL,战役难度,Difficulty
+UI_DIALOG_MATRIX_RANK_LABEL,综合评级,Rank
+UI_DIALOG_UNLOCK_ALL_STAGES,👑 传奇伟业达成：永恒战役全章节通关！你已成为永恒世界当之无愧的传奇守护者！,👑 Legendary Feat: All campaign stages cleared!
+UI_DIALOG_UNLOCK_NEXT_FMT,🔓 新战役解锁：【%s - %s】暗金锁链已粉碎，可随时前往挑战！,🔓 Unlocked: [%s - %s] is now ready for challenge!
+UI_DIALOG_RETRY_DEFEAT_BTN,↺ 重新挑战,↺ Retry Stage
+UI_DIALOG_PRAISE_SOLO_A,在炼金术士的精密指引下，阿尔法、贝塔、伽马三台魔像默契共鸣，成功收集全部 4 颗黄金自然之星！沉睡的森林重新焕发生机！,"Under the alchemist's guidance, Golems Alpha, Beta, and Gamma collected all 4 Golden Stars of Nature!"
+UI_DIALOG_PRAISE_SOLO_B,三台魔像穿透古镇浓雾，成功寻获 4 把幽灵钥匙！受困的幽灵与心爱的黑猫重获自由！,The three Golems pierced the ancient mist and recovered all 4 Ghost Keys!
+UI_DIALOG_PRAISE_SOLO_C,三台魔像精密运算步调一致，逐一破解 4 组古老迷宫谜题，夺得迷宫钥匙逃出生天！,The three Golems solved all 4 labyrinth puzzles in unison and claimed the keys!
+UI_DIALOG_PRAISE_SOLO_D,三台魔像合力打破禁断神殿的灵压压制，成功削减守门人生命至零，夺取神殿钥匙！,The three Golems broke the Gatekeeper's seal and claimed the temple keys!
+UI_DIALOG_PRAISE_SOLO_E,三台魔像在无声的静默中达成各自的专属秘令，克服寂静试炼并集齐 4 把虚空钥匙！,"In absolute silence, the three Golems fulfilled their directives and gathered 4 Void Keys!"
+UI_DIALOG_PRAISE_SOLO_F,三台魔像汇聚五色至纯生命能量喂养龙蛋，神龙涅槃破壳复苏！炼金术士彻底解开了生命的永恒奥秘！,"The three Golems nourished the Dragon Egg with pure five-color energy, awakening the Eternal Dragon!"
+UI_DIALOG_PRAISE_SOLO_DEFAULT,在炼金术士的精密指引下，阿尔法、贝塔、伽马三台魔像默契共鸣，成功解开永恒封印！,The three Golems resonated in harmony and unlocked the Eternal Seal!
+UI_DIALOG_PRAISE_MULTI_A_FMT,%d 位探险者同心协力、默契传递生命卡牌，成功点亮全部 4 颗自然之星！永恒大陆与古老生灵重归宁静！,%d explorers cooperated in harmony to light all 4 Stars of Nature!
+UI_DIALOG_PRAISE_MULTI_B_FMT,%d 位探险者并肩穿过迷雾废镇，解开古老封印并集齐 4 把幽灵钥匙，拯救了受困的生灵！,%d explorers traversed the misty ruins and gathered all 4 Ghost Keys!
+UI_DIALOG_PRAISE_MULTI_C_FMT,%d 位探险者沉着推演、通力合作，成功攻克 4 组错综复杂的地下迷宫谜题！,%d explorers worked together to conquer all 4 labyrinth puzzles!
+UI_DIALOG_PRAISE_MULTI_D_FMT,%d 位探险者结成坚不可摧的防线，正面击溃禁断守门人，赢得通往圣域的大门钥匙！,%d explorers forged an unbreakable line and defeated the Gatekeeper!
+UI_DIALOG_PRAISE_MULTI_E_FMT,%d 位探险者心有灵犀，在完全隔绝言语的极端试炼中全员达成个人使命，斩获 4 把钥匙！,%d explorers triumphed over the Trial of Silence and won 4 keys!
+UI_DIALOG_PRAISE_MULTI_F_FMT,%d 位探险者完成生命的至高轮回，守护龙蛋见证神龙涅槃！全人类的寿命诅咒彻底解开！,%d explorers witnessed the Dragon's Rebirth and broke humanity's curse!
+UI_DIALOG_PRAISE_MULTI_DEFAULT_FMT,%d 位探险者同心协力、默契传递生命卡牌，成功解除危机！,%d explorers cooperated to overcome the crisis!
+UI_DIALOG_DEFEAT_NO_PLAY_SOLO,魔像席位手牌陷入规则死锁，无法打出任何合法卡牌，魔力回路中断。,Golem hands hit a legal-play deadlock; mana circuit severed.
+UI_DIALOG_DEFEAT_NO_PLAY_MULTI,探险者手中无任何合法卡牌可打入场地，团队生命能量循环中断。,Explorers have no legal play remaining; life energy loop broken.
+UI_DIALOG_DEFEAT_RIVER_SOLO,生命之河奖励牌库消耗殆尽，魔像被迫摸起终结卡牌，对局立即判负。,River reward deck exhausted; Golems drew the Game Over card.
+UI_DIALOG_DEFEAT_RIVER_MULTI,生命之河奖励牌库枯竭，探险队员被迫触碰终结之蚀，全队遭到反噬。,River reward deck depleted; explorers touched the fatal Game Over card.
+UI_DIALOG_DEFEAT_HEARTS_SOLO,公共心心代币全部耗尽，魔像无法再执行卡牌传递，行动链断裂。,Shared hearts depleted; Golems cannot transfer cards.
+UI_DIALOG_DEFEAT_HEARTS_MULTI,团队公共心心代币归零，探险者无法再给予队友支援，战术配合崩溃。,Shared hearts hit zero; explorers cannot support teammates.
+UI_DIALOG_DEFEAT_OTHER_SOLO,生命能量流失，魔像动力源熄灭。,Life energy drained; Golem power extinguished.
+UI_DIALOG_DEFEAT_OTHER_MULTI,生命能量循环遭到永久阻断，探险阵线瓦解。,Life energy cycle permanently severed; expedition collapsed.
+UI_DIALOG_HANDOVER_HEADER,✦ 回 合 隐 私 交 接 ✦,✦ TURN PRIVACY HANDOVER ✦
+UI_DIALOG_HANDOVER_PLAYER_FMT,玩家 %d,Player %d
+UI_DIALOG_HANDBOOK_CLOSE_BOTTOM,✔ 阅 毕 返 回,✔ Done & Back
+UI_DIALOG_VORTEX_SELECT_TITLE,🌀 选择要从漩涡回收的卡牌,🌀 Select Card to Recover from Vortex
+UI_DIALOG_VORTEX_COUNT_FMT,"共 %d 张弃牌 (其中稀有神鹿 R 牌: %d 张, 普通牌: %d 张)","Total %d cards (Rare R: %d, Normal: %d)"
+UI_DIALOG_VORTEX_RARE_SUFFIX,【请选择 1 张稀有 R 牌】,[Select 1 Rare R Card]
+UI_DIALOG_GHOST_ACTIVE_TAG, 【当前行动】, [Active]
+UI_DIALOG_GHOST_SEAT_FMT,%s%s  —  当前手牌: %d 张  |  牌库余牌: %d 张,%s%s  —  Hand: %d  |  Deck: %d
+UI_DIALOG_GHOST_EMPTY_HAND,（当前无手牌）,(Empty Hand)
+UI_TOOLTIP_DEFAULT_TITLE,检视标题,Inspect
+UI_TOOLTIP_DEFAULT_TAG,标签,Tag
+UI_TOOLTIP_ETERNAL_TAG_FMT,【%s组 · %s】 %s,[Group %s · %s] %s
+UI_TOOLTIP_ETERNAL_CURSE_HEADER,📜 【全场神威诅咒】 (▲ 场地区域生效),📜 [Field Curse] (▲ Active on Board)
+UI_TOOLTIP_ETERNAL_CURSE_FALLBACK,全场禁止打出指定卡牌,Restricted card placement on field
+UI_TOOLTIP_ETERNAL_CURSE_DESC_FALLBACK,远古的神明威严压制了场域规则。,Ancient power restricts field rules.
+UI_TOOLTIP_ETERNAL_DECK_HEADER,🎴 【专属 8 张牌库清单】 (Deck Composition),🎴 [Exclusive 8-Card Deck]
+UI_TOOLTIP_ETERNAL_ABILITY_FMT,   ✦ 专属能力卡【%s】：%s,   ✦ Ability [%s]: %s
+UI_TOOLTIP_ETERNAL_FOOTER_FMT,💡 提示：向此永恒者神座供奉 1 枚【%s】，即可永久破除全场神威诅咒！,💡 Tip: Consecrate 1 [%s] to permanently break this curse!
+UI_TOOLTIP_ETERNAL_JEWEL_FALLBACK,对应宝石,Matching Jewel
+UI_TOOLTIP_PREFIX_CURSE_ACTIVE,⚡ 禁令:,⚡ Curse:
+UI_TOOLTIP_PREFIX_CURSE_PURIFIED,✓ 禁令:,✓ Cleared:
+UI_TOOLTIP_PREFIX_DECK,📜 牌库:,📜 Deck:
+UI_TOOLTIP_PREFIX_ABILITY,✨ 能力:,✨ Ability:
+UI_CARD_ABILITY_DEFAULT_TITLE,稀有能力,Rare Ability
+UI_CARD_ABILITY_DEFAULT_DESC,打出时产生强力共鸣效果。,Triggers a powerful resonance effect when played.
+UI_CARD_ABILITY_TOOLTIP_FMT,"【%s】
+%s","[%s]
+%s"
+UI_CARD_DUAL_ABILITY_TITLE,双生辉映,Twin Radiance
+UI_CARD_DUAL_ABILITY_DESC_FMT,数值 %d 的红蓝双色共鸣牌,Red/Blue dual-color resonance card (Value %d)
+UI_CARD_SECRET_TITLE,秘技卡,Arcane Skill
+UI_CARD_SECRET_DESC,稀有奥术加护,Rare Arcane Blessing
+UI_ABILITY_PHOENIX_TITLE,不死火鸟之羽,Feather of the Phoenix
+UI_ABILITY_PHOENIX_DESC,在关卡 A 打出至关卡区，集齐 3 张 A 组能力卡立即获 1 星（非关卡 A 打入弃牌区获 1 星）。,"Play to Stage Zone in Stage A (3 Group A abilities = +1 Star), or Vortex elsewhere (+1 Star)."
+UI_ABILITY_MERMAID_TITLE,海妖潮汐之泪,Tears of the Mermaid
+UI_ABILITY_MERMAID_DESC,在关卡 A 打出至关卡区，集齐 3 张 A 组能力卡立即获 1 星（非关卡 A 打入弃牌区获 1 星）。,"Play to Stage Zone in Stage A (3 Group A abilities = +1 Star), or Vortex elsewhere (+1 Star)."
+UI_ABILITY_KING_TITLE,先王统御王权,Sovereign's Authority
+UI_ABILITY_KING_DESC,在关卡 A 打出至关卡区，集齐 3 张 A 组能力卡立即获 1 星（非关卡 A 打入弃牌区获 1 星）。,"Play to Stage Zone in Stage A (3 Group A abilities = +1 Star), or Vortex elsewhere (+1 Star)."
+UI_ABILITY_FAIRY_TITLE,妖精幻境之尘,Pixie Dust of Illusions
+UI_ABILITY_FAIRY_DESC,在关卡 A 打出至关卡区，集齐 3 张 A 组能力卡立即获 1 星（非关卡 A 打入弃牌区获 1 星）。,"Play to Stage Zone in Stage A (3 Group A abilities = +1 Star), or Vortex elsewhere (+1 Star)."
+UI_ABILITY_GHOST_TITLE,摄魂洞察,Spectral Insight
+UI_ABILITY_GHOST_DESC,揭示所有玩家手牌并允许讨论；单人模式下每个魔像从各自牌库免费抽 1 张牌。,"Reveal all hands for discussion; in Solo, each Golem draws 1 card from their deck."
+UI_ABILITY_SKELETON_TITLE,亡者复苏之骨,Bones of Awakening
+UI_ABILITY_SKELETON_DESC,恢复 1 个已消耗的心心（将 1 个消耗的心心恢复为可用状态）。,Restore 1 spent Heart token back to available state.
+UI_ABILITY_WITCH_TITLE,炼金秘药之釜,Alchemist's Cauldron
+UI_ABILITY_WITCH_DESC,不使用任何手牌，免费合成任意 1 个宝石并供奉解咒（配方 8 除外）。,Craft any 1 Jewel for free without using hand cards and consecrate (except Recipe 8).
+UI_ABILITY_MEDUSA_TITLE,石化之眸,Gaze of Medusa
+UI_ABILITY_MEDUSA_DESC,从弃牌旋涡中将任意 1 张稀有卡 (R 牌) 放回生命之河奖励区。,Return 1 Rare (R) card from the Vortex back to the River reward pool.
+UI_ABILITY_MINOTAUR_TITLE,蛮牛撼地置换,Minotaur's Swap
+UI_ABILITY_MINOTAUR_DESC,将此卡与场上任意已有数字卡置换，原卡回手，米诺陶留场视为万能神鹿 R 牌（禁换营地卡）。,Swap with any field number card; original card returns to hand and Minotaur acts as R card (except Camp cards).
+UI_ABILITY_KRAKEN_TITLE,深渊巨触捞取,Kraken's Reach
+UI_ABILITY_KRAKEN_DESC,从生命之河中将任意 2 张卡牌拿入手牌。,Take up to 2 cards from the River into your hand.
+UI_ABILITY_MUMMY_TITLE,法老亡魂引渡,Pharaoh's Summon
+UI_ABILITY_MUMMY_DESC,从任意玩家牌库连续抽取 3 张卡牌加入当前手牌。,Draw 3 cards consecutively from any player deck(s) into your hand.
+UI_ABILITY_REFRESH_HEART_TITLE,涌潮之泉,Tidal Spring
+UI_ABILITY_REFRESH_HEART_DESC,打出时恢复 1 颗已消耗的心心,Restore 1 spent Heart when played.
+UI_CARD_ETERNAL_DEFAULT_NAME,凤凰,Phoenix
+UI_CARD_ETERNAL_DEFAULT_CURSE,灰烬禁制,Ashen Prohibition
+UI_CARD_ETERNAL_DEFAULT_CURSE_DESC,所有席位禁止打出偶数牌,All players are forbidden from playing even cards.
+UI_CARD_ETERNAL_DECK_FMT,专属牌: %d/%d,Deck: %d/%d
+UI_CARD_ETERNAL_REVIVAL_CANDIDATE,✦ 点击复苏 ✦,✦ Click to Revive ✦
+UI_CARD_ETERNAL_STATUS_SLEEPING,沉睡中,Sleeping
+UI_CARD_ETERNAL_STATUS_PURIFIED,已净化,Purified
+UI_CARD_ETERNAL_STATUS_CURSE_ACTIVE,诅咒激活,Curse Active
+UI_CARD_ETERNAL_COMPAT_PURIFIED,✦ 已净化 ✦,✦ Purified ✦
+UI_CARD_ETERNAL_COMPAT_CALL,✦ 圣光呼唤 · 点击供奉解咒 ✦,✦ Sacred Call · Click to Purify ✦
+UI_CARD_ETERNAL_COMPAT_SELECTED,✦ 已选定目标 ✦,✦ Target Selected ✦
+UI_CARD_ETERNAL_COMPAT_CANDIDATE,▲ 点击选择解咒,▲ Click to Select
+UI_CARD_ETERNAL_COMPAT_CURSE_CLEAR,✔ 诅咒已解除,✔ Curse Lifted
+UI_CARD_ETERNAL_SEAL_LOCKED,诅咒封印中,Curse Sealed
+UI_CARD_ETERNAL_APPEASE_BTN,供奉1宝石,Offer 1 Jewel
+UI_SEAT_STATS_FMT,手牌: %d  |  牌库: %d,Hand: %d  |  Deck: %d
+UI_SEAT_TURN_MUMMY,▶ 掌权 · 点击抽牌 ◀,▶ Active · Click to Draw ◀
+UI_SEAT_TURN_TARGET,▶ 掌权 · 可选目标 ◀,▶ Active · Targetable ◀
+UI_SEAT_TURN_ACTIVE,▶ 掌权行动 ◀,▶ Active Turn ◀
+UI_SEAT_ACTION_MUMMY,【点击抽牌】,[Click to Draw]
+UI_SEAT_ACTION_GIVE,【点击传牌】,[Click to Give]
+UI_SEAT_IDLE,待命中,Standby
+UI_TERRAIN_DEFAULT_NAME,山脉,Mountain
+UI_TERRAIN_SEALED_TOOLTIP,🔒 玄武岩石门已封死,🔒 Basalt Gate Sealed
+UI_TERRAIN_SEALED_FMT,"%s (封印)
+%s","%s (Sealed)
+%s"
+UI_TERRAIN_DECK_COUNT_FMT,🂠 牌堆: %d张,🂠 Deck: %d
+UI_TERRAIN_FINAL_ROUND,🂠 最终回,🂠 Final Tier
+UI_TERRAIN_SEAL_OVERLAY,"🔒
+玄武岩石门
+已封死","🔒
+Basalt Gate
+Sealed"
+UI_SLOT_REWARD_POOL,✦ R牌池 ✦,✦ R Pool ✦
+UI_SLOT_CAMP_TARGET,"⛺
+放置营地","⛺
+Place Camp"
+UI_SLOT_RIVER_FMT,河 #%d,River #%d
+UI_SLOT_EMPTY,空槽,Empty
+UI_STAGE_ABILITY_COMPLETE,3/3 (已获星 6),3/3 (Star 6 Earned)
+UI_STAGE_ABILITY_PROGRESS_FMT,%d/%d,%d/%d
+UI_STAGE_ABILITY_COLLECTED_PREFIX,已集结: ,Collected: 
+UI_REVIVAL_HEADER_TITLE,✦ 复苏恢复区 (TOP REVIVAL AREA) ✦,✦ TOP REVIVAL AREA ✦
+UI_REVIVAL_COUNT_FMT,神座入驻: %d/9 | 已净化: %d/9,Shrines: %d/9 | Purified: %d/9
+UI_REVIVAL_STAR_BADGE_1,★ 星1 (前3位供奉): (0/3),★ Star 1 (First 3): (0/3)
+UI_REVIVAL_STAR_BADGE_2,★ 星2 (中3位供奉): (0/6),★ Star 2 (Mid 3): (0/6)
+UI_REVIVAL_STAR_BADGE_3,★ 星3 (全9位复苏): (0/9),★ Star 3 (All 9): (0/9)
+UI_REVIVAL_STAR_PREFIX_FMT,★ 星%d: ,★ Star %d: 
+UI_REVIVAL_STAR_ACHIEVED_TAG,【已达成】,[Achieved]
+UI_REVIVAL_STAR_ACHIEVED,已达成,Achieved
+UI_REVIVAL_STAR_SHORT_FMT,星 %d,Star %d
+UI_REVIVAL_STAR_LOCKED,未解锁,Locked
+UI_REVIVAL_SLOT_TITLE_FMT,神座 %s,Shrine %s
+UI_REVIVAL_EMPTY_NAME,沉睡卡背,Sleeping Cardback
+UI_REVIVAL_EMPTY_CURSE,清行翻面复苏,Clear Row to Revive
+UI_TOKEN_HEART_ACTIVE_TIP,"【心心代币·正面可用】
+消耗 1 颗可将 1 张手牌传递给队友魔像。
+可通过打出【三色共鸣宝石】配方复原已翻面的心心。","[Heart Token · Active]
+Spend 1 to give a hand card to an ally.
+Restore via [3-Color Jewel] recipe."
+UI_TOKEN_HEART_SPENT_TIP,"【心心代币·反面已消耗】
+该心心已在传牌中翻面，暂时无法用于传牌。
+合成【三色共鸣宝石配方】可将其翻回正面复原！","[Heart Token · Spent]
+Flipped during card giving.
+Craft the [3-Color Jewel] recipe to restore!"
+UI_TOKEN_JEWEL_ACTIVE_TIP,"【💎 净化宝石】
+合成后将飞向神殿诅咒位置并净化永恒者诅咒。
+累计净化神明可点亮黄金星，达成 4 颗星即可胜利！","[💎 Purification Jewel]
+Purifies an Eternal's curse at the Shrine.
+Collect 4 Golden Stars to win!"
+UI_TOKEN_JEWEL_SPENT_TIP,"【💎 已消耗宝石槽位】
+该配方的净化宝石已被取走并用于解咒。","[💎 Spent Jewel Slot]
+This recipe's Jewel has been consecrated."
+UI_TOKEN_STAR_ACTIVE_TIP,【胜利星辉】已点亮！收集满 4 颗星即可达成永恒羁绊胜利！,[Victory Star] Lit! Collect 4 Stars to achieve Eternal Victory!
+UI_TOKEN_STAR_EMPTY_TIP,【未点亮星槽】达成阶段目标或全净化永恒者即可获得星星。,[Unlit Star Slot] Complete milestone goals or purify Eternals to earn Stars.

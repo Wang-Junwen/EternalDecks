@@ -2,6 +2,8 @@
 class_name PlayerSeatPanel
 extends Control
 
+const LocalizationKeys = preload("res://scripts/presentation/LocalizationKeys.gd")
+
 signal seat_clicked(seat_id: int)
 
 @export var seat_id: int = 0
@@ -10,7 +12,7 @@ signal seat_clicked(seat_id: int)
 @export var hand_count: int = 3
 @export var is_active_turn: bool = false
 @export var is_targetable: bool = false
-var target_prompt_text: String = "▼ 点击传牌给TA"
+var target_prompt_text: String = ""
 
 var pulse_tween: Tween
 var arrow_tween: Tween
@@ -27,9 +29,15 @@ var target_pointer_arrow: Control = null
 var arrow_label: Label = null
 
 func _ready() -> void:
+	if target_prompt_text == "":
+		target_prompt_text = tr(LocalizationKeys.UI_SEAT_GIVE_POINTER)
 	custom_minimum_size = Vector2(140, 85)
 	size = Vector2(140, 85)
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	if name_label:
+		name_label.add_theme_color_override("font_color", ThemeStyles.COLOR_LIGHT_TEXT)
+	if stats_label:
+		stats_label.add_theme_color_override("font_color", ThemeStyles.COLOR_TEXT_SECONDARY)
 	
 	_create_badge_and_arrow_nodes()
 	
@@ -44,10 +52,10 @@ func _create_badge_and_arrow_nodes() -> void:
 	if crown_badge == null:
 		crown_badge = Label.new()
 		crown_badge.name = "CrownBadge"
-		crown_badge.text = "👑 【当前回合】"
+		crown_badge.text = tr(LocalizationKeys.UI_SEAT_ACTIVE_CROWN)
 		crown_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		crown_badge.add_theme_font_size_override("font_size", 11)
-		crown_badge.add_theme_color_override("font_color", Color(1.0, 0.84, 0.0, 1.0)) # #FFD700
+		crown_badge.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_CAPTION)
+		crown_badge.add_theme_color_override("font_color", ThemeStyles.COLOR_ACTIVE_SEAT_GOLD) # #FFD700
 		crown_badge.set_anchors_preset(Control.PRESET_TOP_WIDE)
 		crown_badge.offset_top = -22.0
 		crown_badge.offset_bottom = -2.0
@@ -67,10 +75,10 @@ func _create_badge_and_arrow_nodes() -> void:
 		
 		arrow_label = Label.new()
 		arrow_label.name = "ArrowLabel"
-		arrow_label.text = "▼ 点击传牌给TA"
+		arrow_label.text = tr(LocalizationKeys.UI_SEAT_GIVE_POINTER)
 		arrow_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		arrow_label.add_theme_font_size_override("font_size", 11)
-		arrow_label.add_theme_color_override("font_color", Color(0.0, 1.0, 0.53, 1.0)) # #00FF88
+		arrow_label.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_CAPTION)
+		arrow_label.add_theme_color_override("font_color", ThemeStyles.COLOR_GIVE_TARGET_EMERALD) # #00FF88
 		arrow_label.set_anchors_preset(Control.PRESET_FULL_RECT)
 		arrow_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		target_pointer_arrow.add_child(arrow_label)
@@ -88,36 +96,40 @@ func update_data(p_hand: int, p_deck: int, p_is_turn: bool) -> void:
 	is_active_turn = p_is_turn
 	_update_view()
 
-func set_targetable(targetable: bool, custom_prompt: String = "▼ 点击传牌给TA") -> void:
+func set_targetable(targetable: bool, custom_prompt: String = "") -> void:
 	is_targetable = targetable
-	target_prompt_text = custom_prompt if targetable else "▼ 点击传牌给TA"
+	var default_give := tr(LocalizationKeys.UI_SEAT_GIVE_POINTER)
+	target_prompt_text = (custom_prompt if custom_prompt != "" else default_give) if targetable else default_give
 	if arrow_label:
 		arrow_label.text = target_prompt_text
 	_update_view()
+
+func _is_mummy_target_prompt(prompt: String) -> bool:
+	return prompt == tr(LocalizationKeys.UI_SEAT_MUMMY_POINTER) or prompt.contains("抽")
 
 func _update_view() -> void:
 	if not is_inside_tree() or name_label == null:
 		return
 	name_label.text = seat_name
-	stats_label.text = "手牌: %d  |  牌库: %d" % [hand_count, deck_count]
-	var is_mummy_prompt: bool = is_targetable and target_prompt_text.contains("抽")
+	stats_label.text = tr(LocalizationKeys.UI_SEAT_STATS_FMT) % [hand_count, deck_count]
+	var is_mummy_prompt: bool = is_targetable and _is_mummy_target_prompt(target_prompt_text)
 
 	if is_active_turn and is_targetable:
-		turn_indicator.text = "▶ 掌权 · 点击抽牌 ◀" if is_mummy_prompt else "▶ 掌权 · 可选目标 ◀"
-		turn_indicator.add_theme_color_override("font_color", Color(1.0, 0.84, 0.25))
+		turn_indicator.text = tr(LocalizationKeys.UI_SEAT_TURN_MUMMY) if is_mummy_prompt else tr(LocalizationKeys.UI_SEAT_TURN_TARGET)
+		turn_indicator.add_theme_color_override("font_color", ThemeStyles.COLOR_SEAT_MUMMY_BORDER)
 	elif is_active_turn:
-		turn_indicator.text = "▶ 掌权行动 ◀"
-		turn_indicator.add_theme_color_override("font_color", Color(1.0, 0.84, 0.0))
+		turn_indicator.text = tr(LocalizationKeys.UI_SEAT_TURN_ACTIVE)
+		turn_indicator.add_theme_color_override("font_color", ThemeStyles.COLOR_ACTIVE_SEAT_GOLD)
 	elif is_targetable:
 		if is_mummy_prompt:
-			turn_indicator.text = "【点击抽牌】"
-			turn_indicator.add_theme_color_override("font_color", Color(1.0, 0.82, 0.3))
+			turn_indicator.text = tr(LocalizationKeys.UI_SEAT_ACTION_MUMMY)
+			turn_indicator.add_theme_color_override("font_color", ThemeStyles.COLOR_SEAT_MUMMY_BORDER)
 		else:
-			turn_indicator.text = "【点击传牌】"
-			turn_indicator.add_theme_color_override("font_color", Color(0.0, 1.0, 0.53))
+			turn_indicator.text = tr(LocalizationKeys.UI_SEAT_ACTION_GIVE)
+			turn_indicator.add_theme_color_override("font_color", ThemeStyles.COLOR_GIVE_TARGET_EMERALD)
 	else:
-		turn_indicator.text = "待命中"
-		turn_indicator.add_theme_color_override("font_color", Color(0.5, 0.55, 0.6))
+		turn_indicator.text = tr(LocalizationKeys.UI_SEAT_IDLE)
+		turn_indicator.add_theme_color_override("font_color", ThemeStyles.COLOR_TEXT_MUTED)
 		
 	_update_style()
 
@@ -142,7 +154,7 @@ func _update_style() -> void:
 	_kill_tweens()
 	
 	var sb := StyleBoxFlat.new()
-	sb.set_corner_radius_all(6)
+	sb.set_corner_radius_all(ThemeStyles.RADIUS_MD)
 	
 	# 控制头部挂件显示（当同时为当前行动席位与可选目标时，优先显示顶部目标指针避免叠字）
 	if crown_badge:
@@ -151,27 +163,27 @@ func _update_style() -> void:
 		target_pointer_arrow.visible = is_targetable
 	if arrow_label:
 		arrow_label.text = target_prompt_text
-		var is_mummy_prompt: bool = target_prompt_text.contains("抽")
+		var is_mummy_prompt: bool = _is_mummy_target_prompt(target_prompt_text)
 		arrow_label.add_theme_color_override(
 			"font_color",
-			Color(1.0, 0.85, 0.3, 1.0) if is_mummy_prompt else Color(0.0, 1.0, 0.53, 1.0)
+			ThemeStyles.COLOR_SEAT_MUMMY_BORDER if is_mummy_prompt else ThemeStyles.COLOR_GIVE_TARGET_EMERALD
 		)
 		
 	if is_targetable:
-		var is_mummy_prompt: bool = target_prompt_text.contains("抽")
+		var is_mummy_prompt: bool = _is_mummy_target_prompt(target_prompt_text)
 		if is_mummy_prompt:
 			# PRD #95: 木乃伊选库抽牌（琥珀金脉冲，含当前行动玩家自身！）
-			sb.bg_color = Color(0.22, 0.17, 0.10, 0.96) if is_active_turn else Color(0.18, 0.14, 0.09, 0.95)
-			sb.border_color = Color(1.0, 0.82, 0.25, 1.0)
+			sb.bg_color = ThemeStyles.COLOR_SEAT_MUMMY_BG if is_active_turn else ThemeStyles.COLOR_SEAT_MUMMY_BG_INACTIVE
+			sb.border_color = ThemeStyles.COLOR_SEAT_MUMMY_BORDER
 			sb.set_border_width_all(3)
-			sb.shadow_color = Color(1.0, 0.78, 0.2, 0.65)
+			sb.shadow_color = ThemeStyles.COLOR_SEAT_MUMMY_SHADOW
 			sb.shadow_size = 20
 		else:
 			# PRD Task #80: 定向翡翠绿 (Emerald Pulse)
-			sb.bg_color = Color(0.08, 0.20, 0.16, 0.95)
+			sb.bg_color = ThemeStyles.COLOR_SEAT_GIVE_BG
 			sb.border_color = ThemeStyles.COLOR_GIVE_TARGET_EMERALD # #00FF88
 			sb.set_border_width_all(3)
-			sb.shadow_color = Color(0.0, 1.0, 0.53, 0.6)
+			sb.shadow_color = ThemeStyles.COLOR_SEAT_GIVE_SHADOW
 			sb.shadow_size = 20
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		
@@ -189,10 +201,10 @@ func _update_style() -> void:
 			
 	elif is_active_turn:
 		# PRD Task #80: 尊贵帝皇金 (Imperial Gold)
-		sb.bg_color = Color(0.18, 0.16, 0.12, 0.98) # 金色底衬微光
+		sb.bg_color = ThemeStyles.COLOR_SEAT_ACTIVE_BG # 金色底衬微光
 		sb.border_color = ThemeStyles.COLOR_ACTIVE_SEAT_GOLD # #FFD700 纯正亮金
 		sb.set_border_width_all(3)
-		sb.shadow_color = Color(1.0, 0.75, 0.0, 0.6) # 金色暖光外泛
+		sb.shadow_color = ThemeStyles.COLOR_SEAT_ACTIVE_SHADOW # 金色暖光外泛
 		sb.shadow_size = 14
 		mouse_default_cursor_shape = Control.CURSOR_ARROW
 		bg_panel.modulate.a = 1.0
@@ -200,10 +212,10 @@ func _update_style() -> void:
 	else:
 		# 普通闲置态
 		bg_panel.modulate.a = 1.0
-		sb.bg_color = Color(0.12, 0.14, 0.17, 0.85)
-		sb.border_color = Color(0.25, 0.28, 0.35, 0.5)
+		sb.bg_color = ThemeStyles.COLOR_SEAT_IDLE_BG
+		sb.border_color = ThemeStyles.COLOR_SEAT_IDLE_BORDER
 		sb.set_border_width_all(2)
-		sb.shadow_color = Color(0, 0, 0, 0.3)
+		sb.shadow_color = ThemeStyles.COLOR_SHADOW_CARD
 		sb.shadow_size = 3
 		mouse_default_cursor_shape = Control.CURSOR_ARROW
 		scale = Vector2(1.0, 1.0)

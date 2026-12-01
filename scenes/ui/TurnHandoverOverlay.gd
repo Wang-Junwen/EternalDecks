@@ -27,31 +27,32 @@ func _ready() -> void:
 func _init_panel_style() -> void:
 	if panel == null:
 		return
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.09, 0.10, 0.13, 0.98)
-	sb.border_color = ThemeStyles.COLOR_GOLD_ACCENT
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(12)
-	sb.shadow_color = Color(0, 0, 0, 0.7)
+	var sb := ThemeStyles.make_flat_style(
+		ThemeStyles.COLOR_SURFACE_OBSIDIAN,
+		ThemeStyles.COLOR_GOLD_ACCENT,
+		ThemeStyles.RADIUS_XL,
+		2
+	)
+	sb.shadow_color = ThemeStyles.COLOR_SHADOW_PANEL
 	sb.shadow_size = 16
 	panel.add_theme_stylebox_override("panel", sb)
 
 func display_handover(next_seat_id: int, seat_name: String = "") -> void:
 	target_seat_id = next_seat_id
-	var display_name := seat_name if seat_name != "" else ("玩家 %d" % (target_seat_id + 1))
+	var display_name := seat_name if seat_name != "" else (tr(LocalizationKeys.UI_DIALOG_HANDOVER_PLAYER_FMT) % (target_seat_id + 1))
 	
 	if title_label:
-		title_label.text = "✦ 回 合 隐 私 交 接 ✦"
+		title_label.text = tr(LocalizationKeys.UI_DIALOG_HANDOVER_HEADER)
 		title_label.add_theme_color_override("font_color", ThemeStyles.COLOR_GOLD_ACCENT)
 	if prompt_label:
-		prompt_label.text = "请将设备交还给【%s】" % display_name
-		prompt_label.add_theme_color_override("font_color", Color(1.0, 0.9, 0.6))
+		prompt_label.text = tr(LocalizationKeys.UI_DIALOG_HANDOVER_TITLE_FMT) % display_name
+		prompt_label.add_theme_color_override("font_color", ThemeStyles.COLOR_BTN_TEXT_HOVER)
 	if hint_label:
-		hint_label.text = "请其他玩家暂时回避屏幕以保持纯粹的限制交流机制\n独享私密推演视野"
-		hint_label.add_theme_color_override("font_color", Color(0.7, 0.72, 0.78))
+		hint_label.text = tr(LocalizationKeys.UI_DIALOG_HANDOVER_SUBTITLE)
+		hint_label.add_theme_color_override("font_color", ThemeStyles.COLOR_TEXT_SECONDARY)
 	if click_label:
-		click_label.text = "[ 点击屏幕任意位置揭示私密手牌 ]"
-		click_label.add_theme_color_override("font_color", Color(0.2, 0.9, 0.6))
+		click_label.text = tr(LocalizationKeys.UI_DIALOG_HANDOVER_CONFIRM)
+		click_label.add_theme_color_override("font_color", ThemeStyles.COLOR_STATUS_SUCCESS)
 		
 	# 呼吸脉冲文字
 	if pulse_tween and pulse_tween.is_valid():
@@ -90,7 +91,7 @@ func _dismiss(animated: bool = true) -> void:
 
 func _draw() -> void:
 	# 绘制背景深色半透遮罩
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.04, 0.04, 0.06, 0.85), true)
+	draw_rect(Rect2(Vector2.ZERO, size), ThemeStyles.COLOR_SURFACE_OVERLAY, true)
 	
 	# 在中央 Panel 上方绘制程序化烫金诸神几何徽章 (双重同心圆与四芒星)
 	var center := size * 0.5
@@ -99,7 +100,7 @@ func _draw() -> void:
 	var gold := ThemeStyles.COLOR_GOLD_ACCENT
 	
 	draw_arc(badge_center, r, 0, TAU, 32, gold, 1.8, true)
-	draw_arc(badge_center, r * 0.75, 0, TAU, 24, Color(gold.r, gold.g, gold.b, 0.5), 1.0, true)
+	draw_arc(badge_center, r * 0.75, 0, TAU, 24, Color(gold, 0.5), 1.0, true)
 	
 	# 四芒星徽记
 	var star_pts := PackedVector2Array([

@@ -90,9 +90,8 @@ anchor_right = 0.72
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 1
-theme_override_colors/font_color = Color(0.92549, 0.909804, 0.882353, 1)
-theme_override_font_sizes/font_size = 11
-text = "凤凰"
+theme_override_font_sizes/font_size = 12
+text = "UI_CARD_ETERNAL_DEFAULT_NAME"
 vertical_alignment = 0
 clip_text = true
 text_overrun_behavior = 3
@@ -105,7 +104,6 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 1
-theme_override_colors/font_color = Color(0.22, 0.74, 0.97, 1)
 theme_override_font_sizes/font_size = 10
 text = "A-1"
 horizontal_alignment = 2
@@ -153,7 +151,7 @@ offset_right = 30.0
 offset_bottom = 30.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_font_sizes/font_size = 42
+theme_override_font_sizes/font_size = 44
 text = "🔥"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -172,7 +170,7 @@ offset_right = 30.0
 offset_bottom = 30.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_font_sizes/font_size = 42
+theme_override_font_sizes/font_size = 44
 text = "🔥"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -191,7 +189,7 @@ offset_right = 16.0
 offset_bottom = 16.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 22
 text = "💎"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -340,9 +338,8 @@ mouse_filter = 2
 
 [node name="DeckLabel" type="Label" parent="Margin/Content/DeckBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.7, 0.7, 0.7, 1)
-theme_override_font_sizes/font_size = 11
-text = "专属牌: 8/8"
+theme_override_font_sizes/font_size = 12
+text = ""
 
 [node name="StatusBox" type="HBoxContainer" parent="Margin/Content"]
 visible = false
@@ -359,7 +356,7 @@ color = Color(0.4, 0.4, 0.4, 1)
 [node name="StatusText" type="Label" parent="Margin/Content/StatusBox"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 12
-text = "沉睡中"
+text = "UI_CARD_ETERNAL_STATUS_SLEEPING"
 
 [node name="CurseBox" type="CenterContainer" parent="Margin/Content"]
 visible = false
@@ -369,9 +366,8 @@ mouse_filter = 2
 [node name="CurseSummaryLabel" type="Label" parent="Margin/Content/CurseBox"]
 custom_minimum_size = Vector2(96, 32)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.6, 0.6, 0.6, 1)
-theme_override_font_sizes/font_size = 11
-text = "诅咒封印中"
+theme_override_font_sizes/font_size = 12
+text = "UI_CARD_ETERNAL_SEAL_LOCKED"
 horizontal_alignment = 1
 vertical_alignment = 1
 autowrap_mode = 3
@@ -380,8 +376,8 @@ autowrap_mode = 3
 visible = false
 custom_minimum_size = Vector2(100, 26)
 layout_mode = 2
-theme_override_font_sizes/font_size = 11
-text = "供奉1宝石"
+theme_override_font_sizes/font_size = 12
+text = "UI_CARD_ETERNAL_APPEASE_BTN"
 
 [node name="CraftHintBanner" type="PanelContainer" parent="."]
 visible = false
@@ -398,9 +394,8 @@ mouse_filter = 2
 
 [node name="CraftHintLabel" type="Label" parent="CraftHintBanner"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.654902, 0.952941, 0.815686, 1)
-theme_override_font_sizes/font_size = 9
-text = "✦ 点击解咒 ✦"
+theme_override_font_sizes/font_size = 10
+text = "UI_CARD_ETERNAL_CONSECRATE_HINT"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -453,14 +448,12 @@ mouse_filter = 2
 
 [node name="CurseTitle" type="Label" parent="HoverPopup/Margin/VBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.82, 0.4, 1)
 theme_override_font_sizes/font_size = 12
-text = "【灰烬禁制】"
+text = "UI_CARD_ETERNAL_DEFAULT_CURSE"
 
 [node name="CurseDetail" type="Label" parent="HoverPopup/Margin/VBox"]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_colors/font_color = Color(0.85, 0.85, 0.85, 1)
-theme_override_font_sizes/font_size = 11
-text = "所有席位禁止向场域放置偶数数值的卡牌。"
+theme_override_font_sizes/font_size = 12
+text = "UI_CARD_ETERNAL_DEFAULT_CURSE_DESC"
 autowrap_mode = 3

@@ -46,9 +46,7 @@ alignment = 1
 
 [node name="TitleLabel" type="Label" parent="Margin/Content/TitleBar"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.435294, 0.290196, 0.556863, 1)
-theme_override_font_sizes/font_size = 14
-text = "稀有能力"
+text = "UI_CARD_ABILITY_DEFAULT_TITLE"
 
 [node name="IconBox" type="CenterContainer" parent="Margin/Content"]
 layout_mode = 2
@@ -57,7 +55,6 @@ mouse_filter = 2
 
 [node name="IconLabel" type="Label" parent="Margin/Content/IconBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.831373, 0.686275, 0.215686, 1)
 theme_override_font_sizes/font_size = 32
 text = "✦"
 
@@ -68,9 +65,8 @@ mouse_filter = 2
 [node name="DescLabel" type="Label" parent="Margin/Content/DescBox"]
 custom_minimum_size = Vector2(98, 48)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.2, 0.2, 0.2, 1)
-theme_override_font_sizes/font_size = 11
-text = "打出时产生强力共鸣效果。"
+theme_override_font_sizes/font_size = 12
+text = "UI_CARD_ABILITY_DEFAULT_DESC"
 horizontal_alignment = 1
 vertical_alignment = 1
 autowrap_mode = 3

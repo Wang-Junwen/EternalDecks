@@ -20,16 +20,15 @@ func _draw() -> void:
 	var gold := ThemeStyles.COLOR_GOLD_ACCENT
 	var glow_alpha := (sin(pulse_time) * 0.2 + 0.8) # 呼吸微光系数
 	
-	var outer_gold := Color(gold.r, gold.g, gold.b, 0.45 * glow_alpha)
-	var main_gold := Color(gold.r, gold.g, gold.b, 0.95)
-	var dark_accent := Color(0.12, 0.14, 0.18, 0.9)
+	var outer_gold := Color(gold, 0.45 * glow_alpha)
+	var main_gold := Color(gold, 0.95)
 	
 	# 1. 外部微光晕环
 	draw_arc(center, r * 1.15, 0, TAU, 48, outer_gold, 4.0, true)
 	
 	# 2. 外部细齿轮/星芒几何同心圆
 	draw_arc(center, r, 0, TAU, 48, main_gold, 2.0, true)
-	draw_arc(center, r * 0.82, 0, TAU, 36, Color(gold.r, gold.g, gold.b, 0.4), 1.2, true)
+	draw_arc(center, r * 0.82, 0, TAU, 36, Color(gold, 0.4), 1.2, true)
 	
 	# 3. 几何双交叉衔尾莫比乌斯八字环 (Lemniscate / Infinity)
 	var steps := 48
@@ -48,7 +47,7 @@ func _draw() -> void:
 	# 4. 蛇首与蛇尾交汇明珠 (光核)
 	var core_pos := center + Vector2(0, 0)
 	draw_circle(core_pos, 4.5, main_gold)
-	draw_circle(core_pos, 2.0, Color(1, 1, 1, 0.8 * glow_alpha))
+	draw_circle(core_pos, 2.0, Color(ThemeStyles.COLOR_TEXT_BADGE, 0.8 * glow_alpha))
 	
 	# 5. 上下左右四方位守护星芒
 	var offsets := [
