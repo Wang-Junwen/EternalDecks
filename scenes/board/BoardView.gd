@@ -234,7 +234,7 @@ func _wire_runtime_signals() -> void:
 		[&"eternal_curse_appeased", _on_curse_appeased_event],
 		[&"eternal_revival_choice_requested", revival_coordinator.on_eternal_revival_choice_requested],
 		[&"terrain_changed", terrain_presenter.on_terrain_changed],
-		[&"camp_reward_triggered", func(_s, _c): _sync_camp_reward_guidance()],
+		[&"camp_reward_triggered", func(_s, _c): if terrain_presenter and engine: terrain_presenter.refresh_field(engine.get_state()); _sync_camp_reward_guidance()],
 		[&"camp_reward_placed", func(_s, _r, _sl, _c): _sync_camp_reward_guidance()],
 		[&"presentation_sync_requested", _on_presentation_sync_requested],
 		[&"mummy_draw_started", func(_s, total: int): refresh_all(); if feedback_presenter: feedback_presenter.report_mummy_draw_started(total)],

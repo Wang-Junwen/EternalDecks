@@ -142,12 +142,7 @@ func refresh_field(state: GameState) -> void:
 		if r < field_slot_nodes.size():
 			for s in range(field_slot_nodes[r].size()):
 				var slot_node: CardSlot = field_slot_nodes[r][s]
-				if is_sealed:
-					slot_node.mouse_filter = Control.MOUSE_FILTER_IGNORE
-					slot_node.modulate = Color(0.45, 0.45, 0.45, 0.6)
-				else:
-					slot_node.mouse_filter = Control.MOUSE_FILTER_PASS
-					slot_node.modulate = Color.WHITE
+				slot_node.set_sealed(is_sealed)
 
 				var cid: int = state.field.get_card_at(r, s)
 				if cid == -1:
