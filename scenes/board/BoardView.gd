@@ -491,12 +491,7 @@ func _refresh_field() -> void:
 		if r < field_slot_nodes.size():
 			for s in range(field_slot_nodes[r].size()):
 				var slot_node: CardSlot = field_slot_nodes[r][s]
-				if is_sealed:
-					slot_node.mouse_filter = Control.MOUSE_FILTER_IGNORE
-					slot_node.modulate = Color(0.45, 0.45, 0.45, 0.6)
-				else:
-					slot_node.mouse_filter = Control.MOUSE_FILTER_PASS
-					slot_node.modulate = Color.WHITE
+				slot_node.set_sealed(is_sealed)
 
 				var cid: int = st.field.get_card_at(r, s)
 				if cid == -1:
@@ -719,6 +714,7 @@ func _on_eternal_revival_choice_requested(row_index: int, candidate_ids: Array[S
 		revival_coordinator.on_eternal_revival_choice_requested(row_index, candidate_ids)
 
 func _on_camp_reward_triggered(_triggering_seat: int, _camp_card_id: int) -> void:
+	_refresh_field()
 	_sync_camp_reward_guidance()
 
 func _on_camp_reward_placed(_seat_id: int, _target_row: int, _slot: int, _card_id: int) -> void:
