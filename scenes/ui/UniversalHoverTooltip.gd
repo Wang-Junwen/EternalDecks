@@ -52,8 +52,13 @@ var hover_timer: Timer
 var pending_data: TooltipData = null
 var pending_mouse_pos: Vector2 = Vector2.ZERO
 var fade_tween: Tween = null
+var _tween_group: TweenGroup = TweenGroup.new()
 var current_data: TooltipData = null
 var is_eternal_mode: bool = false
+
+func _exit_tree() -> void:
+	_tween_group.kill_all()
+	fade_tween = null
 
 func _init() -> void:
 	visible = false
@@ -565,28 +570,29 @@ func _finish_display(global_mouse_pos: Vector2, target_size: Vector2) -> void:
 	var target_pos := calculate_smart_quadrant_position(global_mouse_pos, target_size, vp_size)
 	global_position = target_pos
 
-	if fade_tween and fade_tween.is_valid():
-		fade_tween.kill()
+	_tween_group.kill_tag(&"fade")
+	fade_tween = null
 
 	visible = true
-	scale = Vector2(0.96, 0.96)
-	modulate.a = 0.0
-
-	if not is_inside_tree():
+	if not is_inside_tree() or _tween_group.is_reduce_motion():
 		modulate.a = 1.0
 		scale = Vector2.ONE
 		return
 
-	fade_tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	fade_tween.tween_property(self, "scale", Vector2.ONE, FADE_IN_TIME)
-	fade_tween.tween_property(self, "modulate:a", 1.0, FADE_IN_TIME)
+	scale = Vector2(0.96, 0.96)
+	modulate.a = 0.0
+	fade_tween = _tween_group.create_tween(self, &"fade")
+	if fade_tween != null:
+		fade_tween.set_parallel(true).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		fade_tween.tween_property(self, "scale", Vector2.ONE, FADE_IN_TIME)
+		fade_tween.tween_property(self, "modulate:a", 1.0, FADE_IN_TIME)
 
 ## 隐藏并快速淡出（模态弹窗/隐私遮罩激活时支持 immediate = true 立即清场）
 func hide_tooltip(immediate: bool = false) -> void:
-	if fade_tween and fade_tween.is_valid():
-		fade_tween.kill()
+	_tween_group.kill_tag(&"fade")
+	fade_tween = null
 
-	if immediate or not is_inside_tree():
+	if immediate or not is_inside_tree() or _tween_group.is_reduce_motion():
 		visible = false
 		modulate.a = 0.0
 		current_data = null
@@ -595,9 +601,11 @@ func hide_tooltip(immediate: bool = false) -> void:
 	if not visible:
 		return
 
-	fade_tween = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	fade_tween.tween_property(self, "modulate:a", 0.0, FADE_OUT_TIME)
-	fade_tween.tween_callback(_on_hide_tween_finished)
+	fade_tween = _tween_group.create_tween(self, &"fade")
+	if fade_tween != null:
+		fade_tween.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		fade_tween.tween_property(self, "modulate:a", 0.0, FADE_OUT_TIME)
+		fade_tween.tween_callback(_on_hide_tween_finished)
 
 func _on_hide_tween_finished() -> void:
 	visible = false

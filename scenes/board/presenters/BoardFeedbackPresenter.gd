@@ -92,17 +92,21 @@ func sync_camp_reward_guidance(state: GameState) -> void:
 				camp_guidance_label.text = tr(LocalizationKeys.UI_BOARD_CAMP_BANNER)
 			if was_hidden and _is_tree_ready():
 				_kill_camp_banner_tween()
-				camp_guidance_banner.scale = Vector2(0.88, 0.88)
 				camp_guidance_banner.modulate = Color.WHITE
-				var pop_tween := _create_tween()
-				if pop_tween != null:
-					pop_tween.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-					pop_tween.tween_property(camp_guidance_banner, "scale", Vector2.ONE, 0.24)
-				_camp_banner_tween = _create_tween()
-				if _camp_banner_tween != null:
-					_camp_banner_tween.set_loops()
-					_camp_banner_tween.tween_property(camp_guidance_banner, "modulate", ThemeStyles.COLOR_PULSE_BANNER, 0.55)
-					_camp_banner_tween.tween_property(camp_guidance_banner, "modulate", Color.WHITE, 0.55)
+				var reduce := _tween_group.is_reduce_motion()
+				if reduce:
+					camp_guidance_banner.scale = Vector2.ONE
+				else:
+					camp_guidance_banner.scale = Vector2(0.88, 0.88)
+					var pop_tween := _create_tween(&"camp_banner_pop", camp_guidance_banner)
+					if pop_tween != null:
+						pop_tween.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+						pop_tween.tween_property(camp_guidance_banner, "scale", Vector2.ONE, 0.24)
+					_camp_banner_tween = _create_tween(&"camp_banner_pulse", camp_guidance_banner)
+					if _camp_banner_tween != null:
+						_camp_banner_tween.set_loops()
+						_camp_banner_tween.tween_property(camp_guidance_banner, "modulate", ThemeStyles.COLOR_PULSE_BANNER, 0.55)
+						_camp_banner_tween.tween_property(camp_guidance_banner, "modulate", Color.WHITE, 0.55)
 		show_feedback(tr(LocalizationKeys.UI_BOARD_CAMP_FEEDBACK), false)
 	else:
 		_kill_camp_banner_tween()
@@ -201,8 +205,8 @@ func _format_card_brief(card: CardInstance) -> String:
 	return "%s %d" % [cname, card.get_effective_number()]
 
 func _kill_camp_banner_tween() -> void:
-	if _camp_banner_tween != null and _camp_banner_tween.is_valid():
-		_camp_banner_tween.kill()
+	_tween_group.kill_tag(&"camp_banner_pop")
+	_tween_group.kill_tag(&"camp_banner_pulse")
 	_camp_banner_tween = null
 
 func _on_dispose() -> void:

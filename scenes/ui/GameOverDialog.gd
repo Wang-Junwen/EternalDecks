@@ -28,6 +28,10 @@ signal next_stage_requested(next_stage_id: String)
 
 var current_context: SettlementContext = null
 var current_next_stage_id: String = ""
+var _tween_group: TweenGroup = TweenGroup.new()
+
+func _exit_tree() -> void:
+	_tween_group.kill_all()
 
 func _init() -> void:
 	visible = false
@@ -377,9 +381,18 @@ func _apply_highlight_button_theme(btn: Button) -> void:
 func _animate_entrance(is_victory_entrance: bool) -> void:
 	if panel == null:
 		return
+	if _tween_group.is_reduce_motion() or not is_inside_tree():
+		panel.scale = Vector2.ONE
+		panel.modulate.a = 1.0
+		return
 	panel.scale = Vector2(0.92, 0.92)
 	panel.modulate.a = 0.0
-	var t := create_tween().set_parallel(true)
+	var t := _tween_group.create_tween(panel, &"entrance")
+	if t == null:
+		panel.scale = Vector2.ONE
+		panel.modulate.a = 1.0
+		return
+	t.set_parallel(true)
 	t.set_trans(Tween.TRANS_BACK if is_victory_entrance else Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	t.tween_property(panel, "scale", Vector2.ONE, 0.28)
 	t.tween_property(panel, "modulate:a", 1.0, 0.24)

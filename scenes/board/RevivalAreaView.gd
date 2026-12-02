@@ -27,6 +27,7 @@ var physical_star_nodes: Array[Control] = []
 var _empty_views: Array[Control] = []
 var _embedded_cards: Array[EternalCardView] = []
 var _slot_flip_tweens: Dictionary = {} # slot_index -> Tween
+var _tween_group: TweenGroup = TweenGroup.new()
 var _craft_mode_active: bool = false
 var _selected_slot_index: int = -1
 var _craft_stage: int = 1
@@ -42,9 +43,7 @@ func _ready() -> void:
 	_build_shrine_slots()
 
 func _exit_tree() -> void:
-	for tw in _slot_flip_tweens.values():
-		if tw is Tween and tw.is_valid():
-			tw.kill()
+	_tween_group.kill_all()
 	_slot_flip_tweens.clear()
 	_cleanup_detached_slot_children()
 
@@ -422,11 +421,16 @@ func _apply_aura_style(aura_panel: Panel, base_color: Color, is_sleeping: bool, 
 func _play_card_flip_reveal(slot_idx: int, slot_p: PanelContainer) -> void:
 	if slot_p == null or not slot_p.is_inside_tree():
 		return
-	var old_tw: Variant = _slot_flip_tweens.get(slot_idx, null)
-	if old_tw is Tween and old_tw.is_valid():
-		old_tw.kill()
+	var flip_tag := StringName("slot_flip_%d" % slot_idx)
+	_tween_group.kill_tag(flip_tag)
+	_slot_flip_tweens.erase(slot_idx)
+	if _tween_group.is_reduce_motion():
+		slot_p.scale = Vector2.ONE
+		return
 	slot_p.pivot_offset = slot_p.size * 0.5 if slot_p.size.x > 0.0 else CARD_SLOT_SIZE * 0.5
-	var tw := slot_p.create_tween()
+	var tw := _tween_group.create_tween(slot_p, flip_tag)
+	if tw == null:
+		return
 	tw.tween_property(slot_p, "scale:x", 0.05, 0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.tween_property(slot_p, "scale:x", 1.0, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_slot_flip_tweens[slot_idx] = tw

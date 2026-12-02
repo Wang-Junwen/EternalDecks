@@ -10,6 +10,11 @@ signal inspect_requested()
 var pulse_tween: Tween
 var style_normal: StyleBoxFlat
 var style_legal: StyleBoxFlat
+var _tween_group: TweenGroup = TweenGroup.new()
+
+func _exit_tree() -> void:
+	_tween_group.kill_all()
+	pulse_tween = null
 
 @onready var vortex_slot_label: Label = get_node_or_null("VortexSlotLabel")
 
@@ -36,15 +41,18 @@ func set_legal(legal: bool) -> void:
 	_update_style()
 
 func _update_style() -> void:
-	if pulse_tween and pulse_tween.is_valid():
-		pulse_tween.kill()
+	_tween_group.kill_tag(&"pulse")
+	pulse_tween = null
 		
 	if is_legal:
 		add_theme_stylebox_override("panel", style_legal)
 		modulate = ThemeStyles.COLOR_PULSE_VORTEX
-		pulse_tween = create_tween().set_loops()
-		pulse_tween.tween_property(self, "modulate:a", 0.75, 0.6).set_trans(Tween.TRANS_SINE)
-		pulse_tween.tween_property(self, "modulate:a", 1.0, 0.6).set_trans(Tween.TRANS_SINE)
+		if is_inside_tree() and not _tween_group.is_reduce_motion():
+			pulse_tween = _tween_group.create_tween(self, &"pulse")
+			if pulse_tween != null:
+				pulse_tween.set_loops()
+				pulse_tween.tween_property(self, "modulate:a", 0.75, 0.6).set_trans(Tween.TRANS_SINE)
+				pulse_tween.tween_property(self, "modulate:a", 1.0, 0.6).set_trans(Tween.TRANS_SINE)
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	else:
 		add_theme_stylebox_override("panel", style_normal)
@@ -54,9 +62,14 @@ func _update_style() -> void:
 func _on_gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 		accept_event()
-		scale = Vector2(0.96, 0.96)
-		var tw := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		tw.tween_property(self, "scale", Vector2.ONE, 0.15)
+		if not _tween_group.is_reduce_motion() and is_inside_tree():
+			scale = Vector2(0.96, 0.96)
+			var tw := _tween_group.create_tween(self, &"press_scale")
+			if tw != null:
+				tw.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+				tw.tween_property(self, "scale", Vector2.ONE, 0.15)
+		else:
+			scale = Vector2.ONE
 		
 		if is_legal:
 			slot_clicked.emit(-1)
@@ -73,7 +86,12 @@ func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
 func _drop_data(_at_position: Vector2, data: Variant) -> void:
 	if _can_drop_data(_at_position, data):
 		var card_id: int = data.get("card_id", -1)
-		scale = Vector2(1.06, 1.06)
-		var drop_tween := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		drop_tween.tween_property(self, "scale", Vector2.ONE, 0.16)
+		if not _tween_group.is_reduce_motion() and is_inside_tree():
+			scale = Vector2(1.06, 1.06)
+			var drop_tween := _tween_group.create_tween(self, &"drop_scale")
+			if drop_tween != null:
+				drop_tween.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+				drop_tween.tween_property(self, "scale", Vector2.ONE, 0.16)
+		else:
+			scale = Vector2.ONE
 		slot_clicked.emit(card_id)

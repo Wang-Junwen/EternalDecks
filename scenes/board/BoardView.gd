@@ -31,6 +31,7 @@ const UNIQUE_NODE_MAP := {
 var engine: GameEngine
 var state_machine: InputStateMachine
 var sync_controller: PresentationSyncController = null
+var anim_scheduler: BoardAnimationScheduler = null
 var pause_dialog: PauseDialog
 var vortex_inspect_dialog: VortexInspectDialog = null
 var ghost_reveal_dialog: GhostRevealDialog = null
@@ -135,12 +136,9 @@ func _ready() -> void:
 
 func _sync_ui_layers() -> void:
 	if not is_inside_tree(): return
-	if hover_tooltip != null and is_instance_valid(hover_tooltip):
-		UILayers.mount_to_layer(self, hover_tooltip, UILayers.LAYER_TOOLTIP)
-	if vortex_inspect_dialog != null and is_instance_valid(vortex_inspect_dialog):
-		UILayers.mount_to_layer(self, vortex_inspect_dialog, UILayers.LAYER_MODAL)
-	if pause_dialog != null and is_instance_valid(pause_dialog) and pause_requested.get_connections().is_empty():
-		UILayers.mount_to_layer(self, pause_dialog, UILayers.LAYER_MODAL)
+	if hover_tooltip and is_instance_valid(hover_tooltip): UILayers.mount_to_layer(self, hover_tooltip, UILayers.LAYER_TOOLTIP)
+	if vortex_inspect_dialog and is_instance_valid(vortex_inspect_dialog): UILayers.mount_to_layer(self, vortex_inspect_dialog, UILayers.LAYER_MODAL)
+	if pause_dialog and is_instance_valid(pause_dialog) and pause_requested.get_connections().is_empty(): UILayers.mount_to_layer(self, pause_dialog, UILayers.LAYER_MODAL)
 
 func _exit_tree() -> void:
 	_teardown_runtime()
@@ -149,47 +147,48 @@ func _exit_tree() -> void:
 	vortex_inspect_dialog = null; hover_tooltip = null; pause_dialog = null; ghost_reveal_dialog = null
 
 func _teardown_runtime() -> void:
-	if engine != null and engine.get_events() != null:
+	if anim_scheduler and is_instance_valid(anim_scheduler):
+		anim_scheduler.cancel_all(); anim_scheduler.unbind_sync_signals(_on_sync_batch_dispatched, _on_sync_batch_skipped)
+	if engine and engine.get_events():
 		var ev := engine.get_events()
-		for pair in _bound_engine_signals:
-			if ev.is_connected(pair[0], pair[1]): ev.disconnect(pair[0], pair[1])
+		for pair in _bound_engine_signals: if ev.is_connected(pair[0], pair[1]): ev.disconnect(pair[0], pair[1])
 	_bound_engine_signals.clear()
-	if state_machine != null:
-		for pair in _bound_sm_signals:
-			if state_machine.is_connected(pair[0], pair[1]): state_machine.disconnect(pair[0], pair[1])
+	if state_machine:
+		for pair in _bound_sm_signals: if state_machine.is_connected(pair[0], pair[1]): state_machine.disconnect(pair[0], pair[1])
 		state_machine = null
 	_bound_sm_signals.clear()
-	for p in _presenters:
-		if p != null: p.dispose()
+	for p in _presenters: if p != null: p.dispose()
 	_presenters.clear()
-	for prop in [&"top_bar_presenter", &"seat_presenter", &"feedback_presenter", &"input_router", &"terrain_presenter", &"river_presenter", &"workshop_presenter", &"hand_presenter", &"revival_coordinator"]:
-		set(prop, null)
-	for c in [field_slot_nodes, river_slot_nodes, eternal_view_nodes, seat_panel_nodes, hand_card_nodes, heart_token_nodes, jewel_token_nodes, star_token_nodes]:
-		c.clear()
+	for prop in [&"top_bar_presenter", &"seat_presenter", &"feedback_presenter", &"input_router", &"terrain_presenter", &"river_presenter", &"workshop_presenter", &"hand_presenter", &"revival_coordinator"]: set(prop, null)
+	for c in [field_slot_nodes, river_slot_nodes, eternal_view_nodes, seat_panel_nodes, hand_card_nodes, heart_token_nodes, jewel_token_nodes, star_token_nodes]: c.clear()
 	row_eternal_nodes = [[], [], []]
 
-func setup(p_engine: GameEngine) -> void:
-	_teardown_runtime()
-	engine = p_engine
-	_do_setup()
+func _ensure_anim_scheduler() -> void:
+	if anim_scheduler == null or not is_instance_valid(anim_scheduler):
+		anim_scheduler = BoardAnimationScheduler.new(); anim_scheduler.name = "BoardAnimationScheduler"; add_child(anim_scheduler)
+	anim_scheduler.setup(sync_controller if is_instance_valid(sync_controller) else null, self)
+	for p in _presenters: if p != null: p.set_anim_scheduler(anim_scheduler)
 
-func set_presentation_sync_controller(controller: PresentationSyncController) -> void: sync_controller = controller
+func setup(p_engine: GameEngine) -> void:
+	_teardown_runtime(); engine = p_engine; _do_setup()
+func set_presentation_sync_controller(controller: PresentationSyncController) -> void:
+	sync_controller = controller; _ensure_anim_scheduler()
+	anim_scheduler.bind_sync_controller(controller, engine, _on_sync_batch_dispatched, _on_sync_batch_skipped, _on_presentation_sync_requested)
 func acquire_presentation_ticket(tag: String, custom_timeout_sec: float = 3.0) -> int:
 	return sync_controller.acquire_ticket(tag, custom_timeout_sec) if (sync_controller != null and is_instance_valid(sync_controller)) else -1
 func release_presentation_ticket(ticket_id: int) -> void:
 	if ticket_id > 0 and sync_controller != null and is_instance_valid(sync_controller): sync_controller.release_ticket(ticket_id)
 
 func _do_setup() -> void:
-	_resolve_unique_nodes()
+	_resolve_unique_nodes(); _ensure_anim_scheduler()
 	for pair in [[get_node_or_null("%ResetButton"), _on_reset_pressed], [pause_button, _on_pause_pressed]]:
 		if pair[0] != null:
 			ThemeStyles.apply_button_theme(pair[0])
 			if not pair[0].pressed.is_connected(pair[1]): pair[0].pressed.connect(pair[1])
 	state_machine = InputStateMachine.new(engine)
-	_init_presenters()
-	_wire_runtime_signals()
-	refresh_all()
-	state_machine.cancel_to_idle()
+	_init_presenters(); _wire_runtime_signals()
+	if sync_controller != null and is_instance_valid(sync_controller): set_presentation_sync_controller(sync_controller)
+	refresh_all(); state_machine.cancel_to_idle()
 
 func _init_presenters() -> void:
 	top_bar_presenter = BoardTopBarPresenter.new(); terrain_presenter = BoardTerrainPresenter.new()
@@ -198,7 +197,8 @@ func _init_presenters() -> void:
 	seat_presenter = BoardSeatPresenter.new(); feedback_presenter = BoardFeedbackPresenter.new()
 	input_router = BoardInputRouter.new()
 	var refs := {
-		BoardPresenterBase.REF_BOARD_VIEW: self, BoardTopBarPresenter.REF_PREFAB_TOKEN: PREFAB_TOKEN,
+		BoardPresenterBase.REF_BOARD_VIEW: self, BoardPresenterBase.REF_ANIM_SCHEDULER: anim_scheduler,
+		BoardTopBarPresenter.REF_PREFAB_TOKEN: PREFAB_TOKEN,
 		BoardTerrainPresenter.REF_PREFAB_CARD_SLOT: PREFAB_CARD_SLOT, BoardSeatPresenter.REF_PREFAB_SEAT_PANEL: PREFAB_SEAT_PANEL,
 		BoardTopBarPresenter.REF_TURN_LABEL: get_node_or_null("%TurnLabel"), BoardTopBarPresenter.REF_STAR_TRACK_BOX: get_node_or_null("%StarTrack"),
 		BoardHandPresenter.REF_CURRENT_PLAYER_LABEL: get_node_or_null("%HandTitle"),
@@ -238,12 +238,13 @@ func _wire_runtime_signals() -> void:
 		[&"terrain_changed", terrain_presenter.on_terrain_changed],
 		[&"camp_reward_triggered", func(_s, _c): if terrain_presenter and engine: terrain_presenter.refresh_field(engine.get_state()); _sync_camp_reward_guidance()],
 		[&"camp_reward_placed", func(_s, _r, _sl, _c): _sync_camp_reward_guidance()],
-		[&"presentation_sync_requested", _on_presentation_sync_requested],
 		[&"mummy_draw_started", func(_s, total: int): refresh_all(); if feedback_presenter: feedback_presenter.report_mummy_draw_started(total)],
 		[&"mummy_card_drawn", func(_s, ts: int, cid: int, rem: int): refresh_all(); if hand_presenter: hand_presenter.highlight_drawn_card(cid); if feedback_presenter and engine: feedback_presenter.report_mummy_card_drawn(engine.get_state(), ts, cid, rem)],
 		[&"ghost_hands_revealed", func(_s): refresh_all(); open_ghost_reveal_dialog(); if feedback_presenter: feedback_presenter.report_ghost_hands_revealed()],
 		[&"ghost_solo_draw_resolved", func(_s, d: Dictionary): refresh_all(); if feedback_presenter and engine: feedback_presenter.report_ghost_solo_draw_resolved(engine.get_state(), d)],
 	]
+	if sync_controller == null or not is_instance_valid(sync_controller):
+		_bound_engine_signals.append([&"presentation_sync_requested", _on_presentation_sync_requested])
 	for pair in _bound_engine_signals:
 		if not ev.is_connected(pair[0], pair[1]): ev.connect(pair[0], pair[1])
 	_bound_sm_signals = [
@@ -260,19 +261,27 @@ func _on_curse_appeased_event(et_id) -> void:
 		return
 	if revival_coordinator and engine: revival_coordinator.render(engine.get_state())
 
-func _on_presentation_sync_requested(_sync_id: int, context: Dictionary) -> void:
-	_last_sync_handled_purify = false
-	var purified_et_id: StringName = context.get("purified_eternal_id", &"")
-	if purified_et_id != &"":
-		_last_sync_handled_purify = true
-		_play_jewel_purify_vfx(context.get("used_recipe_id", &""), int(context.get("purified_shrine_slot", -1)), purified_et_id)
-		return
+func _on_presentation_sync_requested(sync_id: int, context: Dictionary) -> void:
+	_on_sync_batch_dispatched(sync_id, context)
+func _on_sync_batch_skipped(_sync_id: int, context: Dictionary) -> void:
+	var et_id: StringName = context.get("purified_eternal_id", &"")
+	_last_sync_handled_purify = (et_id != &"")
+	if et_id != &"" and revival_coordinator and revival_coordinator.revival_area and is_instance_valid(revival_coordinator.revival_area):
+		revival_coordinator.revival_area.clear_deferred_purify_visual(et_id)
+	refresh_all()
+func _on_sync_batch_dispatched(_sync_id: int, context: Dictionary) -> void:
+	var et_id: StringName = context.get("purified_eternal_id", &"")
+	_last_sync_handled_purify = (et_id != &"")
+	if et_id != &"": _play_jewel_purify_vfx(context.get("used_recipe_id", &""), int(context.get("purified_shrine_slot", -1)), et_id); return
 	if top_bar_presenter and engine: top_bar_presenter.pop_newly_earned_stars(engine.get_state())
-
 func _play_jewel_purify_vfx(recipe_id: StringName, slot_idx: int, eternal_id: StringName) -> void:
 	var start_pos := workshop_presenter.get_recipe_jewel_start_pos(recipe_id) if workshop_presenter else global_position
 	if workshop_presenter and engine: workshop_presenter.render(engine.get_state())
-	if revival_coordinator: revival_coordinator.play_jewel_purify_vfx(start_pos, slot_idx, eternal_id)
+	if revival_coordinator:
+		revival_coordinator.play_jewel_purify_sequence(start_pos, slot_idx, eternal_id, func(step_done: Callable, task_ctx: Dictionary):
+			refresh_all()
+			if top_bar_presenter and engine: top_bar_presenter.run_pop_newly_earned_stars_step(engine.get_state(), step_done, task_ctx)
+			else: step_done.call())
 
 func _sync_camp_reward_guidance() -> void:
 	if engine == null or engine.get_state() == null: return
@@ -319,45 +328,32 @@ func _on_action_executed(cmd: GameCommand, result: ValidationResult) -> void:
 		return
 	if feedback_presenter and engine: feedback_presenter.report_action_executed_feedback(cmd, engine.get_state())
 	refresh_all()
-
 func _unhandled_input(event: InputEvent) -> void:
 	if input_router: input_router.handle_unhandled_input(event, get_viewport(), ghost_reveal_dialog != null and ghost_reveal_dialog.visible)
-
 func _mount_modal(dlg: Node) -> void:
 	if is_inside_tree(): UILayers.mount_to_layer(self, dlg, UILayers.LAYER_MODAL)
 	elif dlg.get_parent() == null: add_child(dlg)
-
 # 弹窗、Tooltip 与外部测试兼容委托门面
 func open_vortex_inspect(p_select_mode: bool = false, p_filter_rare_only: bool = false) -> void:
 	hide_tooltip(true)
 	if vortex_inspect_dialog == null or not is_instance_valid(vortex_inspect_dialog):
 		vortex_inspect_dialog = VortexInspectDialog.new()
 		vortex_inspect_dialog.card_selected.connect(func(cid: int): if state_machine and state_machine.current_state == InputStateMachine.State.ABILITY_TARGET_MODE and state_machine.pending_ability_id == &"ABILITY_MEDUSA": state_machine.select_medusa_vortex_card(cid))
-	_mount_modal(vortex_inspect_dialog)
-	vortex_inspect_dialog.open_dialog(engine, p_select_mode, p_filter_rare_only)
-
+	_mount_modal(vortex_inspect_dialog); vortex_inspect_dialog.open_dialog(engine, p_select_mode, p_filter_rare_only)
 func open_ghost_reveal_dialog() -> void:
 	if ghost_reveal_dialog == null:
-		ghost_reveal_dialog = GhostRevealDialog.new()
-		add_child(ghost_reveal_dialog)
+		ghost_reveal_dialog = GhostRevealDialog.new(); add_child(ghost_reveal_dialog)
 		ghost_reveal_dialog.discussion_finished.connect(func(): if state_machine: state_machine.confirm_end_ghost_discussion(); refresh_all())
 	ghost_reveal_dialog.open_dialog(engine)
-
-func show_tooltip(data: TooltipData, pos: Vector2 = Vector2.ZERO) -> void:
-	_resolve_unique_nodes()
-	if hover_tooltip != null: hover_tooltip.request_tooltip(data, pos)
-func hide_tooltip(immediate: bool = false) -> void:
-	if hover_tooltip != null and is_instance_valid(hover_tooltip): hover_tooltip.cancel_tooltip(immediate)
+func show_tooltip(data: TooltipData, pos: Vector2 = Vector2.ZERO) -> void: _resolve_unique_nodes(); if hover_tooltip != null: hover_tooltip.request_tooltip(data, pos)
+func hide_tooltip(immediate: bool = false) -> void: if hover_tooltip != null and is_instance_valid(hover_tooltip): hover_tooltip.cancel_tooltip(immediate)
 func get_row_terrain_name(row: int) -> String:
 	if terrain_presenter: return terrain_presenter.get_row_terrain_name(row)
 	var t_id: StringName = engine.get_state().field.get_row_terrain(row) if (engine and engine.get_state() and engine.get_state().field) else &""
 	return TerrainDatabase.get_display_config(t_id).get("title", String(t_id)) if t_id != &"" else ""
 func get_row_terrain_deck_count(row: int) -> int: return terrain_presenter.get_row_terrain_deck_count(row) if terrain_presenter else 0
-func get_row_terrain_card(row: int) -> Control:
-	_resolve_unique_nodes()
-	return row_terrain_tags[row] if (row >= 0 and row < row_terrain_tags.size()) else null
-func create_card_view_for_instance(card: CardInstance) -> Control:
-	return CardViewFactory.create_card_view(card, CardViewFactory.DisplayContext.INTERACTIVE_HAND)
+func get_row_terrain_card(row: int) -> Control: _resolve_unique_nodes(); return row_terrain_tags[row] if (row >= 0 and row < row_terrain_tags.size()) else null
+func create_card_view_for_instance(card: CardInstance) -> Control: return CardViewFactory.create_card_view(card, CardViewFactory.DisplayContext.INTERACTIVE_HAND)
 
 func _on_use_insight_pressed(seat_id: int) -> void: if hand_presenter: hand_presenter.on_use_insight_pressed(seat_id)
 func _on_recipe_button_pressed(r_id: StringName) -> void: if input_router: input_router.on_recipe_button_pressed(r_id)

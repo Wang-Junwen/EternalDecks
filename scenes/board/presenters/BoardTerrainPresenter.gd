@@ -227,14 +227,32 @@ func on_terrain_changed(row_index: int, new_terrain: StringName, _old_terrain: S
 	update_terrain_tag_display(row_index, new_terrain, remaining_count, false, true)
 
 	if tag_node != null and _is_tree_ready():
-		var ticket_id: int = _acquire_ticket("terrain_flip", 1.5)
-		CardAnimator.animate_terrain_card_flip(
-			tag_node,
-			_get_tree(),
-			Callable(),
-			func():
-				_release_ticket(ticket_id)
-		)
+		var sched := _get_scheduler()
+		if sched != null:
+			sched.play_blocking(&"terrain_flip", func(step_done: Callable, ctx: Dictionary) -> void:
+				if bool(ctx.get("instant", false)) or not _is_tree_ready() or not is_instance_valid(tag_node):
+					if step_done.is_valid():
+						step_done.call()
+					return
+				CardAnimator.animate_terrain_card_flip(
+					tag_node,
+					_get_tree(),
+					Callable(),
+					step_done,
+					ctx.get("group", _tween_group) as TweenGroup,
+					float(ctx.get("speed_scale", -1.0)),
+					ctx.get("reduce_motion", null)
+				)
+			, 1.5)
+		else:
+			var ticket_id: int = _acquire_ticket("terrain_flip", 1.5)
+			CardAnimator.animate_terrain_card_flip(
+				tag_node,
+				_get_tree(),
+				Callable(),
+				func():
+					_release_ticket(ticket_id)
+			, _tween_group)
 
 func update_terrain_tag_display(row: int, terrain_id: StringName, remaining_count: int, is_sealed: bool, has_dynamic_deck: bool) -> void:
 	var tag_node: Label = get_terrain_tag_node(row)

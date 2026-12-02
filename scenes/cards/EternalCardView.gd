@@ -40,6 +40,7 @@ var candidate_glow_tween: Tween
 var flip_tween: Tween
 var curse_glow_tween: Tween
 var _purify_flash_tween: Tween
+var _tween_group: TweenGroup = TweenGroup.new()
 
 var _portrait_grayscale_mat: ShaderMaterial = null
 var _curse_grayscale_mat: ShaderMaterial = null
@@ -138,11 +139,12 @@ func _ready() -> void:
 	_update_view()
 
 func _exit_tree() -> void:
-	_kill_tween(pulse_tween)
-	_kill_tween(candidate_glow_tween)
-	_kill_tween(flip_tween)
-	_kill_tween(curse_glow_tween)
-	_kill_tween(_purify_flash_tween)
+	_tween_group.kill_all()
+	pulse_tween = null
+	candidate_glow_tween = null
+	flip_tween = null
+	curse_glow_tween = null
+	_purify_flash_tween = null
 
 func _kill_tween(tw: Tween) -> void:
 	if tw != null and tw.is_valid():
@@ -216,10 +218,13 @@ func play_curse_purify_transition() -> void:
 	_update_view()
 	if curse_badge_panel == null or not is_inside_tree():
 		return
-	_kill_tween(_purify_flash_tween)
+	_tween_group.kill_tag(&"purify_flash")
+	_purify_flash_tween = null
 	curse_badge_panel.modulate = ThemeStyles.COLOR_FLASH_BADGE_PURIFY
-	_purify_flash_tween = create_tween()
-	_purify_flash_tween.tween_property(curse_badge_panel, "modulate", ThemeStyles.COLOR_SLATE_BADGE_DIM, 0.25).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_purify_flash_tween = _tween_group.create_tween(curse_badge_panel, &"purify_flash")
+	if _purify_flash_tween != null:
+		var dur := 0.08 if _tween_group.is_reduce_motion() else 0.25
+		_purify_flash_tween.tween_property(curse_badge_panel, "modulate", ThemeStyles.COLOR_SLATE_BADGE_DIM, dur).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 ## 供奉选目标模式边框高亮与顶部悬浮提示条 (不覆写底部诅咒区)
 func set_craft_highlight(mode: String) -> void:
@@ -318,7 +323,8 @@ func set_revival_candidate(candidate: bool) -> void:
 	if not is_inside_tree():
 		return
 
-	_kill_tween(candidate_glow_tween)
+	_tween_group.kill_tag(&"candidate_glow")
+	candidate_glow_tween = null
 
 	if is_revival_candidate:
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -328,9 +334,12 @@ func set_revival_candidate(candidate: bool) -> void:
 		if status_light:
 			status_light.color = ThemeStyles.COLOR_SLOT_OCCUPIED_BORDER_L
 
-		candidate_glow_tween = create_tween().set_loops()
-		candidate_glow_tween.tween_property(self, "scale", Vector2(1.05, 1.05), 0.45).set_trans(Tween.TRANS_SINE)
-		candidate_glow_tween.tween_property(self, "scale", Vector2(1.0, 1.0), 0.45).set_trans(Tween.TRANS_SINE)
+		if not _tween_group.is_reduce_motion():
+			candidate_glow_tween = _tween_group.create_tween(self, &"candidate_glow")
+			if candidate_glow_tween != null:
+				candidate_glow_tween.set_loops()
+				candidate_glow_tween.tween_property(self, "scale", Vector2(1.05, 1.05), 0.45).set_trans(Tween.TRANS_SINE)
+				candidate_glow_tween.tween_property(self, "scale", Vector2(1.0, 1.0), 0.45).set_trans(Tween.TRANS_SINE)
 	else:
 		mouse_default_cursor_shape = Control.CURSOR_ARROW
 		scale = Vector2.ONE
@@ -340,9 +349,29 @@ func set_revival_candidate(candidate: bool) -> void:
 
 ## 3D Y 轴 180°觉醒翻面仪式动效 (PRD 第五节定本实现)
 func play_revival_awakening_animation(target_pos: Vector2, on_complete: Callable = Callable()) -> void:
-	_kill_tween(flip_tween)
+	_tween_group.kill_tag(&"awakening_flip")
+	flip_tween = null
 
-	flip_tween = create_tween().set_parallel(false)
+	flip_tween = _tween_group.create_tween(self, &"awakening_flip")
+	if flip_tween == null:
+		_set_visual_state(VisualState.AWAKENED_FULL_COLOR)
+		global_position = target_pos
+		scale = Vector2.ONE
+		if on_complete.is_valid():
+			on_complete.call()
+		return
+	flip_tween.set_parallel(false)
+
+	if _tween_group.is_reduce_motion():
+		_set_visual_state(VisualState.AWAKENED_FULL_COLOR)
+		flip_tween.tween_property(self, "global_position", target_pos, 0.08).set_trans(Tween.TRANS_SINE)
+		flip_tween.tween_callback(func():
+			global_position = target_pos
+			scale = Vector2.ONE
+			if on_complete.is_valid():
+				on_complete.call()
+		)
+		return
 
 	# 1. 浮空蓄力微放大
 	flip_tween.tween_property(self, "scale", Vector2(1.15, 1.15), 0.20).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -478,10 +507,16 @@ func _update_view() -> void:
 			status_text.text = tr(LocalizationKeys.UI_CARD_ETERNAL_STATUS_CURSE_ACTIVE)
 			status_text.add_theme_color_override("font_color", ThemeStyles.COLOR_CURSE_TEXT_RED)
 		if status_light:
+			_tween_group.kill_tag(&"status_pulse")
+			pulse_tween = null
 			status_light.color = ThemeStyles.COLOR_ETERNAL_CURSE_ACTIVE_BDR
-			pulse_tween = create_tween().set_loops()
-			pulse_tween.tween_property(status_light, "modulate:a", 0.3, 0.6)
-			pulse_tween.tween_property(status_light, "modulate:a", 1.0, 0.6)
+			status_light.modulate.a = 1.0
+			if is_inside_tree() and not _tween_group.is_reduce_motion():
+				pulse_tween = _tween_group.create_tween(status_light, &"status_pulse")
+				if pulse_tween != null:
+					pulse_tween.set_loops()
+					pulse_tween.tween_property(status_light, "modulate:a", 0.3, 0.6)
+					pulse_tween.tween_property(status_light, "modulate:a", 1.0, 0.6)
 		if appease_btn:
 			appease_btn.visible = false
 
@@ -630,8 +665,10 @@ func _update_curse_consecration_slot(spec: Dictionary) -> void:
 	if curse_num_label:
 		curse_num_label.text = "%s ❌" % _curse_target_text
 
-	_kill_tween(curse_glow_tween)
-	_kill_tween(_purify_flash_tween)
+	_tween_group.kill_tag(&"curse_glow")
+	_tween_group.kill_tag(&"purify_flash")
+	curse_glow_tween = null
+	_purify_flash_tween = null
 	_curse_glow_active = false
 
 	if curse_badge_panel == null:
@@ -684,13 +721,16 @@ func _update_curse_consecration_slot(spec: Dictionary) -> void:
 			purged_view.visible = false
 
 		_curse_glow_active = true
-		curse_glow_tween = create_tween().set_loops()
-		curse_glow_tween.set_parallel(true)
-		curse_glow_tween.tween_property(curse_badge_panel, "self_modulate", ThemeStyles.COLOR_MODULATE_CURSE_PEAK, 0.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-		curse_glow_tween.tween_property(curse_badge_panel, "scale", Vector2(1.06, 1.06), 0.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-		curse_glow_tween.chain().set_parallel(true)
-		curse_glow_tween.tween_property(curse_badge_panel, "self_modulate", Color.WHITE, 0.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-		curse_glow_tween.tween_property(curse_badge_panel, "scale", Vector2.ONE, 0.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		if is_inside_tree() and not _tween_group.is_reduce_motion():
+			curse_glow_tween = _tween_group.create_tween(curse_badge_panel, &"curse_glow")
+			if curse_glow_tween != null:
+				curse_glow_tween.set_loops()
+				curse_glow_tween.set_parallel(true)
+				curse_glow_tween.tween_property(curse_badge_panel, "self_modulate", ThemeStyles.COLOR_MODULATE_CURSE_PEAK, 0.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+				curse_glow_tween.tween_property(curse_badge_panel, "scale", Vector2(1.06, 1.06), 0.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+				curse_glow_tween.chain().set_parallel(true)
+				curse_glow_tween.tween_property(curse_badge_panel, "self_modulate", Color.WHITE, 0.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+				curse_glow_tween.tween_property(curse_badge_panel, "scale", Vector2.ONE, 0.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	else:
 		# 1. 沉睡未生效 (SLEEPING，场地或静态上下文)：暗沉底板 + 细暗红框，无脉冲
 		badge_sb.bg_color = ThemeStyles.COLOR_SURFACE_OBSIDIAN

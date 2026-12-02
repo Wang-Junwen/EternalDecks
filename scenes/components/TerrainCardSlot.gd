@@ -35,6 +35,11 @@ var seal_label: Label
 var hover_hit_area: Control
 
 var transition_tween: Tween = null
+var _tween_group: TweenGroup = TweenGroup.new()
+
+func _exit_tree() -> void:
+	_tween_group.kill_all()
+	transition_tween = null
 
 func _init() -> void:
 	custom_minimum_size = CARD_SIZE
@@ -299,13 +304,26 @@ func _on_stack_shadows_draw() -> void:
 
 ## 播放翻牌/滑出动效 (清行地貌突变转场)
 func play_flip_transition(new_terrain_id: StringName, new_count: int) -> void:
-	if transition_tween and transition_tween.is_valid():
-		transition_tween.kill()
+	_tween_group.kill_tag(&"transition")
+	transition_tween = null
 
 	terrain_transition_started.emit(row_index)
 
 	pivot_offset = CARD_SIZE * 0.5
-	transition_tween = create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+	if not is_inside_tree() or _tween_group.is_reduce_motion():
+		terrain_id = new_terrain_id
+		remaining_deck_count = new_count
+		_update_view()
+		scale = Vector2.ONE
+		return
+
+	transition_tween = _tween_group.create_tween(self, &"transition")
+	if transition_tween == null:
+		terrain_id = new_terrain_id
+		remaining_deck_count = new_count
+		_update_view()
+		return
+	transition_tween.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
 	transition_tween.tween_property(self, "scale:x", 0.0, 0.15)
 	
 	transition_tween.tween_callback(func():
@@ -320,12 +338,23 @@ func play_flip_transition(new_terrain_id: StringName, new_count: int) -> void:
 ## 播放石门落下演出
 func play_seal_gate_animation() -> void:
 	seal_overlay.visible = true
-	seal_overlay.position = Vector2(0, -CARD_SIZE.y)
-	
-	if transition_tween and transition_tween.is_valid():
-		transition_tween.kill()
+	_tween_group.kill_tag(&"transition")
+	transition_tween = null
 
-	transition_tween = create_tween().set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+	if not is_inside_tree() or _tween_group.is_reduce_motion():
+		seal_overlay.position = Vector2.ZERO
+		_update_view()
+		row_locked_animation_finished.emit(row_index)
+		return
+
+	seal_overlay.position = Vector2(0, -CARD_SIZE.y)
+	transition_tween = _tween_group.create_tween(self, &"transition")
+	if transition_tween == null:
+		seal_overlay.position = Vector2.ZERO
+		_update_view()
+		row_locked_animation_finished.emit(row_index)
+		return
+	transition_tween.set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 	transition_tween.tween_property(seal_overlay, "position", Vector2.ZERO, 0.25)
 	transition_tween.tween_callback(func():
 		_update_view()

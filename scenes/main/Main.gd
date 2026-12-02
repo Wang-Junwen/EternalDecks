@@ -106,7 +106,9 @@ func get_ui_layer(layer_id: int) -> CanvasLayer:
 
 ## 清除各层内的动态视窗与弹窗节点，严禁销毁 5 个常驻 CanvasLayer 容器本身
 func _clear_screens() -> void:
-	# 切屏/重开前强制清理表现层同步器，防止旧局残留回调污染新局 (Task #94)
+	# 切屏/重开前按严格三步清理：1. 中止调度器动画与FX -> 2. 刷新同步控制器 -> 3. 销毁视图节点
+	if board_view != null and is_instance_valid(board_view) and board_view.anim_scheduler != null and is_instance_valid(board_view.anim_scheduler):
+		board_view.anim_scheduler.cancel_all()
 	if presentation_sync != null and is_instance_valid(presentation_sync):
 		presentation_sync.force_flush()
 		presentation_sync.setup(null, null)

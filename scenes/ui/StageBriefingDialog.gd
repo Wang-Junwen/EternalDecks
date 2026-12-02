@@ -45,6 +45,10 @@ var is_debounced: bool = false
 @onready var embark_btn: Button = get_node_or_null("MainPanel/Margin/VBox/BottomBar/EmbarkButton") as Button
 
 var diff_buttons: Dictionary = {} # Difficulty -> Button
+var _tween_group: TweenGroup = TweenGroup.new()
+
+func _exit_tree() -> void:
+	_tween_group.kill_all()
 
 func _ready() -> void:
 	_ensure_components()
@@ -124,10 +128,15 @@ func open_for_stage(stage_id: String, p_base_config: StageRunConfig = null) -> v
 	select_difficulty(selected_difficulty)
 	
 	# 平滑渐入动效
-	modulate.a = 0.0
 	visible = true
-	var tw := create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tw.tween_property(self, "modulate:a", 1.0, 0.18)
+	if _tween_group.is_reduce_motion() or not is_inside_tree():
+		modulate.a = 1.0
+	else:
+		modulate.a = 0.0
+		var tw := _tween_group.create_tween(self, &"fade")
+		if tw != null:
+			tw.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+			tw.tween_property(self, "modulate:a", 1.0, 0.18)
 
 ## 填充 Stage A~F 真实官方母本数据
 func _populate_stage_intel(stage_id: String) -> void:
@@ -254,7 +263,15 @@ func _on_embark_button_pressed() -> void:
 	embark_requested.emit(final_config)
 	
 	# 平滑淡出后关闭
-	var tw := create_tween()
+	if _tween_group.is_reduce_motion() or not is_inside_tree():
+		visible = false
+		closed.emit()
+		return
+	var tw := _tween_group.create_tween(self, &"fade")
+	if tw == null:
+		visible = false
+		closed.emit()
+		return
 	tw.tween_property(self, "modulate:a", 0.0, 0.15)
 	tw.tween_callback(func():
 		visible = false
@@ -262,7 +279,15 @@ func _on_embark_button_pressed() -> void:
 	)
 
 func close_dialog() -> void:
-	var tw := create_tween()
+	if _tween_group.is_reduce_motion() or not is_inside_tree():
+		visible = false
+		closed.emit()
+		return
+	var tw := _tween_group.create_tween(self, &"fade")
+	if tw == null:
+		visible = false
+		closed.emit()
+		return
 	tw.tween_property(self, "modulate:a", 0.0, 0.15)
 	tw.tween_callback(func():
 		visible = false

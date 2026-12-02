@@ -21,6 +21,7 @@ var row_boxes_eternals: Array = []
 
 var pending_revival_row: int = -1
 var pending_revival_candidates: Array[StringName] = []
+var _is_revival_flight_pending: bool = false
 
 func _on_setup(refs: Dictionary) -> void:
 	var ext_rows = refs.get(REF_ROW_ETERNAL_NODES, null)
@@ -61,6 +62,7 @@ func _on_dispose() -> void:
 	row_boxes_eternals.clear()
 	pending_revival_row = -1
 	pending_revival_candidates.clear()
+	_is_revival_flight_pending = false
 
 func _on_inspect_requested(data: TooltipData, pos: Vector2 = Vector2.ZERO) -> void:
 	_emit_tooltip(data, pos)
@@ -136,7 +138,89 @@ func sync_craft_selection(new_state: InputStateMachine.State, ctx: StateChangeCo
 	var is_witch_eternal: bool = (new_state == InputStateMachine.State.ABILITY_TARGET_MODE and c.ability_id == &"ABILITY_WITCH" and c.ability_step == &"SELECT_ETERNAL")
 	revival_area.update_craft_selection(is_craft or is_witch_eternal, c.target_slot, 2 if is_witch_eternal else c.craft_stage)
 
+## 供 BoardView jewel_purify_sequence Step 1 调用的受控宝石净化步骤
+func run_jewel_purify_step(
+	start_pos: Vector2,
+	slot_idx: int,
+	eternal_id: StringName,
+	step_done: Callable,
+	task_ctx: Dictionary = {}
+) -> void:
+	var resolved_slot: int = slot_idx
+	var st := _get_state()
+	if resolved_slot < 0 and eternal_id != &"" and st != null:
+		resolved_slot = st.revival_shrine.find(eternal_id)
+
+	var target_node: Control = null
+	var curse_anchor: Vector2 = Vector2.INF
+	if resolved_slot >= 0 and revival_area != null and resolved_slot < revival_area.slot_panels.size():
+		target_node = revival_area.slot_panels[resolved_slot]
+		curse_anchor = revival_area.get_curse_anchor_global_pos(resolved_slot)
+
+	var on_impact := func() -> void:
+		if revival_area != null and is_instance_valid(revival_area):
+			if eternal_id != &"":
+				revival_area.clear_deferred_purify_visual(eternal_id)
+			revival_area.refresh_view()
+
+	if bool(task_ctx.get("instant", false)) or not _is_tree_ready():
+		on_impact.call()
+		if step_done.is_valid():
+			step_done.call()
+		return
+
+	if revival_area != null and eternal_id != &"":
+		revival_area.defer_purify_visual(eternal_id)
+
+	var on_finished := func() -> void:
+		if revival_area != null and is_instance_valid(revival_area) and eternal_id != &"":
+			revival_area.clear_deferred_purify_visual(eternal_id)
+		if step_done.is_valid():
+			step_done.call()
+
+	CardAnimator.animate_jewel_fly_and_purify(
+		start_pos,
+		target_node,
+		_board_view,
+		_get_tree(),
+		0.48,
+		on_finished,
+		curse_anchor,
+		on_impact,
+		task_ctx.get("group", _tween_group) as TweenGroup,
+		float(task_ctx.get("speed_scale", -1.0)),
+		task_ctx.get("reduce_motion", null)
+	)
+
+## 串联执行宝石净化飞行 (Step 1) + 回调视图刷新与新星弹出 (Step 2)，统一持有单一序列票据
+func play_jewel_purify_sequence(
+	start_pos: Vector2,
+	slot_idx: int,
+	eternal_id: StringName,
+	on_after_purify_step: Callable = Callable()
+) -> void:
+	var sched := _get_scheduler()
+	if sched != null:
+		var step1 := func(step_done: Callable, task_ctx: Dictionary) -> void:
+			run_jewel_purify_step(start_pos, slot_idx, eternal_id, step_done, task_ctx)
+		var step2 := func(step_done: Callable, task_ctx: Dictionary) -> void:
+			if on_after_purify_step.is_valid():
+				on_after_purify_step.call(step_done, task_ctx)
+			else:
+				_emit_refresh()
+				step_done.call()
+		sched.play_sequence(&"jewel_purify_sequence", [step1, step2], 3.5)
+	else:
+		play_jewel_purify_vfx(start_pos, slot_idx, eternal_id)
+
 func play_jewel_purify_vfx(start_pos: Vector2, slot_idx: int, eternal_id: StringName) -> void:
+	var sched := _get_scheduler()
+	if sched != null:
+		sched.play_blocking(&"jewel_purify", func(step_done: Callable, ctx: Dictionary) -> void:
+			run_jewel_purify_step(start_pos, slot_idx, eternal_id, step_done, ctx)
+		, 2.5, func(): _emit_refresh())
+		return
+
 	var resolved_slot: int = slot_idx
 	var st := _get_state()
 	if resolved_slot < 0 and eternal_id != &"" and st != null:
@@ -168,12 +252,14 @@ func play_jewel_purify_vfx(start_pos: Vector2, slot_idx: int, eternal_id: String
 			if revival_area != null and is_instance_valid(revival_area):
 				if eternal_id != &"":
 					revival_area.clear_deferred_purify_visual(eternal_id)
-				revival_area.refresh_view()
+				revival_area.refresh_view(),
+		_tween_group
 	)
 
 func on_eternal_revival_choice_requested(row_index: int, candidate_ids: Array[StringName]) -> void:
 	pending_revival_row = row_index
 	pending_revival_candidates = candidate_ids.duplicate()
+	_is_revival_flight_pending = false
 
 	if row_index >= 0 and row_index < row_eternal_nodes.size():
 		for ev in row_eternal_nodes[row_index]:
@@ -185,8 +271,15 @@ func on_eternal_revival_choice_requested(row_index: int, candidate_ids: Array[St
 func on_eternal_card_clicked(row_index: int, card_view: EternalCardView) -> void:
 	if card_view == null or not is_instance_valid(card_view):
 		return
+	if _is_revival_flight_pending:
+		return
+	if _board_view != null and is_instance_valid(_board_view) and "state_machine" in _board_view:
+		var sm: Variant = _board_view.get("state_machine")
+		if sm != null and bool(sm.get("is_input_locked")):
+			return
 
 	if pending_revival_row == row_index and card_view.eternal_id in pending_revival_candidates:
+		_is_revival_flight_pending = true
 		var chosen_id: StringName = card_view.eternal_id
 
 		if pending_revival_row >= 0 and pending_revival_row < row_eternal_nodes.size():
@@ -200,6 +293,7 @@ func on_eternal_card_clicked(row_index: int, card_view: EternalCardView) -> void
 	_emit_feedback(tr(LocalizationKeys.UI_BOARD_ETERNAL_INFO_FMT) % [card_view.eternal_name, card_view.curse_desc, card_view.remaining_deck_count], false)
 
 func _on_revival_flight_completed(row_idx: int, chosen_id: StringName, eternal_name: String) -> void:
+	_is_revival_flight_pending = false
 	if _engine == null:
 		return
 	var cmd := ChooseRevivalEternalCommand.new(row_idx, chosen_id)
@@ -215,14 +309,17 @@ func _on_revival_flight_completed(row_idx: int, chosen_id: StringName, eternal_n
 
 func _on_flying_card_tween_finished(flying_card: EternalCardView, on_complete: Callable) -> void:
 	if is_instance_valid(flying_card):
+		var p := flying_card.get_parent()
+		if p != null:
+			p.remove_child(flying_card)
 		flying_card.queue_free()
 	if on_complete.is_valid():
 		on_complete.call()
 
-func animate_eternal_revival_flight(card_view: EternalCardView, on_complete: Callable) -> void:
-	if not _is_tree_ready() or revival_area == null:
-		if on_complete.is_valid():
-			on_complete.call()
+func _run_revival_flight_anim(card_view: EternalCardView, done: Callable, group: TweenGroup, instant: bool, reduce_motion: bool) -> void:
+	if instant or not _is_tree_ready() or revival_area == null or card_view == null or not is_instance_valid(card_view):
+		if done.is_valid():
+			done.call()
 		return
 
 	var start_pos := card_view.global_position
@@ -230,6 +327,8 @@ func animate_eternal_revival_flight(card_view: EternalCardView, on_complete: Cal
 
 	var flying_card: EternalCardView = PREFAB_ETERNAL_CARD.instantiate()
 	UILayers.mount_to_layer(_board_view, flying_card, UILayers.LAYER_FX)
+	if group != null:
+		group.track_fx_node(flying_card)
 	flying_card.global_position = start_pos
 	flying_card.size = card_view.size
 	flying_card.custom_minimum_size = card_view.custom_minimum_size
@@ -241,16 +340,43 @@ func animate_eternal_revival_flight(card_view: EternalCardView, on_complete: Cal
 
 	card_view.modulate.a = 0.0
 
-	var tw := _create_tween()
+	var tw := group.create_tween(flying_card, &"revival_flight_tween") if group != null else _create_tween(&"revival_flight_tween", flying_card)
 	if tw == null:
-		flying_card.queue_free()
+		_on_flying_card_tween_finished(flying_card, done)
+		return
+
+	if reduce_motion:
+		flying_card.global_position = target_pos
+		flying_card.modulate.a = 0.35
+		tw.tween_property(flying_card, "modulate:a", 1.0, 0.08).set_trans(Tween.TRANS_SINE)
+	else:
+		tw.set_parallel(true)
+		tw.tween_property(flying_card, "global_position", target_pos, 0.42).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tw.tween_property(flying_card, "scale", Vector2(1.15, 1.15), 0.21).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.chain().tween_property(flying_card, "scale", Vector2(1.0, 1.0), 0.21).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+
+	tw.finished.connect(_on_flying_card_tween_finished.bind(flying_card, done), CONNECT_ONE_SHOT)
+
+func animate_eternal_revival_flight(card_view: EternalCardView, on_complete: Callable) -> void:
+	if not _is_tree_ready() or revival_area == null:
 		if on_complete.is_valid():
 			on_complete.call()
 		return
-	tw.set_parallel(true)
-	tw.bind_node(flying_card)
-	tw.tween_property(flying_card, "global_position", target_pos, 0.42).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tw.tween_property(flying_card, "scale", Vector2(1.15, 1.15), 0.21).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.chain().tween_property(flying_card, "scale", Vector2(1.0, 1.0), 0.21).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 
-	tw.finished.connect(_on_flying_card_tween_finished.bind(flying_card, on_complete))
+	var sched := _get_scheduler()
+	if sched != null:
+		sched.play_locked_action(
+			&"revival_flight",
+			func(step_done: Callable, ctx: Dictionary) -> void:
+				_run_revival_flight_anim(
+					card_view,
+					step_done,
+					ctx.get("group", _tween_group) as TweenGroup,
+					bool(ctx.get("instant", false)),
+					bool(ctx.get("reduce_motion", false))
+				),
+			on_complete,
+			2.0
+		)
+	else:
+		_run_revival_flight_anim(card_view, on_complete, _tween_group, false, _tween_group.is_reduce_motion())

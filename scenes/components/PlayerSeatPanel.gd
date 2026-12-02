@@ -17,6 +17,7 @@ var target_prompt_text: String = ""
 var pulse_tween: Tween
 var arrow_tween: Tween
 var hover_tween: Tween
+var _tween_group: TweenGroup = TweenGroup.new()
 
 @onready var bg_panel: Panel = $BgPanel
 @onready var name_label: Label = $Margin/VBox/NameLabel
@@ -134,18 +135,16 @@ func _update_view() -> void:
 	_update_style()
 
 func _exit_tree() -> void:
-	_kill_tweens()
+	_tween_group.kill_all()
+	pulse_tween = null
+	arrow_tween = null
+	hover_tween = null
 
 func _kill_tweens() -> void:
-	if pulse_tween and pulse_tween.is_valid():
-		pulse_tween.kill()
-		pulse_tween = null
-	if arrow_tween and arrow_tween.is_valid():
-		arrow_tween.kill()
-		arrow_tween = null
-	if hover_tween and hover_tween.is_valid():
-		hover_tween.kill()
-		hover_tween = null
+	_tween_group.kill_all()
+	pulse_tween = null
+	arrow_tween = null
+	hover_tween = null
 
 func _update_style() -> void:
 	if bg_panel == null or not is_inside_tree():
@@ -186,18 +185,25 @@ func _update_style() -> void:
 			sb.shadow_color = ThemeStyles.COLOR_SEAT_GIVE_SHADOW
 			sb.shadow_size = 20
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		
-		# 边框呼吸脉冲
-		pulse_tween = create_tween().set_loops()
-		pulse_tween.tween_property(bg_panel, "modulate:a", 0.65, 0.35)
-		pulse_tween.tween_property(bg_panel, "modulate:a", 1.0, 0.35)
-		
-		# 指针箭头上下跳动 (0.5s 周期)
+		bg_panel.modulate.a = 1.0
 		if target_pointer_arrow:
 			target_pointer_arrow.position.y = -26.0
-			arrow_tween = create_tween().set_loops()
-			arrow_tween.tween_property(target_pointer_arrow, "position:y", -32.0, 0.25).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-			arrow_tween.tween_property(target_pointer_arrow, "position:y", -26.0, 0.25).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+
+		if not _tween_group.is_reduce_motion():
+			# 边框呼吸脉冲
+			pulse_tween = _tween_group.create_tween(bg_panel, &"pulse")
+			if pulse_tween != null:
+				pulse_tween.set_loops()
+				pulse_tween.tween_property(bg_panel, "modulate:a", 0.65, 0.35)
+				pulse_tween.tween_property(bg_panel, "modulate:a", 1.0, 0.35)
+
+			# 指针箭头上下跳动 (0.5s 周期)
+			if target_pointer_arrow:
+				arrow_tween = _tween_group.create_tween(target_pointer_arrow, &"arrow")
+				if arrow_tween != null:
+					arrow_tween.set_loops()
+					arrow_tween.tween_property(target_pointer_arrow, "position:y", -32.0, 0.25).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+					arrow_tween.tween_property(target_pointer_arrow, "position:y", -26.0, 0.25).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 			
 	elif is_active_turn:
 		# PRD Task #80: 尊贵帝皇金 (Imperial Gold)
@@ -224,20 +230,30 @@ func _update_style() -> void:
 
 func _on_mouse_entered() -> void:
 	if is_targetable:
-		# PRD Task #80: 鼠标移入时席位微放大 1.03x，光标手势高亮
-		if hover_tween and hover_tween.is_valid():
-			hover_tween.kill()
-		hover_tween = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		hover_tween.tween_property(self, "scale", Vector2(1.03, 1.03), 0.1)
+		if _tween_group.is_reduce_motion():
+			_tween_group.kill_tag(&"hover")
+			hover_tween = null
+			scale = Vector2(1.02, 1.02)
+		else:
+			# PRD Task #80: 鼠标移入时席位微放大 1.03x，光标手势高亮
+			hover_tween = _tween_group.create_tween(self, &"hover")
+			if hover_tween != null:
+				hover_tween.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+				hover_tween.tween_property(self, "scale", Vector2(1.03, 1.03), 0.1)
 		if target_pointer_arrow:
 			target_pointer_arrow.position.y = -22.0
 
 func _on_mouse_exited() -> void:
 	if is_targetable:
-		if hover_tween and hover_tween.is_valid():
-			hover_tween.kill()
-		hover_tween = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		hover_tween.tween_property(self, "scale", Vector2(1.0, 1.0), 0.1)
+		if _tween_group.is_reduce_motion():
+			_tween_group.kill_tag(&"hover")
+			hover_tween = null
+			scale = Vector2(1.0, 1.0)
+		else:
+			hover_tween = _tween_group.create_tween(self, &"hover")
+			if hover_tween != null:
+				hover_tween.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+				hover_tween.tween_property(self, "scale", Vector2(1.0, 1.0), 0.1)
 		if target_pointer_arrow:
 			target_pointer_arrow.position.y = -26.0
 

@@ -13,6 +13,12 @@ signal handover_confirmed(seat_id: int)
 var target_seat_id: int = 0
 var fade_tween: Tween
 var pulse_tween: Tween
+var _tween_group: TweenGroup = TweenGroup.new()
+
+func _exit_tree() -> void:
+	_tween_group.kill_all()
+	fade_tween = null
+	pulse_tween = null
 
 func _init() -> void:
 	visible = false
@@ -55,19 +61,29 @@ func display_handover(next_seat_id: int, seat_name: String = "") -> void:
 		click_label.add_theme_color_override("font_color", ThemeStyles.COLOR_STATUS_SUCCESS)
 		
 	# 呼吸脉冲文字
-	if pulse_tween and pulse_tween.is_valid():
-		pulse_tween.kill()
-	pulse_tween = create_tween().set_loops()
-	pulse_tween.tween_property(click_label, "modulate:a", 0.4, 0.6)
-	pulse_tween.tween_property(click_label, "modulate:a", 1.0, 0.6)
+	_tween_group.kill_tag(&"pulse")
+	pulse_tween = null
+	if click_label:
+		click_label.modulate.a = 1.0
+		if is_inside_tree() and not _tween_group.is_reduce_motion():
+			pulse_tween = _tween_group.create_tween(click_label, &"pulse")
+			if pulse_tween != null:
+				pulse_tween.set_loops()
+				pulse_tween.tween_property(click_label, "modulate:a", 0.4, 0.6)
+				pulse_tween.tween_property(click_label, "modulate:a", 1.0, 0.6)
 	
 	# 平滑淡入
-	modulate.a = 0.0
+	_tween_group.kill_tag(&"fade")
+	fade_tween = null
 	visible = true
-	if fade_tween and fade_tween.is_valid():
-		fade_tween.kill()
-	fade_tween = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	fade_tween.tween_property(self, "modulate:a", 1.0, 0.2)
+	if _tween_group.is_reduce_motion() or not is_inside_tree():
+		modulate.a = 1.0
+	else:
+		modulate.a = 0.0
+		fade_tween = _tween_group.create_tween(self, &"fade")
+		if fade_tween != null:
+			fade_tween.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			fade_tween.tween_property(self, "modulate:a", 1.0, 0.2)
 
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
@@ -75,19 +91,23 @@ func _gui_input(event: InputEvent) -> void:
 		_dismiss()
 
 func _dismiss(animated: bool = true) -> void:
-	if fade_tween and fade_tween.is_valid():
-		fade_tween.kill()
-	if animated and is_inside_tree():
-		fade_tween = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-		fade_tween.tween_property(self, "modulate:a", 0.0, 0.15)
-		fade_tween.tween_callback(func():
-			visible = false
-			handover_confirmed.emit(target_seat_id)
-		)
-	else:
-		visible = false
-		modulate.a = 0.0
-		handover_confirmed.emit(target_seat_id)
+	_tween_group.kill_tag(&"fade")
+	_tween_group.kill_tag(&"pulse")
+	fade_tween = null
+	pulse_tween = null
+	if animated and is_inside_tree() and not _tween_group.is_reduce_motion():
+		fade_tween = _tween_group.create_tween(self, &"fade")
+		if fade_tween != null:
+			fade_tween.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			fade_tween.tween_property(self, "modulate:a", 0.0, 0.15)
+			fade_tween.tween_callback(func():
+				visible = false
+				handover_confirmed.emit(target_seat_id)
+			)
+			return
+	visible = false
+	modulate.a = 0.0
+	handover_confirmed.emit(target_seat_id)
 
 func _draw() -> void:
 	# 绘制背景深色半透遮罩

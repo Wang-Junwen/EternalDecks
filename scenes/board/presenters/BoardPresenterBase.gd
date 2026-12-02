@@ -13,19 +13,25 @@ signal presentation_ticket_requested(tag: String, timeout_sec: float, on_acquire
 const REF_ENGINE := &"engine"
 const REF_STATE_MACHINE := &"state_machine"
 const REF_BOARD_VIEW := &"board_view"
+const REF_ANIM_SCHEDULER := &"anim_scheduler"
 
 ## 受保护的弱耦合上下文（仅保留最小只读状态与场景树载体，严禁跨区操作他方 Presenter）
 var _engine: GameEngine = null
 var _board_view: Control = null
+var _anim_scheduler: BoardAnimationScheduler = null
+var _tween_group: TweenGroup = TweenGroup.new()
 var _is_disposed: bool = false
 
 ## 统一生命周期入口 1：装配节点与配置引用
 func setup(refs: Variant, legacy_arg1: Variant = null, legacy_arg2: Variant = null) -> void:
 	_is_disposed = false
+	if _tween_group != null:
+		_tween_group.kill_all()
 	if refs is Dictionary:
 		var dict := refs as Dictionary
 		_engine = dict.get(REF_ENGINE, null) as GameEngine
 		_board_view = dict.get(REF_BOARD_VIEW, null) as Control
+		_anim_scheduler = dict.get(REF_ANIM_SCHEDULER, null) as BoardAnimationScheduler
 		_on_setup(dict)
 	else:
 		_on_legacy_setup(refs, legacy_arg1, legacy_arg2)
@@ -45,7 +51,10 @@ func dispose() -> void:
 	if _is_disposed:
 		return
 	_is_disposed = true
+	if _tween_group != null:
+		_tween_group.kill_all()
 	_on_dispose()
+	_anim_scheduler = null
 	_engine = null
 	_board_view = null
 
@@ -73,11 +82,27 @@ func _is_tree_ready() -> bool:
 func _get_tree() -> SceneTree:
 	return _board_view.get_tree() if _is_tree_ready() else null
 
-## 辅助方法：安全创建绑定在宿主节点的 Tween
-func _create_tween() -> Tween:
-	if _is_tree_ready():
-		return _board_view.create_tween()
+## 辅助方法：安全创建并纳入 _tween_group 托管的 Tween
+func _create_tween(tag: StringName = &"", host: Node = null, replace_existing: bool = true) -> Tween:
+	var target_host: Node = host if host != null else _board_view
+	if target_host == null or not is_instance_valid(target_host) or not target_host.is_inside_tree():
+		return null
+	return _tween_group.create_tween(target_host, tag, replace_existing)
+
+## 辅助方法：安全获取挂载的 BoardAnimationScheduler
+func _get_scheduler() -> BoardAnimationScheduler:
+	if _anim_scheduler != null and is_instance_valid(_anim_scheduler):
+		return _anim_scheduler
+	if _board_view != null and is_instance_valid(_board_view) and "anim_scheduler" in _board_view:
+		var cand: Variant = _board_view.get("anim_scheduler")
+		if cand is BoardAnimationScheduler and is_instance_valid(cand):
+			_anim_scheduler = cand as BoardAnimationScheduler
+			return _anim_scheduler
 	return null
+
+## 辅助方法：允许 BoardView 在动态设置 sync_controller 时补充注入 anim_scheduler
+func set_anim_scheduler(p_scheduler: BoardAnimationScheduler) -> void:
+	_anim_scheduler = p_scheduler
 
 ## 辅助方法：申请表现层同步阻塞票据
 func _acquire_ticket(tag: String, timeout_sec: float = 3.0) -> int:

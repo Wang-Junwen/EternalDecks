@@ -15,6 +15,7 @@ var is_selected: bool = false
 var is_interactive: bool = true
 var base_pos_y: float = 0.0
 var hover_tween: Tween
+var _tween_group: TweenGroup = TweenGroup.new()
 var suppress_aura_glow: bool = false
 var is_stacked_bottom: bool = false
 
@@ -115,6 +116,10 @@ func _ready() -> void:
 	gui_input.connect(_on_gui_input)
 	
 	_update_view()
+
+func _exit_tree() -> void:
+	_tween_group.kill_all()
+	hover_tween = null
 
 func setup_from_instance(card: CardInstance) -> void:
 	if card == null or card.definition == null:
@@ -240,18 +245,28 @@ func _update_style() -> void:
 func _on_mouse_entered() -> void:
 	if not is_interactive:
 		return
-	if hover_tween and hover_tween.is_valid():
-		hover_tween.kill()
-	hover_tween = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	hover_tween.tween_property(self, "position:y", base_pos_y - 10.0, 0.12)
+	if _tween_group.is_reduce_motion():
+		_tween_group.kill_tag(&"hover")
+		hover_tween = null
+		position.y = base_pos_y - 10.0
+		return
+	hover_tween = _tween_group.create_tween(self, &"hover")
+	if hover_tween != null:
+		hover_tween.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		hover_tween.tween_property(self, "position:y", base_pos_y - 10.0, 0.12)
 
 func _on_mouse_exited() -> void:
 	if not is_interactive:
 		return
-	if hover_tween and hover_tween.is_valid():
-		hover_tween.kill()
-	hover_tween = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	hover_tween.tween_property(self, "position:y", base_pos_y, 0.12)
+	if _tween_group.is_reduce_motion():
+		_tween_group.kill_tag(&"hover")
+		hover_tween = null
+		position.y = base_pos_y
+		return
+	hover_tween = _tween_group.create_tween(self, &"hover")
+	if hover_tween != null:
+		hover_tween.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		hover_tween.tween_property(self, "position:y", base_pos_y, 0.12)
 
 func _on_gui_input(event: InputEvent) -> void:
 	if not is_interactive:

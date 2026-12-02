@@ -11,6 +11,10 @@ signal return_to_stage_select_requested()
 @onready var resume_btn: Button = $CenterContainer/Panel/Margin/VBox/ResumeButton
 @onready var restart_btn: Button = $CenterContainer/Panel/Margin/VBox/RestartButton
 @onready var exit_btn: Button = $CenterContainer/Panel/Margin/VBox/ExitButton
+var _tween_group: TweenGroup = TweenGroup.new()
+
+func _exit_tree() -> void:
+	_tween_group.kill_all()
 
 func _init() -> void:
 	visible = false
@@ -74,9 +78,14 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func open_dialog() -> void:
 	visible = true
-	modulate.a = 0.0
-	var tw := create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.tween_property(self, "modulate:a", 1.0, 0.15)
+	if _tween_group.is_reduce_motion() or not is_inside_tree():
+		modulate.a = 1.0
+	else:
+		modulate.a = 0.0
+		var tw := _tween_group.create_tween(self, &"fade")
+		if tw != null:
+			tw.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			tw.tween_property(self, "modulate:a", 1.0, 0.15)
 
 func _on_resume_pressed() -> void:
 	visible = false

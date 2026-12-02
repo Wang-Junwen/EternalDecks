@@ -16,6 +16,11 @@ enum TokenType {
 
 var _flip_tween: Tween = null
 var _emoji_label: Label = null
+var _tween_group: TweenGroup = TweenGroup.new()
+
+func _exit_tree() -> void:
+	_tween_group.kill_all()
+	_flip_tween = null
 
 ## 获取当前宝石图标文本（Task #98: 全局宝石图标统一为 💎，供 UI/QA 断言校验）
 func get_jewel_icon_text() -> String:
@@ -80,9 +85,9 @@ func flip_to(target_active: bool, animated: bool = true) -> void:
 		_update_tooltip()
 		return
 		
-	if not animated or not is_inside_tree():
-		if _flip_tween and _flip_tween.is_valid():
-			_flip_tween.kill()
+	if not animated or not is_inside_tree() or _tween_group.is_reduce_motion():
+		_tween_group.kill_tag(&"token_flip")
+		_flip_tween = null
 		is_active = target_active
 		scale = Vector2.ONE
 		_sync_jewel_emoji_label()
@@ -90,15 +95,17 @@ func flip_to(target_active: bool, animated: bool = true) -> void:
 		queue_redraw()
 		return
 		
-	if _flip_tween and _flip_tween.is_valid():
-		_flip_tween.kill()
+	_tween_group.kill_tag(&"token_flip")
+	_flip_tween = null
 		
 	# 逻辑状态立即确立并更新说明，动画负责平滑视觉过渡
 	is_active = target_active
 	_update_tooltip()
 		
 	pivot_offset = size * 0.5
-	_flip_tween = create_tween()
+	_flip_tween = _tween_group.create_tween(self, &"token_flip")
+	if _flip_tween == null:
+		return
 	_flip_tween.set_parallel(false)
 	
 	# 阶段 1：向内收缩至 0（0° -> 90° 腾跃腾空，伴随微倾角）
@@ -123,11 +130,21 @@ func flip_to(target_active: bool, animated: bool = true) -> void:
 func pulse_restore() -> void:
 	if not is_inside_tree():
 		return
-	if _flip_tween and _flip_tween.is_valid():
-		_flip_tween.kill()
+	_tween_group.kill_tag(&"token_flip")
+	_flip_tween = null
 	pivot_offset = size * 0.5
 	scale = Vector2.ONE
-	_flip_tween = create_tween()
+	if _tween_group.is_reduce_motion():
+		modulate = ThemeStyles.COLOR_FLASH_RESTORE
+		_flip_tween = _tween_group.create_tween(self, &"token_flip")
+		if _flip_tween != null:
+			_flip_tween.tween_property(self, "modulate", Color.WHITE, 0.1)
+		else:
+			modulate = Color.WHITE
+		return
+	_flip_tween = _tween_group.create_tween(self, &"token_flip")
+	if _flip_tween == null:
+		return
 	_flip_tween.tween_property(self, "scale", Vector2(1.32, 1.32), 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_flip_tween.parallel().tween_property(self, "modulate", ThemeStyles.COLOR_FLASH_RESTORE, 0.14)
 	_flip_tween.tween_property(self, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
