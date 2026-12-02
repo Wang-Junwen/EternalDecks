@@ -7,7 +7,6 @@ signal craft_button_blocked(err_msg: String)
 signal state_visual_sync_requested(new_state: InputStateMachine.State, context: StateChangeContext)
 
 const SUPPRESSED_TOOLTIP_BTN := preload("res://scenes/ui/SuppressedTooltipButton.gd")
-const LocalizationKeys := preload("res://scripts/presentation/LocalizationKeys.gd")
 
 const REF_BTN_MODE_PLAY := &"btn_mode_play"
 const REF_BTN_MODE_CRAFT := &"btn_mode_craft"

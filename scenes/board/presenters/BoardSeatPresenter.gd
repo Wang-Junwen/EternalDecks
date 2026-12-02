@@ -6,7 +6,6 @@ signal seat_panel_clicked(seat_id: int)
 signal heart_restored_notified(msg: String)
 
 const DEFAULT_PREFAB_SEAT_PANEL := preload("res://scenes/components/PlayerSeatPanel.tscn")
-const LocalizationKeys := preload("res://scripts/presentation/LocalizationKeys.gd")
 
 const REF_LEFT_SEATS_CONTAINER := &"left_seats_container"
 const REF_RIGHT_SEATS_CONTAINER := &"right_seats_container"

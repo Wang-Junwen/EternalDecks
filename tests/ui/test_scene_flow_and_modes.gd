@@ -3,10 +3,6 @@
 class_name TestSceneFlowAndModes
 extends TestCase
 
-const SceneRouter = preload("res://scripts/core/SceneRouter.gd")
-const SoloGolemController = preload("res://scripts/interaction/SoloGolemController.gd")
-const PassAndPlayController = preload("res://scripts/interaction/PassAndPlayController.gd")
-
 func _init() -> void:
 	super._init("场景流转与模式解耦测试")
 

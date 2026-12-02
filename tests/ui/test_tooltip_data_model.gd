@@ -1,8 +1,6 @@
 # TooltipData 全景悬浮检视数据模型与字典工厂自动化回归测试套件
 extends "res://tests/framework/test_case.gd"
 
-const TooltipData = preload("res://scripts/core/models/TooltipData.gd")
-
 func _init() -> void:
 	super("TooltipData 全景悬浮检视数据模型与工厂测试")
 

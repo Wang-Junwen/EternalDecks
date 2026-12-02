@@ -3,8 +3,6 @@ class_name BoardWorkshopPresenter
 extends BoardPresenterBase
 
 const PREFAB_TOKEN := preload("res://scenes/components/ResourceToken.tscn")
-const TooltipData := preload("res://scripts/core/models/TooltipData.gd")
-const LocalizationKeys := preload("res://scripts/presentation/LocalizationKeys.gd")
 
 const REF_RECIPE_BUTTONS := &"recipe_buttons"
 const REF_HEART_TRAY := &"heart_tray"

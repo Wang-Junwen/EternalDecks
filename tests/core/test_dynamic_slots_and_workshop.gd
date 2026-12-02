@@ -1,8 +1,6 @@
 # 场地动态卡槽 (4->5->6格) 与宝石工坊 8 配方单次消耗专项测试套件
 extends "res://tests/framework/test_case.gd"
 
-const ChooseRevivalEternalCommand = preload("res://scripts/core/commands/ChooseRevivalEternalCommand.gd")
-
 func _init() -> void:
 	super("Stage A 场地动态卡槽(4->5->6格)与2x4宝石工坊单次消耗专项测试")
 

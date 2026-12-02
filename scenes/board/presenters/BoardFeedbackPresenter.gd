@@ -2,7 +2,6 @@
 class_name BoardFeedbackPresenter
 extends BoardPresenterBase
 
-const LocalizationKeys = preload("res://scripts/presentation/LocalizationKeys.gd")
 const REF_RULE_EXPLANATION_LABEL := &"rule_explanation_label"
 
 var rule_explanation_label: Label = null

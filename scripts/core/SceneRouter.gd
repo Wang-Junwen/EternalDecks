@@ -7,9 +7,6 @@ extends RefCounted
 ##   本类保留纯 RefCounted 接口以兼容存量单测与 Main 兼容代理，严禁在此处引入任何 Node / Autoload / /root/ 引用。
 ## 遵循 DOC-DESIGN-2026-STAGEA-FLOW-V1 定本
 
-const CampaignProgress = preload("res://scripts/core/models/CampaignProgress.gd")
-const StageRunConfig = preload("res://scripts/core/models/StageRunConfig.gd")
-
 enum GameMode {
 	SOLO_GOLEM,     ## 单人魔像模式 (Rise of the Golems)
 	PASS_AND_PLAY   ## 本地多人同机轮换 (Pass-and-Play)

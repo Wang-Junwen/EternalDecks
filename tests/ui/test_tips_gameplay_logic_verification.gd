@@ -2,10 +2,6 @@
 # 涵盖：8 大宝石配方手牌透视算法深度测试、12 位永恒者诅咒与 8 张卡牌流向守恒、10 大地形规则对齐、河流死局警示及真实场景树生命周期
 extends "res://tests/framework/test_case.gd"
 
-const TooltipData = preload("res://scripts/core/models/TooltipData.gd")
-const UniversalHoverTooltip = preload("res://scenes/ui/UniversalHoverTooltip.gd")
-const TerrainCardSlot = preload("res://scenes/components/TerrainCardSlot.gd")
-
 # 辅助夹具：将节点真实挂载到全局 SceneTree，并驱动至少一帧 process_frame 触发 _ready
 func _mount_scene(node: Node) -> Node:
 	var tree := Engine.get_main_loop() as SceneTree

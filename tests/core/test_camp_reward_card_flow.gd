@@ -3,9 +3,6 @@ class_name TestCampRewardCardFlow
 extends TestCase
 
 const TestCase = preload("res://tests/framework/test_case.gd")
-const PlayCampRewardCommand = preload("res://scripts/core/commands/PlayCampRewardCommand.gd")
-const ChooseRevivalEternalCommand = preload("res://scripts/core/commands/ChooseRevivalEternalCommand.gd")
-const CardFactory = preload("res://scripts/core/models/CardFactory.gd")
 
 func _init() -> void:
 	super._init("营地奖励卡规则与全生命周期测试 (Task #81)")

@@ -2,10 +2,6 @@
 class_name TestBug86RCardTerrainInferredValue
 extends TestCase
 
-const PlacementValidator := preload("res://scripts/core/rules/PlacementValidator.gd")
-const TerrainRule := preload("res://scripts/core/rules/TerrainRule.gd")
-const PlayCardCommand := preload("res://scripts/core/commands/PlayCardCommand.gd")
-
 func _init() -> void:
 	super._init("BUG-86 R牌落地数值上下文推导与地形约束防回归测试")
 

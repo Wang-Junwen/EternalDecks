@@ -2,8 +2,6 @@
 class_name AbilityCardView
 extends Control
 
-const LocalizationKeys = preload("res://scripts/presentation/LocalizationKeys.gd")
-
 signal card_clicked(card_view: AbilityCardView)
 
 @export var card_instance_id: int = 0

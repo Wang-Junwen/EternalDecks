@@ -2,8 +2,6 @@
 class_name GiveState
 extends InputStateBase
 
-const LocalizationKeys := preload("res://scripts/presentation/LocalizationKeys.gd")
-
 var ctx: GiveContext = GiveContext.new()
 
 ## 返回 State.GIVE_MODE 枚举值

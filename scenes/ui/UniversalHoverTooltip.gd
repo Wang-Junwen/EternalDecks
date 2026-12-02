@@ -4,9 +4,6 @@
 class_name UniversalHoverTooltip
 extends PanelContainer
 
-const TooltipData = preload("res://scripts/core/models/TooltipData.gd")
-const EternalDatabase = preload("res://scripts/core/models/EternalDatabase.gd")
-
 # 视觉规范色板 (极简雅致桌游印刷与深邃石板质感，全部收敛至 ThemeStyles 语义色)
 const COLOR_BG_COMPACT := ThemeStyles.COLOR_SURFACE_DEEP
 const COLOR_BG_ETERNAL := ThemeStyles.COLOR_SURFACE_OBSIDIAN

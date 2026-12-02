@@ -4,9 +4,6 @@ class_name TestQABug81CampRewardAcceptance
 extends TestCase
 
 const TestCase = preload("res://tests/framework/test_case.gd")
-const PlayCampRewardCommand = preload("res://scripts/core/commands/PlayCampRewardCommand.gd")
-const ChooseRevivalEternalCommand = preload("res://scripts/core/commands/ChooseRevivalEternalCommand.gd")
-const CardFactory = preload("res://scripts/core/models/CardFactory.gd")
 
 func _init() -> void:
 	super._init("【QA-81】营地奖励卡规则突变、生命周期与边界打压独立验收套件")

@@ -8,7 +8,6 @@ const PREFAB_BOARD_VIEW := preload("res://scenes/board/BoardView.tscn")
 const PREFAB_REVIVAL_AREA := preload("res://scenes/board/RevivalAreaView.tscn")
 const PREFAB_ETERNAL_CARD := preload("res://scenes/cards/EternalCardView.tscn")
 const GRAYSCALE_SHADER := preload("res://assets/shaders/grayscale_desaturate.gdshader")
-const EternalDatabase := preload("res://scripts/core/models/EternalDatabase.gd")
 const UIGeometryAuditorScript := preload("res://tests/framework/ui_geometry_auditor.gd")
 
 const ALL_12_ETERNAL_EXPECTED := [

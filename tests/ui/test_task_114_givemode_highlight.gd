@@ -5,7 +5,6 @@ extends TestCase
 
 const PREFAB_BOARD_VIEW := preload("res://scenes/board/BoardView.tscn")
 const UIGeometryAuditor := preload("res://tests/framework/ui_geometry_auditor.gd")
-const LocalizationKeys := preload("res://scripts/presentation/LocalizationKeys.gd")
 
 func _init() -> void:
 	super._init("【任务 #114】传递卡牌模式 (GIVE_MODE) 席位选中态与候选态视觉区分测试")

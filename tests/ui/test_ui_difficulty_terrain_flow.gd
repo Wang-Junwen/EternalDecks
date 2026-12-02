@@ -8,10 +8,6 @@ const PREFAB_TITLE := preload("res://scenes/title/TitleScreen.tscn")
 const PREFAB_STAGE_SELECT := preload("res://scenes/stages/StageSelectScreen.tscn")
 const PREFAB_BOARD_VIEW := preload("res://scenes/board/BoardView.tscn")
 const PREFAB_DIFFICULTY_DIALOG := preload("res://scenes/ui/DifficultyDialog.tscn")
-const StageRunConfig := preload("res://scripts/core/models/StageRunConfig.gd")
-const GameEngine := preload("res://scripts/core/engine/GameEngine.gd")
-const FieldState := preload("res://scripts/core/models/FieldState.gd")
-const CardAnimator := preload("res://scripts/presentation/CardAnimator.gd")
 
 func _init() -> void:
 	super._init("UI 难度选择与动态地形呈现专项测试")

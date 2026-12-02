@@ -2,8 +2,6 @@
 class_name ResourceToken
 extends Control
 
-const LocalizationKeys = preload("res://scripts/presentation/LocalizationKeys.gd")
-
 enum TokenType {
 	HEART,
 	JEWEL,

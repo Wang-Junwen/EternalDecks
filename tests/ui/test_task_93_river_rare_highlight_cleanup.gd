@@ -4,7 +4,6 @@ extends "res://tests/framework/test_case.gd"
 
 const BoardViewPrefab = preload("res://scenes/board/BoardView.tscn")
 const NumberCardViewPrefab = preload("res://scenes/cards/NumberCardView.tscn")
-const CardSlot = preload("res://scenes/components/CardSlot.gd")
 
 func _init() -> void:
 	super("【任务 #93】河流区 R 牌堆与槽位高亮双层发光视觉清理专项测试")

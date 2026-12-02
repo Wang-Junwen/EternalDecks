@@ -4,8 +4,6 @@
 class_name TestBug100VortexCardViews
 extends TestCase
 
-const VortexInspectDialog = preload("res://scenes/ui/VortexInspectDialog.gd")
-
 func get_suite_name() -> String:
 	return "【Bug #100】弃牌区标准卡牌视图复用防回归测试"
 

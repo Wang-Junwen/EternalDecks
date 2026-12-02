@@ -10,8 +10,6 @@ extends "res://tests/framework/test_case.gd"
 
 const PREFAB_BOARD_VIEW := preload("res://scenes/board/BoardView.tscn")
 const UIGeometryAuditor := preload("res://tests/framework/ui_geometry_auditor.gd")
-const MummyDrawStepCommand := preload("res://scripts/core/commands/MummyDrawStepCommand.gd")
-const EndGhostDiscussionCommand := preload("res://scripts/core/commands/EndGhostDiscussionCommand.gd")
 
 func _init() -> void:
 	super("【QA-95】其余 8 张永恒者能力卡（木乃伊/幽灵/骷髅/A组4卡/吸血鬼）全链路独立黑盒验收套件")

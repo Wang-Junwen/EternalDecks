@@ -3,8 +3,6 @@ class_name BoardTopBarPresenter
 extends BoardPresenterBase
 
 const DEFAULT_PREFAB_TOKEN := preload("res://scenes/components/ResourceToken.tscn")
-const TooltipData := preload("res://scripts/core/models/TooltipData.gd")
-const LocalizationKeys := preload("res://scripts/presentation/LocalizationKeys.gd")
 
 const REF_STAGE_TITLE_LABEL := &"stage_title_label"
 const REF_TURN_LABEL := &"turn_label"

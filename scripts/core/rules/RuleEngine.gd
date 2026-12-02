@@ -2,11 +2,6 @@
 class_name RuleEngine
 extends RefCounted
 
-const ChooseRevivalEternalCommand = preload("res://scripts/core/commands/ChooseRevivalEternalCommand.gd")
-const PlayCampRewardCommand = preload("res://scripts/core/commands/PlayCampRewardCommand.gd")
-const MummyDrawStepCommand = preload("res://scripts/core/commands/MummyDrawStepCommand.gd")
-const EndGhostDiscussionCommand = preload("res://scripts/core/commands/EndGhostDiscussionCommand.gd")
-
 # 官方 8 大宝石配方常量 (每配方整局限用 1 次)
 const RECIPE_1: StringName = &"RECIPE_1" # 任意 2 手牌
 const RECIPE_2: StringName = &"RECIPE_2" # 任意 3 手牌

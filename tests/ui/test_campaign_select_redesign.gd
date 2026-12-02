@@ -7,7 +7,6 @@ extends TestCase
 const PREFAB_STAGE_SELECT := preload("res://scenes/stages/StageSelectScreen.tscn")
 const PREFAB_STAGE_CARD := preload("res://scenes/stages/StageCard.tscn")
 const PREFAB_STAGE_BRIEFING := preload("res://scenes/ui/StageBriefingDialog.tscn")
-const StageRunConfig := preload("res://scripts/core/models/StageRunConfig.gd")
 
 func _init() -> void:
 	super._init("【任务 #79】关卡选择重构与战备 UI 专属测试")

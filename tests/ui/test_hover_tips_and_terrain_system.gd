@@ -2,10 +2,6 @@
 # 严格依循 docs/designer/Board_Hover_Tips_And_Terrain_System_PRD.md 定本规范
 extends "res://tests/framework/test_case.gd"
 
-const TooltipData = preload("res://scripts/core/models/TooltipData.gd")
-const UniversalHoverTooltip = preload("res://scenes/ui/UniversalHoverTooltip.gd")
-const TerrainCardSlot = preload("res://scenes/components/TerrainCardSlot.gd")
-
 func _init() -> void:
 	super("悬浮检视器与实体场地卡全景系统测试")
 

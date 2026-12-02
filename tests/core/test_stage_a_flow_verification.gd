@@ -8,14 +8,6 @@
 class_name TestStageAFlowVerification
 extends TestCase
 
-const StageRunConfig = preload("res://scripts/core/models/StageRunConfig.gd")
-const GameEngine = preload("res://scripts/core/engine/GameEngine.gd")
-const GameState = preload("res://scripts/core/models/GameState.gd")
-const CardInstance = preload("res://scripts/core/models/CardInstance.gd")
-const CardDefinition = preload("res://scripts/core/models/CardDefinition.gd")
-const UseInsightCommand = preload("res://scripts/core/commands/UseInsightCommand.gd")
-const BoardView = preload("res://scenes/board/BoardView.gd")
-
 func _init() -> void:
 	super._init("Stage A 全流程与人数配置专项验收测试")
 

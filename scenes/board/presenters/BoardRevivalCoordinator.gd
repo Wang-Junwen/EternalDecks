@@ -3,11 +3,6 @@ class_name BoardRevivalCoordinator
 extends BoardPresenterBase
 
 const PREFAB_ETERNAL_CARD := preload("res://scenes/cards/EternalCardView.tscn")
-const EternalCardView := preload("res://scenes/cards/EternalCardView.gd")
-const RevivalAreaView := preload("res://scenes/board/RevivalAreaView.gd")
-const ChooseRevivalEternalCommand := preload("res://scripts/core/commands/ChooseRevivalEternalCommand.gd")
-const TooltipData := preload("res://scripts/core/models/TooltipData.gd")
-const LocalizationKeys := preload("res://scripts/presentation/LocalizationKeys.gd")
 
 const REF_ROW_ETERNAL_NODES := &"row_eternal_nodes"
 const REF_ETERNAL_VIEW_NODES := &"eternal_view_nodes"

@@ -3,9 +3,6 @@
 # 彻底杜绝无 UI 的假阳性，真实入树挂载并驱动引擎生命周期帧
 extends "res://tests/framework/test_case.gd"
 
-const BoardView = preload("res://scenes/board/BoardView.gd")
-const CardSlot = preload("res://scenes/components/CardSlot.gd")
-
 func _init() -> void:
 	super("端到端 UI 真实交互游戏流程模拟测试")
 

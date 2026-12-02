@@ -3,7 +3,6 @@ class_name TestVortexAbilitySlot
 extends TestCase
 
 const BoardViewScene := preload("res://scenes/board/BoardView.tscn")
-const PlayCardCommand := preload("res://scripts/core/commands/PlayCardCommand.gd")
 
 func _init() -> void:
 	super._init("【任务 #76】战场弃牌区 (漩涡) UI 组件与能力卡打出交互专属测试")

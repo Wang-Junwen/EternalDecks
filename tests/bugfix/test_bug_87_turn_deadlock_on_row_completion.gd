@@ -2,10 +2,6 @@
 class_name TestBug87TurnDeadlockOnRowCompletion
 extends TestCase
 
-const InputStateMachine := preload("res://scripts/interaction/InputStateMachine.gd")
-const PlayCardCommand := preload("res://scripts/core/commands/PlayCardCommand.gd")
-const ChooseRevivalEternalCommand := preload("res://scripts/core/commands/ChooseRevivalEternalCommand.gd")
-
 func _init() -> void:
 	super._init("BUG-87 满行复苏挂起态文案防冲刷与回合流转死锁防回归测试")
 

@@ -3,8 +3,6 @@
 class_name TestQATask92TipsAccuracy
 extends TestCase
 
-const TooltipData = preload("res://scripts/core/models/TooltipData.gd")
-
 func get_suite_name() -> String:
 	return "【QA 独立验收 #92】卡牌 Tips 规则描述准确性与无虚假复苏奖励审计"
 

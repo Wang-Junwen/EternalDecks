@@ -3,10 +3,6 @@
 class_name TestCampaignStageSelectionFlow
 extends TestCase
 
-const SceneRouter = preload("res://scripts/core/SceneRouter.gd")
-const StageRunConfig = preload("res://scripts/core/models/StageRunConfig.gd")
-const CampaignProgress = preload("res://scripts/core/models/CampaignProgress.gd")
-
 const TitleScreenScript = preload("res://scenes/title/TitleScreen.gd")
 const StageSelectScreenScript = preload("res://scenes/stages/StageSelectScreen.gd")
 const StageCardScript = preload("res://scenes/stages/StageCard.gd")

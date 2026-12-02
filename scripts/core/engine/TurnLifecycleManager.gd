@@ -2,11 +2,6 @@
 class_name TurnLifecycleManager
 extends RefCounted
 
-const ChooseRevivalEternalCommand = preload("res://scripts/core/commands/ChooseRevivalEternalCommand.gd")
-const PlayCampRewardCommand = preload("res://scripts/core/commands/PlayCampRewardCommand.gd")
-const MummyDrawStepCommand = preload("res://scripts/core/commands/MummyDrawStepCommand.gd")
-const EndGhostDiscussionCommand = preload("res://scripts/core/commands/EndGhostDiscussionCommand.gd")
-
 var state: GameState
 var events_hub: GameEvents
 

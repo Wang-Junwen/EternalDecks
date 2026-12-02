@@ -3,9 +3,6 @@ class_name TestEternalDatabaseSpec
 extends TestCase
 
 const TestCase = preload("res://tests/framework/test_case.gd")
-const EternalDatabase = preload("res://scripts/core/models/EternalDatabase.gd")
-const CardDefinition = preload("res://scripts/core/models/CardDefinition.gd")
-const EternalState = preload("res://scripts/core/models/EternalState.gd")
 
 func _init() -> void:
 	super._init("全 12 位永恒者权威数据字典与色彩规范测试 (Task #73)")
