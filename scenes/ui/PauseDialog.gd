@@ -45,14 +45,18 @@ func return_to_stage_select() -> void:
 	_on_exit_pressed()
 
 func _init_styles() -> void:
+	var backdrop := get_node_or_null("DimBackdrop") as ColorRect
+	if backdrop:
+		backdrop.color = ThemeStyles.COLOR_SURFACE_OVERLAY
 	if panel == null:
 		return
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.10, 0.11, 0.14, 0.98)
-	sb.border_color = ThemeStyles.COLOR_GOLD_ACCENT
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(10)
-	sb.shadow_color = Color(0, 0, 0, 0.6)
+	var sb := ThemeStyles.make_flat_style(
+		ThemeStyles.COLOR_SURFACE_OBSIDIAN,
+		ThemeStyles.COLOR_GOLD_ACCENT,
+		ThemeStyles.RADIUS_XL,
+		2
+	)
+	sb.shadow_color = ThemeStyles.COLOR_SHADOW_PANEL
 	sb.shadow_size = 14
 	panel.add_theme_stylebox_override("panel", sb)
 	

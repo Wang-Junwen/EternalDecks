@@ -105,83 +105,85 @@ func _update_view() -> void:
 	if subtitle_label:
 		subtitle_label.text = stage_subtitle
 	if difficulty_label:
-		difficulty_label.text = "难度: " + "★".repeat(difficulty) + "☆".repeat(max(0, 5 - difficulty))
+		difficulty_label.text = tr(LocalizationKeys.UI_STAGE_CARD_DIFF_PREFIX) + "★".repeat(difficulty) + "☆".repeat(max(0, 5 - difficulty))
 	
 	if status_label:
 		if is_unlocked:
-			status_label.text = "【已开放】"
-			status_label.add_theme_color_override("font_color", Color(0.2, 0.9, 0.5))
+			status_label.text = tr(LocalizationKeys.UI_STAGE_CARD_OPEN)
+			status_label.add_theme_color_override("font_color", ThemeStyles.COLOR_STATUS_SUCCESS)
 		else:
-			status_label.text = "【暗金锁链封印】"
-			status_label.add_theme_color_override("font_color", Color(0.85, 0.35, 0.35))
+			status_label.text = tr(LocalizationKeys.UI_STAGE_CARD_SEALED)
+			status_label.add_theme_color_override("font_color", ThemeStyles.COLOR_STATUS_DANGER)
 			
 	if stats_label:
 		if is_unlocked:
 			if best_stars > 0:
-				stats_label.text = "最佳星级: %s\n最佳回合: %d" % ["⭐".repeat(best_stars), best_turns]
+				stats_label.text = tr(LocalizationKeys.UI_STAGE_CARD_BEST_FMT) % ["⭐".repeat(best_stars), best_turns]
 			else:
-				var target_desc = "夺取 %d 颗黄金星星" % target_stars if stage_id == "STAGE_A" else "收集 4 把钥匙"
-				stats_label.text = "目标: %s\n尚未通关" % target_desc
-			stats_label.add_theme_color_override("font_color", Color(0.85, 0.85, 0.9))
+				var target_desc: String = (tr(LocalizationKeys.UI_STAGE_TARGET_STARS_FMT) % target_stars) if stage_id == "STAGE_A" else tr(LocalizationKeys.UI_STAGE_TARGET_KEYS)
+				stats_label.text = tr(LocalizationKeys.UI_STAGE_CARD_TARGET_FMT) % target_desc
+			stats_label.add_theme_color_override("font_color", ThemeStyles.COLOR_LIGHT_TEXT)
 		else:
-			var prereq_hint = "需通关 %s 解锁" % prerequisite_stage if prerequisite_stage != "" else "通关前置关卡"
-			stats_label.text = "解锁条件:\n" + prereq_hint
-			stats_label.add_theme_color_override("font_color", Color(0.6, 0.6, 0.65))
+			var prereq_hint: String = (tr(LocalizationKeys.UI_STAGE_CARD_PREREQ_FMT) % prerequisite_stage) if prerequisite_stage != "" else tr(LocalizationKeys.UI_STAGE_CARD_PREREQ_FALLBACK)
+			stats_label.text = tr(LocalizationKeys.UI_STAGE_CARD_UNLOCK_COND_FMT) % prereq_hint
+			stats_label.add_theme_color_override("font_color", ThemeStyles.COLOR_TEXT_SECONDARY)
 			
 	if action_button:
 		action_button.disabled = not is_unlocked
-		action_button.text = "【点击检视战备】" if is_unlocked else "🔒 暗金锁链封印"
+		action_button.text = tr(LocalizationKeys.UI_STAGE_CARD_INSPECT_BTN) if is_unlocked else tr(LocalizationKeys.UI_STAGE_CARD_SEALED_BTN)
 		
 	_update_style()
 	queue_redraw()
 
 func _apply_badge_theme(btn: Button) -> void:
 	# 微光胶囊标签样式 (取代突兀的大按钮)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.12, 0.16, 0.24, 0.7)
-	sb.set_border_width_all(1)
-	sb.border_color = Color(0.96, 0.62, 0.04, 0.6)
-	sb.set_corner_radius_all(6)
+	var sb := ThemeStyles.make_flat_style(
+		ThemeStyles.COLOR_SURFACE_DEEP,
+		Color(ThemeStyles.COLOR_ACCENT_AMBER, 0.6),
+		ThemeStyles.RADIUS_MD,
+		1
+	)
 	sb.content_margin_top = 4
 	sb.content_margin_bottom = 4
 	btn.add_theme_stylebox_override("normal", sb)
 	btn.add_theme_stylebox_override("hover", sb)
 	btn.add_theme_stylebox_override("pressed", sb)
 	
-	var dis_sb := StyleBoxFlat.new()
-	dis_sb.bg_color = Color(0.1, 0.1, 0.12, 0.4)
-	dis_sb.set_border_width_all(1)
-	dis_sb.border_color = Color(0.4, 0.35, 0.3, 0.3)
-	dis_sb.set_corner_radius_all(6)
+	var dis_sb := ThemeStyles.make_flat_style(
+		ThemeStyles.COLOR_BTN_BG_DISABLED,
+		ThemeStyles.COLOR_BTN_BORDER_DISABLED,
+		ThemeStyles.RADIUS_MD,
+		1
+	)
 	dis_sb.content_margin_top = 4
 	dis_sb.content_margin_bottom = 4
 	btn.add_theme_stylebox_override("disabled", dis_sb)
 	
-	btn.add_theme_color_override("font_color", Color("#F59E0B"))
-	btn.add_theme_color_override("font_hover_color", Color("#FBBF24"))
-	btn.add_theme_color_override("font_disabled_color", Color(0.55, 0.55, 0.55))
+	btn.add_theme_color_override("font_color", ThemeStyles.COLOR_ACCENT_AMBER)
+	btn.add_theme_color_override("font_hover_color", ThemeStyles.COLOR_BTN_TEXT_HOVER)
+	btn.add_theme_color_override("font_disabled_color", ThemeStyles.COLOR_TEXT_DISABLED)
 
 func _update_style() -> void:
 	if bg_panel == null:
 		return
 	var sb := StyleBoxFlat.new()
-	sb.set_corner_radius_all(10)
+	sb.set_corner_radius_all(ThemeStyles.RADIUS_XL)
 	sb.set_border_width_all(2)
 	
 	if is_unlocked:
-		sb.bg_color = Color(0.12, 0.15, 0.20, 0.95)
+		sb.bg_color = ThemeStyles.COLOR_SURFACE_DEEP
 		if is_hovered:
-			sb.border_color = Color("#F59E0B") # 纯金亮芒
-			sb.shadow_color = Color(0.96, 0.62, 0.04, 0.35) # 金色光晕
+			sb.border_color = ThemeStyles.COLOR_ACCENT_AMBER # 纯金亮芒
+			sb.shadow_color = Color(ThemeStyles.COLOR_ACCENT_AMBER, 0.35) # 金色光晕
 			sb.shadow_size = 16
 		else:
-			sb.border_color = Color("#8D6E63") # 暗金
-			sb.shadow_color = Color(0, 0, 0, 0.5)
+			sb.border_color = ThemeStyles.COLOR_GOLD_ACCENT # 暗金
+			sb.shadow_color = ThemeStyles.COLOR_SHADOW_PANEL
 			sb.shadow_size = 6
 	else:
-		sb.bg_color = Color(0.08, 0.09, 0.11, 0.92)
-		sb.border_color = Color(0.35, 0.32, 0.28, 0.6)
-		sb.shadow_color = Color(0, 0, 0, 0.6)
+		sb.bg_color = ThemeStyles.COLOR_SURFACE_OBSIDIAN
+		sb.border_color = ThemeStyles.COLOR_BORDER_SUBTLE
+		sb.shadow_color = ThemeStyles.COLOR_SHADOW_PANEL
 		sb.shadow_size = 4
 		
 	bg_panel.add_theme_stylebox_override("panel", sb)
@@ -206,13 +208,14 @@ func _show_lock_hint() -> void:
 		hint_bubble = Label.new()
 		hint_bubble.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		hint_bubble.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		hint_bubble.add_theme_font_size_override("font_size", 12)
-		hint_bubble.add_theme_color_override("font_color", Color("#FDE047"))
-		var h_sb := StyleBoxFlat.new()
-		h_sb.bg_color = Color(0.08, 0.06, 0.12, 0.92)
-		h_sb.border_color = Color("#EAB308")
-		h_sb.set_border_width_all(1)
-		h_sb.set_corner_radius_all(4)
+		hint_bubble.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_CAPTION)
+		hint_bubble.add_theme_color_override("font_color", ThemeStyles.COLOR_ACCENT_AMBER)
+		var h_sb := ThemeStyles.make_flat_style(
+			ThemeStyles.COLOR_SURFACE_OBSIDIAN,
+			ThemeStyles.COLOR_GOLD_ACCENT,
+			ThemeStyles.RADIUS_SM,
+			1
+		)
 		h_sb.content_margin_left = 10
 		h_sb.content_margin_right = 10
 		h_sb.content_margin_top = 4
@@ -222,9 +225,9 @@ func _show_lock_hint() -> void:
 		hint_bubble.position = Vector2(10, 160)
 		hint_bubble.size = Vector2(220, 36)
 	
-	var prereq_name = prerequisite_stage if prerequisite_stage != "" else "前置关卡"
-	hint_bubble.text = "🔒 需先通关前置关卡【%s】以解除封印" % prereq_name
-	hint_bubble.modulate = Color(1, 1, 1, 1)
+	var prereq_name: String = prerequisite_stage if prerequisite_stage != "" else tr(LocalizationKeys.UI_STAGE_CARD_PREREQ_FALLBACK)
+	hint_bubble.text = tr(LocalizationKeys.UI_STAGE_CARD_LOCK_HINT_FMT) % prereq_name
+	hint_bubble.modulate = Color.WHITE
 	hint_bubble.visible = true
 	
 	if hint_tween and hint_tween.is_valid():
@@ -237,8 +240,8 @@ func _show_lock_hint() -> void:
 func _draw() -> void:
 	# 若未解锁，纯代码自绘双交叉暗金粗锁链与中央八角形几何挂锁 (OPT-008)
 	if not is_unlocked:
-		var chain_color := Color("#b38b32")
-		var chain_dark := Color("#5c4618")
+		var chain_color := ThemeStyles.COLOR_GOLD_ACCENT
+		var chain_dark := Color(ThemeStyles.COLOR_GOLD_ACCENT, 0.45)
 		var center := size * 0.5
 		
 		# 绘制左上到右下的粗斜交叉链条
@@ -249,7 +252,7 @@ func _draw() -> void:
 		# 中央八角形古金挂锁主体
 		var lock_size := 36.0
 		var lock_rect := Rect2(center.x - lock_size * 0.5, center.y - lock_size * 0.3, lock_size, lock_size * 0.9)
-		draw_rect(lock_rect, Color(0.1, 0.1, 0.12, 0.95), true)
+		draw_rect(lock_rect, ThemeStyles.COLOR_SURFACE_OBSIDIAN, true)
 		draw_rect(lock_rect, chain_color, false, 2.5)
 		
 		# 挂锁圆环 (锁梁)

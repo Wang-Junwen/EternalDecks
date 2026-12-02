@@ -15,6 +15,7 @@ const UniversalHoverTooltip = preload("res://scenes/ui/UniversalHoverTooltip.gd"
 const TooltipData = preload("res://scripts/core/models/TooltipData.gd")
 const VortexInspectDialog = preload("res://scenes/ui/VortexInspectDialog.gd")
 const GhostRevealDialog = preload("res://scenes/ui/GhostRevealDialog.gd")
+const LocalizationKeys = preload("res://scripts/presentation/LocalizationKeys.gd")
 
 const UNIQUE_NODE_MAP := {
 	&"jewel_workshop": "%LeftJewelWorkshop", &"field_board_area": "%CenterFieldPanel", &"stage_column_area": "%RightObjectivePanel", &"river_container": "%RiverSection", &"revival_area": "%RevivalAreaView",
@@ -128,6 +129,7 @@ var _last_available_hearts: int:
 
 func _ready() -> void:
 	_resolve_unique_nodes()
+	ThemeStyles.apply_board_theme_and_texts(self)
 	_sync_ui_layers()
 	if engine != null and field_slot_nodes.is_empty(): _do_setup()
 
@@ -228,7 +230,7 @@ func _wire_runtime_signals() -> void:
 	_bound_engine_signals = [
 		[&"turn_started", func(_s, _t = 0): refresh_all()],
 		[&"resources_changed", func(avail_h: int, _sp: int, _j: int, _st: int): if workshop_presenter and engine: workshop_presenter.render(engine.get_state()); if seat_presenter and engine: seat_presenter.handle_resources_changed(avail_h, engine.get_state())],
-		[&"river_bonus_triggered", func(_s: int, cid: int): _on_feedback_updated("✦ 河流满溢！Seat %d 获得专属稀有奖励牌，河流已被洗入弃牌旋涡！" % _s, false); if river_presenter: river_presenter.on_river_bonus_triggered(cid)],
+		[&"river_bonus_triggered", func(_s: int, cid: int): _on_feedback_updated(tr(LocalizationKeys.UI_BOARD_RIVER_BONUS_FMT) % _s, false); if river_presenter: river_presenter.on_river_bonus_triggered(cid)],
 		[&"river_cleared", river_presenter.on_river_cleared],
 		[&"eternal_awakened", func(_i, _r): if revival_coordinator and engine: revival_coordinator.render(engine.get_state())],
 		[&"eternal_curse_appeased", _on_curse_appeased_event],
@@ -302,7 +304,7 @@ func _on_state_visual_sync_requested(new_state: InputStateMachine.State, ctx: St
 	if revival_coordinator: revival_coordinator.sync_craft_selection(new_state, ctx)
 
 func _on_action_executed(cmd: GameCommand, result: ValidationResult) -> void:
-	if not result.is_valid: _on_feedback_updated("操作失败: %s" % result.error_message, true); return
+	if not result.is_valid: _on_feedback_updated(tr(LocalizationKeys.UI_BOARD_ACTION_FAILED_FMT) % result.error_message, true); return
 	if _last_sync_handled_purify:
 		_last_sync_handled_purify = false
 		if terrain_presenter and engine: terrain_presenter.refresh_field(engine.get_state())

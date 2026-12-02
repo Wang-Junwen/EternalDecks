@@ -2,6 +2,7 @@
 class_name BoardFeedbackPresenter
 extends BoardPresenterBase
 
+const LocalizationKeys = preload("res://scripts/presentation/LocalizationKeys.gd")
 const REF_RULE_EXPLANATION_LABEL := &"rule_explanation_label"
 
 var rule_explanation_label: Label = null
@@ -36,12 +37,8 @@ func ensure_camp_guidance_banner() -> void:
 	camp_guidance_banner.offset_bottom = 64.0
 	camp_guidance_banner.pivot_offset = Vector2(350.0, 27.0)
 
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.06, 0.22, 0.16, 0.96)
-	sb.set_corner_radius_all(10)
-	sb.set_border_width_all(3)
-	sb.border_color = Color(1.0, 0.86, 0.26, 1.0)
-	sb.shadow_color = Color(0.22, 0.94, 0.58, 0.65)
+	var sb := ThemeStyles.make_flat_style(ThemeStyles.COLOR_BANNER_CAMP_BG, ThemeStyles.COLOR_CAMP_SLOT_BORDER, ThemeStyles.RADIUS_LG, 3)
+	sb.shadow_color = ThemeStyles.COLOR_CAMP_SLOT_SHADOW
 	sb.shadow_size = 12
 	sb.content_margin_left = 20.0
 	sb.content_margin_right = 20.0
@@ -54,26 +51,31 @@ func ensure_camp_guidance_banner() -> void:
 	camp_guidance_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	camp_guidance_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	camp_guidance_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	camp_guidance_label.text = "⛺ 获得营地卡！请点击下方高亮的空槽位放置营地卡"
-	camp_guidance_label.add_theme_font_size_override("font_size", 18)
-	camp_guidance_label.add_theme_color_override("font_color", Color(1.0, 0.95, 0.72, 1.0))
+	camp_guidance_label.text = tr(LocalizationKeys.UI_BOARD_CAMP_BANNER)
+	camp_guidance_label.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_TITLE)
+	camp_guidance_label.add_theme_color_override("font_color", ThemeStyles.COLOR_BANNER_CAMP_TEXT)
 	camp_guidance_banner.add_child(camp_guidance_label)
 
 	if _board_view != null and is_instance_valid(_board_view):
 		_board_view.add_child(camp_guidance_banner)
 
+func _is_turn_idle_msg(text: String) -> bool:
+	var turn_prefix: String = tr(LocalizationKeys.UI_SM_IDLE_DEFAULT_FMT).get_slice("%s", 0)
+	return text.begins_with("当前轮到") or (turn_prefix != "" and text.begins_with(turn_prefix))
+
 func show_feedback(text: String, is_warning: bool, preserve_turn_guard: bool = false) -> void:
 	if preserve_turn_guard:
-		if not is_warning and pending_ability_feedback != "" and text.begins_with("当前轮到"):
+		var is_turn_msg := _is_turn_idle_msg(text)
+		if not is_warning and pending_ability_feedback != "" and is_turn_msg:
 			var preserved := pending_ability_feedback
 			pending_ability_feedback = ""
 			show_feedback(preserved, false, false)
 			return
-		if is_warning or not text.begins_with("当前轮到"):
+		if is_warning or not is_turn_msg:
 			pending_ability_feedback = ""
 	if rule_explanation_label != null and is_instance_valid(rule_explanation_label):
 		rule_explanation_label.text = text
-		rule_explanation_label.add_theme_color_override("font_color", Color(1.0, 0.4, 0.4) if is_warning else Color(0.9, 0.9, 0.9))
+		rule_explanation_label.add_theme_color_override("font_color", ThemeStyles.COLOR_STATUS_DANGER if is_warning else ThemeStyles.COLOR_LIGHT_TEXT)
 
 func set_pending_ability_feedback(msg: String) -> void:
 	pending_ability_feedback = msg
@@ -87,7 +89,7 @@ func sync_camp_reward_guidance(state: GameState) -> void:
 			var was_hidden := not camp_guidance_banner.visible
 			camp_guidance_banner.visible = true
 			if camp_guidance_label != null:
-				camp_guidance_label.text = "⛺ 获得营地卡！请点击下方高亮的空槽位放置营地卡"
+				camp_guidance_label.text = tr(LocalizationKeys.UI_BOARD_CAMP_BANNER)
 			if was_hidden and _is_tree_ready():
 				_kill_camp_banner_tween()
 				camp_guidance_banner.scale = Vector2(0.88, 0.88)
@@ -99,9 +101,9 @@ func sync_camp_reward_guidance(state: GameState) -> void:
 				_camp_banner_tween = _create_tween()
 				if _camp_banner_tween != null:
 					_camp_banner_tween.set_loops()
-					_camp_banner_tween.tween_property(camp_guidance_banner, "modulate", Color(1.12, 1.12, 1.04, 1.0), 0.55)
+					_camp_banner_tween.tween_property(camp_guidance_banner, "modulate", ThemeStyles.COLOR_PULSE_BANNER, 0.55)
 					_camp_banner_tween.tween_property(camp_guidance_banner, "modulate", Color.WHITE, 0.55)
-		show_feedback("🏕️ 【营地奖励触发】上层山脉第 4 轮已通关！请直接点击中层或下层高亮空槽打出【⛺ 营地奖励卡】！", false)
+		show_feedback(tr(LocalizationKeys.UI_BOARD_CAMP_FEEDBACK), false)
 	else:
 		_kill_camp_banner_tween()
 		if camp_guidance_banner != null and is_instance_valid(camp_guidance_banner):
@@ -115,7 +117,7 @@ func report_heart_restored(msg: String) -> void:
 	show_feedback(msg, false)
 
 func report_mummy_draw_started(total_draws: int) -> void:
-	var msg := "🏺【木乃伊·法老亡魂引渡】还需抽取 %d/%d 张，请点击任意有余牌的玩家/魔像牌库（可抽自身牌库）！" % [total_draws, total_draws]
+	var msg := tr(LocalizationKeys.UI_SM_IDLE_MUMMY_DRAW_FMT) % [total_draws, total_draws]
 	pending_ability_feedback = msg
 	show_feedback(msg, false)
 
@@ -123,20 +125,20 @@ func report_mummy_card_drawn(state: GameState, target_seat_id: int, card_instanc
 	if state == null:
 		return
 	var target_p: PlayerState = state.get_player(target_seat_id)
-	var t_name: String = target_p.seat_name if target_p != null else ("席位 %d" % target_seat_id)
+	var t_name: String = target_p.seat_name if target_p != null else (tr(LocalizationKeys.UI_BOARD_SEAT_FALLBACK_FMT) % target_seat_id)
 	var card_name: String = _format_card_brief(state.get_card(card_instance_id))
 	if remaining_draws > 0:
 		var total_cnt: int = state.pending_mummy_drawn_cards.size() + remaining_draws
-		var msg := "🏺 已从【%s】牌库抽得【%s】加入手牌！还需继续选择抽取 %d/%d 张。" % [t_name, card_name, remaining_draws, total_cnt]
+		var msg := tr(LocalizationKeys.UI_BOARD_MUMMY_STEP_FMT) % [t_name, card_name, remaining_draws, total_cnt]
 		pending_ability_feedback = msg
 		show_feedback(msg, false)
 	else:
-		var msg := "🏺 木乃伊【法老亡魂引渡】完成：最后从【%s】抽得【%s】加入手牌！" % [t_name, card_name]
+		var msg := tr(LocalizationKeys.UI_BOARD_MUMMY_DONE_FMT) % [t_name, card_name]
 		pending_ability_feedback = msg
 		show_feedback(msg, false)
 
 func report_ghost_hands_revealed() -> void:
-	var msg := "👻【幽灵·摄魂洞察】全员手牌已揭示！讨论完毕后请点击弹窗底部按钮归还手牌并结束本回合。"
+	var msg := tr(LocalizationKeys.UI_BOARD_GHOST_REVEALED_MSG)
 	pending_ability_feedback = msg
 	show_feedback(msg, false)
 
@@ -151,12 +153,12 @@ func report_ghost_solo_draw_resolved(state: GameState, drawn_by_seat: Dictionary
 			any_drawn = true
 			parts.append("%s(+1)" % p.seat_name)
 		else:
-			parts.append("%s(牌库已空)" % p.seat_name)
+			parts.append(tr(LocalizationKeys.UI_BOARD_GHOST_DECK_EMPTY_PART_FMT) % p.seat_name)
 	var msg: String
 	if any_drawn:
-		msg = "👻 幽灵【摄魂洞察】生效：%s，各魔像已分别从自身牌库免费抽 1 张手牌！" % "、".join(parts)
+		msg = tr(LocalizationKeys.UI_BOARD_GHOST_SOLO_DRAW_FMT) % "、".join(parts)
 	else:
-		msg = "👻 幽灵【摄魂洞察】已生效，但所有魔像牌库均已枯竭，未抽到新牌。"
+		msg = tr(LocalizationKeys.UI_BOARD_GHOST_SOLO_EMPTY)
 	pending_ability_feedback = msg
 	show_feedback(msg, false)
 
@@ -168,12 +170,13 @@ func report_action_executed_feedback(cmd: GameCommand, state_after: GameState) -
 	var ab_id: StringName = played_card.definition.ability_id if (played_card != null and played_card.definition != null) else &""
 	if play_cmd.destination == PlayCardCommand.DestinationType.VORTEX and ab_id == &"ABILITY_SKELETON":
 		var r := state_after.resources
-		if pending_ability_feedback.contains("心心恢复成功"):
-			var msg := "💀 骷髅【亡者复苏之骨】生效：成功恢复 1 颗心心！（当前可用 %d/%d）" % [r.available_hearts, r.max_hearts]
+		var restored_prefix: String = tr(LocalizationKeys.UI_BOARD_HEART_RESTORED_FMT).get_slice("%d", 0)
+		if pending_ability_feedback.contains("心心恢复成功") or (restored_prefix != "" and pending_ability_feedback.begins_with(restored_prefix)):
+			var msg := tr(LocalizationKeys.UI_BOARD_SKELETON_RESTORE_FMT) % [r.available_hearts, r.max_hearts]
 			pending_ability_feedback = msg
 			show_feedback(msg, false)
 		else:
-			var msg := "💀 骷髅【亡者复苏之骨】已打入弃牌区（心心已满，未产生恢复效果）。"
+			var msg := tr(LocalizationKeys.UI_BOARD_SKELETON_FULL_MSG)
 			pending_ability_feedback = msg
 			show_feedback(msg, false)
 	elif play_cmd.destination == PlayCardCommand.DestinationType.STAGE_ZONE:
@@ -181,19 +184,19 @@ func report_action_executed_feedback(cmd: GameCommand, state_after: GameState) -
 		var cnt: int = state_after.stage_a_abilities_played.size()
 		var msg: String
 		if cnt >= 3:
-			msg = "★ 远古传承共鸣达成！集齐 3 张 A 组能力卡（含【%s】），获得【黄金星 6】！" % et_short
+			msg = tr(LocalizationKeys.UI_BOARD_STAGE_A_STAR6_FMT) % et_short
 		else:
-			msg = "✦ 【%s】已供奉至关卡板块区！（A 组能力卡收集进度：%d/3）" % [et_short, cnt]
+			msg = tr(LocalizationKeys.UI_BOARD_STAGE_A_PROGRESS_FMT) % [et_short, cnt]
 		pending_ability_feedback = msg
 		show_feedback(msg, false)
 
 func _format_card_brief(card: CardInstance) -> String:
 	if card == null or card.definition == null:
-		return "未知卡牌"
+		return tr(LocalizationKeys.UI_BOARD_BRIEF_UNKNOWN_CARD)
 	if card.is_rare_wild():
-		return "稀有神鹿 R"
+		return tr(LocalizationKeys.UI_BOARD_BRIEF_RARE_CARD)
 	if card.definition.card_type == CardDefinition.CardType.ABILITY:
-		return InputStateMachine.get_ability_short_name(card.definition.ability_id) + "能力卡"
+		return InputStateMachine.get_ability_short_name(card.definition.ability_id) + tr(LocalizationKeys.UI_BOARD_BRIEF_ABILITY_SUFFIX)
 	var cname := ThemeStyles.get_suit_name_cn(card.definition.primary_color)
 	return "%s %d" % [cname, card.get_effective_number()]
 

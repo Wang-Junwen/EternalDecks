@@ -50,6 +50,7 @@ func _get_game_session() -> Node:
 	return null
 
 func _ready() -> void:
+	TranslationServer.set_locale("zh_CN")
 	router = SceneRouter.new()
 	_last_synced_router_mode = router.current_mode
 	if not router.mode_changed.is_connected(_on_router_mode_changed):

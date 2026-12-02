@@ -18,7 +18,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0, 0, 0, 0.8)
+color = Color(0.03, 0.04, 0.06, 0.82)
 
 [node name="Panel" type="Panel" parent="."]
 layout_mode = 1
@@ -56,16 +56,15 @@ layout_mode = 2
 [node name="TitleLabel" type="Label" parent="Panel/MarginContainer/VBoxContainer/Header"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.95, 0.82, 0.45, 1)
-theme_override_font_sizes/font_size = 24
-text = "📖 《永恒牌》(Eternal Decks) 诸神图鉴与规则手册"
+theme_type_variation = &"LabelTitle"
+text = "UI_DIALOG_HANDBOOK_TITLE"
 vertical_alignment = 1
 
 [node name="CloseButton" type="Button" parent="Panel/MarginContainer/VBoxContainer/Header"]
 custom_minimum_size = Vector2(90, 36)
 layout_mode = 2
 theme_override_font_sizes/font_size = 16
-text = "✖ 关 闭"
+text = "UI_DIALOG_HANDBOOK_CLOSE"
 
 [node name="HSeparator" type="HSeparator" parent="Panel/MarginContainer/VBoxContainer"]
 layout_mode = 2
@@ -167,5 +166,6 @@ alignment = 1
 [node name="BottomCloseButton" type="Button" parent="Panel/MarginContainer/VBoxContainer/Footer"]
 custom_minimum_size = Vector2(200, 42)
 layout_mode = 2
+theme_type_variation = &"ButtonPrimary"
 theme_override_font_sizes/font_size = 18
-text = "✔ 阅 毕 返 回"
+text = "UI_DIALOG_HANDBOOK_CLOSE_BOTTOM"

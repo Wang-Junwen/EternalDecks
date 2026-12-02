@@ -4,6 +4,7 @@ extends BoardPresenterBase
 
 const DEFAULT_PREFAB_TOKEN := preload("res://scenes/components/ResourceToken.tscn")
 const TooltipData := preload("res://scripts/core/models/TooltipData.gd")
+const LocalizationKeys := preload("res://scripts/presentation/LocalizationKeys.gd")
 
 const REF_STAGE_TITLE_LABEL := &"stage_title_label"
 const REF_TURN_LABEL := &"turn_label"
@@ -67,13 +68,13 @@ func _bind_hover_tips() -> void:
 
 func _on_render(state: GameState) -> void:
 	if turn_label != null and state.get_current_player() != null:
-		turn_label.text = "回合 %d  |  当前席位: 【%s】" % [state.turn_count, state.get_current_player().seat_name]
+		turn_label.text = tr(LocalizationKeys.UI_BOARD_TURN_HEADER_FMT) % [state.turn_count, state.get_current_player().seat_name]
 
 	if stage_title_label != null:
 		var diff_str := ""
 		if state.run_config != null:
 			diff_str = " (%s)" % StageRunConfig.get_difficulty_display_name(state.run_config.difficulty)
-		stage_title_label.text = "【STAGE A - 自然之星】" + diff_str
+		stage_title_label.text = tr(LocalizationKeys.UI_BOARD_STAGE_HEADER_FMT) % diff_str
 
 	var stars_collected: int = state.resources.star_count if state.resources != null else 0
 	for i in range(star_token_nodes.size()):
@@ -97,11 +98,11 @@ func _on_render(state: GameState) -> void:
 	if ability_slot_label != null:
 		var ability_count: int = state.stage_a_abilities_played.size()
 		if ability_count >= 3:
-			ability_slot_label.text = "★ A组能力牌收集: 3/3 (已获星 6)"
-			ability_slot_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
+			ability_slot_label.text = tr(LocalizationKeys.UI_BOARD_ABILITY_SLOT_DONE)
+			ability_slot_label.add_theme_color_override("font_color", ThemeStyles.COLOR_ABILITY_BAR_FULL)
 		else:
-			ability_slot_label.text = "★ A组能力牌收集 (星6): %d/3 张" % ability_count
-			ability_slot_label.add_theme_color_override("font_color", Color(0.75, 0.8, 0.9))
+			ability_slot_label.text = tr(LocalizationKeys.UI_BOARD_ABILITY_SLOT_FMT) % ability_count
+			ability_slot_label.add_theme_color_override("font_color", ThemeStyles.COLOR_TEXT_SECONDARY)
 		if stage_ability_slot != null and stage_ability_slot.has_method("update_progress"):
 			stage_ability_slot.update_progress(ability_count, 3, collected_a_names)
 
@@ -115,11 +116,11 @@ func _on_render(state: GameState) -> void:
 				has_rare = true
 				break
 		if has_rare:
-			vortex_slot_label.text = "🌀 弃牌区: %d 张 (含万能R牌!)" % vortex_count
-			vortex_slot_label.add_theme_color_override("font_color", Color(1.0, 0.7, 1.0))
+			vortex_slot_label.text = tr(LocalizationKeys.UI_BOARD_VORTEX_RARE_FMT) % vortex_count
+			vortex_slot_label.add_theme_color_override("font_color", ThemeStyles.COLOR_VORTEX_RARE_TEXT)
 		else:
-			vortex_slot_label.text = "🌀 弃牌区 / 能力生效槽: %d 张" % vortex_count
-			vortex_slot_label.add_theme_color_override("font_color", Color(0.85, 0.75, 0.95))
+			vortex_slot_label.text = tr(LocalizationKeys.UI_BOARD_VORTEX_NORMAL_FMT) % vortex_count
+			vortex_slot_label.add_theme_color_override("font_color", ThemeStyles.COLOR_VORTEX_NORMAL_TEXT)
 
 ## 更新能力收集槽与弃牌漩涡槽的合法高亮态
 func set_zone_highlights(stage_legal: bool, vortex_legal: bool) -> void:

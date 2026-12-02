@@ -2,6 +2,8 @@
 class_name StageAbilitySlot
 extends PanelContainer
 
+const LocalizationKeys = preload("res://scripts/presentation/LocalizationKeys.gd")
+
 signal slot_clicked(card_id: int)
 
 @export var is_legal: bool = false
@@ -26,18 +28,10 @@ func _ready() -> void:
 	gui_input.connect(_on_gui_input)
 
 func _setup_styles() -> void:
-	style_normal = StyleBoxFlat.new()
-	style_normal.bg_color = Color(0.12, 0.14, 0.18, 0.75)
-	style_normal.border_color = Color(0.3, 0.35, 0.42, 0.8)
-	style_normal.set_border_width_all(1)
-	style_normal.set_corner_radius_all(6)
+	style_normal = ThemeStyles.make_flat_style(ThemeStyles.COLOR_ABILITY_SLOT_BG, ThemeStyles.COLOR_SLATE_SLEEP_BORDER, ThemeStyles.RADIUS_MD, 1)
 	
-	style_legal = StyleBoxFlat.new()
-	style_legal.bg_color = Color(0.18, 0.22, 0.16, 0.9)
-	style_legal.border_color = Color(0.95, 0.82, 0.3, 1.0) # 金色高亮
-	style_legal.set_border_width_all(2)
-	style_legal.set_corner_radius_all(6)
-	style_legal.shadow_color = Color(0.95, 0.82, 0.3, 0.4)
+	style_legal = ThemeStyles.make_flat_style(ThemeStyles.COLOR_ABILITY_SLOT_LEGAL_BG, ThemeStyles.COLOR_GOLD_ACCENT, ThemeStyles.RADIUS_MD, 2)
+	style_legal.shadow_color = ThemeStyles.with_alpha(ThemeStyles.COLOR_GOLD_ACCENT, 0.4)
 	style_legal.shadow_size = 6
 
 func _ensure_progress_bar() -> void:
@@ -71,17 +65,17 @@ func _ensure_progress_bar() -> void:
 		
 		var title_lbl := Label.new()
 		title_lbl.name = "TitleLabel"
-		title_lbl.text = "★ 能力牌收集"
+		title_lbl.text = tr(LocalizationKeys.UI_STAGE_ABILITY_SLOT_TITLE)
 		title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		title_lbl.add_theme_font_size_override("font_size", 11)
-		title_lbl.add_theme_color_override("font_color", Color(0.85, 0.88, 0.95))
+		title_lbl.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_CAPTION)
+		title_lbl.add_theme_color_override("font_color", ThemeStyles.COLOR_LIGHT_TEXT)
 		top_hbox.add_child(title_lbl)
 		
 		progress_label = Label.new()
 		progress_label.name = "ProgressLabel"
-		progress_label.text = "0/3"
-		progress_label.add_theme_font_size_override("font_size", 10)
-		progress_label.add_theme_color_override("font_color", Color(0.7, 0.75, 0.85))
+		progress_label.text = tr(LocalizationKeys.UI_STAGE_ABILITY_PROGRESS_FMT) % [0, 3]
+		progress_label.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_MICRO)
+		progress_label.add_theme_color_override("font_color", ThemeStyles.COLOR_TEXT_SECONDARY)
 		top_hbox.add_child(progress_label)
 		
 		# 进度条 (Task #85: 每收集一张涨 1/3)
@@ -95,13 +89,13 @@ func _ensure_progress_bar() -> void:
 		
 		# 进度条样式
 		var bg_sb := StyleBoxFlat.new()
-		bg_sb.bg_color = Color(0.08, 0.09, 0.12, 0.9)
-		bg_sb.set_corner_radius_all(4)
+		bg_sb.bg_color = ThemeStyles.COLOR_SURFACE_OBSIDIAN
+		bg_sb.set_corner_radius_all(ThemeStyles.RADIUS_SM)
 		progress_bar.add_theme_stylebox_override("background", bg_sb)
 		
 		var fill_sb := StyleBoxFlat.new()
-		fill_sb.bg_color = Color(0.2, 0.85, 0.6) # 清新翡翠绿
-		fill_sb.set_corner_radius_all(4)
+		fill_sb.bg_color = ThemeStyles.COLOR_ABILITY_BAR_FILL # 清新翡翠绿
+		fill_sb.set_corner_radius_all(ThemeStyles.RADIUS_SM)
 		progress_bar.add_theme_stylebox_override("fill", fill_sb)
 		
 		vbox.add_child(progress_bar)
@@ -112,8 +106,8 @@ func _ensure_progress_bar() -> void:
 		collected_names_label.text = ""
 		collected_names_label.visible = false
 		collected_names_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		collected_names_label.add_theme_font_size_override("font_size", 10)
-		collected_names_label.add_theme_color_override("font_color", Color(0.95, 0.85, 0.48))
+		collected_names_label.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_MICRO)
+		collected_names_label.add_theme_color_override("font_color", ThemeStyles.COLOR_HIGHLIGHT_SELECT)
 		vbox.add_child(collected_names_label)
 		
 		if existing_label != null:
@@ -131,21 +125,21 @@ func update_progress(count: int, max_count: int = 3, collected_names: Array[Stri
 		var fill_sb = progress_bar.get_theme_stylebox("fill") as StyleBoxFlat
 		if fill_sb:
 			if count >= max_count:
-				fill_sb.bg_color = Color(1.0, 0.85, 0.3) # 达成后金色
+				fill_sb.bg_color = ThemeStyles.COLOR_ABILITY_BAR_FULL # 达成后金色
 			else:
-				fill_sb.bg_color = Color(0.2, 0.85, 0.6) # 推进中翡翠绿
+				fill_sb.bg_color = ThemeStyles.COLOR_ABILITY_BAR_FILL # 推进中翡翠绿
 				
 	if progress_label:
 		if count >= max_count:
-			progress_label.text = "3/3 (已获星 6)"
-			progress_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
+			progress_label.text = tr(LocalizationKeys.UI_STAGE_ABILITY_COMPLETE)
+			progress_label.add_theme_color_override("font_color", ThemeStyles.COLOR_ABILITY_BAR_FULL)
 		else:
-			progress_label.text = "%d/%d" % [count, max_count]
-			progress_label.add_theme_color_override("font_color", Color(0.7, 0.75, 0.85))
+			progress_label.text = tr(LocalizationKeys.UI_STAGE_ABILITY_PROGRESS_FMT) % [count, max_count]
+			progress_label.add_theme_color_override("font_color", ThemeStyles.COLOR_TEXT_SECONDARY)
 
 	if collected_names_label:
 		if not collected_names.is_empty():
-			collected_names_label.text = "已集结: " + " · ".join(collected_names)
+			collected_names_label.text = tr(LocalizationKeys.UI_STAGE_ABILITY_COLLECTED_PREFIX) + " · ".join(collected_names)
 			collected_names_label.visible = true
 		else:
 			collected_names_label.text = ""
@@ -163,7 +157,7 @@ func _update_style() -> void:
 		
 	if is_legal:
 		add_theme_stylebox_override("panel", style_legal)
-		modulate = Color(1.2, 1.2, 1.0)
+		modulate = ThemeStyles.COLOR_PULSE_ABILITY
 		pulse_tween = create_tween().set_loops()
 		pulse_tween.tween_property(self, "modulate:a", 0.75, 0.6).set_trans(Tween.TRANS_SINE)
 		pulse_tween.tween_property(self, "modulate:a", 1.0, 0.6).set_trans(Tween.TRANS_SINE)

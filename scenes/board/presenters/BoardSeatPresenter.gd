@@ -6,6 +6,7 @@ signal seat_panel_clicked(seat_id: int)
 signal heart_restored_notified(msg: String)
 
 const DEFAULT_PREFAB_SEAT_PANEL := preload("res://scenes/components/PlayerSeatPanel.tscn")
+const LocalizationKeys := preload("res://scripts/presentation/LocalizationKeys.gd")
 
 const REF_LEFT_SEATS_CONTAINER := &"left_seats_container"
 const REF_RIGHT_SEATS_CONTAINER := &"right_seats_container"
@@ -105,7 +106,7 @@ func _on_render(state: GameState) -> void:
 			sp.update_data(p.hand.size(), p.draw_pile.size(), p.seat_id == state.current_seat_id)
 			if is_mummy_phase:
 				if not p.draw_pile.is_empty():
-					sp.set_targetable(true, "▼ 抽取 1 张 (余 %d)" % p.draw_pile.size())
+					sp.set_targetable(true, tr(LocalizationKeys.UI_BOARD_SEAT_MUMMY_DRAW_FMT) % p.draw_pile.size())
 				else:
 					sp.set_targetable(false)
 			elif _cached_input_state == InputStateMachine.State.GIVE_MODE and p.seat_id != state.current_seat_id:
@@ -127,7 +128,7 @@ func sync_target_highlights(state: GameState, current_input_state: InputStateMac
 		if is_mummy_phase:
 			var p_mummy := state.get_player(sid)
 			if p_mummy != null and not p_mummy.draw_pile.is_empty():
-				sp.set_targetable(true, "▼ 抽取 1 张 (余 %d)" % p_mummy.draw_pile.size())
+				sp.set_targetable(true, tr(LocalizationKeys.UI_BOARD_SEAT_MUMMY_DRAW_FMT) % p_mummy.draw_pile.size())
 			else:
 				sp.set_targetable(false)
 		elif current_input_state == InputStateMachine.State.GIVE_MODE and sid != state.current_seat_id:
@@ -136,12 +137,12 @@ func sync_target_highlights(state: GameState, current_input_state: InputStateMac
 			sp.set_targetable(false)
 
 	if current_input_state == InputStateMachine.State.GIVE_MODE and give_target_label != null:
-		var tname := "未选择"
+		var tname := tr(LocalizationKeys.UI_BOARD_GIVE_TARGET_UNSELECTED)
 		if target_seat != -1:
 			var target_player := state.get_player(target_seat)
 			if target_player != null:
 				tname = target_player.seat_name
-		give_target_label.text = "接收席位: %s" % tname
+		give_target_label.text = tr(LocalizationKeys.UI_BOARD_GIVE_TARGET_FMT) % tname
 
 func handle_resources_changed(avail_hearts: int, state: GameState) -> void:
 	if last_available_hearts >= 0 and avail_hearts > last_available_hearts:
@@ -152,7 +153,7 @@ func handle_resources_changed(avail_hearts: int, state: GameState) -> void:
 				tok.pulse_restore()
 		if state != null and state.resources != null:
 			var r := state.resources
-			var msg := "💀 心心恢复成功！（当前可用 %d/%d）" % [r.available_hearts, r.max_hearts]
+			var msg := tr(LocalizationKeys.UI_BOARD_HEART_RESTORED_FMT) % [r.available_hearts, r.max_hearts]
 			heart_restored_notified.emit(msg)
 	last_available_hearts = avail_hearts
 

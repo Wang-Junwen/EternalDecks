@@ -7,11 +7,11 @@ signal difficulty_selected(diff: StageRunConfig.Difficulty)
 signal embark_confirmed(config: StageRunConfig)
 signal cancelled()
 
-const COLOR_PANEL_BG := Color("#131D31")
-const COLOR_PANEL_BORDER := Color("#2A3A5A")
-const COLOR_GOLD_ACCENT := Color("#F59E0B")
-const COLOR_CYAN_FOCUS := Color("#38BDF8")
-const COLOR_CRIMSON_ALERT := Color("#EF4444")
+const COLOR_PANEL_BG := ThemeStyles.COLOR_SURFACE_DEEP
+const COLOR_PANEL_BORDER := ThemeStyles.COLOR_BORDER_MUTED
+const COLOR_GOLD_ACCENT := ThemeStyles.COLOR_ACCENT_AMBER
+const COLOR_CYAN_FOCUS := ThemeStyles.COLOR_STATUS_INFO
+const COLOR_CRIMSON_ALERT := ThemeStyles.COLOR_STATUS_DANGER
 
 const PREFAB_RUN_CONFIG = preload("res://scripts/core/models/StageRunConfig.gd")
 
@@ -59,7 +59,7 @@ func _build_ui_if_needed() -> void:
 	overlay_bg = ColorRect.new()
 	overlay_bg.anchor_right = 1.0
 	overlay_bg.anchor_bottom = 1.0
-	overlay_bg.color = Color(0.02, 0.03, 0.05, 0.85)
+	overlay_bg.color = ThemeStyles.COLOR_SURFACE_OVERLAY
 	add_child(overlay_bg)
 	
 	# 居中对话框 (1260x720)
@@ -75,12 +75,8 @@ func _build_ui_if_needed() -> void:
 	main_panel.offset_right = 630
 	main_panel.offset_bottom = 360
 	
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = COLOR_PANEL_BG
-	sb.border_color = COLOR_GOLD_ACCENT
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(14)
-	sb.shadow_color = Color(0, 0, 0, 0.8)
+	var sb := ThemeStyles.make_flat_style(COLOR_PANEL_BG, COLOR_GOLD_ACCENT, ThemeStyles.RADIUS_XL, 2)
+	sb.shadow_color = ThemeStyles.COLOR_SHADOW_PANEL
 	sb.shadow_size = 22
 	main_panel.add_theme_stylebox_override("panel", sb)
 	add_child(main_panel)
@@ -100,9 +96,9 @@ func _build_ui_if_needed() -> void:
 	
 	# 顶部标题栏
 	title_label = Label.new()
-	title_label.text = "⚔ 选 择 出 征 难 度 等 级 ⚔"
+	title_label.text = tr(LocalizationKeys.UI_STAGE_DIFF_TITLE)
 	title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title_label.add_theme_font_size_override("font_size", 26)
+	title_label.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_HEADING)
 	title_label.add_theme_color_override("font_color", COLOR_GOLD_ACCENT)
 	root_vbox.add_child(title_label)
 	
@@ -113,20 +109,15 @@ func _build_ui_if_needed() -> void:
 	cards_hbox.custom_minimum_size = Vector2(0, 200)
 	root_vbox.add_child(cards_hbox)
 	
-	_create_diff_card(StageRunConfig.Difficulty.NOVICE, "🌿 新手模式", "Novice (★)", "推荐 • M1基准", Color("#10B981"))
-	_create_diff_card(StageRunConfig.Difficulty.STANDARD, "💧 标准模式", "Standard (★★)", "官方基准", Color("#38BDF8"))
-	_create_diff_card(StageRunConfig.Difficulty.VETERAN, "⚡ 资深模式", "Veteran (★★★)", "高难严苛", Color("#F59E0B"))
-	_create_diff_card(StageRunConfig.Difficulty.EXPERT, "🔥 专业模式", "Expert (★★★★)", "极限压制", Color("#EF4444"))
+	_create_diff_card(StageRunConfig.Difficulty.NOVICE, tr(LocalizationKeys.UI_STAGE_DIFF_NOVICE), tr(LocalizationKeys.UI_STAGE_DIFF_NOVICE_DESC), tr(LocalizationKeys.UI_STAGE_DIFF_NOVICE_TAG), ThemeStyles.COLOR_STATUS_SUCCESS)
+	_create_diff_card(StageRunConfig.Difficulty.STANDARD, tr(LocalizationKeys.UI_STAGE_DIFF_STANDARD), tr(LocalizationKeys.UI_STAGE_DIFF_STANDARD_DESC), tr(LocalizationKeys.UI_STAGE_DIFF_STANDARD_TAG), ThemeStyles.COLOR_STATUS_INFO)
+	_create_diff_card(StageRunConfig.Difficulty.VETERAN, tr(LocalizationKeys.UI_STAGE_DIFF_VETERAN), tr(LocalizationKeys.UI_STAGE_DIFF_VETERAN_DESC), tr(LocalizationKeys.UI_STAGE_DIFF_VETERAN_TAG), ThemeStyles.COLOR_ACCENT_AMBER)
+	_create_diff_card(StageRunConfig.Difficulty.EXPERT, tr(LocalizationKeys.UI_STAGE_DIFF_EXPERT), tr(LocalizationKeys.UI_STAGE_DIFF_EXPERT_DESC), tr(LocalizationKeys.UI_STAGE_DIFF_EXPERT_TAG), ThemeStyles.COLOR_STATUS_DANGER)
 	
 	# 下方实效对照明细面板
 	spec_panel = PanelContainer.new()
 	spec_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var spec_sb := StyleBoxFlat.new()
-	spec_sb.bg_color = Color(0.07, 0.10, 0.16, 0.92)
-	spec_sb.border_color = COLOR_PANEL_BORDER
-	spec_sb.set_border_width_all(1)
-	spec_sb.set_corner_radius_all(10)
-	spec_panel.add_theme_stylebox_override("panel", spec_sb)
+	spec_panel.add_theme_stylebox_override("panel", ThemeStyles.make_flat_style(ThemeStyles.COLOR_SURFACE_OBSIDIAN, COLOR_PANEL_BORDER, ThemeStyles.RADIUS_LG, 1))
 	root_vbox.add_child(spec_panel)
 	
 	var spec_margin := MarginContainer.new()
@@ -141,25 +132,25 @@ func _build_ui_if_needed() -> void:
 	spec_margin.add_child(spec_vbox)
 	
 	var spec_header := Label.new()
-	spec_header.text = "💡 选中难度实效说明 (Parameter Dynamic Inspection):"
-	spec_header.add_theme_font_size_override("font_size", 16)
+	spec_header.text = tr(LocalizationKeys.UI_STAGE_DIFF_SPEC_HEADER)
+	spec_header.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_SUBTITLE)
 	spec_header.add_theme_color_override("font_color", COLOR_CYAN_FOCUS)
 	spec_vbox.add_child(spec_header)
 	
 	terrain_label = Label.new()
-	terrain_label.add_theme_font_size_override("font_size", 14)
+	terrain_label.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_BODY)
 	spec_vbox.add_child(terrain_label)
 	
 	hearts_label = Label.new()
-	hearts_label.add_theme_font_size_override("font_size", 14)
+	hearts_label.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_BODY)
 	spec_vbox.add_child(hearts_label)
 	
 	river_label = Label.new()
-	river_label.add_theme_font_size_override("font_size", 14)
+	river_label.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_BODY)
 	spec_vbox.add_child(river_label)
 	
 	readiness_label = Label.new()
-	readiness_label.add_theme_font_size_override("font_size", 14)
+	readiness_label.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_BODY)
 	readiness_label.add_theme_color_override("font_color", COLOR_GOLD_ACCENT)
 	spec_vbox.add_child(readiness_label)
 	
@@ -170,18 +161,18 @@ func _build_ui_if_needed() -> void:
 	root_vbox.add_child(bottom_bar)
 	
 	cancel_btn = Button.new()
-	cancel_btn.text = "◀ 返回战备"
+	cancel_btn.text = tr(LocalizationKeys.UI_STAGE_DIFF_BACK)
 	cancel_btn.custom_minimum_size = Vector2(200, 52)
 	ThemeStyles.apply_button_theme(cancel_btn)
 	cancel_btn.pressed.connect(close_dialog)
 	bottom_bar.add_child(cancel_btn)
 	
 	embark_btn = Button.new()
-	embark_btn.text = "⚔ 立即出征 (Embark) ➔"
+	embark_btn.text = tr(LocalizationKeys.UI_STAGE_DIFF_CONFIRM)
 	embark_btn.custom_minimum_size = Vector2(300, 56)
 	ThemeStyles.apply_button_theme(embark_btn)
 	embark_btn.add_theme_color_override("font_color", COLOR_GOLD_ACCENT)
-	embark_btn.add_theme_font_size_override("font_size", 18)
+	embark_btn.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_TITLE)
 	embark_btn.pressed.connect(_on_embark_pressed)
 	bottom_bar.add_child(embark_btn)
 
@@ -216,21 +207,21 @@ func _create_diff_card(
 	var t_lbl := Label.new()
 	t_lbl.text = title_text
 	t_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	t_lbl.add_theme_font_size_override("font_size", 18)
+	t_lbl.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_TITLE)
 	t_lbl.add_theme_color_override("font_color", accent_color)
 	vbox.add_child(t_lbl)
 	
 	var s_lbl := Label.new()
 	s_lbl.text = sub_text
 	s_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	s_lbl.add_theme_font_size_override("font_size", 13)
-	s_lbl.add_theme_color_override("font_color", Color(0.8, 0.85, 0.95))
+	s_lbl.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_CAPTION)
+	s_lbl.add_theme_color_override("font_color", ThemeStyles.COLOR_LIGHT_TEXT)
 	vbox.add_child(s_lbl)
 	
 	var tag_lbl := Label.new()
 	tag_lbl.text = "【%s】" % tag_text
 	tag_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	tag_lbl.add_theme_font_size_override("font_size", 12)
+	tag_lbl.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_CAPTION)
 	tag_lbl.add_theme_color_override("font_color", accent_color)
 	vbox.add_child(tag_lbl)
 	
@@ -265,18 +256,17 @@ func _update_view() -> void:
 	for diff_key in diff_cards.keys():
 		var btn: Button = diff_cards[diff_key]
 		var is_sel = (diff_key == selected_difficulty)
-		var sb := StyleBoxFlat.new()
-		sb.set_corner_radius_all(10)
-		sb.set_border_width_all(3 if is_sel else 1)
+		var sb := ThemeStyles.make_flat_style(
+			ThemeStyles.COLOR_BTN_BG_HOVER if is_sel else ThemeStyles.COLOR_BTN_BG,
+			COLOR_GOLD_ACCENT if is_sel else COLOR_PANEL_BORDER,
+			ThemeStyles.RADIUS_LG,
+			3 if is_sel else 1
+		)
 		if is_sel:
-			sb.bg_color = Color(0.18, 0.24, 0.38, 0.95)
-			sb.border_color = COLOR_GOLD_ACCENT
-			sb.shadow_color = Color(1.0, 0.85, 0.3, 0.35)
+			sb.shadow_color = ThemeStyles.COLOR_BTN_HOVER_SHADOW
 			sb.shadow_size = 12
 		else:
-			sb.bg_color = Color(0.10, 0.13, 0.19, 0.85)
-			sb.border_color = COLOR_PANEL_BORDER
-			sb.shadow_color = Color(0, 0, 0, 0.4)
+			sb.shadow_color = ThemeStyles.COLOR_SHADOW_PANEL
 			sb.shadow_size = 4
 		btn.add_theme_stylebox_override("normal", sb)
 		btn.add_theme_stylebox_override("hover", sb)
@@ -285,38 +275,38 @@ func _update_view() -> void:
 	# 详情明细更新
 	match selected_difficulty:
 		StageRunConfig.Difficulty.NOVICE:
-			terrain_label.text = "• 场地机制: 全场三行均为静态地形（上层山脉升序 / 中层洞穴降序 / 下层营地互斥），无随机洗牌扰动"
-			hearts_label.text = "• 初始生命: 3 颗公共心心代币 (上限 3 颗，全额充盈)"
-			river_label.text = "• 河流生态: 奖励区配备全额 3 张长角神鹿万能牌 (R 牌)，未移除永恒者"
-			river_label.add_theme_color_override("font_color", Color(0.85, 0.9, 0.95))
+			terrain_label.text = tr(LocalizationKeys.UI_STAGE_DIFF_NOVICE_TERRAIN)
+			hearts_label.text = tr(LocalizationKeys.UI_STAGE_DIFF_NOVICE_HEARTS)
+			river_label.text = tr(LocalizationKeys.UI_STAGE_DIFF_NOVICE_RIVER)
+			river_label.add_theme_color_override("font_color", ThemeStyles.COLOR_LIGHT_TEXT)
 		StageRunConfig.Difficulty.STANDARD:
-			terrain_label.text = "• 场地机制: 中层固定洞穴；下层引入【动态场地卡堆】，每次清行更迭轮换新地形"
-			hearts_label.text = "• 初始生命: 3 颗公共心心代币 (上限 3 颗)"
-			river_label.text = "• 河流生态: 奖励区保留 3 张长角神鹿万能牌 (R 牌)"
-			river_label.add_theme_color_override("font_color", Color(0.85, 0.9, 0.95))
+			terrain_label.text = tr(LocalizationKeys.UI_STAGE_DIFF_STANDARD_TERRAIN)
+			hearts_label.text = tr(LocalizationKeys.UI_STAGE_DIFF_STANDARD_HEARTS)
+			river_label.text = tr(LocalizationKeys.UI_STAGE_DIFF_STANDARD_RIVER)
+			river_label.add_theme_color_override("font_color", ThemeStyles.COLOR_LIGHT_TEXT)
 		StageRunConfig.Difficulty.VETERAN:
-			terrain_label.text = "• 场地机制: 中层与下层同时变为【双动态场地卡堆】，每次清行均换新规则"
-			hearts_label.text = "• 初始生命: 2 颗公共心心代币 (上限 2 颗，严苛压制)"
-			river_label.text = "• 河流生态: 奖励区配备 3 张长角神鹿万能牌 (R 牌)"
+			terrain_label.text = tr(LocalizationKeys.UI_STAGE_DIFF_VETERAN_TERRAIN)
+			hearts_label.text = tr(LocalizationKeys.UI_STAGE_DIFF_VETERAN_HEARTS)
+			river_label.text = tr(LocalizationKeys.UI_STAGE_DIFF_VETERAN_RIVER)
 			river_label.add_theme_color_override("font_color", COLOR_GOLD_ACCENT)
 		StageRunConfig.Difficulty.EXPERT:
-			terrain_label.text = "• 场地机制: 中下双动态轮换场地，极限压制"
-			hearts_label.text = "• 初始生命: 2 颗公共心心代币 (上限 2 颗)"
-			river_label.text = "• 河流生态: ⚠ 剔除 3 张长角神鹿 R 牌！替换为紫色 1/5/9 星星卡，无万能卡护体！"
+			terrain_label.text = tr(LocalizationKeys.UI_STAGE_DIFF_EXPERT_TERRAIN)
+			hearts_label.text = tr(LocalizationKeys.UI_STAGE_DIFF_EXPERT_HEARTS)
+			river_label.text = tr(LocalizationKeys.UI_STAGE_DIFF_EXPERT_RIVER)
 			river_label.add_theme_color_override("font_color", COLOR_CRIMSON_ALERT)
 			
 	# 出征战备统计
 	var p_count = 3
-	var mode_name = "单人魔像 (Rise of Golems)"
+	var mode_name: String = tr(LocalizationKeys.UI_STAGE_DIFF_MODE_SOLO)
 	var jewels = 6
 	var deck_sz = 5
 	if base_config != null:
 		p_count = base_config.player_count
 		if base_config.game_mode == StageRunConfig.GameMode.MULTIPLAYER_PASS_PLAY:
-			mode_name = "本地多人 Pass-and-Play (%d人局)" % p_count
+			mode_name = tr(LocalizationKeys.UI_STAGE_DIFF_MODE_MULTI_FMT) % p_count
 			jewels = 8 if (p_count == 2 or p_count == 4) else 6
 			deck_sz = 7 if p_count == 2 else 5
-	readiness_label.text = "⚔ 出征战备配置: [%s] | 初始心心: %d颗 | 宝石工坊: %d颗 | 初始牌库: %d张" % [
+	readiness_label.text = tr(LocalizationKeys.UI_STAGE_DIFF_READINESS_FMT) % [
 		mode_name,
 		2 if (selected_difficulty >= StageRunConfig.Difficulty.VETERAN) else 3,
 		jewels,

@@ -34,9 +34,7 @@ offset_right = 40.0
 offset_bottom = 12.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_colors/font_color = Color(0.4, 0.45, 0.52, 0.6)
-theme_override_font_sizes/font_size = 14
-text = "空槽"
+text = "UI_SLOT_EMPTY"
 horizontal_alignment = 1
 vertical_alignment = 1
 

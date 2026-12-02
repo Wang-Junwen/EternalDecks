@@ -31,7 +31,7 @@ func _build_ui() -> void:
 	var backdrop := ColorRect.new()
 	backdrop.name = "Backdrop"
 	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
-	backdrop.color = Color(0.04, 0.04, 0.06, 0.75)
+	backdrop.color = ThemeStyles.COLOR_SURFACE_OVERLAY
 	backdrop.gui_input.connect(func(event: InputEvent):
 		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 			close_dialog()
@@ -49,12 +49,13 @@ func _build_ui() -> void:
 	panel.custom_minimum_size = Vector2(720, 540)
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.09, 0.08, 0.13, 0.98) # 深邃秘境紫黑
-	sb.border_color = Color(0.75, 0.5, 0.95, 0.9) # 秘境紫金流光边框
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(10)
-	sb.shadow_color = Color(0.45, 0.2, 0.7, 0.35)
+	var sb := ThemeStyles.make_flat_style(
+		ThemeStyles.COLOR_SURFACE_OBSIDIAN,
+		ThemeStyles.COLOR_GROUP_B,
+		ThemeStyles.RADIUS_XL,
+		2
+	)
+	sb.shadow_color = Color(ThemeStyles.COLOR_GROUP_B, 0.35)
 	sb.shadow_size = 16
 	panel.add_theme_stylebox_override("panel", sb)
 	center.add_child(panel)
@@ -76,25 +77,25 @@ func _build_ui() -> void:
 
 	title_label = Label.new()
 	title_label.name = "TitleLabel"
-	title_label.text = "🌀 战场弃牌区（漩涡）视窗"
+	title_label.text = tr(LocalizationKeys.UI_DIALOG_VORTEX_TITLE)
 	title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title_label.add_theme_font_size_override("font_size", 16)
-	title_label.add_theme_color_override("font_color", Color(0.95, 0.82, 0.45))
+	title_label.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_SUBTITLE)
+	title_label.add_theme_color_override("font_color", ThemeStyles.COLOR_GOLD_ACCENT)
 	header_hbox.add_child(title_label)
 
 	close_btn = Button.new()
 	close_btn.name = "CloseButton"
 	close_btn.text = " ✕ "
-	close_btn.add_theme_font_size_override("font_size", 14)
+	close_btn.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_BODY)
 	ThemeStyles.apply_button_theme(close_btn)
 	close_btn.pressed.connect(close_dialog)
 	header_hbox.add_child(close_btn)
 
 	subtitle_label = Label.new()
 	subtitle_label.name = "SubtitleLabel"
-	subtitle_label.text = "共 0 张弃牌"
-	subtitle_label.add_theme_font_size_override("font_size", 11)
-	subtitle_label.add_theme_color_override("font_color", Color(0.75, 0.78, 0.88))
+	subtitle_label.text = tr(LocalizationKeys.UI_DIALOG_VORTEX_COUNT_FMT) % [0, 0, 0]
+	subtitle_label.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_CAPTION)
+	subtitle_label.add_theme_color_override("font_color", ThemeStyles.COLOR_TEXT_SECONDARY)
 	vbox.add_child(subtitle_label)
 
 	var sep := HSeparator.new()
@@ -116,13 +117,13 @@ func _build_ui() -> void:
 
 	empty_hint_label = Label.new()
 	empty_hint_label.name = "EmptyHint"
-	empty_hint_label.text = "【弃牌区当前空空如也】\n所有被清空弃置或生效打出的卡牌将在此汇聚。"
+	empty_hint_label.text = tr(LocalizationKeys.UI_DIALOG_VORTEX_EMPTY)
 	empty_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	empty_hint_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	empty_hint_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	empty_hint_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	empty_hint_label.add_theme_font_size_override("font_size", 13)
-	empty_hint_label.add_theme_color_override("font_color", Color(0.5, 0.52, 0.58))
+	empty_hint_label.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_CAPTION)
+	empty_hint_label.add_theme_color_override("font_color", ThemeStyles.COLOR_TEXT_MUTED)
 	vbox.add_child(empty_hint_label)
 
 func open_dialog(p_engine: GameEngine, p_select_mode: bool = false, p_filter_rare_only: bool = false) -> void:
@@ -162,7 +163,7 @@ func _refresh_content() -> void:
 		
 	if engine == null or engine.get_state() == null:
 		empty_hint_label.visible = true
-		subtitle_label.text = "共 0 张弃牌"
+		subtitle_label.text = tr(LocalizationKeys.UI_DIALOG_VORTEX_COUNT_FMT) % [0, 0, 0]
 		return
 
 	var st := engine.get_state()
@@ -175,14 +176,14 @@ func _refresh_content() -> void:
 		if c and c.is_rare_wild():
 			rare_count += 1
 			
-	subtitle_label.text = "共 %d 张弃牌 (其中稀有神鹿 R 牌: %d 张, 普通牌: %d 张)" % [total_count, rare_count, total_count - rare_count]
+	subtitle_label.text = tr(LocalizationKeys.UI_DIALOG_VORTEX_COUNT_FMT) % [total_count, rare_count, total_count - rare_count]
 	
 	if is_select_mode:
-		title_label.text = "🌀 选择要从漩涡回收的卡牌"
+		title_label.text = tr(LocalizationKeys.UI_DIALOG_VORTEX_SELECT_TITLE)
 		if filter_rare_only:
-			subtitle_label.text += "【请选择 1 张稀有 R 牌】"
+			subtitle_label.text += tr(LocalizationKeys.UI_DIALOG_VORTEX_RARE_SUFFIX)
 	else:
-		title_label.text = "🌀 战场弃牌区（漩涡）视窗"
+		title_label.text = tr(LocalizationKeys.UI_DIALOG_VORTEX_TITLE)
 
 	var displayed_count := 0
 	for cid in vortex:
@@ -208,24 +209,24 @@ func _create_mini_card_widget(c: CardInstance, cid: int) -> Control:
 	
 	var sb := StyleBoxFlat.new()
 	if is_r:
-		sb.bg_color = Color(0.12, 0.18, 0.28, 0.35)
-		sb.border_color = Color(0.2, 0.85, 0.95, 0.9) # 天青闪耀蓝光
-		sb.shadow_color = Color(0.2, 0.85, 0.95, 0.35)
+		sb.bg_color = Color(ThemeStyles.COLOR_STATUS_INFO, 0.2)
+		sb.border_color = ThemeStyles.COLOR_RARE_AURA_CYAN # 天青闪耀蓝光
+		sb.shadow_color = ThemeStyles.COLOR_RARE_SHADOW
 		sb.shadow_size = 5
 	else:
-		sb.bg_color = Color(0.15, 0.16, 0.20, 0.25)
-		sb.border_color = Color(0.4, 0.45, 0.55, 0.65)
+		sb.bg_color = ThemeStyles.COLOR_SLOT_EMPTY_BG
+		sb.border_color = ThemeStyles.COLOR_BORDER_SUBTLE
 	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(6)
+	sb.set_corner_radius_all(ThemeStyles.RADIUS_MD)
 	btn.add_theme_stylebox_override("normal", sb)
 	
 	var hover_sb := sb.duplicate() as StyleBoxFlat
-	hover_sb.border_color = Color(1.0, 0.85, 0.3, 1.0) # Hover 金色
-	hover_sb.bg_color = Color(1.0, 0.85, 0.3, 0.12)
+	hover_sb.border_color = ThemeStyles.COLOR_HIGHLIGHT_SELECT # Hover 金色
+	hover_sb.bg_color = Color(ThemeStyles.COLOR_HIGHLIGHT_SELECT, 0.12)
 	btn.add_theme_stylebox_override("hover", hover_sb)
 
 	var pressed_sb := hover_sb.duplicate() as StyleBoxFlat
-	pressed_sb.bg_color = Color(1.0, 0.85, 0.3, 0.22)
+	pressed_sb.bg_color = Color(ThemeStyles.COLOR_HIGHLIGHT_SELECT, 0.22)
 	btn.add_theme_stylebox_override("pressed", pressed_sb)
 
 	var center_box := CenterContainer.new()

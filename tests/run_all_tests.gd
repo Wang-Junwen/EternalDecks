@@ -4,6 +4,7 @@ extends SceneTree
 const TestCase = preload("res://tests/framework/test_case.gd")
 
 func _initialize() -> void:
+	TranslationServer.set_locale("zh_CN")
 	print("=================================================================")
 	print("【永恒牌 Eternal Decks】自动化测试套件调度器 (Test Suite Runner)")
 	print("=================================================================")

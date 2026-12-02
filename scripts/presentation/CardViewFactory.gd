@@ -4,6 +4,7 @@ extends RefCounted
 
 const PREFAB_NUMBER_CARD: PackedScene = preload("res://scenes/cards/NumberCardView.tscn")
 const PREFAB_ABILITY_CARD: PackedScene = preload("res://scenes/cards/AbilityCardView.tscn")
+const LocalizationKeys = preload("res://scripts/presentation/LocalizationKeys.gd")
 
 ## 卡牌视图展示上下文枚举（决定默认交互性、发光抑制、穿透与尺寸预设）
 enum DisplayContext {
@@ -49,8 +50,8 @@ static func create_card_view(
 	match def.card_type:
 		CardDefinition.CardType.GAME_OVER_CARD:
 			var av: AbilityCardView = PREFAB_ABILITY_CARD.instantiate()
-			var desc := def.description if def.description != "" else "摸到此牌全队立即判负！"
-			av.setup(card.instance_id, "游戏结束", "💀", desc)
+			var desc: String = def.description if def.description != "" else TranslationServer.translate(LocalizationKeys.UI_CARD_GAME_OVER_FALLBACK_DESC)
+			av.setup(card.instance_id, TranslationServer.translate(LocalizationKeys.UI_CARD_GAME_OVER_TITLE), "💀", desc)
 			card_view = av
 		CardDefinition.CardType.ABILITY:
 			var av: AbilityCardView = PREFAB_ABILITY_CARD.instantiate()
@@ -126,22 +127,22 @@ static func extract_tooltip_text(card_view: Control) -> String:
 		var t := str(card_view.get("ability_title"))
 		var d := str(card_view.get("ability_desc"))
 		if t != "" or d != "":
-			return "【%s】\n%s" % [t, d]
+			return TranslationServer.translate(LocalizationKeys.UI_CARD_ABILITY_TOOLTIP_FMT) % [t, d]
 
 	if card_view is NumberCardView or ("number_value" in card_view and "primary_color" in card_view):
 		if bool(card_view.get("is_camp_reward")):
-			return "【营地奖励卡】\n✦ 局部规则突变：自本卡起，所在行后续卡槽变更为【营地法则】（相邻异色异数），清行时随牌弃入漩涡"
+			return TranslationServer.translate(LocalizationKeys.UI_CARD_CAMP_REWARD_TOOLTIP)
 		if bool(card_view.get("is_rare_wild")):
-			return "【稀有卡牌】万能长角神鹿 (R牌)\n✦ 万能通配：可作为任意数字 (1~9) 与任意五色卡牌打入场地或用于宝石合成"
+			return TranslationServer.translate(LocalizationKeys.UI_CARD_RARE_TOOLTIP)
 		var p_color := int(card_view.get("primary_color")) as CardDefinition.CardColor
 		var s_color := int(card_view.get("secondary_color")) as CardDefinition.CardColor
 		if s_color != CardDefinition.CardColor.NONE:
-			return "【双色牌】主色：%s / 副色：%s\n[按 R 键或右击可旋转对调颜色]" % [
+			return TranslationServer.translate(LocalizationKeys.UI_CARD_DUAL_TOOLTIP_FMT) % [
 				ThemeStyles.get_suit_name_cn(p_color),
 				ThemeStyles.get_suit_name_cn(s_color)
 			]
 		var num_val := int(card_view.get("number_value"))
-		return "【数字牌】%s %d" % [ThemeStyles.get_suit_name_cn(p_color), num_val]
+		return TranslationServer.translate(LocalizationKeys.UI_CARD_NUMBER_TOOLTIP_FMT) % [ThemeStyles.get_suit_name_cn(p_color), num_val]
 
 	return ""
 

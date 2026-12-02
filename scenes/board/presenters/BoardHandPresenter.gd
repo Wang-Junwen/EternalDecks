@@ -6,6 +6,7 @@ signal active_card_clicked(card_id: int)
 signal inactive_card_clicked(seat_id: int)
 signal golem_panel_mummy_clicked(seat_id: int)
 
+const LocalizationKeys := preload("res://scripts/presentation/LocalizationKeys.gd")
 const REF_HAND_CARD_NODES := &"hand_card_nodes"
 const REF_SOLO_GOLEMS_TRAY := &"solo_golems_tray"
 const REF_CENTER_HAND_AREA := &"center_hand_area"
@@ -111,7 +112,7 @@ func refresh_hand(state: GameState) -> void:
 		if center_hand_area != null:
 			center_hand_area.visible = true
 			if current_player_label != null:
-				current_player_label.text = "【%s】专属手牌 (共 %d 张)" % [cur_player.seat_name, cur_player.hand.size()]
+				current_player_label.text = tr(LocalizationKeys.UI_BOARD_HAND_TITLE_FMT) % [cur_player.seat_name, cur_player.hand.size()]
 			if hand_container != null:
 				for child in hand_container.get_children():
 					child.queue_free()
@@ -204,8 +205,8 @@ func _create_golem_panel_container(p: PlayerState, is_active_seat: bool) -> Pane
 	mummy_banner.text = ""
 	mummy_banner.visible = false
 	mummy_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	mummy_banner.add_theme_font_size_override("font_size", 11)
-	mummy_banner.add_theme_color_override("font_color", Color(1.0, 0.86, 0.35))
+	mummy_banner.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_CAPTION)
+	mummy_banner.add_theme_color_override("font_color", ThemeStyles.COLOR_HAND_MUMMY_BANNER)
 	vbox.add_child(mummy_banner)
 
 	var top_row := HBoxContainer.new()
@@ -222,7 +223,7 @@ func _create_golem_panel_container(p: PlayerState, is_active_seat: bool) -> Pane
 	var btn_insight := Button.new()
 	btn_insight.name = "BtnInsight"
 	btn_insight.custom_minimum_size = Vector2(110, 24)
-	btn_insight.add_theme_font_size_override("font_size", 11)
+	btn_insight.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_CAPTION)
 	ThemeStyles.apply_button_theme(btn_insight)
 	_update_insight_button(btn_insight, p)
 	top_row.add_child(btn_insight)
@@ -248,27 +249,27 @@ func _update_golem_panel_container(panel: PanelContainer, p: PlayerState, is_act
 
 func _apply_panel_stylebox(sb: StyleBoxFlat, is_active_seat: bool) -> void:
 	if is_active_seat:
-		sb.bg_color = Color(0.16, 0.18, 0.24, 0.95)
-		sb.border_color = Color(0.95, 0.82, 0.45, 1.0)
+		sb.bg_color = ThemeStyles.COLOR_HAND_PANEL_ACTIVE_BG
+		sb.border_color = ThemeStyles.COLOR_BOARD_RECIPE_LABEL
 		sb.set_border_width_all(2)
 	else:
-		sb.bg_color = Color(0.10, 0.11, 0.14, 0.85)
-		sb.border_color = Color(0.28, 0.32, 0.40, 0.5)
+		sb.bg_color = ThemeStyles.COLOR_HAND_PANEL_IDLE_BG
+		sb.border_color = ThemeStyles.COLOR_HAND_PANEL_IDLE_BDR
 		sb.set_border_width_all(1)
-	sb.set_corner_radius_all(6)
+	sb.set_corner_radius_all(ThemeStyles.RADIUS_MD)
 
 func _update_title_label(lbl: Label, p: PlayerState, is_active_seat: bool) -> void:
 	if is_active_seat:
-		lbl.text = "▶ %s (%d张)" % [p.seat_name, p.hand.size()]
-		lbl.add_theme_color_override("font_color", Color(0.95, 0.82, 0.45, 1))
+		lbl.text = tr(LocalizationKeys.UI_BOARD_GOLEM_ACTIVE_FMT) % [p.seat_name, p.hand.size()]
+		lbl.add_theme_color_override("font_color", ThemeStyles.COLOR_BOARD_RECIPE_LABEL)
 	else:
-		lbl.text = "%s (%d张)" % [p.seat_name, p.hand.size()]
-		lbl.add_theme_color_override("font_color", Color(0.75, 0.80, 0.88, 1))
-	lbl.add_theme_font_size_override("font_size", 12)
+		lbl.text = tr(LocalizationKeys.UI_BOARD_GOLEM_IDLE_FMT) % [p.seat_name, p.hand.size()]
+		lbl.add_theme_color_override("font_color", ThemeStyles.COLOR_TEXT_SECONDARY)
+	lbl.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_CAPTION)
 
 func _update_insight_button(btn: Button, p: PlayerState) -> void:
-	btn.text = "免费抓牌 (%d)" % p.insight_tokens
-	btn.tooltip_text = "【洞察沟通】消耗 1 枚圆片，从该魔像个人牌库免费抽取 1 张手牌（不推进回合、不消耗行动）。"
+	btn.text = tr(LocalizationKeys.UI_BOARD_INSIGHT_BTN_FMT) % p.insight_tokens
+	btn.tooltip_text = tr(LocalizationKeys.UI_BOARD_INSIGHT_TOOLTIP)
 	for conn in btn.pressed.get_connections():
 		btn.pressed.disconnect(conn.callable)
 	if p.insight_tokens <= 0 or p.draw_pile.is_empty():
@@ -283,10 +284,10 @@ func on_use_insight_pressed(seat_id: int) -> void:
 	var cmd := UseInsightCommand.new(seat_id)
 	var res := _engine.execute_command(cmd)
 	if res.is_valid:
-		_emit_feedback("✦ 魔像 Seat %d 成功使用洞察沟通，免费抽得 1 张手牌！" % seat_id, false)
+		_emit_feedback(tr(LocalizationKeys.UI_BOARD_INSIGHT_SUCCESS_FMT) % seat_id, false)
 		_emit_refresh()
 	else:
-		_emit_feedback("抓牌失败: %s" % res.error_message, true)
+		_emit_feedback(tr(LocalizationKeys.UI_BOARD_INSIGHT_FAIL_FMT) % res.error_message, true)
 
 func refresh_mummy_target_highlights(state: GameState) -> void:
 	if state == null:
@@ -310,19 +311,19 @@ func set_golem_mummy_targetable(seat_id: int, targetable: bool, deck_count: int)
 	panel.set_meta("mummy_targetable", targetable)
 
 	var sb := StyleBoxFlat.new()
-	sb.set_corner_radius_all(6)
+	sb.set_corner_radius_all(ThemeStyles.RADIUS_MD)
 	var banner := panel.get_node_or_null("Margin/VBox/MummyBanner") as Label
 	if targetable:
-		sb.bg_color = Color(0.22, 0.17, 0.10, 0.96)
-		sb.border_color = Color(1.0, 0.82, 0.25, 1.0)
+		sb.bg_color = ThemeStyles.COLOR_SEAT_MUMMY_BG
+		sb.border_color = ThemeStyles.COLOR_SEAT_MUMMY_BORDER
 		sb.set_border_width_all(3)
-		sb.shadow_color = Color(1.0, 0.78, 0.2, 0.55)
+		sb.shadow_color = ThemeStyles.COLOR_HAND_MUMMY_SHADOW
 		sb.shadow_size = 14
 		panel.modulate = Color.WHITE
 		panel.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		if banner != null:
-			banner.text = "▼ 点击抽牌 (牌库余 %d)" % deck_count
-			banner.add_theme_color_override("font_color", Color(1.0, 0.86, 0.35))
+			banner.text = tr(LocalizationKeys.UI_BOARD_GOLEM_MUMMY_TARGET_FMT) % deck_count
+			banner.add_theme_color_override("font_color", ThemeStyles.COLOR_HAND_MUMMY_BANNER)
 			banner.visible = true
 		if panel.is_inside_tree():
 			var tw := panel.create_tween().set_loops()
@@ -330,14 +331,14 @@ func set_golem_mummy_targetable(seat_id: int, targetable: bool, deck_count: int)
 			tw.tween_property(panel, "modulate:a", 1.0, 0.4)
 			_mummy_pulse_tweens[seat_id] = tw
 	else:
-		sb.bg_color = Color(0.08, 0.08, 0.10, 0.75)
-		sb.border_color = Color(0.28, 0.30, 0.34, 0.45)
+		sb.bg_color = ThemeStyles.COLOR_HAND_EMPTY_MUMMY_BG
+		sb.border_color = ThemeStyles.COLOR_HAND_PANEL_IDLE_BDR
 		sb.set_border_width_all(1)
-		panel.modulate = Color(0.65, 0.65, 0.68, 0.85)
+		panel.modulate = ThemeStyles.COLOR_HAND_DIM_MODULATE
 		panel.mouse_default_cursor_shape = Control.CURSOR_ARROW
 		if banner != null:
-			banner.text = "(牌库已空)"
-			banner.add_theme_color_override("font_color", Color(0.55, 0.58, 0.62))
+			banner.text = tr(LocalizationKeys.UI_BOARD_GOLEM_MUMMY_EMPTY)
+			banner.add_theme_color_override("font_color", ThemeStyles.COLOR_TEXT_MUTED)
 			banner.visible = true
 	panel.add_theme_stylebox_override("panel", sb)
 
@@ -364,7 +365,7 @@ func highlight_drawn_card(card_id: int) -> void:
 	var node: Control = hand_card_nodes[card_id] as Control
 	if node == null or not is_instance_valid(node) or not node.is_inside_tree():
 		return
-	node.modulate = Color(1.35, 1.25, 0.85, 1.0)
+	node.modulate = ThemeStyles.COLOR_HAND_DRAW_FLASH
 	var tw := node.create_tween()
 	tw.tween_property(node, "scale", Vector2(1.08, 1.08), 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_property(node, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)

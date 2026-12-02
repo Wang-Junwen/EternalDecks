@@ -7,6 +7,7 @@ signal slot_clicked(row: int, slot: int, is_river: bool)
 const CardSlot = preload("res://scenes/components/CardSlot.gd")
 const DEFAULT_PREFAB_CARD_SLOT := preload("res://scenes/components/CardSlot.tscn")
 const TooltipData := preload("res://scripts/core/models/TooltipData.gd")
+const LocalizationKeys := preload("res://scripts/presentation/LocalizationKeys.gd")
 
 const REF_RIVER_SLOTS_CONTAINER := &"river_slots_container"
 const REF_RIVER_SLOT_NODES := &"river_slot_nodes"
@@ -52,7 +53,7 @@ func _build_river_slots() -> void:
 			divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			var divider_line := ColorRect.new()
 			divider_line.name = "DividerLine"
-			divider_line.color = Color(0.83, 0.69, 0.22, 0.25)
+			divider_line.color = ThemeStyles.COLOR_SEPARATOR_LINE
 			divider_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			divider_line.anchor_left = 0.5
 			divider_line.anchor_right = 0.5
@@ -67,7 +68,7 @@ func _build_river_slots() -> void:
 		river_slots_container.add_child(r_slot)
 		r_slot.setup(-1, s, true)
 		if s == 5:
-			r_slot.set_as_reward_slot(true, "✦ R牌池 ✦")
+			r_slot.set_as_reward_slot(true, tr(LocalizationKeys.UI_SLOT_REWARD_POOL))
 		r_slot.slot_clicked.connect(_on_card_slot_clicked)
 		river_slot_nodes.append(r_slot)
 
@@ -141,7 +142,7 @@ func refresh_river(state: GameState) -> void:
 
 	# 3. 刷新容量标签与预览提示
 	if river_count_label != null:
-		river_count_label.text = "容量: %d / 5" % mini(r_cards.size(), 5)
+		river_count_label.text = tr(LocalizationKeys.UI_BOARD_RIVER_CAPACITY_FMT) % mini(r_cards.size(), 5)
 	if river_rare_preview != null:
 		var rare_count := 0
 		var has_game_over := false
@@ -153,11 +154,12 @@ func refresh_river(state: GameState) -> void:
 				else:
 					rare_count += 1
 		if rare_count > 0:
-			river_rare_preview.text = "R牌池: %d张%s" % [rare_count, " (底牌: 游戏结束)" if has_game_over else ""]
+			var suffix := tr(LocalizationKeys.UI_BOARD_RARE_POOL_GAMEOVER_SUFFIX) if has_game_over else ""
+			river_rare_preview.text = tr(LocalizationKeys.UI_BOARD_RARE_POOL_FMT) % [rare_count, suffix]
 		elif has_game_over:
-			river_rare_preview.text = "R牌池已空 (底牌: 💀游戏结束)"
+			river_rare_preview.text = tr(LocalizationKeys.UI_BOARD_RARE_POOL_EMPTY_GAMEOVER)
 		else:
-			river_rare_preview.text = "R牌池已空"
+			river_rare_preview.text = tr(LocalizationKeys.UI_BOARD_RARE_POOL_EMPTY)
 
 func highlight_river_slots(legal_slots: Array[SlotRef]) -> void:
 	clear_highlights()
@@ -178,7 +180,7 @@ func _refresh_rare_slot(slot: CardSlot, state: GameState) -> void:
 	if slot == null:
 		return
 	if not slot.is_special_reward_slot:
-		slot.set_as_reward_slot(true, "✦ R牌池 ✦")
+		slot.set_as_reward_slot(true, tr(LocalizationKeys.UI_SLOT_REWARD_POOL))
 
 	var rare_cards: Array[CardInstance] = []
 	var has_game_over := false
@@ -197,9 +199,9 @@ func _refresh_rare_slot(slot: CardSlot, state: GameState) -> void:
 	if display_cards.is_empty():
 		slot.clear_card_view()
 		if has_game_over:
-			slot.set_as_reward_slot(true, "💀 底牌: 终局")
+			slot.set_as_reward_slot(true, tr(LocalizationKeys.UI_BOARD_RIVER_END_SLOT_GAMEOVER))
 		else:
-			slot.set_as_reward_slot(true, "✦ 已取尽 ✦")
+			slot.set_as_reward_slot(true, tr(LocalizationKeys.UI_BOARD_RIVER_END_SLOT_EMPTY))
 		return
 
 	var need_rebuild := false

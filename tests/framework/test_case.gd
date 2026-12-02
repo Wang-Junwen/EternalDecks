@@ -8,6 +8,7 @@ var failed_count: int = 0
 var failure_messages: Array[String] = []
 
 func _init(suite_name: String = "TestCase") -> void:
+	TranslationServer.set_locale("zh_CN")
 	test_suite_name = suite_name
 	passed_count = 0
 	failed_count = 0

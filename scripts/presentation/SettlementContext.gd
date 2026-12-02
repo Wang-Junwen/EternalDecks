@@ -51,27 +51,38 @@ static func normalize_stage_id(raw_id: String) -> String:
 ## 计算对局评级 (Rank S / A / B / C)
 static func calculate_rank(turns: int, diff: StageRunConfig.Difficulty) -> Dictionary:
 	if turns <= 18 or diff == StageRunConfig.Difficulty.EXPERT:
-		return {"letter": "S", "title": "至臻神契"}
+		return {"letter": "S", "title": TranslationServer.translate(LocalizationKeys.UI_DIALOG_RANK_S)}
 	elif turns <= 25:
-		return {"letter": "A", "title": "超卓协同"}
+		return {"letter": "A", "title": TranslationServer.translate(LocalizationKeys.UI_DIALOG_RANK_A)}
 	elif turns <= 35:
-		return {"letter": "B", "title": "坚韧探求"}
+		return {"letter": "B", "title": TranslationServer.translate(LocalizationKeys.UI_DIALOG_RANK_B)}
 	else:
-		return {"letter": "C", "title": "险象环生"}
+		return {"letter": "C", "title": TranslationServer.translate(LocalizationKeys.UI_DIALOG_RANK_C)}
 
-## 获取难度中文名
+## 获取难度本地化名称
 static func get_difficulty_name(diff: StageRunConfig.Difficulty) -> String:
 	match diff:
 		StageRunConfig.Difficulty.NOVICE:
-			return "新手"
+			return TranslationServer.translate(LocalizationKeys.UI_DIALOG_DIFF_NOVICE)
 		StageRunConfig.Difficulty.STANDARD:
-			return "标准"
+			return TranslationServer.translate(LocalizationKeys.UI_DIALOG_DIFF_STANDARD)
 		StageRunConfig.Difficulty.VETERAN:
-			return "资深"
+			return TranslationServer.translate(LocalizationKeys.UI_DIALOG_DIFF_VETERAN)
 		StageRunConfig.Difficulty.EXPERT:
-			return "专业"
+			return TranslationServer.translate(LocalizationKeys.UI_DIALOG_DIFF_EXPERT)
 		_:
-			return "标准"
+			return TranslationServer.translate(LocalizationKeys.UI_DIALOG_DIFF_STANDARD)
+
+## 获取关卡本地化标题
+static func get_localized_stage_title(norm_stage_id: String, fallback: String = "") -> String:
+	match norm_stage_id:
+		"STAGE_A": return TranslationServer.translate(LocalizationKeys.UI_DIALOG_STAGE_A_TITLE)
+		"STAGE_B": return TranslationServer.translate(LocalizationKeys.UI_DIALOG_STAGE_B_TITLE)
+		"STAGE_C": return TranslationServer.translate(LocalizationKeys.UI_DIALOG_STAGE_C_TITLE)
+		"STAGE_D": return TranslationServer.translate(LocalizationKeys.UI_DIALOG_STAGE_D_TITLE)
+		"STAGE_E": return TranslationServer.translate(LocalizationKeys.UI_DIALOG_STAGE_E_TITLE)
+		"STAGE_F": return TranslationServer.translate(LocalizationKeys.UI_DIALOG_STAGE_F_TITLE)
+		_: return fallback
 
 ## 工厂方法：基于 StageRunConfig 与运行时数据构建
 static func create_context(
@@ -102,14 +113,14 @@ static func create_context(
 
 	var meta: Dictionary = STAGE_CODE_MAP.get(ctx.stage_id, STAGE_CODE_MAP["STAGE_A"])
 	ctx.stage_code = meta.get("code", "Stage A")
-	ctx.stage_title = meta.get("title", "自然之星")
+	ctx.stage_title = get_localized_stage_title(ctx.stage_id, meta.get("title", "自然之星"))
 	
 	var nxt_id: String = meta.get("next_id", "")
 	if nxt_id != "":
 		ctx.next_stage_id = nxt_id
 		var nxt_meta: Dictionary = STAGE_CODE_MAP.get(nxt_id, {})
 		ctx.next_stage_code = nxt_meta.get("code", "")
-		ctx.next_stage_title = nxt_meta.get("title", "")
+		ctx.next_stage_title = get_localized_stage_title(nxt_id, nxt_meta.get("title", ""))
 		ctx.is_all_stages_completed = false
 	else:
 		ctx.next_stage_id = ""

@@ -7,6 +7,7 @@ const EternalCardView := preload("res://scenes/cards/EternalCardView.gd")
 const RevivalAreaView := preload("res://scenes/board/RevivalAreaView.gd")
 const ChooseRevivalEternalCommand := preload("res://scripts/core/commands/ChooseRevivalEternalCommand.gd")
 const TooltipData := preload("res://scripts/core/models/TooltipData.gd")
+const LocalizationKeys := preload("res://scripts/presentation/LocalizationKeys.gd")
 
 const REF_ROW_ETERNAL_NODES := &"row_eternal_nodes"
 const REF_ETERNAL_VIEW_NODES := &"eternal_view_nodes"
@@ -179,7 +180,7 @@ func on_eternal_revival_choice_requested(row_index: int, candidate_ids: Array[St
 			if is_instance_valid(ev) and ev.eternal_id in pending_revival_candidates:
 				ev.set_revival_candidate(true)
 
-	_emit_feedback("✦ 【场地填满复苏】请点击选择你要复苏的一位永恒者！", true)
+	_emit_feedback(tr(LocalizationKeys.UI_SM_IDLE_REVIVAL_CHOICE), true)
 
 func on_eternal_card_clicked(row_index: int, card_view: EternalCardView) -> void:
 	if card_view == null or not is_instance_valid(card_view):
@@ -196,7 +197,7 @@ func on_eternal_card_clicked(row_index: int, card_view: EternalCardView) -> void
 		animate_eternal_revival_flight(card_view, _on_revival_flight_completed.bind(pending_revival_row, chosen_id, card_view.eternal_name))
 		return
 
-	_emit_feedback("永恒者【%s】: %s (专属牌 %d 张)" % [card_view.eternal_name, card_view.curse_desc, card_view.remaining_deck_count], false)
+	_emit_feedback(tr(LocalizationKeys.UI_BOARD_ETERNAL_INFO_FMT) % [card_view.eternal_name, card_view.curse_desc, card_view.remaining_deck_count], false)
 
 func _on_revival_flight_completed(row_idx: int, chosen_id: StringName, eternal_name: String) -> void:
 	if _engine == null:
@@ -206,10 +207,10 @@ func _on_revival_flight_completed(row_idx: int, chosen_id: StringName, eternal_n
 	pending_revival_row = -1
 	pending_revival_candidates.clear()
 	if res.is_valid:
-		_emit_feedback("✦ 永恒者【%s】已成功复苏升入神座！诅咒降临，可用卡槽扩展！" % eternal_name, false)
+		_emit_feedback(tr(LocalizationKeys.UI_BOARD_ETERNAL_REVIVED_FMT) % eternal_name, false)
 		_emit_refresh()
 	else:
-		_emit_feedback("复苏选择失败: %s" % res.error_message, true)
+		_emit_feedback(tr(LocalizationKeys.UI_BOARD_ETERNAL_REVIVE_FAIL_FMT) % res.error_message, true)
 		_emit_refresh()
 
 func _on_flying_card_tween_finished(flying_card: EternalCardView, on_complete: Callable) -> void:

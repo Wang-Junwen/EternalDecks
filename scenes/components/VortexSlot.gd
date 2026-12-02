@@ -23,18 +23,10 @@ func _ready() -> void:
 	gui_input.connect(_on_gui_input)
 
 func _setup_styles() -> void:
-	style_normal = StyleBoxFlat.new()
-	style_normal.bg_color = Color(0.12, 0.11, 0.18, 0.75)
-	style_normal.border_color = Color(0.35, 0.28, 0.45, 0.8)
-	style_normal.set_border_width_all(1)
-	style_normal.set_corner_radius_all(6)
+	style_normal = ThemeStyles.make_flat_style(ThemeStyles.COLOR_VORTEX_BG, ThemeStyles.COLOR_VORTEX_BORDER, ThemeStyles.RADIUS_MD, 1)
 	
-	style_legal = StyleBoxFlat.new()
-	style_legal.bg_color = Color(0.24, 0.16, 0.32, 0.9)
-	style_legal.border_color = Color(0.85, 0.45, 1.0, 1.0) # 紫金色微光高亮
-	style_legal.set_border_width_all(2)
-	style_legal.set_corner_radius_all(6)
-	style_legal.shadow_color = Color(0.85, 0.45, 1.0, 0.45)
+	style_legal = ThemeStyles.make_flat_style(ThemeStyles.COLOR_VORTEX_LEGAL_BG, ThemeStyles.COLOR_VORTEX_LEGAL_BORDER, ThemeStyles.RADIUS_MD, 2)
+	style_legal.shadow_color = ThemeStyles.COLOR_VORTEX_LEGAL_SHADOW
 	style_legal.shadow_size = 6
 
 func set_legal(legal: bool) -> void:
@@ -49,7 +41,7 @@ func _update_style() -> void:
 		
 	if is_legal:
 		add_theme_stylebox_override("panel", style_legal)
-		modulate = Color(1.2, 1.1, 1.3)
+		modulate = ThemeStyles.COLOR_PULSE_VORTEX
 		pulse_tween = create_tween().set_loops()
 		pulse_tween.tween_property(self, "modulate:a", 0.75, 0.6).set_trans(Tween.TRANS_SINE)
 		pulse_tween.tween_property(self, "modulate:a", 1.0, 0.6).set_trans(Tween.TRANS_SINE)

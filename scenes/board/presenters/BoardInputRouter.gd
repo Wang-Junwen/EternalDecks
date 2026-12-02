@@ -7,6 +7,7 @@ signal craft_button_blocked(err_msg: String)
 signal state_visual_sync_requested(new_state: InputStateMachine.State, context: StateChangeContext)
 
 const SUPPRESSED_TOOLTIP_BTN := preload("res://scenes/ui/SuppressedTooltipButton.gd")
+const LocalizationKeys := preload("res://scripts/presentation/LocalizationKeys.gd")
 
 const REF_BTN_MODE_PLAY := &"btn_mode_play"
 const REF_BTN_MODE_CRAFT := &"btn_mode_craft"
@@ -21,14 +22,14 @@ const REF_VORTEX_SLOT := &"vortex_slot"
 const REF_REVIVAL_AREA := &"revival_area"
 
 const RECIPE_CONFIGS: Dictionary = {
-	RuleEngine.RECIPE_1: {"text": "任意 2 张", "tooltip": "消耗手牌中任意 2 张卡牌打入河流，获得 1 颗宝石。"},
-	RuleEngine.RECIPE_2: {"text": "任意 3 张", "tooltip": "消耗手牌中任意 3 张卡牌打入河流，获得 1 颗宝石。"},
-	RuleEngine.RECIPE_3: {"text": "同色 3 张", "tooltip": "消耗手牌中 3 张相同颜色的卡牌打入河流，获得 1 颗宝石。"},
-	RuleEngine.RECIPE_4: {"text": "异色 3 张", "tooltip": "消耗手牌中 3 张不同颜色的卡牌打入河流，获得 1 颗宝石。"},
-	RuleEngine.RECIPE_5: {"text": "1 或 9 (1张)", "tooltip": "消耗手牌中 1 张数值为 1 或 9 的卡牌打入河流，获得 1 颗宝石。"},
-	RuleEngine.RECIPE_6: {"text": "同数 2 张", "tooltip": "消耗手牌中 2 张相同数字的卡牌打入河流，获得 1 颗宝石。"},
-	RuleEngine.RECIPE_7: {"text": "同数 3 张", "tooltip": "消耗手牌中 3 张相同数字的卡牌打入河流，获得 1 颗宝石。"},
-	RuleEngine.RECIPE_8: {"text": "1・5・9 ★", "tooltip": "消耗手牌中数字严格为 1、5、9 的 3 张卡牌打入河流，获得 1 颗宝石并激活黄金星 4！"}
+	RuleEngine.RECIPE_1: {"text_key": LocalizationKeys.UI_RECIPE_1_SHORT, "tooltip_key": LocalizationKeys.UI_RECIPE_1_TOOLTIP},
+	RuleEngine.RECIPE_2: {"text_key": LocalizationKeys.UI_RECIPE_2_SHORT, "tooltip_key": LocalizationKeys.UI_RECIPE_2_TOOLTIP},
+	RuleEngine.RECIPE_3: {"text_key": LocalizationKeys.UI_RECIPE_3_SHORT, "tooltip_key": LocalizationKeys.UI_RECIPE_3_TOOLTIP},
+	RuleEngine.RECIPE_4: {"text_key": LocalizationKeys.UI_RECIPE_4_SHORT, "tooltip_key": LocalizationKeys.UI_RECIPE_4_TOOLTIP},
+	RuleEngine.RECIPE_5: {"text_key": LocalizationKeys.UI_RECIPE_5_SHORT, "tooltip_key": LocalizationKeys.UI_RECIPE_5_TOOLTIP},
+	RuleEngine.RECIPE_6: {"text_key": LocalizationKeys.UI_RECIPE_6_SHORT, "tooltip_key": LocalizationKeys.UI_RECIPE_6_TOOLTIP},
+	RuleEngine.RECIPE_7: {"text_key": LocalizationKeys.UI_RECIPE_7_SHORT, "tooltip_key": LocalizationKeys.UI_RECIPE_7_TOOLTIP},
+	RuleEngine.RECIPE_8: {"text_key": LocalizationKeys.UI_RECIPE_8_SHORT, "tooltip_key": LocalizationKeys.UI_RECIPE_8_TOOLTIP}
 }
 
 var _state_machine: InputStateMachine = null
@@ -75,8 +76,8 @@ func _init_button_styles() -> void:
 			ThemeStyles.apply_button_theme(btn)
 			var cfg: Dictionary = RECIPE_CONFIGS.get(r_id, {})
 			if not cfg.is_empty():
-				btn.text = cfg.get("text", btn.text)
-				btn.tooltip_text = cfg.get("tooltip", btn.tooltip_text)
+				btn.text = tr(cfg.get("text_key", &""))
+				btn.tooltip_text = tr(cfg.get("tooltip_key", &""))
 				if not btn.has_method("_make_custom_tooltip"):
 					btn.set_script(SUPPRESSED_TOOLTIP_BTN)
 
@@ -119,10 +120,10 @@ func _on_render(state: GameState) -> void:
 		var has_unpurified := state.has_unpurified_eternal()
 		if not has_unpurified:
 			btn_mode_craft.disabled = true
-			btn_mode_craft.tooltip_text = "【无法合成 💎】神殿中没有需要供奉解除诅咒的永恒者。"
+			btn_mode_craft.tooltip_text = tr(LocalizationKeys.UI_BOARD_CRAFT_DISABLED_TIP)
 		else:
 			btn_mode_craft.disabled = false
-			btn_mode_craft.tooltip_text = "【💎 制作宝石】消耗手牌素材打入河流合成 💎，并飞向神殿净化神明诅咒。"
+			btn_mode_craft.tooltip_text = tr(LocalizationKeys.UI_BOARD_CRAFT_ENABLED_TIP)
 
 func handle_unhandled_input(event: InputEvent, viewport: Viewport, is_ghost_dialog_visible: bool) -> void:
 	if is_ghost_dialog_visible:
@@ -176,7 +177,7 @@ func on_inactive_hand_card_clicked(seat_id: int) -> void:
 	if st.phase == GameState.Phase.AWAITING_MUMMY_DRAW and seat_id >= 0 and _state_machine != null:
 		_state_machine.submit_mummy_draw_seat(seat_id)
 		return
-	_emit_feedback("当前为【%s】的回合，请操作其高亮手牌。" % st.get_current_player().seat_name, false)
+	_emit_feedback(tr(LocalizationKeys.UI_BOARD_INACTIVE_HAND_HINT_FMT) % st.get_current_player().seat_name, false)
 
 func on_golem_panel_mummy_clicked(seat_id: int) -> void:
 	var st := _get_state()
@@ -190,7 +191,7 @@ func on_btn_play_pressed() -> void:
 func on_btn_craft_pressed() -> void:
 	var st := _get_state()
 	if st != null and not st.has_unpurified_eternal():
-		var err_msg := "【无法合成】神殿中没有需要供奉解除诅咒的永恒者。"
+		var err_msg := tr(LocalizationKeys.UI_BOARD_CRAFT_BLOCKED_MSG)
 		craft_button_blocked.emit(err_msg)
 		if _state_machine != null:
 			_state_machine.feedback_updated.emit(err_msg, true)
@@ -223,11 +224,11 @@ func on_btn_confirm_give_pressed() -> void:
 
 func on_state_changed(new_state: InputStateMachine.State, context: StateChangeContext) -> void:
 	if btn_mode_play != null:
-		btn_mode_play.modulate = Color(1.2, 1.2, 1.0) if new_state == InputStateMachine.State.PLAY_MODE else Color.WHITE
+		btn_mode_play.modulate = ThemeStyles.COLOR_PULSE_ABILITY if new_state == InputStateMachine.State.PLAY_MODE else Color.WHITE
 	if btn_mode_craft != null:
-		btn_mode_craft.modulate = Color(1.2, 1.2, 1.0) if new_state == InputStateMachine.State.CRAFT_MODE else Color.WHITE
+		btn_mode_craft.modulate = ThemeStyles.COLOR_PULSE_ABILITY if new_state == InputStateMachine.State.CRAFT_MODE else Color.WHITE
 	if btn_mode_give != null:
-		btn_mode_give.modulate = Color(1.2, 1.2, 1.0) if new_state == InputStateMachine.State.GIVE_MODE else Color.WHITE
+		btn_mode_give.modulate = ThemeStyles.COLOR_PULSE_ABILITY if new_state == InputStateMachine.State.GIVE_MODE else Color.WHITE
 	if btn_cancel_action != null:
 		btn_cancel_action.visible = (new_state != InputStateMachine.State.IDLE)
 	if give_sub_panel != null:
@@ -266,7 +267,7 @@ func on_shrine_slot_selected(slot_index: int, eternal_id: StringName) -> void:
 		if st_w != null:
 			var et_w: EternalState = st_w.get_eternal(eternal_id)
 			if et_w != null and et_w.status == EternalState.Status.PURIFIED:
-				_emit_feedback("该永恒者此前已被净化解咒，请选择仍在诅咒中的永恒者！", true)
+				_emit_feedback(tr(LocalizationKeys.UI_BOARD_WITCH_PURIFIED_ERR), true)
 				return
 		_state_machine.select_witch_target_eternal(slot_index, eternal_id)
 		return
@@ -276,7 +277,7 @@ func on_shrine_slot_selected(slot_index: int, eternal_id: StringName) -> void:
 		if st != null:
 			var et: EternalState = st.get_eternal(eternal_id)
 			if et != null and et.status == EternalState.Status.PURIFIED:
-				_emit_feedback("该永恒者此前已被净化解咒，无需重复选择。请选择仍在诅咒中的永恒者！", true)
+				_emit_feedback(tr(LocalizationKeys.UI_BOARD_CRAFT_PURIFIED_ERR), true)
 				return
 		_state_machine.select_craft_target_eternal(slot_index, eternal_id)
 

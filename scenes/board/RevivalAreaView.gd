@@ -6,6 +6,7 @@ extends PanelContainer
 const TooltipData = preload("res://scripts/core/models/TooltipData.gd")
 const EternalDatabase = preload("res://scripts/core/models/EternalDatabase.gd")
 const EternalCardView = preload("res://scenes/cards/EternalCardView.gd")
+const LocalizationKeys = preload("res://scripts/presentation/LocalizationKeys.gd")
 const PREFAB_ETERNAL_CARD := preload("res://scenes/cards/EternalCardView.tscn")
 
 signal curse_appease_requested(et_id: StringName)
@@ -67,14 +68,19 @@ func _ensure_nodes() -> void:
 
 func _init_styles() -> void:
 	_ensure_nodes()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.08, 0.09, 0.12, 0.95)
-	sb.border_color = ThemeStyles.COLOR_GOLD_ACCENT
-	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(8)
-	sb.shadow_color = Color(0, 0, 0, 0.4)
+	var sb := ThemeStyles.make_flat_style(ThemeStyles.COLOR_SURFACE_OBSIDIAN, ThemeStyles.COLOR_GOLD_ACCENT, ThemeStyles.RADIUS_LG, 1)
+	sb.shadow_color = ThemeStyles.COLOR_SHADOW_PANEL
 	sb.shadow_size = 6
 	add_theme_stylebox_override("panel", sb)
+	var title_lbl := get_node_or_null("Margin/VBox/HeaderHBox/Title") as Label
+	if title_lbl:
+		title_lbl.add_theme_color_override("font_color", ThemeStyles.COLOR_HIGHLIGHT_SELECT)
+	if shrine_count_label:
+		shrine_count_label.text = tr(LocalizationKeys.UI_REVIVAL_COUNT_FMT) % [0, 0]
+		shrine_count_label.add_theme_color_override("font_color", ThemeStyles.COLOR_LIGHT_TEXT)
+	for star_lbl in [star1_indicator, star2_indicator, star3_indicator]:
+		if star_lbl:
+			star_lbl.add_theme_color_override("font_color", ThemeStyles.COLOR_SLATE_DIM_TEXT)
 
 func setup(p_engine: GameEngine) -> void:
 	engine = p_engine
@@ -178,24 +184,24 @@ func _create_star_badge(star_idx: int, label_text: String) -> Control:
 	icon_label.name = "StarIcon"
 	icon_label.text = "★"
 	icon_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	icon_label.add_theme_font_size_override("font_size", 22)
-	icon_label.add_theme_color_override("font_color", Color(0.4, 0.42, 0.48))
+	icon_label.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_HEADING)
+	icon_label.add_theme_color_override("font_color", ThemeStyles.COLOR_SLATE_MUTED_ICON)
 	container.add_child(icon_label)
 
 	var title_lbl := Label.new()
 	title_lbl.name = "StarTitle"
 	title_lbl.text = label_text
 	title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title_lbl.add_theme_font_size_override("font_size", 9)
-	title_lbl.add_theme_color_override("font_color", Color(0.5, 0.52, 0.58))
+	title_lbl.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_MICRO)
+	title_lbl.add_theme_color_override("font_color", ThemeStyles.COLOR_SLATE_DIM_TEXT)
 	container.add_child(title_lbl)
 
 	var status_lbl := Label.new()
 	status_lbl.name = "StarStatus"
-	status_lbl.text = "未解锁"
+	status_lbl.text = tr(LocalizationKeys.UI_REVIVAL_STAR_LOCKED)
 	status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	status_lbl.add_theme_font_size_override("font_size", 8)
-	status_lbl.add_theme_color_override("font_color", Color(0.4, 0.42, 0.48))
+	status_lbl.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_MICRO)
+	status_lbl.add_theme_color_override("font_color", ThemeStyles.COLOR_SLATE_MUTED_ICON)
 	container.add_child(status_lbl)
 
 	return container
@@ -218,11 +224,11 @@ func _create_empty_shrine_view(slot_idx: int) -> Control:
 	# 1. 顶部卡头：神座序号
 	var title_lbl := Label.new()
 	title_lbl.name = "SlotTitle"
-	title_lbl.text = "神座 %s" % ROMAN_NUMS[slot_idx]
+	title_lbl.text = tr(LocalizationKeys.UI_REVIVAL_SLOT_TITLE_FMT) % ROMAN_NUMS[slot_idx]
 	title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title_lbl.clip_text = true
-	title_lbl.add_theme_font_size_override("font_size", 11)
-	title_lbl.add_theme_color_override("font_color", Color(0.55, 0.57, 0.62))
+	title_lbl.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_CAPTION)
+	title_lbl.add_theme_color_override("font_color", ThemeStyles.COLOR_TEXT_SECONDARY)
 	title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(title_lbl)
 
@@ -249,7 +255,7 @@ func _create_empty_shrine_view(slot_idx: int) -> Control:
 	aura_panel.offset_right = 29.0
 	aura_panel.offset_bottom = 29.0
 	aura_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_apply_aura_style(aura_panel, Color.GRAY, true, false)
+	_apply_aura_style(aura_panel, ThemeStyles.COLOR_SUIT_FALLBACK, true, false)
 	portrait_center.add_child(aura_panel)
 
 	var totem_lbl := Label.new()
@@ -262,8 +268,8 @@ func _create_empty_shrine_view(slot_idx: int) -> Control:
 	totem_lbl.offset_bottom = 29.0
 	totem_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	totem_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	totem_lbl.add_theme_font_size_override("font_size", 34)
-	totem_lbl.modulate = Color(0.45, 0.47, 0.52, 0.75)
+	totem_lbl.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_DISPLAY)
+	totem_lbl.modulate = ThemeStyles.COLOR_SLATE_MUTED_ICON
 	totem_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	portrait_center.add_child(totem_lbl)
 
@@ -272,44 +278,37 @@ func _create_empty_shrine_view(slot_idx: int) -> Control:
 	jewel_badge.text = "💎"
 	jewel_badge.visible = false
 	jewel_badge.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	jewel_badge.add_theme_font_size_override("font_size", 20)
+	jewel_badge.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_HEADING)
 	jewel_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	portrait_center.add_child(jewel_badge)
 
 	# 3. 沉睡卡背状态
 	var name_lbl := Label.new()
 	name_lbl.name = "EternalName"
-	name_lbl.text = "沉睡卡背"
+	name_lbl.text = tr(LocalizationKeys.UI_REVIVAL_EMPTY_NAME)
 	name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	name_lbl.clip_text = true
-	name_lbl.add_theme_font_size_override("font_size", 10)
-	name_lbl.add_theme_color_override("font_color", Color(0.48, 0.50, 0.55))
+	name_lbl.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_MICRO)
+	name_lbl.add_theme_color_override("font_color", ThemeStyles.COLOR_SLATE_DIM_TEXT)
 	name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(name_lbl)
 
 	# 4. 提示短语
 	var curse_lbl := Label.new()
 	curse_lbl.name = "CurseLabel"
-	curse_lbl.text = "清行翻面复苏"
+	curse_lbl.text = tr(LocalizationKeys.UI_REVIVAL_EMPTY_CURSE)
 	curse_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	curse_lbl.clip_text = true
-	curse_lbl.add_theme_font_size_override("font_size", 9)
-	curse_lbl.add_theme_color_override("font_color", Color(0.38, 0.40, 0.45))
+	curse_lbl.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_MICRO)
+	curse_lbl.add_theme_color_override("font_color", ThemeStyles.COLOR_TEXT_MUTED)
 	curse_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(curse_lbl)
 
 	return m
 
 func _create_empty_slot_style() -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.15, 0.16, 0.18, 0.90)
-	sb.border_color = Color(0.35, 0.37, 0.42, 0.75)
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(8)
-	sb.content_margin_left = 0.0
-	sb.content_margin_top = 0.0
-	sb.content_margin_right = 0.0
-	sb.content_margin_bottom = 0.0
+	var sb := ThemeStyles.make_flat_style(ThemeStyles.COLOR_SLATE_SLEEP_BG, ThemeStyles.COLOR_SLATE_SLEEP_BORDER, ThemeStyles.RADIUS_LG, 2)
+	sb.set_content_margin_all(0.0)
 	return sb
 
 func _create_occupied_slot_style() -> StyleBoxEmpty:
@@ -332,9 +331,9 @@ func _build_shrine_slots() -> void:
 	slot_panels.clear()
 	physical_star_nodes.clear()
 
-	var star1_node := _create_star_badge(1, "星 1")
-	var star2_node := _create_star_badge(2, "星 2")
-	var star3_node := _create_star_badge(3, "星 3")
+	var star1_node := _create_star_badge(1, tr(LocalizationKeys.UI_REVIVAL_STAR_SHORT_FMT) % 1)
+	var star2_node := _create_star_badge(2, tr(LocalizationKeys.UI_REVIVAL_STAR_SHORT_FMT) % 2)
+	var star3_node := _create_star_badge(3, tr(LocalizationKeys.UI_REVIVAL_STAR_SHORT_FMT) % 3)
 	physical_star_nodes = [star1_node, star2_node, star3_node]
 
 	for i in range(9):
@@ -394,29 +393,29 @@ func _on_shrine_slot_gui_input(event: InputEvent, idx: int) -> void:
 func _get_eternal_group_color(et_id: StringName) -> Color:
 	var spec := EternalDatabase.get_eternal(et_id)
 	if not spec.is_empty():
-		return EternalDatabase.get_group_color(spec.get("group", EternalDatabase.GROUP_A))
-	return Color(0.9, 0.72, 0.3)
+		return ThemeStyles.get_group_color(spec.get("group", EternalDatabase.GROUP_A))
+	return ThemeStyles.COLOR_GOLD_ACCENT
 
 func _apply_aura_style(aura_panel: Panel, base_color: Color, is_sleeping: bool, is_purified: bool) -> void:
 	if aura_panel == null:
 		return
 	var sb := StyleBoxFlat.new()
-	sb.set_corner_radius_all(30)
+	sb.set_corner_radius_all(ThemeStyles.RADIUS_PILL)
 	if is_sleeping:
-		sb.bg_color = Color(0.16, 0.17, 0.20, 0.7)
-		sb.border_color = Color(0.32, 0.34, 0.38, 0.6)
+		sb.bg_color = ThemeStyles.COLOR_SLATE_SLEEP_BG
+		sb.border_color = ThemeStyles.COLOR_SLATE_SLEEP_BORDER
 		sb.set_border_width_all(1)
 	elif is_purified:
-		sb.bg_color = Color(base_color.r, base_color.g, base_color.b, 0.30)
-		sb.border_color = Color(0.25, 0.92, 0.62, 0.95)
+		sb.bg_color = ThemeStyles.with_alpha(base_color, 0.30)
+		sb.border_color = ThemeStyles.COLOR_ETERNAL_PURIFIED_BDR
 		sb.set_border_width_all(2)
-		sb.shadow_color = Color(0.2, 0.9, 0.6, 0.35)
+		sb.shadow_color = ThemeStyles.COLOR_ETERNAL_PURIFIED_SHD
 		sb.shadow_size = 8
 	else:
-		sb.bg_color = Color(base_color.r, base_color.g, base_color.b, 0.28)
+		sb.bg_color = ThemeStyles.with_alpha(base_color, 0.28)
 		sb.border_color = base_color
 		sb.set_border_width_all(2)
-		sb.shadow_color = Color(base_color.r, base_color.g, base_color.b, 0.35)
+		sb.shadow_color = ThemeStyles.with_alpha(base_color, 0.35)
 		sb.shadow_size = 6
 	aura_panel.add_theme_stylebox_override("panel", sb)
 
@@ -509,35 +508,36 @@ func refresh_view() -> void:
 				var name_lbl: Label = empty_v.find_child("EternalName", true, false) as Label
 				var curse_lbl: Label = empty_v.find_child("CurseLabel", true, false) as Label
 				if title_lbl:
-					title_lbl.text = "神座 %s" % ROMAN_NUMS[i]
+					title_lbl.text = tr(LocalizationKeys.UI_REVIVAL_SLOT_TITLE_FMT) % ROMAN_NUMS[i]
 				if totem_lbl:
 					totem_lbl.text = "🗿"
-					totem_lbl.modulate = Color(0.45, 0.47, 0.52, 0.75)
+					totem_lbl.modulate = ThemeStyles.COLOR_SLATE_MUTED_ICON
 				if jewel_badge:
 					jewel_badge.visible = false
 				if name_lbl:
-					name_lbl.text = "沉睡卡背"
+					name_lbl.text = tr(LocalizationKeys.UI_REVIVAL_EMPTY_NAME)
 				if curse_lbl:
-					curse_lbl.text = "清行翻面复苏"
+					curse_lbl.text = tr(LocalizationKeys.UI_REVIVAL_EMPTY_CURSE)
 
 	if shrine_count_label:
-		shrine_count_label.text = "神座入驻: %d/9 | 已净化: %d/9" % [shrine.size(), purified_count]
+		shrine_count_label.text = tr(LocalizationKeys.UI_REVIVAL_COUNT_FMT) % [shrine.size(), purified_count]
 
 	var has_star1: bool = st.resources.is_star_achieved(ObjectiveTracker.STAR_INDEX_1)
 	var has_star2: bool = st.resources.is_star_achieved(ObjectiveTracker.STAR_INDEX_2)
 	var has_star3: bool = st.resources.is_star_achieved(ObjectiveTracker.STAR_INDEX_3)
 
+	var achieved_tag := tr(LocalizationKeys.UI_REVIVAL_STAR_ACHIEVED_TAG)
 	if star1_indicator:
-		star1_indicator.text = "★ 星1: " + ("【已达成】" if has_star1 else "(%d/3)" % mini(purified_count, 3))
-		star1_indicator.add_theme_color_override("font_color", ThemeStyles.COLOR_GOLD_ACCENT if has_star1 else Color(0.5, 0.5, 0.55))
+		star1_indicator.text = (tr(LocalizationKeys.UI_REVIVAL_STAR_PREFIX_FMT) % 1) + (achieved_tag if has_star1 else "(%d/3)" % mini(purified_count, 3))
+		star1_indicator.add_theme_color_override("font_color", ThemeStyles.COLOR_GOLD_ACCENT if has_star1 else ThemeStyles.COLOR_SLATE_DIM_TEXT)
 
 	if star2_indicator:
-		star2_indicator.text = "★ 星2: " + ("【已达成】" if has_star2 else "(%d/6)" % mini(purified_count, 6))
-		star2_indicator.add_theme_color_override("font_color", ThemeStyles.COLOR_GOLD_ACCENT if has_star2 else Color(0.5, 0.5, 0.55))
+		star2_indicator.text = (tr(LocalizationKeys.UI_REVIVAL_STAR_PREFIX_FMT) % 2) + (achieved_tag if has_star2 else "(%d/6)" % mini(purified_count, 6))
+		star2_indicator.add_theme_color_override("font_color", ThemeStyles.COLOR_GOLD_ACCENT if has_star2 else ThemeStyles.COLOR_SLATE_DIM_TEXT)
 
 	if star3_indicator:
-		star3_indicator.text = "★ 星3: " + ("【已达成】" if has_star3 else "(%d/9)" % shrine.size())
-		star3_indicator.add_theme_color_override("font_color", ThemeStyles.COLOR_GOLD_ACCENT if has_star3 else Color(0.5, 0.5, 0.55))
+		star3_indicator.text = (tr(LocalizationKeys.UI_REVIVAL_STAR_PREFIX_FMT) % 3) + (achieved_tag if has_star3 else "(%d/9)" % shrine.size())
+		star3_indicator.add_theme_color_override("font_color", ThemeStyles.COLOR_GOLD_ACCENT if has_star3 else ThemeStyles.COLOR_SLATE_DIM_TEXT)
 
 	_update_physical_stars(has_star1, has_star2, has_star3, purified_count, shrine.size())
 	_update_slot_highlights()
@@ -560,12 +560,12 @@ func _update_physical_stars(has_star1: bool, has_star2: bool, has_star3: bool, p
 		if icon and stat:
 			if achieved:
 				icon.add_theme_color_override("font_color", ThemeStyles.COLOR_GOLD_ACCENT)
-				stat.text = "已达成"
+				stat.text = tr(LocalizationKeys.UI_REVIVAL_STAR_ACHIEVED)
 				stat.add_theme_color_override("font_color", ThemeStyles.COLOR_GOLD_ACCENT)
 			else:
-				icon.add_theme_color_override("font_color", Color(0.4, 0.42, 0.48))
+				icon.add_theme_color_override("font_color", ThemeStyles.COLOR_SLATE_MUTED_ICON)
 				stat.text = txt
-				stat.add_theme_color_override("font_color", Color(0.5, 0.52, 0.58))
+				stat.add_theme_color_override("font_color", ThemeStyles.COLOR_SLATE_DIM_TEXT)
 
 func update_craft_selection(in_craft_mode: bool, selected_slot: int, craft_stage: int = 1) -> void:
 	_craft_mode_active = in_craft_mode

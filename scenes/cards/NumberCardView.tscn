@@ -59,7 +59,7 @@ mouse_filter = 2
 
 [node name="CenterNumLabel" type="Label" parent="Margin/Content/CenterBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 46
+theme_override_font_sizes/font_size = 44
 text = "1"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -71,10 +71,8 @@ alignment = 2
 
 [node name="BottomSuitLabel" type="Label" parent="Margin/Content/BottomBar"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 14
 text = "▲"
 
 [node name="BottomNumLabel" type="Label" parent="Margin/Content/BottomBar"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 14
 text = "1"

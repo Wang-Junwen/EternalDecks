@@ -31,15 +31,12 @@ theme_override_constants/separation = 16
 
 [node name="Title" type="Label" parent="Margin/VBox/HeaderHBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.95, 0.82, 0.45, 1)
-theme_override_font_sizes/font_size = 13
-text = "✦ 复苏恢复区 (TOP REVIVAL AREA) ✦"
+text = "UI_REVIVAL_HEADER_TITLE"
 
 [node name="ShrineCountLabel" type="Label" parent="Margin/VBox/HeaderHBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.8, 0.82, 0.88, 1)
 theme_override_font_sizes/font_size = 12
-text = "神座入驻: 0/9 | 已净化: 0/9"
+text = ""
 
 [node name="VSeparator" type="VSeparator" parent="Margin/VBox/HeaderHBox"]
 layout_mode = 2
@@ -47,21 +44,18 @@ mouse_filter = 2
 
 [node name="Star1Badge" type="Label" parent="Margin/VBox/HeaderHBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.5, 0.5, 0.55, 1)
-theme_override_font_sizes/font_size = 11
-text = "★ 星1 (前3位供奉): (0/3)"
+theme_override_font_sizes/font_size = 12
+text = "UI_REVIVAL_STAR_BADGE_1"
 
 [node name="Star2Badge" type="Label" parent="Margin/VBox/HeaderHBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.5, 0.5, 0.55, 1)
-theme_override_font_sizes/font_size = 11
-text = "★ 星2 (中3位供奉): (0/6)"
+theme_override_font_sizes/font_size = 12
+text = "UI_REVIVAL_STAR_BADGE_2"
 
 [node name="Star3Badge" type="Label" parent="Margin/VBox/HeaderHBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.5, 0.5, 0.55, 1)
-theme_override_font_sizes/font_size = 11
-text = "★ 星3 (全9位复苏): (0/9)"
+theme_override_font_sizes/font_size = 12
+text = "UI_REVIVAL_STAR_BADGE_3"
 
 [node name="SlotsHBox" type="HBoxContainer" parent="Margin/VBox"]
 layout_mode = 2

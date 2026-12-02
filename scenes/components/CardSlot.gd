@@ -2,6 +2,8 @@
 class_name CardSlot
 extends Control
 
+const LocalizationKeys = preload("res://scripts/presentation/LocalizationKeys.gd")
+
 signal slot_clicked(row_index: int, slot_index: int, is_river: bool)
 
 @export var row_index: int = -1
@@ -55,15 +57,12 @@ func setup(p_row: int, p_slot: int, p_is_river: bool = false) -> void:
 	_update_guide_text()
 	_update_style()
 
-func set_as_reward_slot(reward: bool, label_text: String = "✦ R牌池 ✦") -> void:
+func set_as_reward_slot(reward: bool, label_text: String = "") -> void:
 	is_special_reward_slot = reward
 	is_legal = false
-	if reward:
-		mouse_filter = Control.MOUSE_FILTER_STOP
-	else:
-		mouse_filter = Control.MOUSE_FILTER_STOP
+	mouse_filter = Control.MOUSE_FILTER_STOP
 	if guide_label != null:
-		guide_label.text = label_text
+		guide_label.text = label_text if label_text != "" else tr(LocalizationKeys.UI_SLOT_REWARD_POOL)
 	_update_style()
 
 func set_sealed(sealed: bool) -> void:
@@ -244,10 +243,10 @@ func _adjust_card_style_in_reward_slot(cv: Control, is_bottom: bool) -> void:
 		var new_sb: StyleBoxFlat = c_sb.duplicate()
 		if is_bottom:
 			new_sb.shadow_size = 0
-			new_sb.shadow_color = Color(0, 0, 0, 0)
+			new_sb.shadow_color = ThemeStyles.COLOR_TRANSPARENT
 			new_sb.set_expand_margin_all(0)
 		else:
-			new_sb.shadow_color = Color(0, 0, 0, 0.45)
+			new_sb.shadow_color = ThemeStyles.COLOR_SHADOW_CARD_STRONG
 			new_sb.shadow_size = 2
 			new_sb.shadow_offset = Vector2(0, 2)
 			new_sb.set_expand_margin_all(0)
@@ -296,13 +295,13 @@ func _update_guide_text() -> void:
 	if guide_label == null:
 		return
 	if is_special_reward_slot:
-		guide_label.text = "✦ R牌池 ✦"
+		guide_label.text = tr(LocalizationKeys.UI_SLOT_REWARD_POOL)
 	elif is_camp_highlight and not is_occupied():
-		guide_label.text = "⛺\n放置营地"
+		guide_label.text = tr(LocalizationKeys.UI_SLOT_CAMP_TARGET)
 	elif is_river:
-		guide_label.text = "河 #%d" % (slot_index + 1)
+		guide_label.text = tr(LocalizationKeys.UI_SLOT_RIVER_FMT) % (slot_index + 1)
 	else:
-		guide_label.text = "空槽"
+		guide_label.text = tr(LocalizationKeys.UI_SLOT_EMPTY)
 
 func _update_style() -> void:
 	_ensure_node_refs()
@@ -320,26 +319,26 @@ func _update_style() -> void:
 		mouse_filter = Control.MOUSE_FILTER_STOP
 		mouse_default_cursor_shape = Control.CURSOR_ARROW
 		var sb := StyleBoxFlat.new()
-		sb.set_corner_radius_all(6)
+		sb.set_corner_radius_all(ThemeStyles.RADIUS_MD)
 		if occupied:
 			# 关键视觉纠偏 (Admin 实机高亮异常返工治理)：
 			# 当 Slot 5 内部有叠放卡牌（3 张或 1 张 R 牌）时，底座 Slot 的边框宽度 (border_width)、
 			# 外发光扩散 (shadow_size / expand_margin) 必须彻底归零并隐藏，确保底座槽位 100% 视觉隐形！
 			bg_panel.visible = false
-			sb.bg_color = Color(0, 0, 0, 0)
+			sb.bg_color = ThemeStyles.COLOR_TRANSPARENT
 			sb.set_border_width_all(0)
-			sb.border_color = Color(0, 0, 0, 0)
+			sb.border_color = ThemeStyles.COLOR_TRANSPARENT
 			sb.shadow_size = 0
-			sb.shadow_color = Color(0, 0, 0, 0)
+			sb.shadow_color = ThemeStyles.COLOR_TRANSPARENT
 			sb.set_expand_margin_all(0)
 		else:
 			# 当未放置卡牌（底牌或已取尽）时：恢复可见，暗晶底板，低调空槽边框，无发光阴影
 			bg_panel.visible = true
-			sb.bg_color = Color(0.10, 0.12, 0.18, 0.45)
+			sb.bg_color = ThemeStyles.COLOR_SLOT_REWARD_BG
 			sb.set_border_width_all(1)
 			sb.border_color = ThemeStyles.COLOR_SLOT_EMPTY_BORDER
 			sb.shadow_size = 0
-			sb.shadow_color = Color(0, 0, 0, 0)
+			sb.shadow_color = ThemeStyles.COLOR_TRANSPARENT
 			sb.set_expand_margin_all(0)
 		bg_panel.add_theme_stylebox_override("panel", sb)
 		if guide_label != null:
@@ -352,7 +351,7 @@ func _update_style() -> void:
 		is_camp_highlight = false
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		mouse_default_cursor_shape = Control.CURSOR_ARROW
-		modulate = Color(0.45, 0.45, 0.45, 0.6)
+		modulate = ThemeStyles.COLOR_SLOT_SEALED_MODULATE
 		bg_panel.modulate = Color.WHITE
 		var sb := ThemeStyles.create_slot_style(false, occupied)
 		bg_panel.add_theme_stylebox_override("panel", sb)
@@ -363,34 +362,34 @@ func _update_style() -> void:
 		# Task #81: 营地奖励卡放置专属耀眼翠金脉动边框与光晕
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		var sb := StyleBoxFlat.new()
-		sb.set_corner_radius_all(8)
-		sb.bg_color = Color(0.12, 0.38, 0.24, 0.55)
+		sb.set_corner_radius_all(ThemeStyles.RADIUS_LG)
+		sb.bg_color = ThemeStyles.COLOR_CAMP_SLOT_BG
 		sb.set_border_width_all(3)
-		sb.border_color = Color(1.0, 0.86, 0.26, 1.0)
-		sb.shadow_color = Color(0.25, 0.96, 0.60, 0.75)
+		sb.border_color = ThemeStyles.COLOR_CAMP_SLOT_BORDER
+		sb.shadow_color = ThemeStyles.COLOR_CAMP_SLOT_SHADOW
 		sb.shadow_size = 12
 		bg_panel.add_theme_stylebox_override("panel", sb)
 		if guide_label != null:
-			guide_label.add_theme_color_override("font_color", Color(1.0, 0.92, 0.45, 1.0))
+			guide_label.add_theme_color_override("font_color", ThemeStyles.COLOR_CAMP_SLOT_TEXT)
 		pulse_tween = create_tween().set_loops()
-		pulse_tween.tween_property(self, "modulate", Color(1.25, 1.25, 1.08, 1.0), 0.38)
+		pulse_tween.tween_property(self, "modulate", ThemeStyles.COLOR_PULSE_CAMP, 0.38)
 		pulse_tween.tween_property(self, "modulate", Color.WHITE, 0.38)
 	elif is_legal:
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		var sb := ThemeStyles.create_slot_style(true, occupied)
 		if occupied:
 			# 已占用但合法 (米诺陶置换 / 克拉肯河流选牌)：耀眼金青高亮边框
-			sb.border_color = Color(1.0, 0.85, 0.2, 1.0)
+			sb.border_color = ThemeStyles.COLOR_SLOT_OCCUPIED_BORDER_L
 			sb.set_border_width_all(3)
-			sb.shadow_color = Color(1.0, 0.85, 0.2, 0.55)
+			sb.shadow_color = ThemeStyles.COLOR_SLOT_OCCUPIED_SHADOW_L
 			sb.shadow_size = 10
 		bg_panel.add_theme_stylebox_override("panel", sb)
 		if guide_label != null:
-			guide_label.remove_theme_color_override("font_color")
+			guide_label.add_theme_color_override("font_color", ThemeStyles.COLOR_TEXT_SECONDARY)
 		
 		# 脉冲微光提示可点击/置换
 		pulse_tween = create_tween().set_loops()
-		pulse_tween.tween_property(self, "modulate", Color(1.15, 1.15, 1.15, 1.0), 0.40)
+		pulse_tween.tween_property(self, "modulate", ThemeStyles.COLOR_PULSE_LEGAL, 0.40)
 		pulse_tween.tween_property(self, "modulate", Color.WHITE, 0.40)
 	else:
 		modulate = Color.WHITE
@@ -399,7 +398,7 @@ func _update_style() -> void:
 		var sb := ThemeStyles.create_slot_style(false, occupied)
 		bg_panel.add_theme_stylebox_override("panel", sb)
 		if guide_label != null:
-			guide_label.remove_theme_color_override("font_color")
+			guide_label.add_theme_color_override("font_color", ThemeStyles.COLOR_TEXT_MUTED)
 
 func _set_stacked_fan_out(is_open: bool) -> void:
 	is_fan_expanded = is_open
@@ -443,7 +442,7 @@ func _on_mouse_entered() -> void:
 			_set_stacked_fan_out(true)
 		return
 	if is_legal and not is_occupied():
-		bg_panel.modulate = Color(1.2, 1.2, 1.2, 1.0)
+		bg_panel.modulate = ThemeStyles.COLOR_PULSE_HOVER_BRIGHT
 		var t := create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		t.tween_property(self, "scale", Vector2(1.05, 1.05), 0.1)
 
@@ -454,7 +453,7 @@ func _on_mouse_exited() -> void:
 		if not stacked_card_views.is_empty():
 			_set_stacked_fan_out(false)
 		return
-	bg_panel.modulate = Color(1.0, 1.0, 1.0, 1.0)
+	bg_panel.modulate = Color.WHITE
 	var t := create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	t.tween_property(self, "scale", Vector2(1.0, 1.0), 0.1)
 
