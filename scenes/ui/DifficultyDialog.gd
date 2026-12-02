@@ -36,6 +36,10 @@ var readiness_label: Label
 # 底部按钮
 var cancel_btn: Button
 var embark_btn: Button
+var _tween_group: TweenGroup = TweenGroup.new()
+
+func _exit_tree() -> void:
+	_tween_group.kill_all()
 
 func _init() -> void:
 	visible = false
@@ -235,9 +239,14 @@ func open_for_stage(p_stage_id: String, p_base_config: StageRunConfig = null) ->
 	_build_ui_if_needed()
 	select_difficulty(StageRunConfig.Difficulty.NOVICE)
 	visible = true
-	modulate.a = 0.0
-	var tw := create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.tween_property(self, "modulate:a", 1.0, 0.16)
+	if _tween_group.is_reduce_motion() or not is_inside_tree():
+		modulate.a = 1.0
+	else:
+		modulate.a = 0.0
+		var tw := _tween_group.create_tween(self, &"fade")
+		if tw != null:
+			tw.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			tw.tween_property(self, "modulate:a", 1.0, 0.16)
 
 func close_dialog() -> void:
 	visible = false
@@ -323,9 +332,12 @@ func _on_embark_pressed() -> void:
 		
 	# 防抖处理
 	embark_btn.disabled = true
-	var tw := create_tween()
-	tw.tween_interval(0.5)
-	tw.tween_callback(func(): embark_btn.disabled = false)
+	var tw := _tween_group.create_tween(self, &"debounce", true, true)
+	if tw != null:
+		tw.tween_interval(0.5)
+		tw.tween_callback(func(): if is_instance_valid(embark_btn): embark_btn.disabled = false)
+	else:
+		embark_btn.disabled = false
 	
 	close_dialog()
 	embark_confirmed.emit(final_cfg)

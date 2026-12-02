@@ -16,6 +16,10 @@ var subtitle_label: Label
 var cards_grid: GridContainer
 var close_btn: Button
 var empty_hint_label: Label
+var _tween_group: TweenGroup = TweenGroup.new()
+
+func _exit_tree() -> void:
+	_tween_group.kill_all()
 
 func _init() -> void:
 	visible = false
@@ -138,15 +142,29 @@ func open_dialog(p_engine: GameEngine, p_select_mode: bool = false, p_filter_rar
 	visible = true
 	
 	# 打开弹窗弹性缓动动画
-	panel.scale = Vector2(0.9, 0.9)
 	panel.pivot_offset = panel.custom_minimum_size * 0.5
-	var tw := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_property(panel, "scale", Vector2.ONE, 0.18)
+	if _tween_group.is_reduce_motion() or not is_inside_tree():
+		panel.scale = Vector2.ONE
+		return
+	panel.scale = Vector2(0.9, 0.9)
+	var tw := _tween_group.create_tween(panel, &"dialog_scale")
+	if tw != null:
+		tw.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_property(panel, "scale", Vector2.ONE, 0.18)
 
 func close_dialog() -> void:
 	if not visible:
 		return
-	var tw := create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	if _tween_group.is_reduce_motion() or not is_inside_tree():
+		visible = false
+		closed.emit()
+		return
+	var tw := _tween_group.create_tween(panel, &"dialog_scale")
+	if tw == null:
+		visible = false
+		closed.emit()
+		return
+	tw.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.tween_property(panel, "scale", Vector2(0.92, 0.92), 0.12)
 	tw.tween_callback(func():
 		visible = false

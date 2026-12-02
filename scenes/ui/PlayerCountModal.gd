@@ -12,6 +12,10 @@ signal cancelled()
 @onready var card_3p_btn: Button = $CenterContainer/Panel/Margin/VBox/CardsHBox/Card3P/SelectBtn
 @onready var card_4p_btn: Button = $CenterContainer/Panel/Margin/VBox/CardsHBox/Card4P/SelectBtn
 @onready var cancel_btn: Button = $CenterContainer/Panel/Margin/VBox/CancelBtn
+var _tween_group: TweenGroup = TweenGroup.new()
+
+func _exit_tree() -> void:
+	_tween_group.kill_all()
 
 func _init() -> void:
 	visible = false
@@ -109,9 +113,14 @@ func open_dialog() -> void:
 	_init_styles()
 	_bind_buttons()
 	visible = true
-	modulate.a = 0.0
-	var tw := create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.tween_property(self, "modulate:a", 1.0, 0.15)
+	if _tween_group.is_reduce_motion() or not is_inside_tree():
+		modulate.a = 1.0
+	else:
+		modulate.a = 0.0
+		var tw := _tween_group.create_tween(self, &"fade")
+		if tw != null:
+			tw.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			tw.tween_property(self, "modulate:a", 1.0, 0.15)
 
 func open_modal() -> void:
 	open_dialog()

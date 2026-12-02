@@ -17,6 +17,7 @@ signal stage_clicked(stage_id: String)
 var is_hovered: bool = false
 var hover_tween: Tween
 var shake_tween: Tween
+var _tween_group: TweenGroup = TweenGroup.new()
 
 @onready var bg_panel: Panel = $BgPanel
 @onready var id_label: Label = $Margin/VBox/IdLabel
@@ -190,15 +191,18 @@ func _update_style() -> void:
 
 ## 金属震颤动画与解锁阻断提示 (PRD 3.1 规范: X轴摆动 ±4px, 耗时 0.2s)
 func play_shake() -> void:
-	if shake_tween and shake_tween.is_valid():
-		shake_tween.kill()
-	var orig_x = position.x
-	shake_tween = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	shake_tween.tween_property(self, "position:x", orig_x - 4.0, 0.04)
-	shake_tween.tween_property(self, "position:x", orig_x + 4.0, 0.04)
-	shake_tween.tween_property(self, "position:x", orig_x - 2.0, 0.04)
-	shake_tween.tween_property(self, "position:x", orig_x + 2.0, 0.04)
-	shake_tween.tween_property(self, "position:x", orig_x, 0.04)
+	_tween_group.kill_tag(&"shake")
+	shake_tween = null
+	if not _tween_group.is_reduce_motion() and is_inside_tree():
+		var orig_x = position.x
+		shake_tween = _tween_group.create_tween(self, &"shake")
+		if shake_tween != null:
+			shake_tween.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+			shake_tween.tween_property(self, "position:x", orig_x - 4.0, 0.04)
+			shake_tween.tween_property(self, "position:x", orig_x + 4.0, 0.04)
+			shake_tween.tween_property(self, "position:x", orig_x - 2.0, 0.04)
+			shake_tween.tween_property(self, "position:x", orig_x + 2.0, 0.04)
+			shake_tween.tween_property(self, "position:x", orig_x, 0.04)
 	
 	_show_lock_hint()
 
@@ -230,12 +234,12 @@ func _show_lock_hint() -> void:
 	hint_bubble.modulate = Color.WHITE
 	hint_bubble.visible = true
 	
-	if hint_tween and hint_tween.is_valid():
-		hint_tween.kill()
-	hint_tween = create_tween()
-	hint_tween.tween_interval(1.2)
-	hint_tween.tween_property(hint_bubble, "modulate:a", 0.0, 0.3)
-	hint_tween.tween_callback(func(): hint_bubble.visible = false)
+	_tween_group.kill_tag(&"hint")
+	hint_tween = _tween_group.create_tween(self, &"hint")
+	if hint_tween != null:
+		hint_tween.tween_interval(1.2)
+		hint_tween.tween_property(hint_bubble, "modulate:a", 0.0, 0.05 if _tween_group.is_reduce_motion() else 0.3)
+		hint_tween.tween_callback(func(): hint_bubble.visible = false)
 
 func _draw() -> void:
 	# 若未解锁，纯代码自绘双交叉暗金粗锁链与中央八角形几何挂锁 (OPT-008)
@@ -279,6 +283,12 @@ func _draw_chain_line(from: Vector2, to: Vector2, col: Color, dark_col: Color) -
 		draw_circle(pos - dir * r_major * 0.5, r_minor * 0.5, dark_col)
 		draw_circle(pos + dir * r_major * 0.5, r_minor * 0.5, dark_col)
 
+func _exit_tree() -> void:
+	_tween_group.kill_all()
+	hover_tween = null
+	shake_tween = null
+	hint_tween = null
+
 ## 鼠标悬停进入 (PRD 3.1 规范: 禁止 position:y 晃动，使用 scale 1.03x + 纯金光晕 + 抬高 z_index 防兄弟遮挡)
 func _on_mouse_entered() -> void:
 	is_hovered = true
@@ -286,10 +296,15 @@ func _on_mouse_entered() -> void:
 	_update_style()
 	if is_unlocked:
 		pivot_offset = size * 0.5
-		if hover_tween and hover_tween.is_valid():
-			hover_tween.kill()
-		hover_tween = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-		hover_tween.tween_property(self, "scale", Vector2(1.03, 1.03), 0.18)
+		_tween_group.kill_tag(&"hover")
+		hover_tween = null
+		if _tween_group.is_reduce_motion():
+			scale = Vector2(1.03, 1.03)
+		else:
+			hover_tween = _tween_group.create_tween(self, &"hover")
+			if hover_tween != null:
+				hover_tween.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+				hover_tween.tween_property(self, "scale", Vector2(1.03, 1.03), 0.18)
 
 ## 鼠标离开 (恢复 1.0x 缩放、z_index 归零与暗金边框)
 func _on_mouse_exited() -> void:
@@ -298,10 +313,15 @@ func _on_mouse_exited() -> void:
 	_update_style()
 	if is_unlocked:
 		pivot_offset = size * 0.5
-		if hover_tween and hover_tween.is_valid():
-			hover_tween.kill()
-		hover_tween = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-		hover_tween.tween_property(self, "scale", Vector2.ONE, 0.18)
+		_tween_group.kill_tag(&"hover")
+		hover_tween = null
+		if _tween_group.is_reduce_motion():
+			scale = Vector2.ONE
+		else:
+			hover_tween = _tween_group.create_tween(self, &"hover")
+			if hover_tween != null:
+				hover_tween.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+				hover_tween.tween_property(self, "scale", Vector2.ONE, 0.18)
 
 func _on_action_button_pressed() -> void:
 	_activate_card()
@@ -309,12 +329,20 @@ func _on_action_button_pressed() -> void:
 func _on_gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
-			var tw := create_tween().set_trans(Tween.TRANS_SINE)
-			tw.tween_property(self, "scale", Vector2(0.98, 0.98), 0.06)
+			if not _tween_group.is_reduce_motion():
+				var tw := _tween_group.create_tween(self, &"press")
+				if tw != null:
+					tw.set_trans(Tween.TRANS_SINE)
+					tw.tween_property(self, "scale", Vector2(0.98, 0.98), 0.06)
 		else:
 			var target_scale = Vector2(1.03, 1.03) if (is_hovered and is_unlocked) else Vector2.ONE
-			var tw := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-			tw.tween_property(self, "scale", target_scale, 0.1)
+			if _tween_group.is_reduce_motion():
+				scale = target_scale
+			else:
+				var tw := _tween_group.create_tween(self, &"press")
+				if tw != null:
+					tw.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+					tw.tween_property(self, "scale", target_scale, 0.1)
 			_activate_card()
 
 func _activate_card() -> void:

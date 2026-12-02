@@ -17,6 +17,10 @@ var title_label: Label = null
 var subtitle_label: Label = null
 var seats_container: VBoxContainer = null
 var finish_btn: Button = null
+var _tween_group: TweenGroup = TweenGroup.new()
+
+func _exit_tree() -> void:
+	_tween_group.kill_all()
 
 func _init() -> void:
 	visible = false
@@ -136,11 +140,15 @@ func open_dialog(p_engine: GameEngine) -> void:
 	_refresh_hands()
 	visible = true
 
-	if is_inside_tree():
+	if is_inside_tree() and not _tween_group.is_reduce_motion():
 		panel.scale = Vector2(0.92, 0.92)
 		panel.pivot_offset = panel.custom_minimum_size * 0.5
-		var tw := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		tw.tween_property(panel, "scale", Vector2.ONE, 0.18)
+		var tw := _tween_group.create_tween(panel, &"entrance")
+		if tw != null:
+			tw.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			tw.tween_property(panel, "scale", Vector2.ONE, 0.18)
+	else:
+		panel.scale = Vector2.ONE
 
 func close_dialog() -> void:
 	if not visible:

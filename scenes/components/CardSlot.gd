@@ -23,6 +23,7 @@ var is_drag_hovered: bool = false
 var _stacked_base_positions: Array[Vector2] = []
 var _fan_tween: Tween = null
 var is_fan_expanded: bool = false
+var _tween_group: TweenGroup = TweenGroup.new()
 
 @onready var bg_panel: Panel = $BgPanel
 @onready var card_holder: CenterContainer = $CardHolder
@@ -49,6 +50,11 @@ func _ready() -> void:
 	mouse_exited.connect(_on_mouse_exited)
 	
 	_update_style()
+
+func _exit_tree() -> void:
+	_tween_group.kill_all()
+	pulse_tween = null
+	_fan_tween = null
 
 func setup(p_row: int, p_slot: int, p_is_river: bool = false) -> void:
 	row_index = p_row
@@ -146,9 +152,14 @@ func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
 func _drop_data(_at_position: Vector2, data: Variant) -> void:
 	if _can_drop_data(_at_position, data):
 		# 触发吸附落地与落牌信号
-		scale = Vector2(1.08, 1.08)
-		var drop_tween := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		drop_tween.tween_property(self, "scale", Vector2.ONE, 0.16)
+		if not _tween_group.is_reduce_motion() and is_inside_tree():
+			scale = Vector2(1.08, 1.08)
+			var drop_tween := _tween_group.create_tween(self, &"drop_scale")
+			if drop_tween != null:
+				drop_tween.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+				drop_tween.tween_property(self, "scale", Vector2.ONE, 0.16)
+		else:
+			scale = Vector2.ONE
 		slot_clicked.emit(row_index, slot_index, is_river)
 
 func _notification(what: int) -> void:
@@ -157,7 +168,13 @@ func _notification(what: int) -> void:
 			pass
 		NOTIFICATION_DRAG_END:
 			if scale != Vector2.ONE:
-				create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT).tween_property(self, "scale", Vector2.ONE, 0.12)
+				if not _tween_group.is_reduce_motion() and is_inside_tree():
+					var tw := _tween_group.create_tween(self, &"drop_scale")
+					if tw != null:
+						tw.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+						tw.tween_property(self, "scale", Vector2.ONE, 0.12)
+				else:
+					scale = Vector2.ONE
 
 func set_card_view(card_view: Control, p_card_id: int = -1) -> void:
 	_ensure_node_refs()
@@ -180,7 +197,7 @@ func set_card_view(card_view: Control, p_card_id: int = -1) -> void:
 			_adjust_card_style_in_reward_slot(card_view, false)
 		scale = Vector2.ONE
 		# 落入槽位瞬间播放微撞击反馈动画
-		CardAnimator.animate_card_snap_to_slot(card_view, self, get_tree())
+		CardAnimator.animate_card_snap_to_slot(card_view, self, get_tree(), Callable(), _tween_group)
 	_update_style()
 
 func set_stacked_card_views(views: Array[Control], offset_step: Vector2 = Vector2(8, -4)) -> void:
@@ -253,8 +270,8 @@ func _adjust_card_style_in_reward_slot(cv: Control, is_bottom: bool) -> void:
 		c_bg.add_theme_stylebox_override("panel", new_sb)
 
 func clear_stacked_card_views() -> void:
-	if _fan_tween and _fan_tween.is_valid():
-		_fan_tween.kill()
+	_tween_group.kill_tag(&"fan")
+	_fan_tween = null
 	_stacked_base_positions.clear()
 	is_fan_expanded = false
 	for cv in stacked_card_views:
@@ -308,8 +325,8 @@ func _update_style() -> void:
 	if bg_panel == null:
 		return
 		
-	if pulse_tween and pulse_tween.is_valid():
-		pulse_tween.kill()
+	_tween_group.kill_tag(&"pulse")
+	pulse_tween = null
 		
 	var occupied := is_occupied()
 	guide_label.visible = not occupied
@@ -371,9 +388,13 @@ func _update_style() -> void:
 		bg_panel.add_theme_stylebox_override("panel", sb)
 		if guide_label != null:
 			guide_label.add_theme_color_override("font_color", ThemeStyles.COLOR_CAMP_SLOT_TEXT)
-		pulse_tween = create_tween().set_loops()
-		pulse_tween.tween_property(self, "modulate", ThemeStyles.COLOR_PULSE_CAMP, 0.38)
-		pulse_tween.tween_property(self, "modulate", Color.WHITE, 0.38)
+		modulate = Color.WHITE
+		if is_inside_tree() and not _tween_group.is_reduce_motion():
+			pulse_tween = _tween_group.create_tween(self, &"pulse")
+			if pulse_tween != null:
+				pulse_tween.set_loops()
+				pulse_tween.tween_property(self, "modulate", ThemeStyles.COLOR_PULSE_CAMP, 0.38)
+				pulse_tween.tween_property(self, "modulate", Color.WHITE, 0.38)
 	elif is_legal:
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		var sb := ThemeStyles.create_slot_style(true, occupied)
@@ -387,10 +408,14 @@ func _update_style() -> void:
 		if guide_label != null:
 			guide_label.add_theme_color_override("font_color", ThemeStyles.COLOR_TEXT_SECONDARY)
 		
+		modulate = Color.WHITE
 		# 脉冲微光提示可点击/置换
-		pulse_tween = create_tween().set_loops()
-		pulse_tween.tween_property(self, "modulate", ThemeStyles.COLOR_PULSE_LEGAL, 0.40)
-		pulse_tween.tween_property(self, "modulate", Color.WHITE, 0.40)
+		if is_inside_tree() and not _tween_group.is_reduce_motion():
+			pulse_tween = _tween_group.create_tween(self, &"pulse")
+			if pulse_tween != null:
+				pulse_tween.set_loops()
+				pulse_tween.tween_property(self, "modulate", ThemeStyles.COLOR_PULSE_LEGAL, 0.40)
+				pulse_tween.tween_property(self, "modulate", Color.WHITE, 0.40)
 	else:
 		modulate = Color.WHITE
 		bg_panel.modulate.a = 1.0
@@ -406,10 +431,28 @@ func _set_stacked_fan_out(is_open: bool) -> void:
 	if count <= 1:
 		return
 		
-	if _fan_tween and _fan_tween.is_valid():
-		_fan_tween.kill()
-		
-	_fan_tween = create_tween().set_parallel(true)
+	_tween_group.kill_tag(&"fan")
+	_fan_tween = null
+
+	if not is_inside_tree() or _tween_group.is_reduce_motion():
+		for i in range(count):
+			var cv := stacked_card_views[i]
+			if cv == null or not is_instance_valid(cv):
+				continue
+			var base_pos: Vector2 = _stacked_base_positions[i] if i < _stacked_base_positions.size() else cv.position
+			if is_open:
+				var t := (float(i) - float(count - 1) * 0.5)
+				cv.position = base_pos + Vector2(t * 8.0, -1.0 if abs(t) > 0.01 else -3.0)
+				cv.rotation = deg_to_rad(t * 3.5)
+			else:
+				cv.position = base_pos
+				cv.rotation = 0.0
+		return
+
+	_fan_tween = _tween_group.create_tween(self, &"fan")
+	if _fan_tween == null:
+		return
+	_fan_tween.set_parallel(true)
 	
 	if is_open:
 		_fan_tween.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -443,8 +486,14 @@ func _on_mouse_entered() -> void:
 		return
 	if is_legal and not is_occupied():
 		bg_panel.modulate = ThemeStyles.COLOR_PULSE_HOVER_BRIGHT
-		var t := create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		t.tween_property(self, "scale", Vector2(1.05, 1.05), 0.1)
+		if _tween_group.is_reduce_motion():
+			_tween_group.kill_tag(&"hover_scale")
+			scale = Vector2(1.03, 1.03)
+		else:
+			var t := _tween_group.create_tween(self, &"hover_scale")
+			if t != null:
+				t.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+				t.tween_property(self, "scale", Vector2(1.05, 1.05), 0.1)
 
 func _on_mouse_exited() -> void:
 	if is_sealed:
@@ -454,8 +503,14 @@ func _on_mouse_exited() -> void:
 			_set_stacked_fan_out(false)
 		return
 	bg_panel.modulate = Color.WHITE
-	var t := create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	t.tween_property(self, "scale", Vector2(1.0, 1.0), 0.1)
+	if _tween_group.is_reduce_motion():
+		_tween_group.kill_tag(&"hover_scale")
+		scale = Vector2.ONE
+	else:
+		var t := _tween_group.create_tween(self, &"hover_scale")
+		if t != null:
+			t.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			t.tween_property(self, "scale", Vector2(1.0, 1.0), 0.1)
 
 func _set_node_mouse_filter_recursive(node: Node, filter_mode: int) -> void:
 	if node is Control:

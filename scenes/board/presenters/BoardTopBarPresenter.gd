@@ -77,17 +77,23 @@ func _on_render(state: GameState) -> void:
 		stage_title_label.text = tr(LocalizationKeys.UI_BOARD_STAGE_HEADER_FMT) % diff_str
 
 	var stars_collected: int = state.resources.star_count if state.resources != null else 0
+	var in_jewel_seq := _is_in_jewel_purify_sequence()
+	var newly_lit_tokens: Array[ResourceToken] = []
 	for i in range(star_token_nodes.size()):
 		var tok: ResourceToken = star_token_nodes[i]
 		if tok != null and is_instance_valid(tok):
 			var prev_active := tok.is_active
 			var now_active := (i < stars_collected)
-			tok.set_token(ResourceToken.TokenType.STAR, now_active)
-			if not prev_active and now_active and _is_tree_ready():
-				var star_ticket := _acquire_ticket("star_pop", 1.5)
-				CardAnimator.pop_star(tok, _get_tree(), func():
-					_release_ticket(star_ticket)
-				)
+			if not prev_active and now_active:
+				# 若正处于宝石净化+星标串联序列内，留给 Sequence Step 2 点亮并接力播放 pop_star，防止单独申请游离票据
+				if not in_jewel_seq:
+					tok.set_token(ResourceToken.TokenType.STAR, true)
+					if _is_tree_ready():
+						newly_lit_tokens.append(tok)
+			else:
+				tok.set_token(ResourceToken.TokenType.STAR, now_active)
+	if not newly_lit_tokens.is_empty():
+		_schedule_star_pops(newly_lit_tokens)
 
 	# 刷新关卡专属能力卡收集进度 (星 6) 及已集结永恒者名牌
 	var collected_a_names: Array[String] = []
@@ -141,19 +147,72 @@ func highlight_zones_from_slots(legal_slots: Array[SlotRef]) -> void:
 				vortex_legal = true
 	set_zone_highlights(stage_legal, vortex_legal)
 
-## 非宝石净化路径：点亮新黄金星时触发星标弹出票据动效
-func pop_newly_earned_stars(state: GameState) -> void:
-	if _is_disposed or state == null or state.resources == null or not _is_tree_ready():
-		return
+func _is_in_jewel_purify_sequence() -> bool:
+	var sched := _get_scheduler()
+	return sched != null and sched.has_active_task(&"jewel_purify_sequence")
+
+func _collect_and_activate_new_stars(state: GameState) -> Array[ResourceToken]:
+	var newly_lit: Array[ResourceToken] = []
+	if state == null or state.resources == null:
+		return newly_lit
 	var stars_collected: int = state.resources.star_count
 	for i in range(star_token_nodes.size()):
 		var tok: ResourceToken = star_token_nodes[i]
 		if tok != null and is_instance_valid(tok) and not tok.is_active and i < stars_collected:
 			tok.set_token(ResourceToken.TokenType.STAR, true)
+			newly_lit.append(tok)
+	return newly_lit
+
+func _schedule_star_pops(tokens: Array[ResourceToken]) -> void:
+	if tokens.is_empty() or not _is_tree_ready():
+		return
+	var sched := _get_scheduler()
+	if sched != null:
+		sched.play_blocking(&"star_pop", func(step_done: Callable, ctx: Dictionary) -> void:
+			_run_star_pop_tokens(tokens, step_done, ctx)
+		, 1.5)
+	else:
+		for tok in tokens:
 			var star_ticket := _acquire_ticket("star_pop", 1.5)
 			CardAnimator.pop_star(tok, _get_tree(), func():
 				_release_ticket(star_ticket)
-			)
+			, _tween_group)
+
+func _run_star_pop_tokens(tokens: Array[ResourceToken], step_done: Callable, ctx: Dictionary) -> void:
+	if tokens.is_empty() or bool(ctx.get("instant", false)) or not _is_tree_ready():
+		for tok in tokens:
+			if tok != null and is_instance_valid(tok):
+				tok.scale = Vector2.ONE
+		if step_done.is_valid():
+			step_done.call()
+		return
+	var remaining := [tokens.size()]
+	var grp := ctx.get("group", _tween_group) as TweenGroup
+	var spd := float(ctx.get("speed_scale", -1.0))
+	var red: Variant = ctx.get("reduce_motion", null)
+	for tok in tokens:
+		CardAnimator.pop_star(tok, _get_tree(), func():
+			remaining[0] -= 1
+			if remaining[0] <= 0 and step_done.is_valid():
+				step_done.call()
+		, grp, spd, red)
+
+## 供 BoardView jewel_purify_sequence Step 2 串联点亮并弹出新获黄金星
+func run_pop_newly_earned_stars_step(state: GameState, step_done: Callable, ctx: Dictionary) -> void:
+	if _is_disposed or state == null or state.resources == null or not _is_tree_ready():
+		if step_done.is_valid():
+			step_done.call()
+		return
+	var newly_lit := _collect_and_activate_new_stars(state)
+	_run_star_pop_tokens(newly_lit, step_done, ctx)
+
+## 非宝石净化路径：点亮新黄金星时触发星标弹出票据动效
+func pop_newly_earned_stars(state: GameState) -> void:
+	if _is_disposed or state == null or state.resources == null or not _is_tree_ready():
+		return
+	var newly_lit := _collect_and_activate_new_stars(state)
+	if not newly_lit.is_empty():
+		_schedule_star_pops(newly_lit)
 
 func _on_star_hovered() -> void:
 	var cur_s: int = 0

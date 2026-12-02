@@ -237,11 +237,29 @@ func on_river_bonus_triggered(_drawn_card_id: int) -> void:
 		if slot.current_card_view != null and slot.current_card_view.is_inside_tree():
 			valid_views.append(slot.current_card_view)
 
-	var ticket_id: int = _acquire_ticket("river_clear", 1.5)
-	CardAnimator.animate_river_clear(valid_views, _get_tree(), 0.35, func():
-		_on_river_clear_animated()
-		_release_ticket(ticket_id)
-	)
+	var sched := _get_scheduler()
+	if sched != null:
+		sched.play_blocking(&"river_clear", func(step_done: Callable, ctx: Dictionary) -> void:
+			if bool(ctx.get("instant", false)) or valid_views.is_empty() or not _is_tree_ready():
+				if step_done.is_valid():
+					step_done.call()
+				return
+			CardAnimator.animate_river_clear(
+				valid_views,
+				_get_tree(),
+				0.35,
+				step_done,
+				ctx.get("group", _tween_group) as TweenGroup,
+				float(ctx.get("speed_scale", -1.0)),
+				ctx.get("reduce_motion", null)
+			)
+		, 1.5, _on_river_clear_animated)
+	else:
+		var ticket_id: int = _acquire_ticket("river_clear", 1.5)
+		CardAnimator.animate_river_clear(valid_views, _get_tree(), 0.35, func():
+			_on_river_clear_animated()
+			_release_ticket(ticket_id)
+		, _tween_group)
 
 func _on_river_clear_animated() -> void:
 	_emit_refresh()

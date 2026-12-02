@@ -54,10 +54,7 @@ func _on_dispose() -> void:
 	hand_container = null
 
 func _kill_mummy_tweens() -> void:
-	for sid in _mummy_pulse_tweens:
-		var tw: Tween = _mummy_pulse_tweens[sid]
-		if tw != null and tw.is_valid():
-			tw.kill()
+	_tween_group.kill_tag(&"mummy_pulse")
 	_mummy_pulse_tweens.clear()
 
 func _on_active_hand_card_clicked(_view_node: Control, cid: int) -> void:
@@ -325,11 +322,13 @@ func set_golem_mummy_targetable(seat_id: int, targetable: bool, deck_count: int)
 			banner.text = tr(LocalizationKeys.UI_BOARD_GOLEM_MUMMY_TARGET_FMT) % deck_count
 			banner.add_theme_color_override("font_color", ThemeStyles.COLOR_HAND_MUMMY_BANNER)
 			banner.visible = true
-		if panel.is_inside_tree():
-			var tw := panel.create_tween().set_loops()
-			tw.tween_property(panel, "modulate:a", 0.78, 0.4)
-			tw.tween_property(panel, "modulate:a", 1.0, 0.4)
-			_mummy_pulse_tweens[seat_id] = tw
+		if panel.is_inside_tree() and not _tween_group.is_reduce_motion():
+			var tw := _tween_group.create_tween(panel, &"mummy_pulse", false)
+			if tw != null:
+				tw.set_loops()
+				tw.tween_property(panel, "modulate:a", 0.78, 0.4)
+				tw.tween_property(panel, "modulate:a", 1.0, 0.4)
+				_mummy_pulse_tweens[seat_id] = tw
 	else:
 		sb.bg_color = ThemeStyles.COLOR_HAND_EMPTY_MUMMY_BG
 		sb.border_color = ThemeStyles.COLOR_HAND_PANEL_IDLE_BDR
@@ -366,7 +365,14 @@ func highlight_drawn_card(card_id: int) -> void:
 	if node == null or not is_instance_valid(node) or not node.is_inside_tree():
 		return
 	node.modulate = ThemeStyles.COLOR_HAND_DRAW_FLASH
-	var tw := node.create_tween()
-	tw.tween_property(node, "scale", Vector2(1.08, 1.08), 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_property(node, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
-	tw.parallel().tween_property(node, "modulate", Color.WHITE, 0.45)
+	var tw := _tween_group.create_tween(node, StringName("drawn_card_%d" % card_id))
+	if tw == null:
+		node.modulate = Color.WHITE
+		node.scale = Vector2.ONE
+		return
+	if _tween_group.is_reduce_motion():
+		tw.tween_property(node, "modulate", Color.WHITE, 0.1)
+	else:
+		tw.tween_property(node, "scale", Vector2(1.08, 1.08), 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_property(node, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+		tw.parallel().tween_property(node, "modulate", Color.WHITE, 0.45)
