@@ -303,7 +303,9 @@ static func with_alpha(c: Color, alpha: float) -> Color:
 
 ## 获取阵营组别 (A / B / C) 专属表现层颜色
 static func get_group_color(group_id: Variant) -> Color:
-	var g := String(group_id).strip_edges().to_upper()
+	if group_id == null:
+		return COLOR_LIGHT_TEXT
+	var g := str(group_id).strip_edges().to_upper()
 	match g:
 		"A", "GROUP_A":
 			return COLOR_GROUP_A

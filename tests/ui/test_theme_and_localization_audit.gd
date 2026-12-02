@@ -55,6 +55,7 @@ func test_step1_themestyles_tokens_and_methods() -> void:
 	assert_equal(ThemeStyles.get_group_color(&"A"), ThemeStyles.COLOR_GROUP_A, "get_group_color(A) 必须返回 COLOR_GROUP_A")
 	assert_equal(ThemeStyles.get_group_color(&"B"), ThemeStyles.COLOR_GROUP_B, "get_group_color(B) 必须返回 COLOR_GROUP_B")
 	assert_equal(ThemeStyles.get_group_color(&"C"), ThemeStyles.COLOR_GROUP_C, "get_group_color(C) 必须返回 COLOR_GROUP_C")
+	assert_equal(ThemeStyles.get_group_color(null), ThemeStyles.COLOR_LIGHT_TEXT, "get_group_color(null) 必须安全回退 COLOR_LIGHT_TEXT")
 	assert_equal(ThemeStyles.resolve_color(&"accent_amber"), ThemeStyles.COLOR_ACCENT_AMBER, "resolve_color(accent_amber) 必须匹配")
 	assert_equal(ThemeStyles.resolve_color(&"nonexistent_token", ThemeStyles.COLOR_GOLD_ACCENT), ThemeStyles.COLOR_GOLD_ACCENT, "resolve_color 未命中必须回退")
 
