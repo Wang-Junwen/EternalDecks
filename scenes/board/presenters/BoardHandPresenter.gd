@@ -24,11 +24,16 @@ var current_player_label: Label = null
 var hand_container: HBoxContainer = null
 
 # 节点池化缓存
+var _state_machine: InputStateMachine = null
 var _cached_panel_players: Array[int] = []
 var golem_panel_nodes: Dictionary = {} # seat_id -> PanelContainer
 var _mummy_pulse_tweens: Dictionary = {} # seat_id -> Tween
+var _give_pulse_tweens: Dictionary = {} # seat_id -> Tween
+var _cached_in_give_mode: bool = false
+var _cached_give_target_seat: int = -1
 
 func _on_setup(refs: Dictionary) -> void:
+	_state_machine = refs.get(REF_STATE_MACHINE, null) as InputStateMachine
 	var ext_hand_nodes = refs.get(REF_HAND_CARD_NODES, null)
 	hand_card_nodes = ext_hand_nodes if ext_hand_nodes is Dictionary else {}
 	solo_golems_tray = refs.get(REF_SOLO_GOLEMS_TRAY, null) as HBoxContainer
@@ -43,6 +48,10 @@ func _on_render(state: GameState) -> void:
 
 func _on_dispose() -> void:
 	_kill_mummy_tweens()
+	_kill_give_tweens()
+	_state_machine = null
+	_cached_in_give_mode = false
+	_cached_give_target_seat = -1
 	hand_card_nodes.clear()
 	_cached_panel_players.clear()
 	golem_panel_nodes.clear()
@@ -60,6 +69,13 @@ func _kill_mummy_tweens() -> void:
 			tw.kill()
 	_mummy_pulse_tweens.clear()
 
+func _kill_give_tweens() -> void:
+	for sid in _give_pulse_tweens:
+		var tw: Tween = _give_pulse_tweens[sid]
+		if tw != null and tw.is_valid():
+			tw.kill()
+	_give_pulse_tweens.clear()
+
 func _on_active_hand_card_clicked(_view_node: Control, cid: int) -> void:
 	active_card_clicked.emit(cid)
 
@@ -70,6 +86,9 @@ func _on_golem_panel_gui_input(event: InputEvent, panel: PanelContainer) -> void
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 		var sid: int = int(panel.get_meta("seat_id", -1))
 		if sid >= 0:
+			if _state_machine != null and _state_machine.current_state == InputStateMachine.State.GIVE_MODE:
+				_state_machine.set_give_target_seat(sid)
+				return
 			golem_panel_mummy_clicked.emit(sid)
 
 func _on_insight_button_pressed(seat_id: int) -> void:
@@ -173,7 +192,15 @@ func render_solo_golems_tray(state: GameState) -> void:
 						cv.card_clicked.connect(_on_inactive_hand_card_clicked.bind(p.seat_id))
 					cards_row.add_child(cv)
 
-	refresh_mummy_target_highlights(state)
+	var in_give: bool = (_state_machine != null and _state_machine.current_state == InputStateMachine.State.GIVE_MODE) or (_state_machine == null and _cached_in_give_mode)
+	var target_seat: int = _state_machine.selected_give_target_seat if _state_machine != null else _cached_give_target_seat
+	if state.phase == GameState.Phase.AWAITING_MUMMY_DRAW:
+		_hide_all_give_banners()
+		refresh_mummy_target_highlights(state)
+	elif in_give:
+		refresh_give_target_highlights(state, true, target_seat)
+	else:
+		refresh_mummy_target_highlights(state)
 
 func _create_golem_panel_container(p: PlayerState, is_active_seat: bool) -> PanelContainer:
 	var panel := PanelContainer.new()
@@ -208,6 +235,14 @@ func _create_golem_panel_container(p: PlayerState, is_active_seat: bool) -> Pane
 	mummy_banner.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_CAPTION)
 	mummy_banner.add_theme_color_override("font_color", ThemeStyles.COLOR_HAND_MUMMY_BANNER)
 	vbox.add_child(mummy_banner)
+
+	var give_banner := Label.new()
+	give_banner.name = "GiveBanner"
+	give_banner.text = ""
+	give_banner.visible = false
+	give_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	give_banner.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_CAPTION)
+	vbox.add_child(give_banner)
 
 	var top_row := HBoxContainer.new()
 	top_row.name = "TopRow"
@@ -289,6 +324,131 @@ func on_use_insight_pressed(seat_id: int) -> void:
 	else:
 		_emit_feedback(tr(LocalizationKeys.UI_BOARD_INSIGHT_FAIL_FMT) % res.error_message, true)
 
+func _hide_all_give_banners() -> void:
+	_kill_give_tweens()
+	for sid in golem_panel_nodes:
+		var panel: PanelContainer = golem_panel_nodes[sid] as PanelContainer
+		if panel == null or not is_instance_valid(panel):
+			continue
+		panel.set_meta("give_role", PlayerSeatPanel.GiveHighlightRole.NONE)
+		var g_banner := panel.get_node_or_null("Margin/VBox/GiveBanner") as Label
+		if g_banner != null:
+			g_banner.text = ""
+			g_banner.visible = false
+			g_banner.remove_theme_stylebox_override("normal")
+
+func refresh_give_target_highlights(state: GameState, in_give_mode: bool, selected_target_seat: int = -1) -> void:
+	_cached_in_give_mode = in_give_mode
+	_cached_give_target_seat = selected_target_seat
+	_kill_give_tweens()
+	if state == null or state.game_mode != GameState.GameMode.SOLO_GOLEMS:
+		return
+	if state.phase == GameState.Phase.AWAITING_MUMMY_DRAW:
+		_hide_all_give_banners()
+		return
+	if not in_give_mode:
+		for p in state.players:
+			_restore_golem_normal_style(p.seat_id, p.seat_id == state.current_seat_id)
+			var panel: PanelContainer = golem_panel_nodes.get(p.seat_id, null) as PanelContainer
+			if panel != null and is_instance_valid(panel):
+				var title_lbl := panel.get_node_or_null("Margin/VBox/TopRow/TitleLabel") as Label
+				if title_lbl != null:
+					_update_title_label(title_lbl, p, p.seat_id == state.current_seat_id)
+		return
+
+	var has_any_sel: bool = (selected_target_seat != -1)
+	for p in state.players:
+		if not golem_panel_nodes.has(p.seat_id):
+			continue
+		var panel: PanelContainer = golem_panel_nodes[p.seat_id] as PanelContainer
+		if panel == null or not is_instance_valid(panel):
+			continue
+		var mummy_banner := panel.get_node_or_null("Margin/VBox/MummyBanner") as Label
+		if mummy_banner != null:
+			mummy_banner.text = ""
+			mummy_banner.visible = false
+		var give_banner := panel.get_node_or_null("Margin/VBox/GiveBanner") as Label
+		var title_lbl := panel.get_node_or_null("Margin/VBox/TopRow/TitleLabel") as Label
+
+		var is_sender := (p.seat_id == state.current_seat_id)
+		var is_selected := (not is_sender and p.seat_id == selected_target_seat)
+		var sb := StyleBoxFlat.new()
+		sb.set_corner_radius_all(ThemeStyles.RADIUS_MD)
+
+		if is_sender:
+			panel.set_meta("give_role", PlayerSeatPanel.GiveHighlightRole.SENDER_SELF)
+			_apply_panel_stylebox(sb, true)
+			panel.modulate = Color.WHITE
+			panel.mouse_default_cursor_shape = Control.CURSOR_ARROW
+			if give_banner != null:
+				give_banner.text = tr(LocalizationKeys.UI_BOARD_GOLEM_GIVE_SENDER_BANNER)
+				give_banner.add_theme_color_override("font_color", ThemeStyles.COLOR_ACTIVE_SEAT_GOLD)
+				give_banner.remove_theme_stylebox_override("normal")
+				give_banner.visible = true
+			if title_lbl != null:
+				title_lbl.text = tr(LocalizationKeys.UI_BOARD_GOLEM_GIVE_SENDER_TITLE_FMT) % p.seat_name
+				title_lbl.add_theme_color_override("font_color", ThemeStyles.COLOR_ACTIVE_SEAT_GOLD)
+		elif is_selected:
+			panel.set_meta("give_role", PlayerSeatPanel.GiveHighlightRole.SELECTED_TARGET)
+			sb.bg_color = ThemeStyles.COLOR_GIVE_SELECTED_BG
+			sb.border_color = ThemeStyles.COLOR_GIVE_SELECTED_BORDER
+			sb.set_border_width_all(4)
+			sb.shadow_color = ThemeStyles.COLOR_GIVE_SELECTED_SHADOW
+			sb.shadow_size = 18
+			panel.modulate = Color.WHITE
+			panel.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+			if give_banner != null:
+				give_banner.text = tr(LocalizationKeys.UI_BOARD_GOLEM_GIVE_SELECTED_BANNER)
+				give_banner.add_theme_color_override("font_color", Color.WHITE)
+				give_banner.add_theme_stylebox_override(
+					"normal",
+					ThemeStyles.make_flat_style(ThemeStyles.COLOR_GIVE_SELECTED_BADGE, ThemeStyles.COLOR_GIVE_SELECTED_TEXT, ThemeStyles.RADIUS_SM, 1)
+				)
+				give_banner.visible = true
+			if title_lbl != null:
+				title_lbl.text = tr(LocalizationKeys.UI_BOARD_GOLEM_GIVE_SELECTED_TITLE_FMT) % p.seat_name
+				title_lbl.add_theme_color_override("font_color", ThemeStyles.COLOR_GIVE_SELECTED_TEXT)
+		elif not has_any_sel:
+			panel.set_meta("give_role", PlayerSeatPanel.GiveHighlightRole.CANDIDATE)
+			sb.bg_color = ThemeStyles.COLOR_SEAT_GIVE_BG
+			sb.border_color = ThemeStyles.COLOR_GIVE_TARGET_EMERALD
+			sb.set_border_width_all(3)
+			sb.shadow_color = ThemeStyles.COLOR_SEAT_GIVE_SHADOW
+			sb.shadow_size = 14
+			panel.modulate = Color.WHITE
+			panel.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+			if give_banner != null:
+				give_banner.text = tr(LocalizationKeys.UI_BOARD_GOLEM_GIVE_CANDIDATE_BANNER)
+				give_banner.add_theme_color_override("font_color", ThemeStyles.COLOR_GIVE_TARGET_EMERALD)
+				give_banner.remove_theme_stylebox_override("normal")
+				give_banner.visible = true
+			if title_lbl != null:
+				title_lbl.text = tr(LocalizationKeys.UI_BOARD_GOLEM_GIVE_CANDIDATE_TITLE_FMT) % p.seat_name
+				title_lbl.add_theme_color_override("font_color", ThemeStyles.COLOR_GIVE_TARGET_EMERALD)
+			if panel.is_inside_tree():
+				var tw := panel.create_tween().set_loops()
+				tw.tween_property(panel, "modulate:a", 0.72, 0.38)
+				tw.tween_property(panel, "modulate:a", 1.0, 0.38)
+				_give_pulse_tweens[p.seat_id] = tw
+		else:
+			panel.set_meta("give_role", PlayerSeatPanel.GiveHighlightRole.CANDIDATE)
+			sb.bg_color = ThemeStyles.COLOR_GIVE_DIM_BG
+			sb.border_color = ThemeStyles.COLOR_GIVE_DIM_BORDER
+			sb.set_border_width_all(1)
+			sb.shadow_size = 0
+			panel.modulate = ThemeStyles.COLOR_GIVE_DIM_MODULATE
+			panel.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+			if give_banner != null:
+				give_banner.text = tr(LocalizationKeys.UI_BOARD_GOLEM_GIVE_SWITCH_BANNER)
+				give_banner.add_theme_color_override("font_color", ThemeStyles.COLOR_GIVE_DIM_TEXT)
+				give_banner.remove_theme_stylebox_override("normal")
+				give_banner.visible = true
+			if title_lbl != null:
+				title_lbl.text = tr(LocalizationKeys.UI_BOARD_GOLEM_GIVE_SWITCH_TITLE_FMT) % p.seat_name
+				title_lbl.add_theme_color_override("font_color", ThemeStyles.COLOR_GIVE_DIM_NAME_TEXT)
+
+		panel.add_theme_stylebox_override("panel", sb)
+
 func refresh_mummy_target_highlights(state: GameState) -> void:
 	if state == null:
 		return
@@ -349,6 +509,7 @@ func _restore_golem_normal_style(seat_id: int, is_active_seat: bool) -> void:
 	if panel == null or not is_instance_valid(panel):
 		return
 	panel.set_meta("mummy_targetable", false)
+	panel.set_meta("give_role", PlayerSeatPanel.GiveHighlightRole.NONE)
 	panel.modulate = Color.WHITE
 	panel.mouse_default_cursor_shape = Control.CURSOR_ARROW
 	var sb := StyleBoxFlat.new()
@@ -358,6 +519,11 @@ func _restore_golem_normal_style(seat_id: int, is_active_seat: bool) -> void:
 	if banner != null:
 		banner.text = ""
 		banner.visible = false
+	var g_banner := panel.get_node_or_null("Margin/VBox/GiveBanner") as Label
+	if g_banner != null:
+		g_banner.text = ""
+		g_banner.visible = false
+		g_banner.remove_theme_stylebox_override("normal")
 
 func highlight_drawn_card(card_id: int) -> void:
 	if not hand_card_nodes.has(card_id):

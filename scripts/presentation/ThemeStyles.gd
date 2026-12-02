@@ -111,12 +111,23 @@ const COLOR_SLOT_LEGAL_SHADOW    := Color(0.02, 0.84, 0.63, 0.4)
 const COLOR_SLOT_OCCUPIED_BG     := Color(0.1, 0.1, 0.1, 0.2)
 const COLOR_SLOT_OCCUPIED_BORDER := Color(0.2, 0.2, 0.2, 0.3)
 
-# 4.8 五维视觉高亮层级系统专属色板 (PRD #80)
-const COLOR_ACTIVE_SEAT_GOLD    := Color("#FFD700") # 1. 当前行动玩家：尊贵帝皇金
-const COLOR_GIVE_TARGET_EMERALD := Color("#00FF88") # 2. 传牌目标玩家：定向翡翠绿
-const COLOR_ACTIVE_CARD_CYAN    := Color("#38BDF8") # 3. 选中手牌：破空亮天蓝
-const COLOR_RECIPE_FORGE_AMBER  := Color("#F97316") # 4. 激活配方槽位：炼金熔金红
-const COLOR_CONSEC_HOLY_MINT    := Color("#A7F3D0") # 5. 可供奉永恒者：神圣圣光白绿
+# 4.8 五维视觉高亮层级系统专属色板 (PRD #80 / #114)
+const COLOR_ACTIVE_SEAT_GOLD     := Color("#FFD700") # 1. 当前行动玩家：尊贵帝皇金
+const COLOR_GIVE_TARGET_EMERALD  := Color("#00FF88") # 2. 传牌目标玩家：定向翡翠绿
+const COLOR_GIVE_SELECTED_BORDER := Color("#7CFFC4") # 2a. 传牌已选中目标高光亮翠边框
+const COLOR_GIVE_SELECTED_BG     := Color(0.07, 0.34, 0.23, 0.98) # 2b. 传牌已选中目标深翠底衬
+const COLOR_GIVE_SELECTED_BADGE  := Color("#059669") # 2c. 传牌已选中胶囊徽章实心绿底
+const COLOR_GIVE_SELECTED_TEXT   := Color("#A7F3D0") # 2d. 传牌已选中辅助高亮字色
+const COLOR_GIVE_SELECTED_SHADOW := Color(0.0, 1.0, 0.53, 0.85) # 2e. 传牌已选中目标常亮强光晕
+const COLOR_GIVE_DIM_BORDER      := Color(0.24, 0.42, 0.34, 0.55) # 2f. 传牌未选中候选退隐边框
+const COLOR_GIVE_DIM_BG          := Color(0.10, 0.13, 0.14, 0.74) # 2g. 传牌未选中候选退隐底色
+const COLOR_GIVE_DIM_MODULATE    := Color(0.76, 0.80, 0.82, 0.85) # 2h. 传牌未选中候选退隐调暗
+const COLOR_GIVE_DIM_TEXT        := Color(0.52, 0.65, 0.58, 1.0)  # 2i. 传牌未选中候选提示字色
+const COLOR_GIVE_DIM_NAME_TEXT   := Color(0.72, 0.76, 0.80, 1.0)  # 2j. 传牌未选中候选名称字色
+const COLOR_GIVE_HOVER_BORDER    := Color(0.0, 0.88, 0.48, 0.85)  # 2k. 传牌退隐候选悬停临时亮边
+const COLOR_ACTIVE_CARD_CYAN     := Color("#38BDF8") # 3. 选中手牌：破空亮天蓝
+const COLOR_RECIPE_FORGE_AMBER   := Color("#F97316") # 4. 激活配方槽位：炼金熔金红
+const COLOR_CONSEC_HOLY_MINT     := Color("#A7F3D0") # 5. 可供奉永恒者：神圣圣光白绿
 
 # 4.9 阵营色（表现层主权，替代直接依赖 EternalDatabase.COLOR_GROUP_*）
 const COLOR_GROUP_A := Color("#38BDF8") # A 组：苍穹天青
@@ -552,8 +563,8 @@ static func apply_board_theme_and_texts(board: Control) -> void:
 		"%HeartLabel": COLOR_BOARD_HEART_LABEL,
 		"%AbilitySlotLabel": COLOR_TEXT_SECONDARY,
 		"%VortexSlotLabel": COLOR_VORTEX_NORMAL_TEXT,
-		"%TargetLabel": COLOR_BOARD_GIVE_ACCENT,
-		"%BtnConfirmGive": COLOR_BOARD_GIVE_ACCENT,
+		"%TargetLabel": COLOR_STATUS_WARNING,
+		"%BtnConfirmGive": COLOR_GIVE_TARGET_EMERALD,
 		"%RuleLabel": COLOR_LIGHT_TEXT,
 		"%RiverCountLabel": COLOR_TEXT_SECONDARY,
 		"%RarePreviewLabel": COLOR_BOARD_RECIPE_LABEL,
@@ -572,7 +583,7 @@ static func apply_board_theme_and_texts(board: Control) -> void:
 		"%HeartLabel": TranslationServer.translate(LocalizationKeys.UI_BOARD_HEART_COUNT_FMT) % [3, 3, 0],
 		"%AbilitySlotLabel": TranslationServer.translate(LocalizationKeys.UI_BOARD_ABILITY_SLOT_FMT) % 0,
 		"%VortexSlotLabel": TranslationServer.translate(LocalizationKeys.UI_BOARD_VORTEX_NORMAL_FMT) % 0,
-		"%TargetLabel": TranslationServer.translate(LocalizationKeys.UI_BOARD_GIVE_TARGET_FMT) % TranslationServer.translate(LocalizationKeys.UI_BOARD_GIVE_TARGET_UNSELECTED),
+		"%TargetLabel": TranslationServer.translate(LocalizationKeys.UI_BOARD_GIVE_TARGET_FMT) % TranslationServer.translate(LocalizationKeys.UI_BOARD_GIVE_TARGET_UNSELECTED_HINT),
 		"%RiverCountLabel": TranslationServer.translate(LocalizationKeys.UI_BOARD_RIVER_CAPACITY_FMT) % 0,
 		"%RarePreviewLabel": TranslationServer.translate(LocalizationKeys.UI_BOARD_RARE_POOL_FMT) % [3, TranslationServer.translate(LocalizationKeys.UI_BOARD_RARE_POOL_GAMEOVER_SUFFIX)],
 		"%HandTitle": TranslationServer.translate(LocalizationKeys.UI_BOARD_HAND_TITLE_FMT) % ["Golem A", 3],

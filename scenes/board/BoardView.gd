@@ -147,7 +147,6 @@ func _exit_tree() -> void:
 	for dlg in [vortex_inspect_dialog, hover_tooltip, pause_dialog, ghost_reveal_dialog]:
 		if dlg != null and is_instance_valid(dlg) and not dlg.is_queued_for_deletion(): dlg.queue_free()
 	vortex_inspect_dialog = null; hover_tooltip = null; pause_dialog = null; ghost_reveal_dialog = null
-
 func _teardown_runtime() -> void:
 	if engine != null and engine.get_events() != null:
 		var ev := engine.get_events()
@@ -224,7 +223,9 @@ func refresh_all() -> void:
 	var st := engine.get_state()
 	for p in _presenters:
 		if p != null: p.render(st)
-
+	var cur_state := state_machine.current_state if state_machine else InputStateMachine.State.IDLE
+	var cur_target := state_machine.selected_give_target_seat if state_machine else -1
+	_sync_all_seat_highlights(cur_state, cur_target)
 func _wire_runtime_signals() -> void:
 	var ev := engine.get_events()
 	_bound_engine_signals = [
@@ -259,7 +260,6 @@ func _on_curse_appeased_event(et_id) -> void:
 		if revival_coordinator: revival_coordinator.defer_purify_visual(StringName(et_id))
 		return
 	if revival_coordinator and engine: revival_coordinator.render(engine.get_state())
-
 func _on_presentation_sync_requested(_sync_id: int, context: Dictionary) -> void:
 	_last_sync_handled_purify = false
 	var purified_et_id: StringName = context.get("purified_eternal_id", &"")
@@ -268,12 +268,10 @@ func _on_presentation_sync_requested(_sync_id: int, context: Dictionary) -> void
 		_play_jewel_purify_vfx(context.get("used_recipe_id", &""), int(context.get("purified_shrine_slot", -1)), purified_et_id)
 		return
 	if top_bar_presenter and engine: top_bar_presenter.pop_newly_earned_stars(engine.get_state())
-
 func _play_jewel_purify_vfx(recipe_id: StringName, slot_idx: int, eternal_id: StringName) -> void:
 	var start_pos := workshop_presenter.get_recipe_jewel_start_pos(recipe_id) if workshop_presenter else global_position
 	if workshop_presenter and engine: workshop_presenter.render(engine.get_state())
 	if revival_coordinator: revival_coordinator.play_jewel_purify_vfx(start_pos, slot_idx, eternal_id)
-
 func _sync_camp_reward_guidance() -> void:
 	if engine == null or engine.get_state() == null: return
 	var st := engine.get_state()
@@ -282,14 +280,12 @@ func _sync_camp_reward_guidance() -> void:
 		if river_presenter: river_presenter.clear_highlights()
 	if terrain_presenter: terrain_presenter.sync_camp_slot_highlights(st)
 	if feedback_presenter: feedback_presenter.sync_camp_reward_guidance(st)
-
 func _on_highlight_slots_requested(legal_slots: Array[SlotRef]) -> void:
 	if engine and engine.get_state() and engine.get_state().phase == GameState.Phase.AWAITING_CAMP_REWARD_TARGET:
 		_sync_camp_reward_guidance(); return
 	if terrain_presenter: terrain_presenter.highlight_field_slots(legal_slots)
 	if river_presenter: river_presenter.highlight_river_slots(legal_slots)
 	if top_bar_presenter: top_bar_presenter.highlight_zones_from_slots(legal_slots)
-
 func _on_feedback_updated(text: String, is_warning: bool) -> void:
 	if feedback_presenter: feedback_presenter.show_feedback(text, is_warning, true)
 func on_feedback_updated(text: String, is_warning: bool) -> void:
@@ -300,9 +296,14 @@ func _on_state_changed(new_state: InputStateMachine.State, context: StateChangeC
 func _on_state_visual_sync_requested(new_state: InputStateMachine.State, ctx: StateChangeContext) -> void:
 	if hand_presenter: hand_presenter.set_selected_cards(ctx)
 	if workshop_presenter and engine: workshop_presenter.highlight_active_recipe(ctx.recipe, engine.get_state())
-	if seat_presenter and engine: seat_presenter.sync_target_highlights(engine.get_state(), new_state, ctx.target_seat)
+	_sync_all_seat_highlights(new_state, ctx.target_seat)
 	if revival_coordinator: revival_coordinator.sync_craft_selection(new_state, ctx)
-
+func _sync_all_seat_highlights(new_state: InputStateMachine.State, target_seat: int = -1) -> void:
+	var st := engine.get_state() if engine != null else null
+	if st == null: return
+	if seat_presenter: seat_presenter.sync_target_highlights(st, new_state, target_seat)
+	if hand_presenter and st.game_mode == GameState.GameMode.SOLO_GOLEMS:
+		hand_presenter.refresh_give_target_highlights(st, new_state == InputStateMachine.State.GIVE_MODE, target_seat)
 func _on_action_executed(cmd: GameCommand, result: ValidationResult) -> void:
 	if not result.is_valid: _on_feedback_updated(tr(LocalizationKeys.UI_BOARD_ACTION_FAILED_FMT) % result.error_message, true); return
 	if _last_sync_handled_purify:
@@ -319,14 +320,11 @@ func _on_action_executed(cmd: GameCommand, result: ValidationResult) -> void:
 		return
 	if feedback_presenter and engine: feedback_presenter.report_action_executed_feedback(cmd, engine.get_state())
 	refresh_all()
-
 func _unhandled_input(event: InputEvent) -> void:
 	if input_router: input_router.handle_unhandled_input(event, get_viewport(), ghost_reveal_dialog != null and ghost_reveal_dialog.visible)
-
 func _mount_modal(dlg: Node) -> void:
 	if is_inside_tree(): UILayers.mount_to_layer(self, dlg, UILayers.LAYER_MODAL)
 	elif dlg.get_parent() == null: add_child(dlg)
-
 # 弹窗、Tooltip 与外部测试兼容委托门面
 func open_vortex_inspect(p_select_mode: bool = false, p_filter_rare_only: bool = false) -> void:
 	hide_tooltip(true)
@@ -335,14 +333,12 @@ func open_vortex_inspect(p_select_mode: bool = false, p_filter_rare_only: bool =
 		vortex_inspect_dialog.card_selected.connect(func(cid: int): if state_machine and state_machine.current_state == InputStateMachine.State.ABILITY_TARGET_MODE and state_machine.pending_ability_id == &"ABILITY_MEDUSA": state_machine.select_medusa_vortex_card(cid))
 	_mount_modal(vortex_inspect_dialog)
 	vortex_inspect_dialog.open_dialog(engine, p_select_mode, p_filter_rare_only)
-
 func open_ghost_reveal_dialog() -> void:
 	if ghost_reveal_dialog == null:
 		ghost_reveal_dialog = GhostRevealDialog.new()
 		add_child(ghost_reveal_dialog)
 		ghost_reveal_dialog.discussion_finished.connect(func(): if state_machine: state_machine.confirm_end_ghost_discussion(); refresh_all())
 	ghost_reveal_dialog.open_dialog(engine)
-
 func show_tooltip(data: TooltipData, pos: Vector2 = Vector2.ZERO) -> void:
 	_resolve_unique_nodes()
 	if hover_tooltip != null: hover_tooltip.request_tooltip(data, pos)

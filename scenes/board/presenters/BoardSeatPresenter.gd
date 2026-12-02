@@ -23,9 +23,12 @@ var heart_token_nodes: Array[ResourceToken] = []
 var _prefab_seat_panel: PackedScene = DEFAULT_PREFAB_SEAT_PANEL
 
 var last_available_hearts: int = -1
+var _state_machine: InputStateMachine = null
 var _cached_input_state: InputStateMachine.State = InputStateMachine.State.IDLE
+var _cached_target_seat: int = -1
 
 func _on_setup(refs: Dictionary) -> void:
+	_state_machine = refs.get(REF_STATE_MACHINE, null) as InputStateMachine
 	left_seats_container = refs.get(REF_LEFT_SEATS_CONTAINER, null) as VBoxContainer
 	right_seats_container = refs.get(REF_RIGHT_SEATS_CONTAINER, null) as VBoxContainer
 	var ext_seats = refs.get(REF_SEAT_PANEL_NODES, null)
@@ -40,6 +43,7 @@ func _on_setup(refs: Dictionary) -> void:
 	_prefab_seat_panel = custom_sp if custom_sp != null else DEFAULT_PREFAB_SEAT_PANEL
 
 	_cached_input_state = InputStateMachine.State.IDLE
+	_cached_target_seat = -1
 	var st := _get_state()
 	if st != null:
 		if st.resources != null:
@@ -97,30 +101,27 @@ func _on_seat_clicked(seat_id: int) -> void:
 	seat_panel_clicked.emit(seat_id)
 
 func _on_render(state: GameState) -> void:
-	var is_mummy_phase: bool = (state.phase == GameState.Phase.AWAITING_MUMMY_DRAW)
 	for p in state.players:
 		if seat_panel_nodes.has(p.seat_id):
 			var sp: PlayerSeatPanel = seat_panel_nodes[p.seat_id]
 			if sp == null or not is_instance_valid(sp):
 				continue
 			sp.update_data(p.hand.size(), p.draw_pile.size(), p.seat_id == state.current_seat_id)
-			if is_mummy_phase:
-				if not p.draw_pile.is_empty():
-					sp.set_targetable(true, tr(LocalizationKeys.UI_BOARD_SEAT_MUMMY_DRAW_FMT) % p.draw_pile.size())
-				else:
-					sp.set_targetable(false)
-			elif _cached_input_state == InputStateMachine.State.GIVE_MODE and p.seat_id != state.current_seat_id:
-				sp.set_targetable(true)
-			else:
-				sp.set_targetable(false)
+	var active_state: InputStateMachine.State = _state_machine.current_state if _state_machine != null else _cached_input_state
+	var active_target: int = _state_machine.selected_give_target_seat if _state_machine != null else _cached_target_seat
+	sync_target_highlights(state, active_state, active_target)
 	if state.resources != null:
 		last_available_hearts = state.resources.available_hearts
 
 func sync_target_highlights(state: GameState, current_input_state: InputStateMachine.State, target_seat: int = -1) -> void:
 	_cached_input_state = current_input_state
+	_cached_target_seat = target_seat
 	if state == null:
 		return
 	var is_mummy_phase: bool = (state.phase == GameState.Phase.AWAITING_MUMMY_DRAW)
+	var in_give_mode: bool = (not is_mummy_phase) and (current_input_state == InputStateMachine.State.GIVE_MODE)
+	var has_any_sel: bool = (target_seat != -1)
+
 	for sid in seat_panel_nodes:
 		var sp: PlayerSeatPanel = seat_panel_nodes[sid]
 		if sp == null or not is_instance_valid(sp):
@@ -131,18 +132,29 @@ func sync_target_highlights(state: GameState, current_input_state: InputStateMac
 				sp.set_targetable(true, tr(LocalizationKeys.UI_BOARD_SEAT_MUMMY_DRAW_FMT) % p_mummy.draw_pile.size())
 			else:
 				sp.set_targetable(false)
-		elif current_input_state == InputStateMachine.State.GIVE_MODE and sid != state.current_seat_id:
-			sp.set_targetable(true)
+		elif in_give_mode:
+			if sid == state.current_seat_id:
+				sp.set_give_state(PlayerSeatPanel.GiveHighlightRole.SENDER_SELF, has_any_sel)
+			elif sid == target_seat:
+				sp.set_give_state(PlayerSeatPanel.GiveHighlightRole.SELECTED_TARGET, has_any_sel)
+			else:
+				sp.set_give_state(PlayerSeatPanel.GiveHighlightRole.CANDIDATE, has_any_sel)
 		else:
-			sp.set_targetable(false)
+			sp.set_give_state(PlayerSeatPanel.GiveHighlightRole.NONE, false)
 
-	if current_input_state == InputStateMachine.State.GIVE_MODE and give_target_label != null:
-		var tname := tr(LocalizationKeys.UI_BOARD_GIVE_TARGET_UNSELECTED)
-		if target_seat != -1:
-			var target_player := state.get_player(target_seat)
-			if target_player != null:
-				tname = target_player.seat_name
-		give_target_label.text = tr(LocalizationKeys.UI_BOARD_GIVE_TARGET_FMT) % tname
+	_update_give_target_label(state, current_input_state, target_seat)
+
+func _update_give_target_label(state: GameState, current_input_state: InputStateMachine.State, target_seat: int) -> void:
+	if give_target_label == null:
+		return
+	if current_input_state == InputStateMachine.State.GIVE_MODE and target_seat != -1:
+		var target_player := state.get_player(target_seat)
+		if target_player != null:
+			give_target_label.text = tr(LocalizationKeys.UI_BOARD_GIVE_TARGET_SELECTED_FMT) % target_player.seat_name
+			give_target_label.add_theme_color_override("font_color", ThemeStyles.COLOR_GIVE_TARGET_EMERALD)
+			return
+	give_target_label.text = tr(LocalizationKeys.UI_BOARD_GIVE_TARGET_FMT) % tr(LocalizationKeys.UI_BOARD_GIVE_TARGET_UNSELECTED_HINT)
+	give_target_label.add_theme_color_override("font_color", ThemeStyles.COLOR_STATUS_WARNING)
 
 func handle_resources_changed(avail_hearts: int, state: GameState) -> void:
 	if last_available_hearts >= 0 and avail_hearts > last_available_hearts:
@@ -167,5 +179,7 @@ func _on_dispose() -> void:
 	left_seats_container = null
 	right_seats_container = null
 	give_target_label = null
+	_state_machine = null
 	last_available_hearts = -1
 	_cached_input_state = InputStateMachine.State.IDLE
+	_cached_target_seat = -1
