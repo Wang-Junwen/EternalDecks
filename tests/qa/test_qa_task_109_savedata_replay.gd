@@ -340,8 +340,8 @@ func _test_ac2_coop_2p_veteran_and_pending_phase_roundtrip() -> void:
 	# 4.2 真实构造并触发 Phase.AWAITING_REVIVAL_CHOICE 挂起态
 	var eng_pend := GameEngine.new()
 	eng_pend.initialize_stage_a(StageRunConfig.create_solo_golems(&"STAGE_A_NATURE_STAR", StageRunConfig.Difficulty.NOVICE), 135792468)
-	# 将第 0 行前 5 个槽填满符合规则的卡牌，留第 5 槽（最后一个槽）通过合法 PlayCardCommand 触发清行复苏选择
-	var row0_slots: int = eng_pend.state.field.rows[0].size()
+	# 将第 0 行前 capacity-1 个槽填满符合规则的卡牌，留最后一个槽通过合法 PlayCardCommand 触发清行复苏选择
+	var row0_slots: int = eng_pend.state.field.get_row_capacity(0)
 	var seat_id: int = eng_pend.state.current_seat_id
 	var p_hand: Array[int] = eng_pend.state.get_player(seat_id).hand
 	assert_true(p_hand.size() > 0, "当前玩家应有手牌")

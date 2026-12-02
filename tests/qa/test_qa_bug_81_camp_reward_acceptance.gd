@@ -118,11 +118,11 @@ func test_qa_81_02_placement_legality_and_edge_cases_defense() -> void:
 	assert_equal(res_seat.error_code, &"ERR_NOT_ACTIVE_SEAT", "错误码必须为 ERR_NOT_ACTIVE_SEAT")
 
 	# 3. 尝试打入已封印的行 -> 拒斥
-	state.field.seal_bonus_awarded[FieldState.ROW_CAVE] = true # 模拟已封印
+	state.field.row_sealed[FieldState.ROW_CAVE] = true # 模拟已封印
 	var res_sealed := PlacementValidator.validate_camp_reward_placement(state, 0, FieldState.ROW_CAVE)
 	assert_false(res_sealed.is_valid, "严禁打入已封印的洞穴行")
 	assert_equal(res_sealed.error_code, &"ERR_ROW_SEALED", "错误码必须为 ERR_ROW_SEALED")
-	state.field.seal_bonus_awarded[FieldState.ROW_CAVE] = false # 恢复
+	state.field.row_sealed[FieldState.ROW_CAVE] = false # 恢复
 
 	# 4. EDGE-02: 洞穴行已满，只能打入平原行
 	for s in range(FieldState.MIN_SLOTS_PER_ROW):
@@ -141,8 +141,10 @@ func test_qa_81_02_placement_legality_and_edge_cases_defense() -> void:
 		_place_card_on_field(state, FieldState.ROW_CAMP, s, s + 1, CardDefinition.CardColor.BLUE)
 	assert_true(state.field.is_row_full(FieldState.ROW_CAMP), "平原行也已被填满")
 
-	# 重新触发一次清行发放，测试无合法行时的兜底
-	var camp_id := state.pending_camp_reward_card_id
+	# 重新触发一次清行发放，测试无合法行时的兜底（先模拟从正常态触发山脉第4回清行）
+	state.phase = GameState.Phase.NORMAL
+	state.pending_camp_reward_card_id = -1
+	state.pending_camp_reward_seat = -1
 	ActionResolver._handle_row_completed(state, FieldState.ROW_MOUNTAIN, 0, events)
 	assert_not_equal(state.phase, GameState.Phase.AWAITING_CAMP_REWARD_TARGET, "两行皆满时必须安全解除挂起，避免死锁！")
 

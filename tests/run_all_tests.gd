@@ -3,13 +3,22 @@ extends SceneTree
 
 const TestCase = preload("res://tests/framework/test_case.gd")
 
+func _collect_cli_args() -> PackedStringArray:
+	var combined: PackedStringArray = PackedStringArray()
+	for arg in OS.get_cmdline_user_args():
+		combined.append(arg)
+	for arg in OS.get_cmdline_args():
+		if not combined.has(arg):
+			combined.append(arg)
+	return combined
+
 func _initialize() -> void:
 	TranslationServer.set_locale("zh_CN")
 	print("=================================================================")
 	print("【永恒牌 Eternal Decks】自动化测试套件调度器 (Test Suite Runner)")
 	print("=================================================================")
 
-	var user_args: PackedStringArray = OS.get_cmdline_user_args()
+	var user_args: PackedStringArray = _collect_cli_args()
 	var filter_suite: String = ""
 	for arg in user_args:
 		if arg.begins_with("--suite="):
@@ -46,7 +55,7 @@ func _initialize() -> void:
 	quit(0 if total_failed == 0 else 1)
 
 func _register_suites(suites: Array[TestCase], filter_suite: String) -> void:
-	var user_args: PackedStringArray = OS.get_cmdline_user_args()
+	var user_args: PackedStringArray = _collect_cli_args()
 	for arg in user_args:
 		if arg.begins_with("--file="):
 			var file_path := arg.substr("--file=".length())

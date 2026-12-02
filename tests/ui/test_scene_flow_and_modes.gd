@@ -211,7 +211,12 @@ func test_main_e2e_real_scene_tree_flow() -> void:
 	assert_not_null(stage_select_screen, "点击单人模式后必须成功流转至 StageSelectScreen")
 	var stage_container: HBoxContainer = stage_select_screen.stage_container
 	assert_not_null(stage_container, "StageSelectScreen 必须存在 stage_container")
-	assert_equal(stage_container.get_child_count(), 6, "战役大地图必须成功渲染 6 张关卡卡片 (Stage A~F 全景展台)")
+	assert_equal(stage_select_screen.card_nodes.size(), 6, "StageSelectScreen.card_nodes 必须包含 6 张战役关卡卡片")
+	var live_stage_cards: int = 0
+	for child in stage_container.get_children():
+		if child is StageCard and not child.is_queued_for_deletion():
+			live_stage_cards += 1
+	assert_equal(live_stage_cards, 6, "战役大地图必须成功渲染 6 张关卡卡片 (Stage A~F 全景展台)")
 	
 	# 4. 模拟点击选关界面出征按钮，验证完整载入对局 BoardView
 	var start_btn: Button = stage_select_screen.start_btn

@@ -78,7 +78,11 @@ static func _is_inside_scroll_container(node: Node) -> bool:
 static func _check_sibling_button_overlaps(node: Node, result: AuditResult) -> void:
 	var buttons: Array[Button] = []
 	for child in node.get_children():
-		if child is Button and child.visible and child.modulate.a > 0.05:
+		if child is CanvasItem and (not (child as CanvasItem).visible or (child as CanvasItem).modulate.a <= 0.05):
+			continue
+		if child is CanvasLayer and not (child as CanvasLayer).visible:
+			continue
+		if child is Button:
 			buttons.append(child as Button)
 		_check_sibling_button_overlaps(child, result)
 

@@ -5,15 +5,23 @@ extends TestCase
 
 const UIGeometryAuditor = preload("res://tests/framework/ui_geometry_auditor.gd")
 
+func _init() -> void:
+	super._init("【QA 独立黑盒审计】全场景 UI 几何塌陷/重叠/越界自动化扫描")
+
 func get_suite_name() -> String:
-	return "【QA 独立黑盒审计】全场景 UI 几何塌陷/重叠/越界自动化扫描"
+	return test_suite_name
 
 func _mount_scene_1080p(node: Node) -> Node:
 	var tree := Engine.get_main_loop() as SceneTree
 	if tree != null and tree.root != null:
-		if node is Control:
-			(node as Control).size = Vector2(1920, 1080)
+		tree.root.content_scale_factor = 1.0
+		tree.root.size = Vector2i(1920, 1080)
 		tree.root.add_child(node)
+		if node is Control:
+			var ctrl := node as Control
+			ctrl.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+			ctrl.position = Vector2.ZERO
+			ctrl.size = Vector2(1920, 1080)
 		await tree.process_frame
 		await tree.process_frame
 	return node
@@ -28,7 +36,7 @@ func _unmount_and_free(node: Node) -> void:
 	if tree != null:
 		await tree.process_frame
 
-func run() -> void:
+func run_tests() -> void:
 	print("  >>> [QA-GEO-01] 扫描 StageSelectScreen + StageBriefingDialog 实机几何不变量")
 	var select_scene: PackedScene = load("res://scenes/stages/StageSelectScreen.tscn")
 	var select_screen: Control = select_scene.instantiate()

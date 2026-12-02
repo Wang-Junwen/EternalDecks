@@ -229,7 +229,14 @@ func test_scene_real_tree_mount_and_lifecycle_no_false_positive() -> void:
 	
 	var stage_container: HBoxContainer = select_scene.stage_container
 	assert_not_null(stage_container, "StageSelectScreen 必须存在 stage_container")
-	assert_equal(stage_container.get_child_count(), 6, "必须动态实例化并渲染 6 张战役关卡卡片 (Stage A~F 全景展台)")
+	assert_equal(select_scene.card_nodes.size(), 6, "StageSelectScreen.card_nodes 必须包含 6 张战役关卡卡片")
+	var live_stage_cards: int = 0
+	for child in stage_container.get_children():
+		if child is StageCard and not child.is_queued_for_deletion():
+			live_stage_cards += 1
+	assert_equal(live_stage_cards, 6, "必须动态实例化并渲染 6 张战役关卡卡片 (Stage A~F 全景展台)")
+	for expected_key in ["STAGE_A", "STAGE_B", "STAGE_C", "STAGE_D", "STAGE_E", "STAGE_F"]:
+		assert_true(select_scene.card_nodes.has(expected_key), "StageSelectScreen.card_nodes 必须包含 %s" % expected_key)
 	
 	await _unmount_and_free(select_scene)
 	

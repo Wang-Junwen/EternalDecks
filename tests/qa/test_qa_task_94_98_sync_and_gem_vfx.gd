@@ -404,7 +404,7 @@ func test_qa_94_98_4_main_e2e_pass_and_play_craft_handover_and_victory_defeat_ba
 	var main: Main = PREFAB_MAIN.instantiate()
 	var stage := await _mount_in_1080p_stage(main)
 
-	main.router.set_game_mode(SceneRouter.GameMode.PASS_AND_PLAY, 3)
+	main.router.set_mode(SceneRouter.GameMode.PASS_AND_PLAY)
 	main.current_run_config = StageRunConfig.create_multiplayer(3)
 	main.start_gameplay("STAGE_A_NATURE_STAR", 101)
 	await tree.process_frame
@@ -453,7 +453,7 @@ func test_qa_94_98_4_main_e2e_pass_and_play_craft_handover_and_victory_defeat_ba
 	assert_equal(st.current_seat_id, 0, "动效播完前席位必须保持为 Seat 0，严禁提前切人")
 	assert_false(main.handover_overlay.visible, "【关键 AC】动效尚未播完，TurnHandoverOverlay 严禁抢先弹出！")
 
-	var flying_fx := bv.find_child("FlyingJewelPurifyFX", true, false) as Label
+	var flying_fx := main.find_child("FlyingJewelPurifyFX", true, false) as Label
 	assert_not_null(flying_fx, "合成宝石必须创建 FlyingJewelPurifyFX 飞行 💎 特效节点")
 	if flying_fx != null:
 		assert_equal(flying_fx.text, "💎", "飞行特效文本必须为 '💎'")
@@ -474,7 +474,7 @@ func test_qa_94_98_4_main_e2e_pass_and_play_craft_handover_and_victory_defeat_ba
 	assert_false(bv.state_machine.is_input_locked, "动效播完后必须解除输入锁")
 	assert_equal(st.current_seat_id, 1, "动效播完后必须推进席位至 Seat 1")
 	assert_true(main.handover_overlay.visible, "【关键 AC】动效播完释放票据后，TurnHandoverOverlay 必须立即弹出")
-	assert_true(bv.find_child("FlyingJewelPurifyFX", true, false) == null, "动效结束后 FlyingJewelPurifyFX 必须被彻底销毁无残留")
+	assert_true(main.find_child("FlyingJewelPurifyFX", true, false) == null, "动效结束后 FlyingJewelPurifyFX 必须被彻底销毁无残留")
 
 	# 验证神座 0 净化后无宝石覆盖且文案合规
 	var s0_jewel_badge := slot0_panel.find_child("JewelBadge", true, false) as Label
@@ -491,7 +491,8 @@ func test_qa_94_98_4_main_e2e_pass_and_play_craft_handover_and_victory_defeat_ba
 	st.resources.star_count = 3 # 再拿第 4 颗星即胜
 	# 给当前 Seat 1 注入 1、5、9 三张数字牌以执行 RECIPE_8 直接激活星 4 达成 4 星胜利
 	var p1 := st.get_player(1)
-	p1.hand.clear()
+	for old_cid in p1.hand.duplicate():
+		CardZones.move_card(st, old_cid, CardInstance.Zone.VORTEX)
 	var c1 := st.create_card_instance(_make_number_def(&"qa_1", 1, CardDefinition.CardColor.RED), 1)
 	var c5 := st.create_card_instance(_make_number_def(&"qa_5", 5, CardDefinition.CardColor.BLUE), 1)
 	var c9 := st.create_card_instance(_make_number_def(&"qa_9", 9, CardDefinition.CardColor.GREEN), 1)
@@ -505,12 +506,17 @@ func test_qa_94_98_4_main_e2e_pass_and_play_craft_handover_and_victory_defeat_ba
 	bv.state_machine.on_hand_card_clicked(c5.instance_id)
 	bv.state_machine.on_hand_card_clicked(c9.instance_id)
 	bv.btn_confirm_craft.pressed.emit()
+	if bv.state_machine.is_consecration_locked:
+		bv.revival_area.shrine_slot_selected.emit(1, &"ET_MERMAID")
 	await tree.process_frame
 
 	assert_true(main.engine.is_awaiting_presentation(), "达成胜利的合成动效期间引擎必须阻塞")
 	assert_false(main.game_over_dialog.visible, "【关键 AC】动效尚未播完，胜利结算 GameOverDialog 严禁抢弹！")
 
-	await tree.create_timer(1.15).timeout
+	var waited_4b := 0
+	while main.engine.is_awaiting_presentation() and waited_4b < 180:
+		await tree.create_timer(0.05).timeout
+		waited_4b += 1
 	await tree.process_frame
 	assert_false(main.engine.is_awaiting_presentation(), "胜利动效播完后必须释放阻塞")
 	assert_true(st.is_victory, "达成 4 星后必须判定胜利")
@@ -529,19 +535,20 @@ func test_qa_94_98_4_main_e2e_pass_and_play_craft_handover_and_victory_defeat_ba
 	for i in range(4):
 		var rc := st2.create_card_instance(_make_number_def(StringName("qa_rv_%d" % i), 2, CardDefinition.CardColor.YELLOW), -1)
 		CardZones.move_card(st2, rc.instance_id, CardInstance.Zone.RIVER)
-	# 清空原 R 牌池除游戏结束牌外的普通 R 牌
-	var keep_go: Array[int] = []
-	for rid in st2.river_rare_deck:
+	# 清空原 R 牌池除游戏结束牌外的普通 R 牌（通过 CardZones 安全转移至漩涡以维持状态不变量）
+	var has_go_card := false
+	for rid in st2.river_rare_deck.duplicate():
 		var rcard := st2.get_card(rid)
 		if rcard != null and rcard.is_game_over_card():
-			keep_go.append(rid)
-	if keep_go.is_empty():
+			has_go_card = true
+		else:
+			CardZones.move_card(st2, rid, CardInstance.Zone.VORTEX)
+	if not has_go_card:
 		var go_def := CardDefinition.new()
 		go_def.card_id = &"GAME_OVER"
 		go_def.card_type = CardDefinition.CardType.GAME_OVER_CARD
 		var go_inst := st2.create_card_instance(go_def, -1)
-		keep_go.append(go_inst.instance_id)
-	st2.river_rare_deck = keep_go
+		CardZones.move_card(st2, go_inst.instance_id, CardInstance.Zone.ETERNAL_POOL, ZoneMoveArgs.for_rare_deck())
 	bv2.refresh_all()
 	await tree.process_frame
 
@@ -549,11 +556,11 @@ func test_qa_94_98_4_main_e2e_pass_and_play_craft_handover_and_victory_defeat_ba
 	var play_riv_cid: int = p0_2.hand[0]
 	bv2.state_machine.on_hand_card_clicked(play_riv_cid)
 	bv2.state_machine.on_slot_clicked(-1, 4, true)
-	await tree.process_frame
 
 	assert_true(main.engine.is_awaiting_presentation(), "河流满溢清空动画期间引擎必须阻塞")
 	assert_false(main.game_over_dialog.visible, "【关键 AC】河流清空动效播完前，失败 GameOverDialog 严禁抢弹！")
 
+	await tree.process_frame
 	await tree.create_timer(0.55).timeout
 	await tree.process_frame
 	assert_false(main.engine.is_awaiting_presentation(), "河流清空动效播完后必须释放阻塞")

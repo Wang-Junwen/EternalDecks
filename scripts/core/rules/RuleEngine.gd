@@ -34,7 +34,11 @@ static func validate_command(state: GameState, cmd: GameCommand) -> ValidationRe
 	if state != null and state.phase == GameState.Phase.AWAITING_PRESENTATION:
 		return ValidationResult.failure(&"ERR_AWAITING_PRESENTATION", "动画结算中，请稍候")
 
-	# 挂起态强约束：木乃伊抽牌与幽灵讨论期间只受理对应的专职命令
+	# 挂起态强约束：所有 AWAITING_* 挂起态只受理对应的专职命令
+	if state != null and state.phase == GameState.Phase.AWAITING_REVIVAL_CHOICE and not (cmd is ChooseRevivalEternalCommand):
+		return ValidationResult.failure(&"ERR_AWAITING_REVIVAL_CHOICE", "复苏神明选择中，请先选择要复苏的永恒者")
+	if state != null and state.phase == GameState.Phase.AWAITING_CAMP_REWARD_TARGET and not (cmd is PlayCampRewardCommand):
+		return ValidationResult.failure(&"ERR_AWAITING_CAMP_REWARD_TARGET", "营地奖励卡待放置中，请先选择目标行")
 	if state != null and state.phase == GameState.Phase.AWAITING_MUMMY_DRAW and not (cmd is MummyDrawStepCommand):
 		return ValidationResult.failure(&"ERR_AWAITING_MUMMY_DRAW", "木乃伊亡魂引渡抽牌中，请完成剩余抽牌操作")
 	if state != null and state.phase == GameState.Phase.AWAITING_GHOST_DISCUSSION and not (cmd is EndGhostDiscussionCommand):

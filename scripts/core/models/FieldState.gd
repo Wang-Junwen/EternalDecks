@@ -361,7 +361,11 @@ func deserialize(data: Dictionary) -> void:
 	if data.has("lake_states"):
 		lake_states.clear()
 		for ls in data.get("lake_states", []):
-			lake_states.append(Dictionary(ls).duplicate())
+			var d: Dictionary = ls if ls is Dictionary else {}
+			lake_states.append({
+				"pending": bool(d.get("pending", true)),
+				"last_color": int(d.get("last_color", -1))
+			})
 	else:
 		lake_states = [
 			{"pending": true, "last_color": -1},

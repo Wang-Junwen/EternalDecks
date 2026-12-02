@@ -360,9 +360,9 @@ func _test_03_eternal_database_and_engine_api_equivalence() -> void:
 		var et_state: EternalState = st.eternals[et_id]
 		var et_def := EternalDatabase.get_eternal_def(et_id)
 		assert_equal(et_state.eternal_name, et_def.display_name, "对局永恒者名称与 .tres 一致")
-		assert_equal(et_state.pool_cards.size(), 8, "对局永恒者初始牌池应有 8 张卡: %s" % et_id)
+		assert_equal(et_state.exclusive_deck.size(), 8, "对局永恒者初始牌池应有 8 张卡: %s" % et_id)
 		for idx in range(8):
-			var inst: CardInstance = st.get_card_instance(et_state.pool_cards[idx])
+			var inst: CardInstance = st.get_card_instance(et_state.exclusive_deck[idx])
 			var expected_cd: CardDefinition = et_def.deck_cards[idx]
 			assert_equal(int(inst.definition.card_type), int(expected_cd.card_type), "%s 实例卡 %d 类型与 .tres 一致" % [et_id, idx])
 			assert_equal(inst.definition.number_value, expected_cd.number_value, "%s 实例卡 %d 数值与 .tres 一致" % [et_id, idx])
@@ -768,9 +768,22 @@ func _test_11_ui_stages_6_tres_blackbox_click_flow_and_geometry() -> void:
 			stage_tres_list.append(sd)
 
 	# A) StageSelectScreen 卡片构建、顺序、星级与黑盒点击弹出 Briefing 流
+	# 在隔离临时路径重置 SaveService 默认战役进度（不污染正式玩家存档），以独立校验 .tres 的 unlocked_by_default
+	var tree := Engine.get_main_loop() as SceneTree
+	var save_svc: Node = tree.root.get_node_or_null("SaveService") if (tree != null and tree.root != null) else null
+	var prev_save_path: String = ""
+	var isolated_save_path := "user://qa_105_isolated_campaign.json"
+	if FileAccess.file_exists(isolated_save_path):
+		DirAccess.remove_absolute(isolated_save_path)
+	if save_svc != null and save_svc.has_method("get_save_path") and save_svc.has_method("set_save_path_for_test"):
+		prev_save_path = String(save_svc.call("get_save_path"))
+		save_svc.call("set_save_path_for_test", isolated_save_path)
+		if save_svc.has_method("reset_campaign"):
+			save_svc.call("reset_campaign", isolated_save_path)
+
 	var stage_select: StageSelectScreen = PREFAB_STAGE_SELECT.instantiate()
 	await _mount_1080p(stage_select, true)
-	# 在内存中重置为默认战役进度（不覆盖磁盘存档），以独立校验 .tres 的 unlocked_by_default
+	# 兼容无 SaveService 时回退的本地 router 进度重置
 	if stage_select.router != null:
 		stage_select.router.campaign_progress = CampaignProgress.create_default()
 		stage_select.router.save_data = {
@@ -814,6 +827,10 @@ func _test_11_ui_stages_6_tres_blackbox_click_flow_and_geometry() -> void:
 		assert_true(geo_popup.passed, "弹出态 StageBriefingDialog 必须通过 1920x1080 UIGeometryAuditor (问题: %s)" % str(geo_popup.issues))
 
 	await _unmount_and_free(stage_select)
+	if save_svc != null and prev_save_path != "" and save_svc.has_method("set_save_path_for_test"):
+		save_svc.call("set_save_path_for_test", prev_save_path)
+	if FileAccess.file_exists(isolated_save_path):
+		DirAccess.remove_absolute(isolated_save_path)
 
 	# B) StageBriefingDialog 全 6 关逐关文本对齐 .tres 与 1080p 审计
 	var briefing: StageBriefingDialog = PREFAB_STAGE_BRIEFING.instantiate()
