@@ -2,6 +2,8 @@
 class_name InputStateMachine
 extends RefCounted
 
+const LocalizationKeys := preload("res://scripts/presentation/LocalizationKeys.gd")
+
 enum State { IDLE, PLAY_MODE, CRAFT_MODE, GIVE_MODE, ABILITY_TARGET_MODE }
 
 signal state_changed(new_state: State, context: StateChangeContext)
@@ -121,10 +123,10 @@ func cancel_action() -> void:
 	var st := _get_valid_state()
 	if st != null:
 		if st.phase == GameState.Phase.AWAITING_MUMMY_DRAW:
-			feedback_updated.emit("【木乃伊抽牌锁定】亡魂引渡已开启，请完成剩余 %d 次抽牌，不可撤销！" % st.pending_mummy_draws_left, true)
+			feedback_updated.emit(tr(LocalizationKeys.UI_SM_LOCKED_MUMMY_CANCEL_FMT) % st.pending_mummy_draws_left, true)
 			return
 		if st.phase == GameState.Phase.AWAITING_GHOST_DISCUSSION:
-			feedback_updated.emit("【幽灵讨论锁定】全员手牌已揭示，请点击弹窗底部【讨论完毕，归还手牌并结束回合】按钮，不可撤销！", true)
+			feedback_updated.emit(tr(LocalizationKeys.UI_SM_LOCKED_GHOST_CANCEL), true)
 			return
 	var preserved := _collect_hand_candidates(true)
 	selected_hand_cards = preserved
@@ -144,7 +146,7 @@ func on_slot_clicked(row: int, slot: int, is_river: bool) -> void:
 		if row >= 0 and row < FieldState.ROWS_COUNT:
 			var camp_res := execute_command_and_emit(PlayCampRewardCommand.new(st.pending_camp_reward_seat, row))
 			if camp_res.is_valid: cancel_to_idle()
-			else: feedback_updated.emit("放置营地奖励卡失败: " + format_validation_error(camp_res), true)
+			else: feedback_updated.emit(tr(LocalizationKeys.UI_SM_CAMP_REWARD_FAILED_FMT) % format_validation_error(camp_res), true)
 			return
 	if _state_obj != null:
 		_state_obj.handle_slot_clicked(self, row, slot, is_river)
@@ -175,14 +177,14 @@ func submit_mummy_draw_seat(target_seat_id: int) -> void:
 		return
 	var target_player: PlayerState = st.get_player(target_seat_id)
 	if target_player == null or target_player.draw_pile.is_empty():
-		feedback_updated.emit("【木乃伊抽牌】该席位牌库已空，请选择其他有余牌的玩家/魔像牌库！", true)
+		feedback_updated.emit(tr(LocalizationKeys.UI_SM_MUMMY_EMPTY_DECK), true)
 		return
 	var res := execute_command_and_emit(MummyDrawStepCommand.new(st.pending_mummy_seat, target_seat_id))
 	if res.is_valid:
 		if _get_valid_state() != null and _get_valid_state().phase == GameState.Phase.NORMAL:
 			cancel_to_idle()
 	else:
-		feedback_updated.emit("木乃伊抽牌失败: %s" % res.error_message, true)
+		feedback_updated.emit(tr(LocalizationKeys.UI_SM_MUMMY_DRAW_FAILED_FMT) % res.error_message, true)
 
 ## 多人模式幽灵结束公开讨论提交入口
 func confirm_end_ghost_discussion() -> void:
@@ -193,11 +195,11 @@ func confirm_end_ghost_discussion() -> void:
 	if res.is_valid:
 		cancel_to_idle()
 	else:
-		feedback_updated.emit("结束幽灵讨论失败: %s" % res.error_message, true)
+		feedback_updated.emit(tr(LocalizationKeys.UI_SM_GHOST_END_FAILED_FMT) % res.error_message, true)
 
 ## 切换至制作宝石模式（保留已选手牌候选防冲刷）
 func start_craft_mode(recipe: StringName = &"") -> void:
-	if _guard_mode_switch("制作宝石模式") == null:
+	if _guard_mode_switch(tr(LocalizationKeys.UI_SM_MODE_CRAFT_NAME)) == null:
 		return
 	transition_to(CraftState.new(), {"recipe": recipe, "candidates": _collect_hand_candidates(true)})
 
@@ -215,11 +217,11 @@ func confirm_craft_jewel() -> void:
 
 ## 切换至传递卡牌模式
 func start_give_mode() -> void:
-	var st := _guard_mode_switch("传牌模式")
+	var st := _guard_mode_switch(tr(LocalizationKeys.UI_SM_MODE_GIVE_NAME))
 	if st == null:
 		return
 	if not st.resources.can_spend_heart(1):
-		feedback_updated.emit("心心不足！传牌需要消耗 1 颗可用心心。", true)
+		feedback_updated.emit(tr(LocalizationKeys.UI_SM_GIVE_NO_HEARTS), true)
 		return
 	transition_to(GiveState.new(), {"candidates": _collect_hand_candidates(false)})
 
@@ -235,13 +237,13 @@ func request_appease_curse(curse_or_et_id: StringName) -> void:
 	if st == null:
 		return
 	if st.resources.jewel_count <= 0:
-		feedback_updated.emit("当前没有可用宝石进行供奉！", true)
+		feedback_updated.emit(tr(LocalizationKeys.UI_SM_APPEASE_NO_JEWEL), true)
 		return
 	if engine.appease_curse(curse_or_et_id):
-		feedback_updated.emit("已供奉 1 宝石，成功净化安抚目标永恒者！", false)
+		feedback_updated.emit(tr(LocalizationKeys.UI_SM_APPEASE_SUCCESS), false)
 		cancel_to_idle()
 	else:
-		feedback_updated.emit("目标诅咒未处于激活状态或供奉失败。", true)
+		feedback_updated.emit(tr(LocalizationKeys.UI_SM_APPEASE_FAILED), true)
 
 # --- 门面出口与状态共享工具方法 ---
 
@@ -285,13 +287,22 @@ func emit_empty_highlights() -> void:
 	highlight_slots_requested.emit(empty)
 
 static func get_ability_short_name(ability_id: StringName) -> String:
-	const SHORT_NAMES := {
-		&"ABILITY_PHOENIX": "凤凰", &"ABILITY_MERMAID": "美人鱼", &"ABILITY_KING": "国王",
-		&"ABILITY_FAIRY": "妖精", &"ABILITY_GHOST": "幽灵", &"ABILITY_SKELETON": "骷髅",
-		&"ABILITY_MUMMY": "木乃伊", &"ABILITY_WITCH": "女巫", &"ABILITY_KRAKEN": "克拉肯",
-		&"ABILITY_MEDUSA": "美杜莎", &"ABILITY_MINOTAUR": "米诺陶"
+	const SHORT_NAME_KEYS := {
+		&"ABILITY_PHOENIX": LocalizationKeys.UI_ABILITY_SHORT_PHOENIX,
+		&"ABILITY_MERMAID": LocalizationKeys.UI_ABILITY_SHORT_MERMAID,
+		&"ABILITY_KING": LocalizationKeys.UI_ABILITY_SHORT_KING,
+		&"ABILITY_FAIRY": LocalizationKeys.UI_ABILITY_SHORT_FAIRY,
+		&"ABILITY_GHOST": LocalizationKeys.UI_ABILITY_SHORT_GHOST,
+		&"ABILITY_SKELETON": LocalizationKeys.UI_ABILITY_SHORT_SKELETON,
+		&"ABILITY_MUMMY": LocalizationKeys.UI_ABILITY_SHORT_MUMMY,
+		&"ABILITY_WITCH": LocalizationKeys.UI_ABILITY_SHORT_WITCH,
+		&"ABILITY_KRAKEN": LocalizationKeys.UI_ABILITY_SHORT_KRAKEN,
+		&"ABILITY_MEDUSA": LocalizationKeys.UI_ABILITY_SHORT_MEDUSA,
+		&"ABILITY_MINOTAUR": LocalizationKeys.UI_ABILITY_SHORT_MINOTAUR,
 	}
-	return SHORT_NAMES.get(ability_id, String(ability_id))
+	if SHORT_NAME_KEYS.has(ability_id):
+		return TranslationServer.translate(SHORT_NAME_KEYS[ability_id])
+	return String(ability_id)
 
 static func get_recipe_required_card_count(recipe_id: StringName) -> int:
 	match recipe_id:
@@ -313,7 +324,7 @@ func _resolve_target_card(card_id: int) -> int:
 		return -1
 	var target_card_id := card_id if card_id != -1 else selected_hand_card_id
 	if target_card_id == -1:
-		feedback_updated.emit("请先选中手牌中的专属能力卡！", true)
+		feedback_updated.emit(tr(LocalizationKeys.UI_SM_SELECT_ABILITY_FIRST), true)
 	return target_card_id
 
 func _guard_mode_switch(mode_name: String) -> GameState:
@@ -323,7 +334,7 @@ func _guard_mode_switch(mode_name: String) -> GameState:
 	if st == null or st.is_game_over:
 		return null
 	if st.phase == GameState.Phase.AWAITING_MUMMY_DRAW or st.phase == GameState.Phase.AWAITING_GHOST_DISCUSSION:
-		feedback_updated.emit("当前能力卡结算尚未完成，无法切换至%s！" % mode_name, true)
+		feedback_updated.emit(tr(LocalizationKeys.UI_SM_MODE_SWITCH_BLOCK_FMT) % mode_name, true)
 		return null
 	return st
 
@@ -334,13 +345,13 @@ func _guard_interaction_phase(warn_on_block: bool) -> GameState:
 	if st == null:
 		return null
 	if st.is_game_over:
-		if warn_on_block: feedback_updated.emit("对局已结束，无法进行操作。", true)
+		if warn_on_block: feedback_updated.emit(tr(LocalizationKeys.UI_SM_GAME_OVER_BLOCK), true)
 		return null
 	if st.phase == GameState.Phase.AWAITING_MUMMY_DRAW:
-		if warn_on_block: feedback_updated.emit("【木乃伊抽牌中】请先点击任意有余牌的玩家/魔像牌库完成剩余 %d 次抽牌！" % st.pending_mummy_draws_left, true)
+		if warn_on_block: feedback_updated.emit(tr(LocalizationKeys.UI_SM_LOCKED_MUMMY_GUARD_FMT) % st.pending_mummy_draws_left, true)
 		return null
 	if st.phase == GameState.Phase.AWAITING_GHOST_DISCUSSION:
-		if warn_on_block: feedback_updated.emit("【幽灵讨论中】请先在公开讨论弹窗中点击【讨论完毕，归还手牌并结束回合】！", true)
+		if warn_on_block: feedback_updated.emit(tr(LocalizationKeys.UI_SM_LOCKED_GHOST_GUARD), true)
 		return null
 	return st
 

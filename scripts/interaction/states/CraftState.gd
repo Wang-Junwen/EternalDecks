@@ -2,15 +2,17 @@
 class_name CraftState
 extends InputStateBase
 
-const RECIPE_NAMES: Dictionary = {
-	RuleEngine.RECIPE_1: "任意 2 张",
-	RuleEngine.RECIPE_2: "任意 3 张",
-	RuleEngine.RECIPE_3: "同色 3 张",
-	RuleEngine.RECIPE_4: "异色 3 张",
-	RuleEngine.RECIPE_5: "1 或 9 (1张)",
-	RuleEngine.RECIPE_6: "同数 2 张",
-	RuleEngine.RECIPE_7: "同数 3 张",
-	RuleEngine.RECIPE_8: "1・5・9 ★"
+const LocalizationKeys := preload("res://scripts/presentation/LocalizationKeys.gd")
+
+const RECIPE_KEYS: Dictionary = {
+	RuleEngine.RECIPE_1: LocalizationKeys.UI_RECIPE_1_SHORT,
+	RuleEngine.RECIPE_2: LocalizationKeys.UI_RECIPE_2_SHORT,
+	RuleEngine.RECIPE_3: LocalizationKeys.UI_RECIPE_3_SHORT,
+	RuleEngine.RECIPE_4: LocalizationKeys.UI_RECIPE_4_SHORT,
+	RuleEngine.RECIPE_5: LocalizationKeys.UI_RECIPE_5_SHORT,
+	RuleEngine.RECIPE_6: LocalizationKeys.UI_RECIPE_6_SHORT,
+	RuleEngine.RECIPE_7: LocalizationKeys.UI_RECIPE_7_SHORT,
+	RuleEngine.RECIPE_8: LocalizationKeys.UI_RECIPE_8_SHORT,
 }
 
 var ctx: CraftContext = CraftContext.new()
@@ -69,7 +71,7 @@ func enter(sm: InputStateMachine, enter_ctx: Variant = null) -> void:
 ## 处理制宝模式下的手牌点击（Stage 2 供奉锁期间阻断输入）
 func handle_hand_card_clicked(sm: InputStateMachine, instance_id: int) -> void:
 	if ctx.is_consecration_locked or ctx.craft_stage == 2:
-		sm.feedback_updated.emit("【供奉锁定】请在神殿中点击选择一位未净化的永恒者进行供奉！", true)
+		sm.feedback_updated.emit(tr(LocalizationKeys.UI_SM_CRAFT_LOCKED_HAND_CLICK), true)
 		return
 
 	if ctx.selected_craft_cards.has(instance_id):
@@ -125,12 +127,12 @@ func confirm(sm: InputStateMachine) -> void:
 	var needed := InputStateMachine.get_recipe_required_card_count(ctx.selected_craft_recipe)
 	if ctx.selected_craft_cards.size() < needed:
 		sm.feedback_updated.emit(
-			"素材不足: 当前配方需要选定 %d 张素材手牌（当前仅选 %d 张）。" % [needed, ctx.selected_craft_cards.size()],
+			tr(LocalizationKeys.UI_SM_CRAFT_INSUFFICIENT_CARDS_FMT) % [needed, ctx.selected_craft_cards.size()],
 			true
 		)
 		return
 	if not st.has_unpurified_eternal():
-		sm.feedback_updated.emit("合成失败: 神殿中没有需要供奉解除诅咒的永恒者！", true)
+		sm.feedback_updated.emit(tr(LocalizationKeys.UI_SM_CRAFT_NO_ETERNAL), true)
 		return
 
 	var has_target := (ctx.selected_craft_shrine_slot >= 0 or ctx.selected_craft_eternal_id != &"")
@@ -150,7 +152,7 @@ func confirm(sm: InputStateMachine) -> void:
 				available_eternals.append(et_id)
 		sm.craft_stage2_consecration_requested.emit(ctx.selected_craft_recipe, available_eternals)
 		_emit_craft_state_changed(sm, available_eternals)
-		sm.feedback_updated.emit("【供奉宝石】请先在顶部神殿中点击选择要解除诅咒的永恒者！", false)
+		sm.feedback_updated.emit(tr(LocalizationKeys.UI_SM_CRAFT_STAGE2_PROMPT), false)
 		return
 
 	var target_param: Variant = 0
@@ -169,12 +171,12 @@ func confirm(sm: InputStateMachine) -> void:
 	if res.is_valid:
 		sm.cancel_to_idle()
 	else:
-		sm.feedback_updated.emit("合成失败: %s" % res.error_message, true)
+		sm.feedback_updated.emit(tr(LocalizationKeys.UI_SM_CRAFT_FAILED_FMT) % res.error_message, true)
 
 ## 撤销制宝：Stage 2 供奉锁期间拒绝回退，Stage 1 允许门面保留选中素材回到 IdleState
 func cancel(sm: InputStateMachine) -> bool:
 	if ctx.is_consecration_locked or ctx.craft_stage == 2:
-		sm.feedback_updated.emit("【供奉锁定】宝石已诞生，必须选择神明供奉，不可撤销！", true)
+		sm.feedback_updated.emit(tr(LocalizationKeys.UI_SM_CRAFT_LOCKED_CANCEL), true)
 		return false
 	return true
 
@@ -197,22 +199,22 @@ func _update_feedback(sm: InputStateMachine) -> void:
 		return
 	var needed := InputStateMachine.get_recipe_required_card_count(ctx.selected_craft_recipe)
 	var current := ctx.selected_craft_cards.size()
-	var r_name: String = RECIPE_NAMES.get(ctx.selected_craft_recipe, String(ctx.selected_craft_recipe))
+	var r_name: String = tr(RECIPE_KEYS[ctx.selected_craft_recipe]) if RECIPE_KEYS.has(ctx.selected_craft_recipe) else String(ctx.selected_craft_recipe)
 
-	var target_hint := ""
+	var target_hint: String = ""
 	if ctx.selected_craft_shrine_slot < 0 and ctx.selected_craft_eternal_id == &"":
-		target_hint = "【待指定解咒目标：请点击顶部神殿中未解咒的神明】"
+		target_hint = tr(LocalizationKeys.UI_SM_CRAFT_NEED_TARGET)
 	else:
-		var target_label := String(ctx.selected_craft_eternal_id) if ctx.selected_craft_eternal_id != &"" else ("神座 %d" % ctx.selected_craft_shrine_slot)
-		target_hint = "【已指定解咒目标: %s】" % target_label
+		var target_label: String = String(ctx.selected_craft_eternal_id) if ctx.selected_craft_eternal_id != &"" else (tr(LocalizationKeys.UI_SM_SHRINE_SLOT_FMT) % ctx.selected_craft_shrine_slot)
+		target_hint = tr(LocalizationKeys.UI_SM_CRAFT_TARGET_SELECTED_FMT) % target_label
 
 	if ctx.craft_stage == 2 or ctx.is_consecration_locked:
-		sm.feedback_updated.emit("【Stage 2 神殿供奉锁定】宝石已诞生！请在神殿中点击选择一位未净化的永恒者供奉解咒！", false)
+		sm.feedback_updated.emit(tr(LocalizationKeys.UI_SM_CRAFT_STAGE2_FEEDBACK), false)
 	elif current < needed:
-		var extra_hint := "（合成可同时获得 1 宝石与 ★黄金星 4）" if ctx.selected_craft_recipe == RuleEngine.RECIPE_8 else ""
-		sm.feedback_updated.emit("【%s】需选定 %d 张素材手牌打入河流%s（已选 %d/%d）。%s" % [r_name, needed, extra_hint, current, needed, target_hint], false)
+		var extra_hint: String = tr(LocalizationKeys.UI_SM_CRAFT_STAR_EXTRA_HINT) if ctx.selected_craft_recipe == RuleEngine.RECIPE_8 else ""
+		sm.feedback_updated.emit(tr(LocalizationKeys.UI_SM_CRAFT_STAGE1_NEED_CARDS_FMT) % [r_name, needed, extra_hint, current, needed, target_hint], false)
 	else:
-		sm.feedback_updated.emit("【%s】素材已就绪（%d/%d）。%s 点击下方【确认合成】打入河流并制宝。" % [r_name, current, needed, target_hint], false)
+		sm.feedback_updated.emit(tr(LocalizationKeys.UI_SM_CRAFT_STAGE1_READY_FMT) % [r_name, current, needed, target_hint], false)
 
 ## 根据候选手牌特征自动匹配可用配方
 func _detect_matching_recipe(st: GameState, cards: Array[int]) -> StringName:

@@ -2,6 +2,8 @@
 class_name AbilityTargetState
 extends InputStateBase
 
+const LocalizationKeys := preload("res://scripts/presentation/LocalizationKeys.gd")
+
 const MULTI_STEP_ABILITIES: Array[StringName] = [
 	&"ABILITY_WITCH",
 	&"ABILITY_KRAKEN",
@@ -23,23 +25,23 @@ static func validate_can_enter(st: GameState, ability_id: StringName) -> String:
 	match ability_id:
 		&"ABILITY_WITCH":
 			if st.resources.jewel_count <= 0:
-				return "女巫能力卡不可用：宝石工坊储备宝石不足！"
+				return TranslationServer.translate(LocalizationKeys.UI_SM_ABILITY_WITCH_NO_JEWEL)
 			if not st.has_unpurified_eternal():
-				return "女巫能力卡不可用：神殿中没有需要解咒的永恒者！"
+				return TranslationServer.translate(LocalizationKeys.UI_SM_ABILITY_WITCH_NO_ETERNAL)
 			for r in [RuleEngine.RECIPE_1, RuleEngine.RECIPE_2, RuleEngine.RECIPE_3, RuleEngine.RECIPE_4, RuleEngine.RECIPE_5, RuleEngine.RECIPE_6, RuleEngine.RECIPE_7]:
 				if not st.is_recipe_used(r):
 					return ""
-			return "女巫能力卡不可用：配方 1~7 已全部消耗（女巫不能使用配方 8）！"
+			return TranslationServer.translate(LocalizationKeys.UI_SM_ABILITY_WITCH_NO_RECIPES)
 		&"ABILITY_KRAKEN":
 			if st.river_cards.is_empty():
-				return "克拉肯能力卡不可用：生命之河当前没有卡牌！"
+				return TranslationServer.translate(LocalizationKeys.UI_SM_ABILITY_KRAKEN_EMPTY_RIVER)
 			return ""
 		&"ABILITY_MEDUSA":
 			for cid in st.vortex_cards:
 				var vc := st.get_card(cid)
 				if vc and vc.is_rare_wild():
 					return ""
-			return "美杜莎能力卡不可用：弃牌区（漩涡）中没有稀有神鹿 R 牌！"
+			return TranslationServer.translate(LocalizationKeys.UI_SM_ABILITY_MEDUSA_NO_RARE)
 		_:
 			return ""
 
@@ -60,19 +62,19 @@ func enter(sm: InputStateMachine, enter_ctx: Variant = null) -> void:
 		&"ABILITY_WITCH":
 			sm.emit_empty_highlights()
 			sm.emit_state_changed(StateChangeContext.for_ability(&"ABILITY_WITCH", &"SELECT_RECIPE"))
-			sm.feedback_updated.emit("【女巫炼金秘药】请先在左侧宝石工坊点击选择 1 个未用配方（配方 1~7）！", false)
+			sm.feedback_updated.emit(tr(LocalizationKeys.UI_SM_ABILITY_WITCH_ENTER), false)
 		&"ABILITY_KRAKEN":
 			if st == null:
 				return
 			var max_take := mini(2, st.river_cards.size())
 			_emit_kraken_river_highlights(sm, st)
 			sm.emit_state_changed(StateChangeContext.for_ability(&"ABILITY_KRAKEN", &"", &"", 1, max_take))
-			sm.feedback_updated.emit("【克拉肯深渊捞取】请点击生命之河中的卡牌进行选择（需选 %d 张，已选 0/%d）" % [max_take, max_take], false)
+			sm.feedback_updated.emit(tr(LocalizationKeys.UI_SM_ABILITY_KRAKEN_ENTER_FMT) % [max_take, max_take], false)
 		&"ABILITY_MEDUSA":
 			sm.emit_empty_highlights()
 			sm.emit_state_changed(StateChangeContext.for_ability(&"ABILITY_MEDUSA"))
 			sm.ability_vortex_inspect_requested.emit(&"ABILITY_MEDUSA", ctx.pending_ability_card_id)
-			sm.feedback_updated.emit("【美杜莎石化之眸】请在弃牌区视窗中点选 1 张要放回河流的稀有 R 牌！", false)
+			sm.feedback_updated.emit(tr(LocalizationKeys.UI_SM_ABILITY_MEDUSA_ENTER), false)
 
 ## 处理槽位点击：仅克拉肯模式响应生命之河点选
 func handle_slot_clicked(sm: InputStateMachine, _row: int, slot: int, is_river: bool) -> void:
@@ -87,21 +89,21 @@ func select_witch_recipe(sm: InputStateMachine, recipe_id: StringName) -> void:
 		return
 	var st := sm.engine.get_state()
 	if recipe_id == RuleEngine.RECIPE_8:
-		sm.feedback_updated.emit("女巫能力不可使用配方 8（奇迹星配方）！请选择配方 1~7。", true)
+		sm.feedback_updated.emit(tr(LocalizationKeys.UI_SM_ABILITY_WITCH_RECIPE8_BAN), true)
 		return
 	if st.is_recipe_used(recipe_id):
-		sm.feedback_updated.emit("该配方本局已消耗，请选择其他可用配方（1~7）！", true)
+		sm.feedback_updated.emit(tr(LocalizationKeys.UI_SM_ABILITY_WITCH_RECIPE_USED), true)
 		return
 	ctx.pending_ability_recipe = recipe_id
 	sm.emit_state_changed(StateChangeContext.for_ability(&"ABILITY_WITCH", &"SELECT_ETERNAL", recipe_id, 2))
-	sm.feedback_updated.emit("【女巫炼金】已选定配方！请点击顶部神殿选择 1 位被诅咒的永恒者完成免费解咒！", false)
+	sm.feedback_updated.emit(tr(LocalizationKeys.UI_SM_ABILITY_WITCH_SELECT_ETERNAL), false)
 
 ## 女巫第二步：选择神殿中未解咒永恒者并提交打入漩涡命令（失败时停留在当前态供重选）
 func select_witch_target_eternal(sm: InputStateMachine, slot_index: int, eternal_id: StringName) -> void:
 	if ctx.pending_ability_id != &"ABILITY_WITCH":
 		return
 	if ctx.pending_ability_recipe == &"":
-		sm.feedback_updated.emit("请先在左侧宝石工坊选择 1 个配方（1~7），再选择要供奉的永恒者！", true)
+		sm.feedback_updated.emit(tr(LocalizationKeys.UI_SM_ABILITY_WITCH_NEED_RECIPE), true)
 		return
 	if sm.engine == null or sm.engine.get_state() == null:
 		return
@@ -114,7 +116,7 @@ func select_witch_target_eternal(sm: InputStateMachine, slot_index: int, eternal
 	if res.is_valid:
 		sm.cancel_to_idle()
 	else:
-		sm.feedback_updated.emit("女巫炼金解咒失败: " + res.error_message, true)
+		sm.feedback_updated.emit(tr(LocalizationKeys.UI_SM_ABILITY_WITCH_FAILED_FMT) % res.error_message, true)
 
 ## 美杜莎：在弃牌区视窗点选稀有 R 牌并提交命令（无论成功或失败均复位回 IdleState）
 func select_medusa_vortex_card(sm: InputStateMachine, vortex_card_id: int) -> void:
@@ -127,7 +129,7 @@ func select_medusa_vortex_card(sm: InputStateMachine, vortex_card_id: int) -> vo
 	cmd.ability_target_cards = [vortex_card_id]
 	var res := sm.execute_command_and_emit(cmd)
 	if not res.is_valid:
-		sm.feedback_updated.emit("美杜莎回收稀有牌失败: " + res.error_message, true)
+		sm.feedback_updated.emit(tr(LocalizationKeys.UI_SM_ABILITY_MEDUSA_FAILED_FMT) % res.error_message, true)
 	sm.cancel_to_idle()
 
 ## 克拉肯：逐张点选生命之河卡牌（至多 2 张），选满后提交命令并复位回 IdleState
@@ -147,13 +149,13 @@ func _handle_kraken_river_slot_click(sm: InputStateMachine, slot_idx: int) -> vo
 		cmd.ability_target_cards = ctx.pending_ability_targets.duplicate()
 		var res := sm.execute_command_and_emit(cmd)
 		if not res.is_valid:
-			sm.feedback_updated.emit("克拉肯捞取失败: " + res.error_message, true)
+			sm.feedback_updated.emit(tr(LocalizationKeys.UI_SM_ABILITY_KRAKEN_FAILED_FMT) % res.error_message, true)
 		sm.cancel_to_idle()
 	else:
 		_emit_kraken_river_highlights(sm, st)
 		sm.emit_state_changed(StateChangeContext.for_ability(&"ABILITY_KRAKEN", &"", &"", 1, max_take, ctx.pending_ability_targets))
 		sm.feedback_updated.emit(
-			"【克拉肯深渊捞取】已选 %d/%d 张，请继续点击生命之河中的下一张牌！" % [ctx.pending_ability_targets.size(), max_take],
+			tr(LocalizationKeys.UI_SM_ABILITY_KRAKEN_NEXT_FMT) % [ctx.pending_ability_targets.size(), max_take],
 			false
 		)
 

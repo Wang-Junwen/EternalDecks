@@ -4,6 +4,7 @@ extends BoardPresenterBase
 
 const PREFAB_TOKEN := preload("res://scenes/components/ResourceToken.tscn")
 const TooltipData := preload("res://scripts/core/models/TooltipData.gd")
+const LocalizationKeys := preload("res://scripts/presentation/LocalizationKeys.gd")
 
 const REF_RECIPE_BUTTONS := &"recipe_buttons"
 const REF_HEART_TRAY := &"heart_tray"
@@ -174,11 +175,11 @@ func refresh_resources(state: GameState) -> void:
 				tok.flip_to(is_avail, true)
 
 	if heart_count_label != null:
-		heart_count_label.text = "心心 %d/%d (已翻面 %d)" % [res.available_hearts, res.max_hearts, res.spent_hearts]
+		heart_count_label.text = tr(LocalizationKeys.UI_BOARD_HEART_COUNT_FMT) % [res.available_hearts, res.max_hearts, res.spent_hearts]
 
 	# 独立宝石计数 Label（若场景存在，赋值更新以保证单测兼容性）
 	if jewel_count_label != null:
-		jewel_count_label.text = "💎 宝石工坊: %d/%d (即造即献)" % [res.jewel_count, res.max_jewels]
+		jewel_count_label.text = tr(LocalizationKeys.UI_BOARD_JEWEL_COUNT_FMT) % [res.jewel_count, res.max_jewels]
 
 	refresh_workshop_recipes(state)
 
@@ -207,17 +208,17 @@ func refresh_workshop_recipes(state: GameState) -> void:
 
 		if is_used:
 			btn.disabled = true
-			btn.modulate = Color(0.4, 0.4, 0.4, 0.5)
+			btn.modulate = ThemeStyles.COLOR_BTN_USED_DIM
 		else:
 			btn.disabled = not has_unpurified
-			btn.modulate = Color.WHITE if has_unpurified else Color(0.7, 0.7, 0.7, 0.7)
+			btn.modulate = Color.WHITE if has_unpurified else ThemeStyles.COLOR_BTN_NO_TARGET_DIM
 
 func highlight_active_recipe(active_recipe_id: StringName, state: GameState) -> void:
 	for r_id in recipe_buttons:
 		var btn: Button = recipe_buttons[r_id]
 		if btn != null:
 			if r_id == active_recipe_id:
-				btn.modulate = Color(1.2, 1.2, 1.0, 1.0)
+				btn.modulate = ThemeStyles.COLOR_PULSE_ABILITY
 			elif state != null and not state.is_recipe_used(r_id):
 				btn.modulate = Color.WHITE
 

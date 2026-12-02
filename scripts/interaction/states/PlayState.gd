@@ -2,6 +2,8 @@
 class_name PlayState
 extends InputStateBase
 
+const LocalizationKeys := preload("res://scripts/presentation/LocalizationKeys.gd")
+
 ## 返回 State.PLAY_MODE 枚举值
 func get_state_id() -> InputStateMachine.State:
 	return InputStateMachine.State.PLAY_MODE
@@ -36,7 +38,7 @@ func handle_slot_clicked(sm: InputStateMachine, row: int, slot: int, is_river: b
 	if res.is_valid:
 		sm.cancel_to_idle()
 	else:
-		sm.feedback_updated.emit("出牌失败: " + InputStateMachine.format_validation_error(res), true)
+		sm.feedback_updated.emit(tr(LocalizationKeys.UI_SM_PLAY_FAILED_FMT) % InputStateMachine.format_validation_error(res), true)
 
 ## 将指定卡牌打入关卡板块区（STAGE_ZONE）
 static func execute_play_to_stage_zone(sm: InputStateMachine, target_card_id: int) -> void:
@@ -46,7 +48,7 @@ static func execute_play_to_stage_zone(sm: InputStateMachine, target_card_id: in
 	if res.is_valid:
 		sm.cancel_to_idle()
 	else:
-		sm.feedback_updated.emit("打入关卡区失败: " + InputStateMachine.format_validation_error(res), true)
+		sm.feedback_updated.emit(TranslationServer.translate(LocalizationKeys.UI_SM_STAGE_ZONE_FAILED_FMT) % InputStateMachine.format_validation_error(res), true)
 
 ## 将指定能力卡打入弃牌区（VORTEX），多步能力切入 AbilityTargetState，其余直接结算
 static func execute_play_to_vortex(sm: InputStateMachine, target_card_id: int) -> void:
@@ -70,7 +72,7 @@ static func execute_play_to_vortex(sm: InputStateMachine, target_card_id: int) -
 	if res.is_valid:
 		sm.cancel_to_idle()
 	else:
-		sm.feedback_updated.emit("打入弃牌区失败: " + InputStateMachine.format_validation_error(res), true)
+		sm.feedback_updated.emit(TranslationServer.translate(LocalizationKeys.UI_SM_VORTEX_FAILED_FMT) % InputStateMachine.format_validation_error(res), true)
 
 ## 计算当前选中主牌的合法目标槽位并更新高亮、状态变更与规则反馈
 func update_play_mode_highlights(sm: InputStateMachine) -> void:
@@ -108,13 +110,13 @@ func _collect_legal_slots(engine: GameEngine, st: GameState, card_id: int) -> Ar
 func _emit_play_feedback(sm: InputStateMachine, st: GameState, card: CardInstance, matching_slots: Array[SlotRef]) -> void:
 	var card_info := _format_card_info(card)
 	if matching_slots.is_empty():
-		var reason := "该卡牌当前无法打入任何场域槽位"
+		var reason: String = tr(LocalizationKeys.UI_SM_PLAY_NO_SLOTS_FALLBACK)
 		var active_curses := st.get_active_curses()
 		if active_curses.has(CurseFilter.CURSE_PHOENIX_EVEN) and card and card.get_effective_number() % 2 == 0:
-			reason = "Phoenix 灰烬禁制生效中：禁止放置偶数数值卡牌！"
+			reason = tr(LocalizationKeys.UI_SM_PLAY_CURSE_PHOENIX_EVEN)
 		elif active_curses.has(CurseFilter.CURSE_MEDUSA_GREEN) and card and card.has_color(CardDefinition.CardColor.GREEN):
-			reason = "Medusa 石化凝视生效中：禁止放置绿色卡牌！"
-		sm.feedback_updated.emit("%s %s (可打入河流弃置)" % [card_info, reason], true)
+			reason = tr(LocalizationKeys.UI_SM_PLAY_CURSE_MEDUSA_GREEN)
+		sm.feedback_updated.emit(tr(LocalizationKeys.UI_SM_PLAY_NO_SLOTS_FMT) % [card_info, reason], true)
 		return
 
 	var has_stage_zone := false
@@ -130,13 +132,13 @@ func _emit_play_feedback(sm: InputStateMachine, st: GameState, card: CardInstanc
 		var et_short := InputStateMachine.get_ability_short_name(ab_id)
 		var collected_cnt: int = st.stage_a_abilities_played.size()
 		sm.feedback_updated.emit(
-			"已选中 A 组能力卡【%s】，点击或拖拽至右侧金色【★ 能力牌收集】槽位（当前进度 %d/3，集齐 3 张获星 6）！" % [et_short, collected_cnt],
+			tr(LocalizationKeys.UI_SM_PLAY_STAGE_ZONE_HINT_FMT) % [et_short, collected_cnt],
 			false
 		)
 	elif has_vortex:
 		_emit_vortex_ability_feedback(sm, st, ab_id, card_info)
 	else:
-		sm.feedback_updated.emit("已选中手牌 %s，青色光晕槽位为合法放置位置，点击即可出牌。" % card_info, false)
+		sm.feedback_updated.emit(tr(LocalizationKeys.UI_SM_PLAY_NORMAL_HINT_FMT) % card_info, false)
 
 ## 生成打入弃牌区（VORTEX）能力卡的专属规则提示
 func _emit_vortex_ability_feedback(sm: InputStateMachine, st: GameState, ab_id: StringName, card_info: String) -> void:
@@ -144,32 +146,32 @@ func _emit_vortex_ability_feedback(sm: InputStateMachine, st: GameState, ab_id: 
 		&"ABILITY_SKELETON":
 			if st.resources.spent_hearts > 0:
 				sm.feedback_updated.emit(
-					"已选中能力卡【亡者复苏之骨】，点击右侧紫色弃牌区可立即恢复 1 颗已消耗的心心（当前可用 %d/%d）。" % [st.resources.available_hearts, st.resources.max_hearts],
+					tr(LocalizationKeys.UI_SM_PLAY_VORTEX_SKELETON_HINT_FMT) % [st.resources.available_hearts, st.resources.max_hearts],
 					false
 				)
 			else:
 				sm.feedback_updated.emit(
-					"【满心提示】当前心心已满（%d/%d），将【亡者复苏之骨】打入弃牌区将无法额外回复（仍可空放消耗回合，或打入河流占位）。" % [st.resources.available_hearts, st.resources.max_hearts],
+					tr(LocalizationKeys.UI_SM_PLAY_VORTEX_SKELETON_FULL_FMT) % [st.resources.available_hearts, st.resources.max_hearts],
 					true
 				)
 		&"ABILITY_GHOST":
 			if st.game_mode == GameState.GameMode.SOLO_GOLEMS:
-				sm.feedback_updated.emit("已选中能力卡【摄魂洞察】（单人模式）：打入弃牌区，所有魔像将从各自牌库免费抽取 1 张牌！", false)
+				sm.feedback_updated.emit(tr(LocalizationKeys.UI_SM_PLAY_VORTEX_GHOST_SOLO), false)
 			else:
-				sm.feedback_updated.emit("已选中能力卡【摄魂洞察】：打入弃牌区后将公开展示全员手牌，供大家自由讨论至本回合结束！", false)
+				sm.feedback_updated.emit(tr(LocalizationKeys.UI_SM_PLAY_VORTEX_GHOST_MULTI), false)
 		&"ABILITY_MUMMY":
 			var total_decks := 0
 			for p in st.players:
 				total_decks += p.draw_pile.size()
 			if total_decks > 0:
 				sm.feedback_updated.emit(
-					"已选中能力卡【法老亡魂引渡】，打入右侧紫色弃牌区后，可逐张选择从任意玩家牌库抽取共 %d 张牌（抽 1 看 1 再选下 1 张）。" % mini(3, total_decks),
+					tr(LocalizationKeys.UI_SM_PLAY_VORTEX_MUMMY_HINT_FMT) % mini(3, total_decks),
 					false
 				)
 			else:
-				sm.feedback_updated.emit("【注意】当前所有玩家牌库均已耗尽，打入弃牌区将无法抽到任何卡牌（可作为空过打出或打入河流）。", true)
+				sm.feedback_updated.emit(tr(LocalizationKeys.UI_SM_PLAY_VORTEX_MUMMY_EMPTY), true)
 		_:
-			sm.feedback_updated.emit("已选中能力卡 %s，点击右侧紫色【弃牌区 / 生效槽】即可触发能力！" % card_info, false)
+			sm.feedback_updated.emit(tr(LocalizationKeys.UI_SM_PLAY_VORTEX_GENERIC_FMT) % card_info, false)
 
 ## 格式化卡牌展示描述文本
 func _format_card_info(card: CardInstance) -> String:
@@ -179,4 +181,4 @@ func _format_card_info(card: CardInstance) -> String:
 		return "【%s】" % card.definition.description
 	var cname := ThemeStyles.get_suit_name_cn(card.definition.primary_color)
 	var csym := ThemeStyles.get_suit_symbol(card.definition.primary_color)
-	return "【%s%s 数值 %d】" % [cname, csym, card.get_effective_number()]
+	return tr(LocalizationKeys.UI_SM_PLAY_CARD_INFO_FMT) % [cname, csym, card.get_effective_number()]

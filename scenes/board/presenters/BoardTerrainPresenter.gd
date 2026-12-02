@@ -7,6 +7,7 @@ signal slot_clicked(row: int, slot: int, is_river: bool)
 const TerrainCardSlot = preload("res://scenes/components/TerrainCardSlot.gd")
 const CardSlot = preload("res://scenes/components/CardSlot.gd")
 const DEFAULT_PREFAB_CARD_SLOT := preload("res://scenes/components/CardSlot.tscn")
+const LocalizationKeys := preload("res://scripts/presentation/LocalizationKeys.gd")
 
 const REF_ROW_TERRAIN_TAGS := &"row_terrain_tags"
 const REF_RULE_EXPLANATION_LABEL := &"rule_explanation_label"
@@ -169,15 +170,15 @@ func _refresh_seal_bonuses(state: GameState) -> void:
 
 	if seal_0 != null:
 		if state.field.is_row_sealed(0):
-			seal_0.text = "⛺ 营地卡已派出\n(山脉已封印)"
+			seal_0.text = tr(LocalizationKeys.UI_BOARD_SEAL_ROW0_SEALED)
 		elif state.phase == GameState.Phase.AWAITING_CAMP_REWARD_TARGET:
-			seal_0.text = "⛺ 【营地卡就绪】\n请点选放置目标行！"
+			seal_0.text = tr(LocalizationKeys.UI_BOARD_SEAL_ROW0_READY)
 		else:
-			seal_0.text = "第4回石门: %d/4\n奖励: ⛺ 营地卡" % laps_0
+			seal_0.text = tr(LocalizationKeys.UI_BOARD_SEAL_ROW0_PROGRESS_FMT) % laps_0
 	if seal_1 != null:
-		seal_1.text = "第4回石门: %d/4\n奖励: 恢复心心" % laps_1
+		seal_1.text = tr(LocalizationKeys.UI_BOARD_SEAL_ROW1_PROGRESS_FMT) % laps_1
 	if seal_2 != null:
-		seal_2.text = "第4回石门: %d/4\n奖励: ★黄金星5" % laps_2
+		seal_2.text = tr(LocalizationKeys.UI_BOARD_SEAL_ROW2_PROGRESS_FMT) % laps_2
 
 func sync_camp_slot_highlights(state: GameState) -> void:
 	if state == null:
@@ -218,7 +219,7 @@ func on_terrain_changed(row_index: int, new_terrain: StringName, _old_terrain: S
 	var cfg: Dictionary = TerrainDatabase.get_display_config(new_terrain)
 	var title: String = cfg.get("title", String(new_terrain))
 	var desc: String = cfg.get("desc", "")
-	var msg := "✦【场地更迭】✦\n第 %d 行翻开全新进阶地形 %s！\n规则约束: %s" % [row_index + 1, title, desc]
+	var msg := tr(LocalizationKeys.UI_BOARD_TERRAIN_CHANGE_FMT) % [row_index + 1, title, desc]
 	if rule_explanation_label != null:
 		rule_explanation_label.text = msg
 	_emit_feedback(msg, false)
@@ -253,11 +254,11 @@ func update_terrain_tag_display(row: int, terrain_id: StringName, remaining_coun
 	if cfg.is_empty():
 		cfg = {
 			"title": "【%s】" % String(terrain_id),
-			"desc": "特殊场地",
+			"desc": tr(LocalizationKeys.UI_BOARD_TERRAIN_SPECIAL_DESC),
 			"detail": "",
-			"color": Color(0.8, 0.85, 0.95),
-			"bg_color": Color(0.12, 0.14, 0.18, 0.95),
-			"border_color": Color(0.4, 0.45, 0.55, 0.8)
+			"color": ThemeStyles.COLOR_LIGHT_TEXT,
+			"bg_color": ThemeStyles.COLOR_TERRAIN_FALLBACK_BG,
+			"border_color": ThemeStyles.COLOR_TERRAIN_FALLBACK_BDR
 		}
 
 	var title_str: String = cfg.get("title", "")
@@ -271,28 +272,29 @@ func update_terrain_tag_display(row: int, terrain_id: StringName, remaining_coun
 		show_badge = true
 		if badge == null:
 			badge = _create_deck_badge(tag_node)
-		badge.text = "%d张" % remaining_count
+		badge.text = tr(LocalizationKeys.UI_COMMON_CARDS_COUNT_FMT).replace(" ", "") % remaining_count
 		badge.visible = true
 	elif badge != null:
 		badge.visible = false
 
 	if is_sealed:
-		tag_node.text = "%s\n[已封印]\n第4回达成" % title_str
-		tag_node.modulate = Color(0.5, 0.5, 0.5, 0.8)
-		tag_node.tooltip_text = "【%s】第4回石门已封印闭锁，本局无法继续打入卡牌。" % title_str
+		tag_node.text = tr(LocalizationKeys.UI_BOARD_TERRAIN_SEALED_TAG_FMT) % title_str
+		tag_node.modulate = ThemeStyles.COLOR_TERRAIN_SEALED_MOD
+		tag_node.tooltip_text = tr(LocalizationKeys.UI_BOARD_TERRAIN_SEALED_TIP_FMT) % title_str
 	else:
 		tag_node.modulate = Color.WHITE
 		if show_badge:
 			tag_node.text = "%s\n%s" % [title_str, desc_str]
 		else:
 			tag_node.text = "%s\n%s\n%s" % [title_str, desc_str, detail_str]
-		tag_node.tooltip_text = "【%s】\n规则：%s\n详情：%s\n剩余地形牌堆：%d 张" % [title_str, desc_str, detail_str, remaining_count]
+		tag_node.tooltip_text = tr(LocalizationKeys.UI_BOARD_TERRAIN_OPEN_TIP_FMT) % [title_str, desc_str, detail_str, remaining_count]
 
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = cfg.get("bg_color", Color(0.12, 0.14, 0.18, 0.95))
-	sb.border_color = cfg.get("border_color", Color(0.4, 0.45, 0.55, 0.8))
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(6)
+	var sb := ThemeStyles.make_flat_style(
+		cfg.get("bg_color", ThemeStyles.COLOR_TERRAIN_FALLBACK_BG),
+		cfg.get("border_color", ThemeStyles.COLOR_TERRAIN_FALLBACK_BDR),
+		ThemeStyles.RADIUS_MD,
+		2
+	)
 	tag_node.add_theme_stylebox_override("normal", sb)
 	tag_node.add_theme_color_override("font_color", accent_color)
 
@@ -318,14 +320,10 @@ func _create_deck_badge(parent: Control) -> Label:
 	badge.custom_minimum_size = Vector2(34, 18)
 	badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	badge.add_theme_font_size_override("font_size", 10)
-	badge.add_theme_color_override("font_color", Color(1.0, 0.92, 0.65, 1.0))
+	badge.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_MICRO)
+	badge.add_theme_color_override("font_color", ThemeStyles.COLOR_TERRAIN_BADGE_TEXT)
 
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.18, 0.12, 0.05, 0.95)
-	sb.border_color = Color(0.95, 0.75, 0.25, 0.9)
-	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(4)
+	var sb := ThemeStyles.make_flat_style(ThemeStyles.COLOR_TERRAIN_BADGE_BG, ThemeStyles.COLOR_TERRAIN_BADGE_BDR, ThemeStyles.RADIUS_SM, 1)
 	badge.add_theme_stylebox_override("normal", sb)
 
 	badge.anchor_left = 1.0

@@ -553,3 +553,133 @@ UI_TOKEN_JEWEL_SPENT_TIP,"【💎 已消耗宝石槽位】
 This recipe's Jewel has been consecrated."
 UI_TOKEN_STAR_ACTIVE_TIP,【胜利星辉】已点亮！收集满 4 颗星即可达成永恒羁绊胜利！,[Victory Star] Lit! Collect 4 Stars to achieve Eternal Victory!
 UI_TOKEN_STAR_EMPTY_TIP,【未点亮星槽】达成阶段目标或全净化永恒者即可获得星星。,[Unlit Star Slot] Complete milestone goals or purify Eternals to earn Stars.
+UI_SM_MODE_CRAFT_NAME,制作宝石模式,Craft Mode
+UI_SM_MODE_GIVE_NAME,传牌模式,Give Mode
+UI_SM_PLAY_CARD_INFO_FMT,【%s%s 数值 %d】,[%s%s Value %d]
+UI_SM_DEFAULT_GOLEM_NAME,魔像,Golem
+UI_SM_SHRINE_SLOT_FMT,神座 %d,Shrine %d
+UI_ABILITY_SHORT_PHOENIX,凤凰,Phoenix
+UI_ABILITY_SHORT_MERMAID,美人鱼,Mermaid
+UI_ABILITY_SHORT_KING,国王,King
+UI_ABILITY_SHORT_FAIRY,妖精,Fairy
+UI_ABILITY_SHORT_GHOST,幽灵,Ghost
+UI_ABILITY_SHORT_SKELETON,骷髅,Skeleton
+UI_ABILITY_SHORT_MUMMY,木乃伊,Mummy
+UI_ABILITY_SHORT_WITCH,女巫,Witch
+UI_ABILITY_SHORT_KRAKEN,克拉肯,Kraken
+UI_ABILITY_SHORT_MEDUSA,美杜莎,Medusa
+UI_ABILITY_SHORT_MINOTAUR,米诺陶,Minotaur
+UI_RECIPE_1_TOOLTIP,消耗手牌中任意 2 张卡牌打入河流，获得 1 颗宝石。,Discard any 2 cards to the River to gain 1 Jewel.
+UI_RECIPE_2_TOOLTIP,消耗手牌中任意 3 张卡牌打入河流，获得 1 颗宝石。,Discard any 3 cards to the River to gain 1 Jewel.
+UI_RECIPE_3_TOOLTIP,消耗手牌中 3 张相同颜色的卡牌打入河流，获得 1 颗宝石。,Discard 3 same-color cards to the River to gain 1 Jewel.
+UI_RECIPE_4_TOOLTIP,消耗手牌中 3 张不同颜色的卡牌打入河流，获得 1 颗宝石。,Discard 3 different-color cards to the River to gain 1 Jewel.
+UI_RECIPE_5_TOOLTIP,消耗手牌中 1 张数值为 1 或 9 的卡牌打入河流，获得 1 颗宝石。,Discard one 1 or 9 card to the River to gain 1 Jewel.
+UI_RECIPE_6_TOOLTIP,消耗手牌中 2 张相同数字的卡牌打入河流，获得 1 颗宝石。,Discard 2 same-number cards to the River to gain 1 Jewel.
+UI_RECIPE_7_TOOLTIP,消耗手牌中 3 张相同数字的卡牌打入河流，获得 1 颗宝石。,Discard 3 same-number cards to the River to gain 1 Jewel.
+UI_RECIPE_8_TOOLTIP,消耗手牌中数字严格为 1、5、9 的 3 张卡牌打入河流，获得 1 颗宝石并激活黄金星 4！,"Discard 1, 5, and 9 cards to the River for 1 Jewel + Golden Star 4!"
+UI_BOARD_STAGE_TITLE_A,✦ Stage A: Nature Star (自然之星) ✦,✦ Stage A: Nature Star ✦
+UI_BOARD_STAGE_HEADER_FMT,【STAGE A - 自然之星】%s,[STAGE A - Nature Star]%s
+UI_BOARD_TURN_HEADER_FMT,回合 %d  |  当前席位: 【%s】,Turn %d  |  Seat: [%s]
+UI_BOARD_RESTART_BTN,重新开始,Restart
+UI_BOARD_PAUSE_BTN,⏸ 菜单,⏸ Menu
+UI_BOARD_WORKSHOP_HEADER,✦ 宝石工坊 (JEWEL WORKSHOP) ✦,✦ JEWEL WORKSHOP ✦
+UI_BOARD_JEWEL_COUNT_FMT,💎 宝石工坊: %d/%d (即造即献),💎 Workshop: %d/%d
+UI_BOARD_RECIPE_SUBTITLE,【8 大独立单次配方 (2x4)】,[8 One-Shot Recipes (2x4)]
+UI_BOARD_CONFIRM_CRAFT_BTN,✔ 确认合成宝石并供奉,✔ Confirm Craft & Consecrate
+UI_BOARD_OBJECTIVE_TITLE,✦ 关卡目标与星级区 (STAGE) ✦,✦ STAGE OBJECTIVES & STARS ✦
+UI_BOARD_BTN_PLAY_MODE,1. 出牌入场 / 入河,1. Play to Field / River
+UI_BOARD_BTN_CRAFT_MODE,2. 制作宝石 (合成),2. Craft Jewel
+UI_BOARD_BTN_GIVE_MODE,3. 传递卡牌 (消耗心心),3. Give Card (1 Heart)
+UI_BOARD_BTN_CANCEL_ACTION,取消选择 / 返回,Cancel / Back
+UI_BOARD_BTN_CONFIRM_GIVE,✔ 确认传递卡牌,✔ Confirm Give Card
+UI_BOARD_WELCOME_HINT,"欢迎来到《永恒牌》！
+点击手牌查看合法出牌槽位。","Welcome to Eternal Decks!
+Select a hand card to view legal slots."
+UI_BOARD_RIVER_TITLE,〰【生命之河 (THE RIVER)】,〰 [THE RIVER]
+UI_BOARD_RIVER_CAPACITY_FMT,容量: %d / 5,Slots: %d / 5
+UI_BOARD_RARE_POOL_FMT,R牌池: %d张%s,R Pool: %d%s
+UI_BOARD_RARE_POOL_GAMEOVER_SUFFIX, (底牌: 游戏结束), (Bottom: Game Over)
+UI_BOARD_RARE_POOL_EMPTY_GAMEOVER,R牌池已空 (底牌: 💀游戏结束),R Pool Empty (Bottom: 💀 Game Over)
+UI_BOARD_RARE_POOL_EMPTY,R牌池已空,R Pool Empty
+UI_BOARD_RIVER_END_SLOT_GAMEOVER,💀 底牌: 终局,💀 Bottom: Game Over
+UI_BOARD_RIVER_END_SLOT_EMPTY,✦ 已取尽 ✦,✦ Depleted ✦
+UI_BOARD_RIVER_BONUS_FMT,✦ 河流满溢！Seat %d 获得专属稀有奖励牌，河流已被洗入弃牌旋涡！,✦ River Full! Seat %d gained a Rare card; River cleared to Vortex!
+UI_BOARD_ACTION_FAILED_FMT,操作失败: %s,Action failed: %s
+UI_BOARD_HEART_COUNT_FMT,心心 %d/%d (已翻面 %d),Hearts %d/%d (Spent %d)
+UI_BOARD_HAND_TITLE_FMT,【%s】专属手牌 (共 %d 张),[%s] Hand (%d cards)
+UI_BOARD_GOLEM_ACTIVE_FMT,▶ %s (%d张),▶ %s (%d)
+UI_BOARD_GOLEM_IDLE_FMT,%s (%d张),%s (%d)
+UI_BOARD_INSIGHT_BTN_FMT,免费抓牌 (%d),Insight Draw (%d)
+UI_BOARD_INSIGHT_TOOLTIP,【洞察沟通】消耗 1 枚圆片，从该魔像个人牌库免费抽取 1 张手牌（不推进回合、不消耗行动）。,[Insight] Spend 1 token for this Golem to draw 1 card for free (no action cost).
+UI_BOARD_INSIGHT_SUCCESS_FMT,✦ 魔像 Seat %d 成功使用洞察沟通，免费抽得 1 张手牌！,✦ Golem Seat %d used Insight and drew 1 card!
+UI_BOARD_INSIGHT_FAIL_FMT,抓牌失败: %s,Draw failed: %s
+UI_BOARD_GOLEM_MUMMY_TARGET_FMT,▼ 点击抽牌 (牌库余 %d),▼ Click to Draw (%d left)
+UI_BOARD_GOLEM_MUMMY_EMPTY,(牌库已空),(Deck Empty)
+UI_BOARD_SEAT_MUMMY_DRAW_FMT,▼ 抽取 1 张 (余 %d),▼ Draw 1 (%d left)
+UI_BOARD_GIVE_TARGET_UNSELECTED,未选择,None
+UI_BOARD_GIVE_TARGET_FMT,接收席位: %s,Target Seat: %s
+UI_BOARD_HEART_RESTORED_FMT,💀 心心恢复成功！（当前可用 %d/%d）,💀 Heart restored! (%d/%d available)
+UI_BOARD_CAMP_BANNER,⛺ 获得营地卡！请点击下方高亮的空槽位放置营地卡,⛺ Camp Card Ready! Click a highlighted slot below to place it.
+UI_BOARD_CAMP_FEEDBACK,🏕️ 【营地奖励触发】上层山脉第 4 轮已通关！请直接点击中层或下层高亮空槽打出【⛺ 营地奖励卡】！,🏕️ [Camp Reward] Top row Tier 4 cleared! Click a highlighted slot to place the Camp card!
+UI_BOARD_MUMMY_STEP_FMT,🏺 已从【%s】牌库抽得【%s】加入手牌！还需继续选择抽取 %d/%d 张。,🏺 Drew [%s] -> [%s]! Choose %d/%d more draws.
+UI_BOARD_MUMMY_DONE_FMT,🏺 木乃伊【法老亡魂引渡】完成：最后从【%s】抽得【%s】加入手牌！,🏺 Mummy draw complete: final card from [%s] was [%s]!
+UI_BOARD_SEAT_FALLBACK_FMT,席位 %d,Seat %d
+UI_BOARD_GHOST_REVEALED_MSG,👻【幽灵·摄魂洞察】全员手牌已揭示！讨论完毕后请点击弹窗底部按钮归还手牌并结束本回合。,👻 [Ghost Insight] All hands revealed! Click confirm in the dialog when done.
+UI_BOARD_GHOST_SOLO_DRAW_FMT,👻 幽灵【摄魂洞察】生效：%s，各魔像已分别从自身牌库免费抽 1 张手牌！,👻 [Ghost Insight] %s — Golems drew 1 card from their decks!
+UI_BOARD_GHOST_SOLO_EMPTY,👻 幽灵【摄魂洞察】已生效，但所有魔像牌库均已枯竭，未抽到新牌。,"👻 [Ghost Insight] Activated, but all Golem decks are empty."
+UI_BOARD_GHOST_DECK_EMPTY_PART_FMT,%s(牌库已空),%s(Empty)
+UI_BOARD_SKELETON_RESTORE_FMT,💀 骷髅【亡者复苏之骨】生效：成功恢复 1 颗心心！（当前可用 %d/%d）,💀 [Skeleton] Restored 1 Heart! (%d/%d available)
+UI_BOARD_SKELETON_FULL_MSG,💀 骷髅【亡者复苏之骨】已打入弃牌区（心心已满，未产生恢复效果）。,💀 [Skeleton] Played to Vortex (Hearts already full).
+UI_BOARD_STAGE_A_STAR6_FMT,★ 远古传承共鸣达成！集齐 3 张 A 组能力卡（含【%s】），获得【黄金星 6】！,★ Resonance Complete! 3 Group A abilities collected (incl. [%s]) -> Star 6 earned!
+UI_BOARD_STAGE_A_PROGRESS_FMT,✦ 【%s】已供奉至关卡板块区！（A 组能力卡收集进度：%d/3）,✦ [%s] placed in Stage Zone! (Group A progress: %d/3)
+UI_BOARD_BRIEF_UNKNOWN_CARD,未知卡牌,Unknown Card
+UI_BOARD_BRIEF_RARE_CARD,稀有神鹿 R,Rare Card R
+UI_BOARD_BRIEF_ABILITY_SUFFIX,能力卡, Ability
+UI_BOARD_SEAL_ROW0_SEALED,"⛺ 营地卡已派出
+(山脉已封印)","⛺ Camp Sent
+(Mountain Sealed)"
+UI_BOARD_SEAL_ROW0_READY,"⛺ 【营地卡就绪】
+请点选放置目标行！","⛺ [Camp Ready]
+Select target row!"
+UI_BOARD_SEAL_ROW0_PROGRESS_FMT,"第4回石门: %d/4
+奖励: ⛺ 营地卡","Tier 4 Gate: %d/4
+Reward: ⛺ Camp Card"
+UI_BOARD_SEAL_ROW1_PROGRESS_FMT,"第4回石门: %d/4
+奖励: 恢复心心","Tier 4 Gate: %d/4
+Reward: Restore Heart"
+UI_BOARD_SEAL_ROW2_PROGRESS_FMT,"第4回石门: %d/4
+奖励: ★黄金星5","Tier 4 Gate: %d/4
+Reward: ★ Star 5"
+UI_BOARD_TERRAIN_CHANGE_FMT,"✦【场地更迭】✦
+第 %d 行翻开全新进阶地形 %s！
+规则约束: %s","✦ [Terrain Shift] ✦
+Row %d reveals %s!
+Rule: %s"
+UI_BOARD_TERRAIN_SPECIAL_DESC,特殊场地,Special Terrain
+UI_BOARD_TERRAIN_SEALED_TAG_FMT,"%s
+[已封印]
+第4回达成","%s
+[Sealed]
+Tier 4 Cleared"
+UI_BOARD_TERRAIN_SEALED_TIP_FMT,【%s】第4回石门已封印闭锁，本局无法继续打入卡牌。,[%s] Sealed after Tier 4. No more cards can be played here.
+UI_BOARD_TERRAIN_OPEN_TIP_FMT,"【%s】
+规则：%s
+详情：%s
+剩余地形牌堆：%d 张","[%s]
+Rule: %s
+Detail: %s
+Remaining Deck: %d"
+UI_BOARD_ABILITY_SLOT_DONE,★ A组能力牌收集: 3/3 (已获星 6),★ Group A Abilities: 3/3 (Star 6 Earned)
+UI_BOARD_ABILITY_SLOT_FMT,★ A组能力牌收集 (星6): %d/3 张,★ Group A Abilities (Star 6): %d/3
+UI_BOARD_VORTEX_RARE_FMT,🌀 弃牌区: %d 张 (含万能R牌!),🌀 Vortex: %d cards (incl. Rare R!)
+UI_BOARD_VORTEX_NORMAL_FMT,🌀 弃牌区 / 能力生效槽: %d 张,🌀 Vortex / Active Slot: %d cards
+UI_BOARD_CRAFT_DISABLED_TIP,【无法合成 💎】神殿中没有需要供奉解除诅咒的永恒者。,[Cannot Craft 💎] No unpurified Eternal in the Shrine.
+UI_BOARD_CRAFT_ENABLED_TIP,【💎 制作宝石】消耗手牌素材打入河流合成 💎，并飞向神殿净化神明诅咒。,[💎 Craft Jewel] Discard materials to River to forge 💎 and purify an Eternal.
+UI_BOARD_CRAFT_BLOCKED_MSG,【无法合成】神殿中没有需要供奉解除诅咒的永恒者。,[Cannot Craft] No unpurified Eternal in the Shrine.
+UI_BOARD_INACTIVE_HAND_HINT_FMT,当前为【%s】的回合，请操作其高亮手牌。,Currently [%s]'s turn. Use their highlighted hand.
+UI_BOARD_WITCH_PURIFIED_ERR,该永恒者此前已被净化解咒，请选择仍在诅咒中的永恒者！,This Eternal is already purified. Choose a cursed Eternal!
+UI_BOARD_CRAFT_PURIFIED_ERR,该永恒者此前已被净化解咒，无需重复选择。请选择仍在诅咒中的永恒者！,This Eternal is already purified. Choose another cursed Eternal!
+UI_BOARD_ETERNAL_INFO_FMT,永恒者【%s】: %s (专属牌 %d 张),Eternal [%s]: %s (%d deck cards)
+UI_BOARD_ETERNAL_REVIVED_FMT,✦ 永恒者【%s】已成功复苏升入神座！诅咒降临，可用卡槽扩展！,"✦ Eternal [%s] awakened in Shrine! Curse active, slots expanded!"
+UI_BOARD_ETERNAL_REVIVE_FAIL_FMT,复苏选择失败: %s,Revival failed: %s
+UI_BOARD_RIVER_CAPACITY_ZERO,容量: 0 / 5,Cap: 0 / 5

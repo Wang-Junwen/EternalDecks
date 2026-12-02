@@ -237,6 +237,36 @@ const COLOR_WHITE_BRIGHT           := Color(1.0, 1.0, 1.0, 0.75)
 const COLOR_WHITE_SOFT             := Color(1.0, 1.0, 1.0, 0.4)
 const COLOR_WHITE_CORE             := Color(1.0, 1.0, 1.0, 0.65)
 
+# 4.12c 牌桌与 Presenter 语义扩展色板 (Phase 2 收口)
+const COLOR_SLOT_SEALED_MODULATE   := Color(0.45, 0.45, 0.45, 0.6)
+const COLOR_BANNER_CAMP_BG         := Color(0.06, 0.22, 0.16, 0.96)
+const COLOR_BANNER_CAMP_TEXT       := Color(1.0, 0.95, 0.72, 1.0)
+const COLOR_PULSE_BANNER           := Color(1.12, 1.12, 1.04, 1.0)
+const COLOR_PANEL_BG_DARK          := Color(0.12, 0.13, 0.16, 0.95)
+const COLOR_PANEL_BORDER_SLATE     := Color(0.35, 0.40, 0.48, 0.45)
+const COLOR_HAND_PANEL_ACTIVE_BG   := Color(0.16, 0.18, 0.24, 0.95)
+const COLOR_HAND_PANEL_IDLE_BG     := Color(0.10, 0.11, 0.14, 0.85)
+const COLOR_HAND_PANEL_IDLE_BDR    := Color(0.28, 0.32, 0.40, 0.5)
+const COLOR_HAND_DIM_MODULATE      := Color(0.65, 0.65, 0.68, 0.85)
+const COLOR_HAND_EMPTY_MUMMY_BG    := Color(0.08, 0.08, 0.10, 0.75)
+const COLOR_HAND_MUMMY_BANNER      := Color(1.0, 0.86, 0.35, 1.0)
+const COLOR_HAND_MUMMY_SHADOW      := Color(1.0, 0.78, 0.2, 0.55)
+const COLOR_HAND_DRAW_FLASH        := Color(1.35, 1.25, 0.85, 1.0)
+const COLOR_TERRAIN_FALLBACK_BG    := Color(0.12, 0.14, 0.18, 0.95)
+const COLOR_TERRAIN_FALLBACK_BDR   := Color(0.4, 0.45, 0.55, 0.8)
+const COLOR_TERRAIN_SEALED_MOD     := Color(0.5, 0.5, 0.5, 0.8)
+const COLOR_TERRAIN_BADGE_BG       := Color(0.18, 0.12, 0.05, 0.95)
+const COLOR_TERRAIN_BADGE_BDR      := Color(0.95, 0.75, 0.25, 0.9)
+const COLOR_TERRAIN_BADGE_TEXT     := Color(1.0, 0.92, 0.65, 1.0)
+const COLOR_VORTEX_RARE_TEXT       := Color(1.0, 0.7, 1.0, 1.0)
+const COLOR_VORTEX_NORMAL_TEXT     := Color(0.85, 0.75, 0.95, 1.0)
+const COLOR_BTN_USED_DIM           := Color(0.4, 0.4, 0.4, 0.5)
+const COLOR_BTN_NO_TARGET_DIM      := Color(0.7, 0.7, 0.7, 0.7)
+const COLOR_BOARD_RIVER_TITLE      := Color(0.3, 0.7, 0.95, 1.0)
+const COLOR_BOARD_GIVE_ACCENT      := Color(0.9, 0.4, 0.5, 1.0)
+const COLOR_BOARD_HEART_LABEL      := Color(0.95, 0.4, 0.4, 1.0)
+const COLOR_BOARD_RECIPE_LABEL     := Color(0.95, 0.82, 0.45, 1.0)
+
 # 4.13 语义色 Token 映射表 (供 TooltipData / 数据驱动表现层按语义解析)
 const COLOR_TOKENS: Dictionary = {
 	&"table_bg": COLOR_TABLE_BG,
@@ -493,3 +523,62 @@ static func apply_gold_h_scrollbar_theme(h_bar: HScrollBar) -> void:
 	h_bar.add_theme_icon_override("increment", empty_tex)
 	h_bar.add_theme_icon_override("increment_highlight", empty_tex)
 	h_bar.add_theme_icon_override("increment_pressed", empty_tex)
+
+## 统一为 BoardView 牌桌静态容器与初始标签应用语义色 Token、圆角边框与本地化默认文案
+static func apply_board_theme_and_texts(board: Control) -> void:
+	if board == null:
+		return
+	var table_bg := board.get_node_or_null("TableBg") as ColorRect
+	if table_bg != null:
+		table_bg.color = COLOR_TABLE_BG
+	var panel_sb := make_flat_style(COLOR_PANEL_BG_DARK, COLOR_PANEL_BORDER_SLATE, RADIUS_LG, 1)
+	panel_sb.shadow_color = COLOR_SHADOW_CARD
+	panel_sb.shadow_size = 6
+	for panel_path in ["%LeftJewelWorkshop", "%CenterFieldPanel", "%RightObjectivePanel", "%BottomArea"]:
+		var panel := board.get_node_or_null(panel_path) as PanelContainer
+		if panel != null:
+			panel.add_theme_stylebox_override("panel", panel_sb)
+	var color_map := {
+		"%HeaderLabel": COLOR_STATUS_SUCCESS,
+		"%RecipeBox/Label": COLOR_BOARD_RECIPE_LABEL,
+		"%ObjectiveTitle": COLOR_BOARD_RECIPE_LABEL,
+		"%RiverTitle": COLOR_BOARD_RIVER_TITLE,
+		"%StageTitleLabel": COLOR_BOARD_RECIPE_LABEL,
+		"%TurnLabel": COLOR_LIGHT_TEXT,
+		"%JewelCountLabel": COLOR_LIGHT_TEXT,
+		"%BtnConfirmCraft": COLOR_HIGHLIGHT_LEGAL,
+		"%HeartLabel": COLOR_BOARD_HEART_LABEL,
+		"%AbilitySlotLabel": COLOR_TEXT_SECONDARY,
+		"%VortexSlotLabel": COLOR_VORTEX_NORMAL_TEXT,
+		"%TargetLabel": COLOR_BOARD_GIVE_ACCENT,
+		"%BtnConfirmGive": COLOR_BOARD_GIVE_ACCENT,
+		"%RuleLabel": COLOR_LIGHT_TEXT,
+		"%RiverCountLabel": COLOR_TEXT_SECONDARY,
+		"%RarePreviewLabel": COLOR_BOARD_RECIPE_LABEL,
+		"%HandTitle": COLOR_HIGHLIGHT_SELECT,
+		"%SealBonus0": COLOR_TEXT_SECONDARY,
+		"%SealBonus1": COLOR_TEXT_SECONDARY,
+		"%SealBonus2": COLOR_BOARD_RECIPE_LABEL,
+	}
+	for node_path in color_map:
+		var ctrl := board.get_node_or_null(node_path) as Control
+		if ctrl != null:
+			ctrl.add_theme_color_override("font_color", color_map[node_path])
+	var default_texts := {
+		"%TurnLabel": TranslationServer.translate(LocalizationKeys.UI_BOARD_TURN_HEADER_FMT) % [1, "Golem A"],
+		"%JewelCountLabel": TranslationServer.translate(LocalizationKeys.UI_BOARD_JEWEL_COUNT_FMT) % [8, 8],
+		"%HeartLabel": TranslationServer.translate(LocalizationKeys.UI_BOARD_HEART_COUNT_FMT) % [3, 3, 0],
+		"%AbilitySlotLabel": TranslationServer.translate(LocalizationKeys.UI_BOARD_ABILITY_SLOT_FMT) % 0,
+		"%VortexSlotLabel": TranslationServer.translate(LocalizationKeys.UI_BOARD_VORTEX_NORMAL_FMT) % 0,
+		"%TargetLabel": TranslationServer.translate(LocalizationKeys.UI_BOARD_GIVE_TARGET_FMT) % TranslationServer.translate(LocalizationKeys.UI_BOARD_GIVE_TARGET_UNSELECTED),
+		"%RiverCountLabel": TranslationServer.translate(LocalizationKeys.UI_BOARD_RIVER_CAPACITY_FMT) % 0,
+		"%RarePreviewLabel": TranslationServer.translate(LocalizationKeys.UI_BOARD_RARE_POOL_FMT) % [3, TranslationServer.translate(LocalizationKeys.UI_BOARD_RARE_POOL_GAMEOVER_SUFFIX)],
+		"%HandTitle": TranslationServer.translate(LocalizationKeys.UI_BOARD_HAND_TITLE_FMT) % ["Golem A", 3],
+		"%SealBonus0": TranslationServer.translate(LocalizationKeys.UI_BOARD_SEAL_ROW0_PROGRESS_FMT) % 0,
+		"%SealBonus1": TranslationServer.translate(LocalizationKeys.UI_BOARD_SEAL_ROW1_PROGRESS_FMT) % 0,
+		"%SealBonus2": TranslationServer.translate(LocalizationKeys.UI_BOARD_SEAL_ROW2_PROGRESS_FMT) % 0,
+	}
+	for node_path in default_texts:
+		var lbl := board.get_node_or_null(node_path) as Label
+		if lbl != null:
+			lbl.text = default_texts[node_path]

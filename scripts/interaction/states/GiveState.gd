@@ -2,6 +2,8 @@
 class_name GiveState
 extends InputStateBase
 
+const LocalizationKeys := preload("res://scripts/presentation/LocalizationKeys.gd")
+
 var ctx: GiveContext = GiveContext.new()
 
 ## 返回 State.GIVE_MODE 枚举值
@@ -24,7 +26,7 @@ func enter(sm: InputStateMachine, enter_ctx: Variant = null) -> void:
 	elif candidates.size() > 1:
 		sm.selected_hand_card_id = candidates[-1]
 		sm.selected_hand_cards = [sm.selected_hand_card_id]
-		sm.feedback_updated.emit("已为您选定待传递手牌，请指定接收队友席位。", false)
+		sm.feedback_updated.emit(tr(LocalizationKeys.UI_SM_GIVE_MULTI_DOWNGRADE), false)
 	else:
 		sm.selected_hand_card_id = -1
 		sm.selected_hand_cards = []
@@ -61,7 +63,7 @@ func set_target_seat(sm: InputStateMachine, seat_id: int) -> void:
 		return
 	var st := sm.engine.get_state()
 	if seat_id == st.current_seat_id:
-		sm.feedback_updated.emit("不能向自身传递卡牌，请选择其他魔像席位。", true)
+		sm.feedback_updated.emit(tr(LocalizationKeys.UI_SM_GIVE_SELF_BLOCK), true)
 		return
 	ctx.selected_give_target_seat = seat_id
 	_emit_give_state_changed(sm)
@@ -81,7 +83,7 @@ func confirm(sm: InputStateMachine) -> void:
 	if res.is_valid:
 		sm.cancel_to_idle()
 	else:
-		sm.feedback_updated.emit("传牌失败: %s" % res.error_message, true)
+		sm.feedback_updated.emit(tr(LocalizationKeys.UI_SM_GIVE_FAILED_FMT) % res.error_message, true)
 
 ## 发射传牌模式状态变更上下文
 func _emit_give_state_changed(sm: InputStateMachine) -> void:
@@ -99,13 +101,13 @@ func _update_feedback(sm: InputStateMachine) -> void:
 	var has_skel_curse := st.is_curse_active(CurseFilter.CURSE_SKELETON_GIVE_TAX)
 
 	if sm.selected_hand_card_id == -1:
-		sm.feedback_updated.emit("【传牌模式】消耗 1 颗心心：请先在手牌中选择要传递的卡牌。", false)
+		sm.feedback_updated.emit(tr(LocalizationKeys.UI_SM_GIVE_NEED_CARD), false)
 	elif ctx.selected_give_target_seat == -1:
-		sm.feedback_updated.emit("【传牌模式】已选传递牌，请点击绿色指示箭头的目标队友席位（▼ 点击传牌给TA）。", false)
+		sm.feedback_updated.emit(tr(LocalizationKeys.UI_SM_GIVE_NEED_TARGET), false)
 	elif has_skel_curse and ctx.selected_give_extra_card == -1:
-		sm.feedback_updated.emit("【传牌模式】Skeleton 骨冢重压生效：必须额外选择 1 张手牌弃入河流！", true)
+		sm.feedback_updated.emit(tr(LocalizationKeys.UI_SM_GIVE_SKELETON_TAX), true)
 	else:
-		sm.feedback_updated.emit("【传牌模式】已就绪，点击【确认传牌】将卡牌转交给目标席位。", false)
+		sm.feedback_updated.emit(tr(LocalizationKeys.UI_SM_GIVE_READY), false)
 
 ## 计算并高亮除自身外的可接收队友席位
 func _emit_give_target_highlights(sm: InputStateMachine) -> void:

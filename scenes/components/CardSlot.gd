@@ -351,7 +351,7 @@ func _update_style() -> void:
 		is_camp_highlight = false
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		mouse_default_cursor_shape = Control.CURSOR_ARROW
-		modulate = Color(0.45, 0.45, 0.45, 0.6)
+		modulate = ThemeStyles.COLOR_SLOT_SEALED_MODULATE
 		bg_panel.modulate = Color.WHITE
 		var sb := ThemeStyles.create_slot_style(false, occupied)
 		bg_panel.add_theme_stylebox_override("panel", sb)

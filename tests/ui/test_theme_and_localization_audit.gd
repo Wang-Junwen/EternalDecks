@@ -116,7 +116,8 @@ func test_step2_ui_scenes_no_raw_translation_keys() -> void:
 		"res://scenes/components/TerrainCardSlot.tscn",
 		"res://scenes/components/ResourceToken.tscn",
 		"res://scenes/components/CardSlot.tscn",
-		"res://scenes/board/RevivalAreaView.tscn"
+		"res://scenes/board/RevivalAreaView.tscn",
+		"res://scenes/board/BoardView.tscn"
 	]
 
 	var tree := Engine.get_main_loop() as SceneTree
@@ -147,8 +148,11 @@ func test_step2c_presentation_decoupling_and_geometry() -> void:
 	TranslationServer.set_locale("en")
 	assert_equal(TranslationServer.translate(LocalizationKeysScript.UI_TITLE_GAME_TITLE), "Eternal Decks", "en 下标题应翻译为 Eternal Decks")
 	assert_equal(TranslationServer.translate(LocalizationKeysScript.UI_SUIT_RED), "Red", "en 下红色花色名应翻译为 Red")
+	assert_equal(InputStateMachine.get_ability_short_name(&"ABILITY_PHOENIX"), "Phoenix", "en 下能力简称应翻译为 Phoenix")
+	assert_equal(TranslationServer.translate(LocalizationKeysScript.UI_BOARD_BTN_CRAFT_MODE), "2. Craft Jewel", "en 下牌桌按钮文案应翻译为 2. Craft Jewel")
 	TranslationServer.set_locale("zh_CN")
 	assert_equal(TranslationServer.translate(LocalizationKeysScript.UI_TITLE_GAME_TITLE), "永恒牌 · 轮回契约", "切回 zh_CN 后标题应恢复中文")
+	assert_equal(InputStateMachine.get_ability_short_name(&"ABILITY_PHOENIX"), "凤凰", "切回 zh_CN 后能力简称应恢复凤凰")
 
 	# 校验纯脚本组件与弹窗实例化无报错且无裸键/塌陷
 	var tree := Engine.get_main_loop() as SceneTree
