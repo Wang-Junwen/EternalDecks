@@ -65,9 +65,13 @@ func set_target_seat(sm: InputStateMachine, seat_id: int) -> void:
 	if seat_id == st.current_seat_id:
 		sm.feedback_updated.emit(tr(LocalizationKeys.UI_SM_GIVE_SELF_BLOCK), true)
 		return
+	if st.get_player(seat_id) == null:
+		sm.feedback_updated.emit(tr(LocalizationKeys.UI_SM_GIVE_INVALID_SEAT), true)
+		return
 	ctx.selected_give_target_seat = seat_id
 	_emit_give_state_changed(sm)
 	_update_feedback(sm)
+	_emit_give_target_highlights(sm)
 
 ## 提交传牌命令，成功则复位回 IdleState
 func confirm(sm: InputStateMachine) -> void:
@@ -109,7 +113,7 @@ func _update_feedback(sm: InputStateMachine) -> void:
 	else:
 		sm.feedback_updated.emit(tr(LocalizationKeys.UI_SM_GIVE_READY), false)
 
-## 计算并高亮除自身外的可接收队友席位
+## 计算并高亮除自身外的可接收队友席位，同时发射显式选人变更信号
 func _emit_give_target_highlights(sm: InputStateMachine) -> void:
 	if sm.engine == null or sm.engine.get_state() == null:
 		return
@@ -120,3 +124,4 @@ func _emit_give_target_highlights(sm: InputStateMachine) -> void:
 		if p.seat_id != cur_seat:
 			eligibles.append(p.seat_id)
 	sm.give_target_highlight_requested.emit(eligibles)
+	sm.give_target_selection_changed.emit(eligibles, ctx.selected_give_target_seat)

@@ -177,6 +177,9 @@ func on_inactive_hand_card_clicked(seat_id: int) -> void:
 	if st.phase == GameState.Phase.AWAITING_MUMMY_DRAW and seat_id >= 0 and _state_machine != null:
 		_state_machine.submit_mummy_draw_seat(seat_id)
 		return
+	if _state_machine != null and _state_machine.current_state == InputStateMachine.State.GIVE_MODE and seat_id >= 0:
+		_state_machine.set_give_target_seat(seat_id)
+		return
 	_emit_feedback(tr(LocalizationKeys.UI_BOARD_INACTIVE_HAND_HINT_FMT) % st.get_current_player().seat_name, false)
 
 func on_golem_panel_mummy_clicked(seat_id: int) -> void:
@@ -237,7 +240,35 @@ func on_state_changed(new_state: InputStateMachine.State, context: StateChangeCo
 		btn_confirm_craft.visible = (new_state == InputStateMachine.State.CRAFT_MODE)
 
 	var ctx: StateChangeContext = _parse_state_context(context)
+	_update_give_confirm_button_state(new_state, ctx)
 	state_visual_sync_requested.emit(new_state, ctx)
+
+func _update_give_confirm_button_state(new_state: InputStateMachine.State, ctx: StateChangeContext) -> void:
+	if btn_confirm_give == null:
+		return
+	if new_state != InputStateMachine.State.GIVE_MODE:
+		btn_confirm_give.disabled = true
+		btn_confirm_give.modulate = Color.WHITE
+		btn_confirm_give.tooltip_text = ""
+		return
+	var st := _get_state()
+	var has_skel := (st != null and st.is_curse_active(CurseFilter.CURSE_SKELETON_GIVE_TAX))
+	var has_card := (ctx.give_card_id != -1)
+	var has_target := (ctx.target_seat != -1)
+	var has_extra := (not has_skel) or (ctx.extra_discard != -1)
+	var is_ready := has_card and has_target and has_extra
+	btn_confirm_give.disabled = not is_ready
+	if is_ready:
+		btn_confirm_give.modulate = Color.WHITE
+		btn_confirm_give.add_theme_color_override("font_color", ThemeStyles.COLOR_GIVE_TARGET_EMERALD)
+		btn_confirm_give.tooltip_text = tr(LocalizationKeys.UI_BOARD_GIVE_CONFIRM_READY_TIP)
+	else:
+		btn_confirm_give.modulate = ThemeStyles.COLOR_BTN_NO_TARGET_DIM
+		btn_confirm_give.add_theme_color_override("font_color", ThemeStyles.COLOR_TEXT_DISABLED)
+		if has_skel and has_card and has_target and not has_extra:
+			btn_confirm_give.tooltip_text = tr(LocalizationKeys.UI_BOARD_GIVE_CONFIRM_SKELETON_TIP)
+		else:
+			btn_confirm_give.tooltip_text = tr(LocalizationKeys.UI_BOARD_GIVE_CONFIRM_DISABLED_TIP)
 
 func _parse_state_context(context: StateChangeContext) -> StateChangeContext:
 	return context if context != null else StateChangeContext.empty()

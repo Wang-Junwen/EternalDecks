@@ -12,6 +12,9 @@ signal feedback_updated(text: String, is_warning: bool)
 signal action_executed(cmd: GameCommand, result: ValidationResult)
 signal craft_stage2_consecration_requested(recipe_id: StringName, available_eternals: Array[StringName])
 signal give_target_highlight_requested(eligible_seat_ids: Array[int])
+## 传牌候选席位与当前选中目标变化信号
+## eligible_seat_ids: 可选接收席位列表；selected_seat_id: 当前选中目标（-1 表示未选或已退出）
+signal give_target_selection_changed(eligible_seat_ids: Array[int], selected_seat_id: int)
 signal hand_selection_updated(selected_cards: Array[int])
 signal ability_vortex_inspect_requested(ability_id: StringName, card_id: int)
 
@@ -107,9 +110,13 @@ func set_input_locked(locked: bool) -> void:
 
 ## 统一状态切换：退出旧态 -> 丢弃旧态及私有 Context -> 进入新态
 func transition_to(next_state: InputStateBase, enter_ctx: Variant = null) -> void:
+	var was_give := (_state_obj is GiveState)
 	if _state_obj != null: _state_obj.exit(self)
 	_state_obj = next_state
 	if _state_obj != null: _state_obj.enter(self, enter_ctx)
+	if was_give and not (_state_obj is GiveState):
+		var empty_eligibles: Array[int] = []
+		give_target_selection_changed.emit(empty_eligibles, -1)
 
 ## 彻底复位回空闲状态（出牌、供奉、传牌或能力结算完成时调用）
 func cancel_to_idle() -> void:

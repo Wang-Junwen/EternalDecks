@@ -224,6 +224,7 @@ func refresh_all() -> void:
 	var st := engine.get_state()
 	for p in _presenters:
 		if p != null: p.render(st)
+	_sync_all_seat_highlights(state_machine.current_state if state_machine else InputStateMachine.State.IDLE, state_machine.selected_give_target_seat if state_machine else -1)
 
 func _wire_runtime_signals() -> void:
 	var ev := engine.get_events()
@@ -305,13 +306,15 @@ func on_feedback_updated(text: String, is_warning: bool) -> void:
 	if feedback_presenter: feedback_presenter.show_feedback(text, is_warning, false)
 func _on_state_changed(new_state: InputStateMachine.State, context: StateChangeContext) -> void:
 	if input_router: input_router.on_state_changed(new_state, context)
-
 func _on_state_visual_sync_requested(new_state: InputStateMachine.State, ctx: StateChangeContext) -> void:
 	if hand_presenter: hand_presenter.set_selected_cards(ctx)
 	if workshop_presenter and engine: workshop_presenter.highlight_active_recipe(ctx.recipe, engine.get_state())
-	if seat_presenter and engine: seat_presenter.sync_target_highlights(engine.get_state(), new_state, ctx.target_seat)
+	_sync_all_seat_highlights(new_state, ctx.target_seat)
 	if revival_coordinator: revival_coordinator.sync_craft_selection(new_state, ctx)
-
+func _sync_all_seat_highlights(new_state: InputStateMachine.State, target_seat: int = -1) -> void:
+	var st := engine.get_state() if engine != null else null
+	if st != null and seat_presenter: seat_presenter.sync_target_highlights(st, new_state, target_seat)
+	if st != null and hand_presenter and st.game_mode == GameState.GameMode.SOLO_GOLEMS: hand_presenter.refresh_give_target_highlights(st, new_state == InputStateMachine.State.GIVE_MODE, target_seat)
 func _on_action_executed(cmd: GameCommand, result: ValidationResult) -> void:
 	if not result.is_valid: _on_feedback_updated(tr(LocalizationKeys.UI_BOARD_ACTION_FAILED_FMT) % result.error_message, true); return
 	if _last_sync_handled_purify:

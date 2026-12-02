@@ -683,3 +683,21 @@ UI_BOARD_ETERNAL_INFO_FMT,永恒者【%s】: %s (专属牌 %d 张),Eternal [%s]:
 UI_BOARD_ETERNAL_REVIVED_FMT,✦ 永恒者【%s】已成功复苏升入神座！诅咒降临，可用卡槽扩展！,"✦ Eternal [%s] awakened in Shrine! Curse active, slots expanded!"
 UI_BOARD_ETERNAL_REVIVE_FAIL_FMT,复苏选择失败: %s,Revival failed: %s
 UI_BOARD_RIVER_CAPACITY_ZERO,容量: 0 / 5,Cap: 0 / 5
+UI_SEAT_GIVE_SENDER_TURN,▶ 掌权 · 传出卡牌 ◀,▶ Active · Sending Card ◀
+UI_SEAT_GIVE_SELECTED_POINTER,✔ 已选中 · 接收此牌,✔ Selected · Recipient
+UI_SEAT_GIVE_SELECTED_ACTION,✔ 【已选为接收方】,✔ [Selected Recipient]
+UI_SEAT_GIVE_SWITCH_ACTION,点击切换目标,Click to Switch
+UI_BOARD_GOLEM_GIVE_SENDER_BANNER,[传出方] 请在下方点选要传出的手牌,[Sender] Select a card below to give
+UI_BOARD_GOLEM_GIVE_SENDER_TITLE_FMT,▶ %s (传出方),▶ %s (Sender)
+UI_BOARD_GOLEM_GIVE_CANDIDATE_BANNER,▼ 点击此魔像设为接收目标,▼ Click to Set as Recipient
+UI_BOARD_GOLEM_GIVE_CANDIDATE_TITLE_FMT,%s (可接收),%s (Eligible)
+UI_BOARD_GOLEM_GIVE_SWITCH_BANNER,点击切换为接收目标,Click to Switch Target
+UI_BOARD_GOLEM_GIVE_SWITCH_TITLE_FMT,%s (未选中),%s (Unselected)
+UI_BOARD_GOLEM_GIVE_SELECTED_BANNER,✔ 已选中 · 接收此牌,✔ Selected · Recipient
+UI_BOARD_GOLEM_GIVE_SELECTED_TITLE_FMT,✔ %s [接收目标],✔ %s [Recipient]
+UI_BOARD_GIVE_TARGET_UNSELECTED_HINT,未选择 (点击队友席位),Unselected (Click a teammate seat)
+UI_BOARD_GIVE_TARGET_SELECTED_FMT,✔ 接收席位: 【%s】,✔ Target Seat: [%s]
+UI_BOARD_GIVE_CONFIRM_DISABLED_TIP,"请先在手牌中选定要传递的卡牌，并点击一位队友席位","Select a card to give and click a teammate seat first."
+UI_BOARD_GIVE_CONFIRM_SKELETON_TIP,"Skeleton 诅咒生效：请先选定传牌、接收席位与额外弃牌","Skeleton Curse active: select card to give, target seat, and extra discard."
+UI_BOARD_GIVE_CONFIRM_READY_TIP,确认将选定手牌传递给目标席位,Confirm giving the selected card to the target seat.
+UI_SM_GIVE_INVALID_SEAT,无效的目标席位。,Invalid target seat.
