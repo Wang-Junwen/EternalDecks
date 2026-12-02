@@ -150,17 +150,16 @@ static func canonical_json_encode(val: Variant) -> String:
 		return "[" + ",".join(parts) + "]"
 	if val is Dictionary:
 		var dict: Dictionary = val
-		var key_pairs: Array = []
+		var keys_str: PackedStringArray = PackedStringArray()
+		var key_map: Dictionary = {}
 		for k in dict.keys():
-			key_pairs.append({"k_str": String(k), "k_raw": k})
-		key_pairs.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-			return String(a["k_str"]) < String(b["k_str"])
-		)
+			var ks: String = String(k)
+			keys_str.append(ks)
+			key_map[ks] = k
+		keys_str.sort()
 		var parts: PackedStringArray = PackedStringArray()
-		for pair in key_pairs:
-			var k_str: String = pair["k_str"]
-			var v: Variant = dict[pair["k_raw"]]
-			parts.append(JSON.stringify(k_str) + ":" + canonical_json_encode(v))
+		for k_str in keys_str:
+			parts.append(JSON.stringify(k_str) + ":" + canonical_json_encode(dict[key_map[k_str]]))
 		return "{" + ",".join(parts) + "}"
 	return JSON.stringify(str(val))
 
@@ -182,41 +181,61 @@ func to_canonical_state_dict() -> Dictionary:
 	var sorted_cards: Array = []
 	for c in card_instances_data:
 		if c is Dictionary:
-			var c_copy: Dictionary = (c as Dictionary).duplicate(true)
-			# 确保 modifiers 内部格式规范
-			var norm_mods: Array = []
-			for m in c_copy.get("modifiers", []):
-				if m is Dictionary:
-					norm_mods.append({
-						"modifier_id": String(m.get("modifier_id", "")),
-						"modifier_type": int(m.get("modifier_type", 0)),
-						"int_param": int(m.get("int_param", 0)),
-						"string_param": String(m.get("string_param", "")),
-						"turns_remaining": int(m.get("turns_remaining", 1))
-					})
-			c_copy["modifiers"] = norm_mods
-			sorted_cards.append(c_copy)
-	sorted_cards.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		return int(a.get("instance_id", 0)) < int(b.get("instance_id", 0))
-	)
+			var raw_c: Dictionary = c as Dictionary
+			var raw_mods: Array = raw_c.get("modifiers", [])
+			if raw_mods.is_empty():
+				sorted_cards.append(raw_c)
+			else:
+				var c_copy: Dictionary = raw_c.duplicate(false)
+				var norm_mods: Array = []
+				for m in raw_mods:
+					if m is Dictionary:
+						norm_mods.append({
+							"modifier_id": String(m.get("modifier_id", "")),
+							"modifier_type": int(m.get("modifier_type", 0)),
+							"int_param": int(m.get("int_param", 0)),
+							"string_param": String(m.get("string_param", "")),
+							"turns_remaining": int(m.get("turns_remaining", 1))
+						})
+				c_copy["modifiers"] = norm_mods
+				sorted_cards.append(c_copy)
+	if sorted_cards.size() > 1:
+		var needs_sort := false
+		var prev_id: int = int(sorted_cards[0].get("instance_id", 0))
+		for idx in range(1, sorted_cards.size()):
+			var cur_id: int = int(sorted_cards[idx].get("instance_id", 0))
+			if cur_id < prev_id:
+				needs_sort = true
+				break
+			prev_id = cur_id
+		if needs_sort:
+			sorted_cards.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+				return int(a.get("instance_id", 0)) < int(b.get("instance_id", 0))
+			)
 
 	var sorted_players: Array = []
 	for p in players_data:
 		if p is Dictionary:
-			sorted_players.append((p as Dictionary).duplicate(true))
-	sorted_players.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		return int(a.get("seat_id", 0)) < int(b.get("seat_id", 0))
-	)
+			sorted_players.append(p)
+	if sorted_players.size() > 1:
+		var p_needs_sort := false
+		var prev_seat: int = int(sorted_players[0].get("seat_id", 0))
+		for idx in range(1, sorted_players.size()):
+			var cur_seat: int = int(sorted_players[idx].get("seat_id", 0))
+			if cur_seat < prev_seat:
+				p_needs_sort = true
+				break
+			prev_seat = cur_seat
+		if p_needs_sort:
+			sorted_players.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+				return int(a.get("seat_id", 0)) < int(b.get("seat_id", 0))
+			)
 
 	var sorted_eternals: Dictionary = {}
-	var et_keys: Array[String] = []
 	for k in eternals_data.keys():
-		et_keys.append(String(k))
-	et_keys.sort()
-	for k in et_keys:
-		var raw_et: Variant = eternals_data.get(k, eternals_data.get(StringName(k), {}))
+		var raw_et: Variant = eternals_data[k]
 		if raw_et is Dictionary:
-			sorted_eternals[k] = (raw_et as Dictionary).duplicate(true)
+			sorted_eternals[String(k)] = raw_et
 
 	var rev_cand_arr: Array = []
 	for item in pending_revival_candidates:

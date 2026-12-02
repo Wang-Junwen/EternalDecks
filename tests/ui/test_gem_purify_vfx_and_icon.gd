@@ -125,11 +125,12 @@ func test_jewel_fly_to_curse_impact_disappear_and_fallback() -> void:
 		func(): order_log.append("impact")
 	)
 
-	# 启动瞬间场景中应存在临时飞行宝石节点
-	var fx_node := board.get_node_or_null("FlyingJewelPurifyFX") as Label
+	# 启动瞬间场景中应存在挂载至 UILayers.LAYER_FX 的临时飞行宝石节点
+	var fx_node := board.find_child("FlyingJewelPurifyFX", true, false) as Label
 	assert_not_null(fx_node, "飞行期间应创建临时 FlyingJewelPurifyFX 节点")
-	assert_equal(fx_node.text, "💎", "飞行节点文本必须为 '💎'")
-	assert_equal(fx_node.z_index, 120, "飞行节点 z_index 必须为 120")
+	if fx_node != null:
+		assert_equal(fx_node.text, "💎", "飞行节点文本必须为 '💎'")
+		assert_equal(UILayers.get_effective_canvas_layer(fx_node), UILayers.LAYER_FX, "飞行节点必须挂载至 UILayers.LAYER_FX 层")
 
 	# 等待动画播完并销毁
 	var waited := 0
@@ -141,7 +142,7 @@ func test_jewel_fly_to_curse_impact_disappear_and_fallback() -> void:
 	assert_equal(order_log.size(), 2, "应依次触发 impact 与 finished 回调")
 	assert_equal(order_log[0], "impact", "必须先在命中瞬间触发 on_impact")
 	assert_equal(order_log[1], "finished", "必须在余韵结束后触发 on_finished")
-	assert_true(board.get_node_or_null("FlyingJewelPurifyFX") == null, "动画结束后飞行宝石节点必须被 queue_free 彻底销毁，无残留")
+	assert_true(board.find_child("FlyingJewelPurifyFX", true, false) == null, "动画结束后飞行宝石节点必须被 queue_free 彻底销毁，无残留")
 
 	# 验证未入树容器安全降级（不抛异常且立即触发 impact + finished）
 	var detached_parent := Control.new()
@@ -250,7 +251,10 @@ func test_witch_ability_purify_triggers_vfx_and_sync_ticket() -> void:
 	# 此时应处于 #94 阻塞态，且场景中已生成飞行 💎 特效
 	assert_true(sync.is_busy(), "女巫净化期间同步器必须处于阻塞态")
 	assert_true(engine.is_awaiting_presentation(), "女巫净化期间引擎必须挂起等待动画")
-	assert_not_null(board.get_node_or_null("FlyingJewelPurifyFX"), "女巫净化必须触发 FlyingJewelPurifyFX 飞行 💎")
+	var witch_fx := board.find_child("FlyingJewelPurifyFX", true, false) as Label
+	assert_not_null(witch_fx, "女巫净化必须触发 FlyingJewelPurifyFX 飞行 💎")
+	if witch_fx != null:
+		assert_equal(UILayers.get_effective_canvas_layer(witch_fx), UILayers.LAYER_FX, "女巫净化飞行特效必须挂载至 UILayers.LAYER_FX 层")
 
 	# 等待动画播完释放票据
 	var waited := 0
@@ -262,7 +266,7 @@ func test_witch_ability_purify_triggers_vfx_and_sync_ticket() -> void:
 	assert_false(sync.is_busy(), "女巫净化动效结束后票据必须自动释放")
 	assert_false(engine.is_awaiting_presentation(), "引擎应已完成推进")
 	assert_equal(st.current_seat_id, 1, "推进后席位应切至 Seat 1")
-	assert_true(board.get_node_or_null("FlyingJewelPurifyFX") == null, "女巫净化动效结束后无残留飞行宝石")
+	assert_true(board.find_child("FlyingJewelPurifyFX", true, false) == null, "女巫净化动效结束后无残留飞行宝石")
 	var badge0 := board.revival_area.slot_panels[0].find_child("JewelBadge", true, false) as Label
 	assert_false(badge0.visible, "女巫净化后神座 JewelBadge 必须保持隐藏")
 

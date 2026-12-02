@@ -186,12 +186,12 @@ func test_sealed_cave_row_stays_dim_across_turns_and_interactions() -> void:
 		assert_false(slot._can_drop_data(Vector2.ZERO, drag_data), "已封印卡槽 _can_drop_data 必须返回 false")
 
 	# 4. 切换制宝模式与传牌模式，再取消回 Idle
-	board.state_machine.enter_craft_mode()
+	board.state_machine.start_craft_mode()
 	if tree != null:
 		await tree.process_frame
 	_assert_row_sealed_visuals(board, row, "切换制宝模式后")
 
-	board.state_machine.enter_give_mode()
+	board.state_machine.start_give_mode()
 	if tree != null:
 		await tree.process_frame
 	_assert_row_sealed_visuals(board, row, "切换传牌模式后")

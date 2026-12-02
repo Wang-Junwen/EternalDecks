@@ -238,10 +238,13 @@ func test_task_67_purified_eternal_guard_logic() -> void:
 	sm.start_craft_mode(RuleEngine.RECIPE_BASIC_2)
 
 	var last_feedback := {"msg": "", "warn": false}
-	board_view.action_feedback_updated.connect(func(msg: String, warn: bool):
+	var on_feedback := func(msg: String, warn: bool):
 		last_feedback["msg"] = msg
 		last_feedback["warn"] = warn
-	)
+	if board_view.input_router != null:
+		board_view.input_router.feedback_requested.connect(on_feedback)
+	if sm != null:
+		sm.feedback_updated.connect(on_feedback)
 
 	# 模拟玩家点击已经 PURIFIED 的神明 0 的神座
 	revival_area.shrine_slot_selected.emit(0, et0_id)

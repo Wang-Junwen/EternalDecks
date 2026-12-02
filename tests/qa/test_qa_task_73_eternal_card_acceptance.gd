@@ -269,8 +269,9 @@ func test_qa_73_06_revival_awakening_flip_concurrent_interruption_stress() -> vo
 
 	var tree := Engine.get_main_loop() as SceneTree
 
-	# 1. 验证沉睡初始状态
-	assert_true(card.modulate.r < 0.85, "沉睡态必须应用石雕灰度")
+	# 1. 验证沉睡初始状态（PRD #102: 仅图腾 portrait_icon 施加石雕灰度着色器，整卡 modulate 防污染色块）
+	assert_true(card.is_portrait_grayscale(), "沉睡态必须应用石雕灰度")
+	assert_true(card.modulate.is_equal_approx(Color(0.92, 0.94, 0.98, 1.0)), "沉睡态整卡 modulate 必须保持石雕微冷基准色")
 	assert_false(card.aura_backdrop.visible, "沉睡态光环背景必须隐藏")
 
 	# 2. 并发打断压力测试：在动效执行中途快速连续调用 5 次，验证安全中断与无野指针崩溃

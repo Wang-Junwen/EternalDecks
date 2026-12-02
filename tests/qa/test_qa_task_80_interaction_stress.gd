@@ -246,7 +246,7 @@ func test_qa_80_04_give_mode_edge_cases_and_illegal_target_stress() -> void:
 	assert_equal(board.state_machine.current_state, InputStateMachine.State.GIVE_MODE, "应成功切入传牌模式")
 	
 	# 模拟点击自身席位
-	board.state_machine.select_give_target_seat(cur_seat)
+	board.state_machine.set_give_target_seat(cur_seat)
 	assert_equal(board.state_machine.selected_give_target_seat, -1, "绝不可将自身席位设为传牌接收方")
 	
 	# 边界 3: 先进入传牌模式，后在手牌中连续切换选择卡牌
@@ -263,7 +263,7 @@ func test_qa_80_04_give_mode_edge_cases_and_illegal_target_stress() -> void:
 	var teammate_player := st.get_player(teammate_seat)
 	var teammate_initial_hand := teammate_player.hand.size()
 	
-	board.state_machine.select_give_target_seat(teammate_seat)
+	board.state_machine.set_give_target_seat(teammate_seat)
 	board.state_machine.confirm_give_card()
 	
 	# 验证卡牌流转与心心消耗

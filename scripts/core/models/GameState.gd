@@ -524,7 +524,7 @@ func _build_snapshot_internal() -> MatchSnapshot:
 
 ## 计算当前全量状态的确定性 SHA-256 指纹（键序严格确定，排除时间戳等非状态字段）
 func compute_state_hash() -> String:
-	return _build_snapshot_internal().compute_checksum()
+	return MatchSnapshot.compute_sha256_hex(JSON.stringify(_build_snapshot_internal().to_canonical_state_dict(), "", true))
 
 
 ## 导出强类型中盘状态快照（禁止在未结算 AWAITING_PRESENTATION 时导出半成品）

@@ -119,7 +119,7 @@ func execute_command(cmd: GameCommand) -> ValidationResult:
 		record.rng_state_after_hex = MatchSnapshot.uint64_to_hex(state.rng.state)
 		record.post_state_hash = state.compute_state_hash()
 		_replay_log.actions.append(record)
-		_sync_replay_log_summary()
+		_sync_replay_log_summary(record.post_state_hash)
 
 	return res
 
@@ -148,7 +148,7 @@ func complete_presentation_sync(sync_id: int) -> bool:
 			_pending_replay_record.rng_state_after_hex = MatchSnapshot.uint64_to_hex(state.rng.state)
 			_pending_replay_record.post_state_hash = state.compute_state_hash()
 			_replay_log.actions.append(_pending_replay_record)
-			_sync_replay_log_summary()
+			_sync_replay_log_summary(_pending_replay_record.post_state_hash)
 		_pending_replay_record = null
 	return ok
 
@@ -234,14 +234,14 @@ func _init_replay_log(seed_val: int, config: StageRunConfig) -> void:
 	_replay_log = log
 
 ## 同步刷新回放日志的终局/当前节点摘要字段
-func _sync_replay_log_summary() -> void:
+func _sync_replay_log_summary(precomputed_hash: String = "") -> void:
 	if _replay_log == null or state == null:
 		return
 	_replay_log.final_turn_count = state.turn_count
 	_replay_log.final_is_game_over = state.is_game_over
 	_replay_log.final_is_victory = state.is_victory
 	_replay_log.final_stars_collected = state.resources.star_count if state.resources != null else 0
-	_replay_log.final_state_hash = state.compute_state_hash()
+	_replay_log.final_state_hash = precomputed_hash if precomputed_hash != "" else state.compute_state_hash()
 
 # 获取当前激活席位的所有合法行动
 func get_legal_actions() -> Array[GameCommand]:
