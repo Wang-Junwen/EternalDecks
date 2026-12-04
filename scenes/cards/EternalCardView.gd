@@ -656,6 +656,8 @@ func _build_mini_deck_chips(spec: Dictionary) -> void:
 		chip_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 		var sb := StyleBoxFlat.new()
+		var sec_hex: String = String(chip.get("secondary_color_hex", ""))
+		var is_dual_chip := not sec_hex.is_empty()
 		sb.bg_color = Color(chip["color_hex"])
 		sb.set_corner_radius_all(2)
 		sb.border_color = ThemeStyles.COLOR_MINERAL_INK
@@ -672,9 +674,28 @@ func _build_mini_deck_chips(spec: Dictionary) -> void:
 			sb.set_border_width_all(1)
 		chip_panel.add_theme_stylebox_override("panel", sb)
 
+		if is_dual_chip:
+			chip_panel.clip_contents = true
+			var dual_fill := Control.new()
+			dual_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			dual_fill.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			var col_a := Color(chip["color_hex"])
+			var col_b := Color(sec_hex)
+			dual_fill.draw.connect(func() -> void:
+				var sz := dual_fill.size
+				var pad := 1.0
+				var p_tl := Vector2(pad, pad)
+				var p_tr := Vector2(sz.x - pad, pad)
+				var p_bl := Vector2(pad, sz.y - pad)
+				var p_br := Vector2(sz.x - pad, sz.y - pad)
+				dual_fill.draw_colored_polygon(PackedVector2Array([p_tl, p_tr, p_bl]), col_a)
+				dual_fill.draw_colored_polygon(PackedVector2Array([p_tr, p_br, p_bl]), col_b)
+			)
+			chip_panel.add_child(dual_fill)
+
 		var lbl := Label.new()
 		var txt: String = chip["label"]
-		if txt.begins_with("绿") or txt.begins_with("红") or txt.begins_with("蓝") or txt.begins_with("紫") or txt.begins_with("棕") or txt.begins_with("白"):
+		if txt.begins_with("绿") or txt.begins_with("红") or txt.begins_with("蓝") or txt.begins_with("黄") or txt.begins_with("紫") or txt.begins_with("棕") or txt.begins_with("白"):
 			txt = txt.substr(1)
 		elif chip["is_rare"]:
 			txt = "R"
@@ -689,6 +710,9 @@ func _build_mini_deck_chips(spec: Dictionary) -> void:
 		if has_art_frame:
 			lbl.add_theme_font_override("font", ThemeStyles.get_serif_font_display())
 		lbl.add_theme_color_override("font_color", ThemeStyles.COLOR_MINERAL_IVORY)
+		if is_dual_chip:
+			lbl.add_theme_color_override("font_outline_color", ThemeStyles.COLOR_MINERAL_INK)
+			lbl.add_theme_constant_override("outline_size", 1)
 		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		chip_panel.add_child(lbl)
 

@@ -55,7 +55,7 @@
         {"color": "RED", "num": 7},
         {"color": "RED", "num": 8},
         {"color": "RED", "num": 8},
-        {"color": "PURPLE", "num": 9},
+        {"color": "RED", "num": 9},
         {"type": "ABILITY", "ability": "ABILITY_PHOENIX", "name": "不死火鸟之羽"}
       ]
     },
@@ -154,13 +154,13 @@
         "description": "在关卡 A 打出至关卡区，集齐 3 张 A 组能力卡立即获 1 星！"
       },
       "deck": [
-        {"color": "BLUE", "num": 1},
-        {"color": "BLUE", "num": 1},
-        {"color": "GREEN", "num": 2},
-        {"color": "RED", "num": 3},
+        {"color": "GREEN", "num": 1},
+        {"color": "GREEN", "num": 1},
+        {"color": "BLUE", "num": 2},
+        {"color": "YELLOW", "num": 3},
         {"color": "GREEN", "num": 6},
-        {"color": "BLUE", "num": 7},
-        {"color": "YELLOW", "num": 8},
+        {"color": "GREEN", "num": 7},
+        {"color": "GREEN", "num": 8},
         {"type": "ABILITY", "ability": "ABILITY_FAIRY", "name": "妖精幻境之尘"}
       ]
     },
@@ -261,7 +261,7 @@
       "deck": [
         {"color": "BLUE", "num": 2},
         {"color": "PURPLE", "num": 3},
-        {"color": "YELLOW", "num": 4},
+        {"color": "BLUE", "num": 4},
         {"color": "PURPLE", "num": 5},
         {"color": "PURPLE", "num": 6},
         {"color": "BLUE", "num": 7},
@@ -294,12 +294,12 @@
         "description": "吸血鬼无专属能力卡，但专属牌库中包含 2 张万能神鹿稀有卡 (R 牌)！"
       },
       "deck": [
-        {"color": "BLUE", "num": 1},
+        {"color": "RED", "num": 1},
         {"color": "BLUE", "num": 3},
-        {"color": "RED", "num": 3},
-        {"color": "RED", "num": 3},
-        {"color": "GREEN", "num": 5},
-        {"color": "YELLOW", "num": 8},
+        {"color": "GREEN", "num": 3},
+        {"color": "YELLOW", "num": 3},
+        {"color": "RED", "num": 5},
+        {"color": "RED", "num": 8},
         {"type": "RARE", "wild": true, "name": "万能神鹿 R 牌"},
         {"type": "RARE", "wild": true, "name": "万能神鹿 R 牌"}
       ]
@@ -330,13 +330,13 @@
         "description": "从弃牌旋涡中将任意 1 张稀有卡 (R 牌) 放回生命之河奖励区。"
       },
       "deck": [
-        {"color": "YELLOW", "num": 1},
+        {"color": "YELLOW", "secondary_color": "BLUE", "num": 1},
         {"color": "GREEN", "num": 2},
-        {"color": "YELLOW", "num": 3},
-        {"color": "YELLOW", "num": 4},
-        {"color": "BLUE", "num": 6},
-        {"color": "YELLOW", "num": 8},
-        {"color": "YELLOW", "num": 8},
+        {"color": "YELLOW", "secondary_color": "BLUE", "num": 3},
+        {"color": "YELLOW", "secondary_color": "BLUE", "num": 4},
+        {"color": "YELLOW", "secondary_color": "BLUE", "num": 6},
+        {"color": "YELLOW", "secondary_color": "BLUE", "num": 8},
+        {"color": "GREEN", "num": 8},
         {"type": "ABILITY", "ability": "ABILITY_MEDUSA", "name": "石化之眸"}
       ]
     },
@@ -367,12 +367,12 @@
       },
       "deck": [
         {"color": "RED", "num": 1},
-        {"color": "GREEN", "num": 2},
+        {"color": "RED", "secondary_color": "GREEN", "num": 2},
         {"color": "RED", "num": 4},
-        {"color": "RED", "num": 4},
-        {"color": "RED", "num": 5},
+        {"color": "RED", "secondary_color": "GREEN", "num": 4},
+        {"color": "RED", "secondary_color": "GREEN", "num": 5},
         {"color": "RED", "num": 9},
-        {"color": "RED", "num": 9},
+        {"color": "RED", "secondary_color": "GREEN", "num": 9},
         {"type": "ABILITY", "ability": "ABILITY_MINOTAUR", "name": "蛮牛撼地置换"}
       ]
     },
@@ -402,13 +402,13 @@
         "description": "从生命之河中将任意 2 张卡牌拿入手牌。"
       },
       "deck": [
-        {"color": "YELLOW", "num": 2},
+        {"color": "YELLOW", "secondary_color": "BLUE", "num": 2},
         {"color": "BLUE", "num": 4},
         {"color": "YELLOW", "num": 5},
-        {"color": "YELLOW", "num": 5},
+        {"color": "YELLOW", "secondary_color": "BLUE", "num": 5},
         {"color": "YELLOW", "num": 7},
-        {"color": "YELLOW", "num": 7},
-        {"color": "YELLOW", "num": 9},
+        {"color": "YELLOW", "secondary_color": "BLUE", "num": 7},
+        {"color": "YELLOW", "secondary_color": "BLUE", "num": 9},
         {"type": "ABILITY", "ability": "ABILITY_KRAKEN", "name": "深渊巨触捞取"}
       ]
     },
@@ -438,13 +438,13 @@
         "description": "从任意玩家牌库连续抽取 3 张卡牌加入当前手牌。"
       },
       "deck": [
+        {"color": "RED", "secondary_color": "GREEN", "num": 1},
         {"color": "BLUE", "num": 1},
-        {"color": "RED", "num": 1},
-        {"color": "GREEN", "num": 3},
-        {"color": "RED", "num": 5},
-        {"color": "BLUE", "num": 6},
-        {"color": "BLUE", "num": 7},
-        {"color": "YELLOW", "num": 8},
+        {"color": "RED", "secondary_color": "GREEN", "num": 3},
+        {"color": "BLUE", "num": 5},
+        {"color": "RED", "secondary_color": "GREEN", "num": 6},
+        {"color": "RED", "secondary_color": "GREEN", "num": 7},
+        {"color": "RED", "secondary_color": "GREEN", "num": 8},
         {"type": "ABILITY", "ability": "ABILITY_MUMMY", "name": "法老亡魂引渡"}
       ]
     }

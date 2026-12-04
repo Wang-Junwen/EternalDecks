@@ -132,6 +132,8 @@ static func _register_eternal_resource(def: EternalDefinition) -> void:
 			continue
 		var c_type: int = int(c_def.card_type)
 		var col_enum: CardDefinition.CardColor = c_def.primary_color
+		var sec_col_enum: CardDefinition.CardColor = c_def.secondary_color
+		var is_dual: bool = (sec_col_enum != CardDefinition.CardColor.NONE)
 		var num: int = c_def.number_value
 		var is_rare: bool = c_def.is_rare()
 		var is_ab: bool = (c_type == CardDefinition.CardType.ABILITY)
@@ -153,15 +155,20 @@ static func _register_eternal_resource(def: EternalDefinition) -> void:
 				"desc": c_desc
 			})
 		else:
-			raw_cards.append({
+			var raw_entry := {
 				"color": col_enum,
 				"num": num
-			})
+			}
+			if is_dual:
+				raw_entry["secondary_color"] = sec_col_enum
+			raw_cards.append(raw_entry)
 
 		formatted_deck.append({
 			"index": i,
 			"card_type": c_type,
 			"color": col_enum,
+			"secondary_color": sec_col_enum,
+			"is_dual": is_dual,
 			"num": num,
 			"is_rare": is_rare,
 			"is_ability": is_ab,
@@ -170,6 +177,7 @@ static func _register_eternal_resource(def: EternalDefinition) -> void:
 			"desc": c_desc,
 			"color_name": _get_color_name(col_enum, is_rare, is_ab),
 			"color_hex": _get_color_hex(col_enum, is_rare, is_ab),
+			"secondary_color_hex": _get_color_hex(sec_col_enum, false, false) if is_dual else "",
 			"symbol": _get_color_symbol(col_enum, is_rare, is_ab),
 			"label": _get_card_label(num, is_rare, is_ab),
 			"full_title": _get_card_full_title(col_enum, num, is_rare, is_ab, c_name)
@@ -412,6 +420,7 @@ static func get_deck_chips_data(id_or_code: Variant) -> Array[Dictionary]:
 	for c in deck:
 		chips.append({
 			"color_hex": c["color_hex"],
+			"secondary_color_hex": c.get("secondary_color_hex", ""),
 			"label": c["label"],
 			"is_rare": c["is_rare"],
 			"is_ability": c["is_ability"]

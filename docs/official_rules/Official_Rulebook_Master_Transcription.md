@@ -147,13 +147,13 @@
 ### 3. 牌库的定义与永恒者卡牌结构 `[来源：基础规则06.jpg]`
 一套“牌库”指的是能共同组成一个整体的一组卡牌。游戏中有：永恒者牌库、起始牌库、随机牌库和守门人牌库。在关卡 A 中，只需要关注永恒者牌库和起始牌库。
 - **起始牌库**：每位玩家拥有编号 1-5 的五张卡牌，四位玩家各持红、蓝、绿、黄色一套。
-- **永恒者牌库**：每套由八张卡牌组成的牌库都专属于特定的永恒者。这些卡牌的背面印有该永恒者的专属图标。以 A-1 凤凰牌库为例，包含 8 张卡牌：绿色3、红色6、黄色7、红色8、红色8、紫色9、棕色9、以及 1 张印有白色星号与凤凰徽章的能力卡牌。
+- **永恒者牌库**：每套由八张卡牌组成的牌库都专属于特定的永恒者。这些卡牌的背面印有该永恒者的专属图标。以 A-1 凤凰牌库为例，包含 8 张卡牌：绿色3、红色6、黄色6、红色7、红色8、红色8、红色9、以及 1 张印有白色星号与凤凰徽章的能力卡牌。
 - **永恒者正面与背面图解**：
   - **永恒者正面朝下状态（初始沉睡状态）**：
     - 右上角：标有字母-编号（如 `A-1`）与永恒者轮廓图标。
     - 左上角：永恒者中文名称（如“凤凰”）。
     - 中央：永恒者专属黑白图腾大图。
-    - 底部黑色框左侧：**永恒者牌库清单（8张牌明细）**，例如凤凰底部标有绿3、红6、褐6、红7、红8、红8、紫9、以及凤凰能力卡图标。
+    - 底部黑色框左侧：**永恒者牌库清单（8张牌明细）**，例如凤凰底部标有绿3、红6、黄6、红7、红8、红8、红9、以及凤凰能力卡图标。
     - 底部黑色框右侧：**永恒者诅咒图标**，例如凤凰标有白色方块内写黑色数字“1”，右侧带红色大叉“X”，表示受影响的地点和被诅咒的数字/颜色。
     - 底部中间白色五角星：表示永恒者能力信息。
   - **永恒者正面朝上状态（复苏状态）**：
@@ -759,7 +759,7 @@
       "forbidden_numbers": [1],
       "forbidden_colors": [],
       "forbidden_types": [],
-      "deck_list": ["GREEN_3", "RED_6", "BROWN_6", "RED_7", "RED_8", "RED_8", "PURPLE_9", "ABILITY_PHOENIX"],
+      "deck_list": ["GREEN_3", "RED_6", "YELLOW_6", "RED_7", "RED_8", "RED_8", "RED_9", "ABILITY_PHOENIX"],
       "ability": {"type": "stage_a_star_quest", "desc": "在关卡A打入关卡区，集齐3张A组能力卡得1星；其他关卡打出立即获得一次星星奖励"}
     },
     "A-2": {
@@ -783,7 +783,7 @@
       "forbidden_numbers": [6],
       "forbidden_colors": [],
       "forbidden_types": [],
-      "deck_list": ["BROWN_1", "RED_3", "GREEN_4", "BROWN_5", "BROWN_8", "BROWN_9", "BROWN_9", "ABILITY_KING"],
+      "deck_list": ["YELLOW_1", "RED_3", "GREEN_4", "YELLOW_5", "YELLOW_8", "YELLOW_9", "YELLOW_9", "ABILITY_KING"],
       "ability": {"type": "stage_a_star_quest", "desc": "在关卡A打入关卡区，集齐3张A组能力卡得1星；其他关卡打出立即获得一次星星奖励"}
     },
     "A-4": {
@@ -795,7 +795,7 @@
       "forbidden_numbers": [9],
       "forbidden_colors": [],
       "forbidden_types": [],
-      "deck_list": ["BLUE_1", "BLUE_1", "GREEN_2", "RED_3", "GREEN_6", "BLUE_7", "BROWN_8", "ABILITY_FAIRY"],
+      "deck_list": ["GREEN_1", "GREEN_1", "BLUE_2", "YELLOW_3", "GREEN_6", "GREEN_7", "GREEN_8", "ABILITY_FAIRY"],
       "ability": {"type": "stage_a_star_quest", "desc": "在关卡A打入关卡区，集齐3张A组能力卡得1星；其他关卡打出立即获得一次星星奖励"}
     },
     "B-1": {
@@ -819,7 +819,7 @@
       "forbidden_numbers": [2, 8],
       "forbidden_colors": [],
       "forbidden_types": [],
-      "deck_list": ["PURPLE_1", "BROWN_3", "BROWN_4", "PURPLE_4", "PURPLE_7", "BROWN_9", "RARE_CARD", "ABILITY_SKELETON"],
+      "deck_list": ["PURPLE_1", "YELLOW_3", "YELLOW_4", "PURPLE_4", "PURPLE_7", "YELLOW_9", "RARE_CARD", "ABILITY_SKELETON"],
       "ability": {"type": "restore_heart", "desc": "恢复1个已花费的心（从右向左移）"}
     },
     "B-3": {
@@ -831,7 +831,7 @@
       "forbidden_numbers": [],
       "forbidden_colors": [],
       "forbidden_types": ["rare"],
-      "deck_list": ["BLUE_2", "PURPLE_3", "WHITE_4", "PURPLE_5", "PURPLE_6", "BLUE_7", "PURPLE_8", "ABILITY_WITCH"],
+      "deck_list": ["BLUE_2", "PURPLE_3", "BLUE_4", "PURPLE_5", "PURPLE_6", "BLUE_7", "PURPLE_8", "ABILITY_WITCH"],
       "ability": {"type": "free_jewel", "desc": "在不使用数字卡牌、稀有卡牌的情况下免费生成任意一个宝石（不可用于1/5/9配方）；单人模式化身为心爱的猫"}
     },
     "B-4": {
@@ -843,7 +843,7 @@
       "forbidden_numbers": [],
       "forbidden_colors": ["purple"],
       "forbidden_types": [],
-      "deck_list": ["BLUE_1", "BLUE_3", "RED_3", "RED_3", "GREEN_5", "BROWN_8", "RARE_CARD", "RARE_CARD"],
+      "deck_list": ["RED_1", "BLUE_3", "GREEN_3", "YELLOW_3", "RED_5", "RED_8", "RARE_CARD", "RARE_CARD"],
       "ability": {"type": "none", "desc": "无能力卡牌"}
     },
     "C-1": {
@@ -855,7 +855,7 @@
       "forbidden_numbers": [],
       "forbidden_colors": ["red"],
       "forbidden_types": ["red_green_dual"],
-      "deck_list": ["BROWN_1", "GREEN_2", "BROWN_3", "BROWN_4", "BLUE_6", "BROWN_8", "BROWN_8", "ABILITY_MEDUSA"],
+      "deck_list": ["YELLOW_BLUE_1", "GREEN_2", "YELLOW_BLUE_3", "YELLOW_BLUE_4", "YELLOW_BLUE_6", "YELLOW_BLUE_8", "GREEN_8", "ABILITY_MEDUSA"],
       "ability": {"type": "recycle_rare_to_river", "desc": "从弃置区域将任意一张稀有卡放回至河流奖励区域"}
     },
     "C-2": {
@@ -867,7 +867,7 @@
       "forbidden_numbers": [],
       "forbidden_colors": ["blue"],
       "forbidden_types": ["blue_yellow_dual"],
-      "deck_list": ["RED_1", "GREEN_2", "RED_4", "RED_4", "RED_5", "RED_9", "RED_9", "ABILITY_MINOTAUR"],
+      "deck_list": ["RED_1", "RED_GREEN_2", "RED_4", "RED_GREEN_4", "RED_GREEN_5", "RED_9", "RED_GREEN_9", "ABILITY_MINOTAUR"],
       "ability": {"type": "swap_field_card", "desc": "将此卡牌与场地上的任意卡牌交换，米诺陶卡牌视为一张稀有卡牌"}
     },
     "C-3": {
@@ -879,7 +879,7 @@
       "forbidden_numbers": [],
       "forbidden_colors": ["green"],
       "forbidden_types": ["red_green_dual"],
-      "deck_list": ["BROWN_2", "BLUE_4", "BROWN_5", "BROWN_5", "BROWN_7", "BROWN_7", "BROWN_9", "ABILITY_KRAKEN"],
+      "deck_list": ["YELLOW_BLUE_2", "BLUE_4", "YELLOW_5", "YELLOW_BLUE_5", "YELLOW_7", "YELLOW_BLUE_7", "YELLOW_BLUE_9", "ABILITY_KRAKEN"],
       "ability": {"type": "take_two_river_cards", "desc": "将当前位于河流的任意两张卡牌加入你的手牌"}
     },
     "C-4": {
@@ -891,7 +891,7 @@
       "forbidden_numbers": [],
       "forbidden_colors": ["yellow"],
       "forbidden_types": ["blue_yellow_dual"],
-      "deck_list": ["BLUE_1", "RED_1", "GREEN_3", "RED_5", "BLUE_6", "BLUE_7", "BROWN_8", "ABILITY_MUMMY"],
+      "deck_list": ["RED_GREEN_1", "BLUE_1", "RED_GREEN_3", "BLUE_5", "RED_GREEN_6", "RED_GREEN_7", "RED_GREEN_8", "ABILITY_MUMMY"],
       "ability": {"type": "draw_from_any_deck", "desc": "从任意玩家的牌库中抽取三张卡牌加入你的手牌"}
     }
   }
