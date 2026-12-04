@@ -176,7 +176,7 @@ func release_presentation_ticket(ticket_id: int) -> void:
 
 func _do_setup() -> void:
 	_resolve_unique_nodes(); _ensure_anim_scheduler()
-	for pair in [[get_node_or_null("%ResetButton"), _on_reset_pressed], [pause_button, _on_pause_pressed]]:
+	for pair in [[get_node_or_null("%GmGrantRareButton"), _on_gm_grant_rare_pressed], [get_node_or_null("%ResetButton"), _on_reset_pressed], [pause_button, _on_pause_pressed]]:
 		if pair[0] != null:
 			ThemeStyles.apply_button_theme(pair[0])
 			if not pair[0].pressed.is_connected(pair[1]): pair[0].pressed.connect(pair[1])
@@ -360,6 +360,12 @@ func _on_btn_give_pressed() -> void: if input_router: input_router.on_btn_give_p
 func _on_btn_confirm_craft_pressed() -> void: if input_router: input_router.on_btn_confirm_craft_pressed()
 func _on_shrine_slot_selected(slot_index: int, eternal_id: StringName) -> void: if input_router: input_router.on_shrine_slot_selected(slot_index, eternal_id)
 func _on_heart_hovered() -> void: if workshop_presenter: workshop_presenter._on_heart_hovered()
+func _on_gm_grant_rare_pressed() -> void:
+	if engine == null or engine.get_state() == null: return
+	var sid := engine.get_state().current_seat_id; var ok := engine.gm_grant_rare_card_to_current_player() != null
+	if ok: refresh_all()
+	_on_feedback_updated("[GM] 已为 Player %d 发放 1 张万能神鹿 R 牌" % (sid + 1) if ok else "[GM] 发牌失败", not ok)
+
 func _on_reset_pressed() -> void: if not _is_restarting: _is_restarting = true; restart_game_requested.emit()
 func _on_pause_restarted() -> void: if not _is_restarting: _is_restarting = true; restart_game_requested.emit()
 func _on_pause_pressed() -> void:

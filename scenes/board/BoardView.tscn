@@ -69,6 +69,14 @@ theme_override_font_sizes/font_size = 16
 text = ""
 horizontal_alignment = 1
 
+[node name="GmGrantRareButton" type="Button" parent="RootMargin/MainVBox/TopSection/TopBar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(98, 30)
+layout_mode = 2
+tooltip_text = "GM 测试：立即向当前行动玩家发放 1 张万能神鹿 R 牌"
+theme_override_font_sizes/font_size = 12
+text = "GM: +R牌"
+
 [node name="ResetButton" type="Button" parent="RootMargin/MainVBox/TopSection/TopBar"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(90, 30)

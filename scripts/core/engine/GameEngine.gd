@@ -255,6 +255,31 @@ func get_state() -> GameState:
 func get_events() -> GameEvents:
 	return events
 
+## GM 测试功能：立即向当前行动玩家发放 1 张万能神鹿 R 牌至手牌
+func gm_grant_rare_card_to_current_player() -> CardInstance:
+	if state == null:
+		return null
+	var seat_id: int = state.current_seat_id
+	var player: PlayerState = state.get_player(seat_id)
+	if player == null:
+		return null
+	var rare_proto: CardDefinition = CardDatabase.get_card_def(&"RARE_WILD_DEER")
+	var r_def: CardDefinition = rare_proto if rare_proto != null else CardDefinition.new()
+	if rare_proto == null:
+		r_def.card_id = &"RARE_WILD_DEER_GM"
+		r_def.card_type = CardDefinition.CardType.RARE
+		r_def.rarity = CardDefinition.Rarity.RARE
+		r_def.number_value = 0
+		r_def.primary_color = CardDefinition.CardColor.NONE
+		r_def.secondary_color = CardDefinition.CardColor.NONE
+	var inst: CardInstance = state.create_card_instance(r_def, seat_id)
+	var moved: bool = CardZones.move_card(state, inst.instance_id, CardInstance.Zone.PLAYER_HAND, ZoneMoveArgs.for_hand(seat_id))
+	if not moved:
+		return null
+	if events != null:
+		events.hand_replenished.emit(seat_id, 1)
+	return inst
+
 # 供奉/安抚永恒者诅咒 (消耗 1 颗宝石)
 func appease_curse(curse_or_et_id: StringName) -> bool:
 	if state == null or state.resources.jewel_count <= 0:
