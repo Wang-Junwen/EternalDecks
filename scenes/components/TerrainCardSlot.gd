@@ -10,7 +10,7 @@ signal terrain_transition_started(row: int)
 signal row_locked_animation_finished(row: int)
 signal slot_clicked(row_index: int)
 
-const CARD_SIZE := Vector2(100, 140)
+const CARD_SIZE := ThemeStyles.CARD_SIZE_NORMAL
 
 # 状态变量
 @export var row_index: int = 0
@@ -299,10 +299,10 @@ func _update_view() -> void:
 	# 严格遵守 D-51「上画下字」分区：有插画时全部文字收进下部 25% 象牙米白留白区
 	if _content_margin != null and _content_vbox != null:
 		if has_art:
-			_content_margin.add_theme_constant_override("margin_left", 7)
-			_content_margin.add_theme_constant_override("margin_right", 7)
-			_content_margin.add_theme_constant_override("margin_top", 104)
-			_content_margin.add_theme_constant_override("margin_bottom", 5)
+			_content_margin.add_theme_constant_override("margin_left", 8)
+			_content_margin.add_theme_constant_override("margin_right", 8)
+			_content_margin.add_theme_constant_override("margin_top", 118)
+			_content_margin.add_theme_constant_override("margin_bottom", 6)
 			_content_vbox.add_theme_constant_override("separation", 0)
 			terrain_title.add_theme_font_override("font", ThemeStyles.get_serif_font_cn())
 			terrain_title.add_theme_font_size_override("font_size", 10)

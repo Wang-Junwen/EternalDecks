@@ -268,12 +268,19 @@ mouse_filter = 1
 theme_override_constants/separation = 12
 alignment = 0
 
+[node name="LeftPad" type="Control" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row0"]
+custom_minimum_size = Vector2(22, 0)
+layout_mode = 2
+mouse_filter = 2
+
 [node name="Tag" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row0" instance=ExtResource("3_terrain_slot")]
 layout_mode = 2
+size_flags_vertical = 4
 
 [node name="Slots" type="HBoxContainer" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row0"]
 custom_minimum_size = Vector2(0, 0)
 layout_mode = 2
+size_flags_vertical = 4
 mouse_filter = 1
 theme_override_constants/separation = 10
 
@@ -284,13 +291,24 @@ size_flags_vertical = 4
 mouse_filter = 1
 theme_override_constants/separation = 10
 
+[node name="RightSpacer" type="Control" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row0"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
 [node name="SealBonus0" type="Label" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row0"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(100, 0)
+custom_minimum_size = Vector2(132, 0)
 layout_mode = 2
+size_flags_vertical = 4
 theme_override_font_sizes/font_size = 12
 text = ""
 vertical_alignment = 1
+
+[node name="RightPad" type="Control" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row0"]
+custom_minimum_size = Vector2(20, 0)
+layout_mode = 2
+mouse_filter = 2
 
 [node name="Row1" type="HBoxContainer" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox"]
 unique_name_in_owner = true
@@ -300,12 +318,19 @@ mouse_filter = 1
 theme_override_constants/separation = 12
 alignment = 0
 
+[node name="LeftPad" type="Control" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row1"]
+custom_minimum_size = Vector2(22, 0)
+layout_mode = 2
+mouse_filter = 2
+
 [node name="Tag" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row1" instance=ExtResource("3_terrain_slot")]
 layout_mode = 2
+size_flags_vertical = 4
 
 [node name="Slots" type="HBoxContainer" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row1"]
 custom_minimum_size = Vector2(0, 0)
 layout_mode = 2
+size_flags_vertical = 4
 mouse_filter = 1
 theme_override_constants/separation = 10
 
@@ -318,6 +343,7 @@ theme_override_constants/separation = 10
 
 [node name="HeartTraySection" type="VBoxContainer" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row1"]
 layout_mode = 2
+size_flags_vertical = 4
 alignment = 1
 
 [node name="HeartLabel" type="Label" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row1/HeartTraySection"]
@@ -332,13 +358,24 @@ layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 4
 
+[node name="RightSpacer" type="Control" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row1"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
 [node name="SealBonus1" type="Label" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row1"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(100, 0)
+custom_minimum_size = Vector2(132, 0)
 layout_mode = 2
+size_flags_vertical = 4
 theme_override_font_sizes/font_size = 12
 text = ""
 vertical_alignment = 1
+
+[node name="RightPad" type="Control" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row1"]
+custom_minimum_size = Vector2(20, 0)
+layout_mode = 2
+mouse_filter = 2
 
 [node name="Row2" type="HBoxContainer" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox"]
 unique_name_in_owner = true
@@ -348,12 +385,19 @@ mouse_filter = 1
 theme_override_constants/separation = 12
 alignment = 0
 
+[node name="LeftPad" type="Control" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row2"]
+custom_minimum_size = Vector2(22, 0)
+layout_mode = 2
+mouse_filter = 2
+
 [node name="Tag" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row2" instance=ExtResource("3_terrain_slot")]
 layout_mode = 2
+size_flags_vertical = 4
 
 [node name="Slots" type="HBoxContainer" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row2"]
 custom_minimum_size = Vector2(0, 0)
 layout_mode = 2
+size_flags_vertical = 4
 mouse_filter = 1
 theme_override_constants/separation = 10
 
@@ -364,13 +408,24 @@ size_flags_vertical = 4
 mouse_filter = 1
 theme_override_constants/separation = 10
 
+[node name="RightSpacer" type="Control" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row2"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
 [node name="SealBonus2" type="Label" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row2"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(100, 0)
+custom_minimum_size = Vector2(132, 0)
 layout_mode = 2
+size_flags_vertical = 4
 theme_override_font_sizes/font_size = 12
 text = ""
 vertical_alignment = 1
+
+[node name="RightPad" type="Control" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row2"]
+custom_minimum_size = Vector2(20, 0)
+layout_mode = 2
+mouse_filter = 2
 
 [node name="RightObjectivePanel" type="PanelContainer" parent="RootMargin/MainVBox/BodyHBox"]
 unique_name_in_owner = true
