@@ -460,11 +460,17 @@ func _ensure_art_layers() -> void:
 		_art_select_rect = TextureRect.new()
 		_art_select_rect.name = "ArtSelectVfxLayer"
 		_art_select_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_art_select_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		_art_select_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		_art_select_rect.stretch_mode = TextureRect.STRETCH_SCALE
 		_art_select_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		# 外扩 9px 挂载于根节点（非裁切的 bg_panel 内），确保 I-10 金框包住卡面且四角星芒不被裁切
+		_art_select_rect.offset_left = -9.0
+		_art_select_rect.offset_top = -9.0
+		_art_select_rect.offset_right = 9.0
+		_art_select_rect.offset_bottom = 9.0
 		_art_select_rect.visible = false
-		bg_panel.add_child(_art_select_rect)
+		add_child(_art_select_rect)
 	if _art_back_rect == null:
 		_art_back_rect = TextureRect.new()
 		_art_back_rect.name = "ArtBackLayer"
@@ -488,6 +494,8 @@ func _update_art_layers() -> void:
 				back_tex = ArtCatalog.get_card_back_texture()
 			_art_back_rect.texture = back_tex
 			_art_back_rect.visible = back_tex != null
+			if _art_select_rect != null:
+				_art_select_rect.visible = false
 			if margin_node != null:
 				margin_node.visible = false
 			return
@@ -569,7 +577,7 @@ func _update_art_layers() -> void:
 			var sel_tex := ArtCatalog.load_texture(ArtCatalog.PATH_VFX_CARD_SELECT)
 			_art_select_rect.texture = sel_tex
 			_art_select_rect.visible = sel_tex != null
-			_art_select_rect.modulate = Color(1, 1, 1, 0.24)
+			_art_select_rect.modulate = Color(1.0, 1.0, 1.0, 0.96)
 		else:
 			_art_select_rect.visible = false
 
