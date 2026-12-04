@@ -23,6 +23,9 @@ var is_stacked_bottom: bool = false
 var _art_base_rect: TextureRect = null
 var _art_frame_rect: TextureRect = null
 var _art_totem_rect: TextureRect = null
+var _art_dual_totem_ctrl: Control = null
+var _dual_totem_bl_tex: Texture2D = null
+var _dual_totem_tr_tex: Texture2D = null
 var _art_select_rect: TextureRect = null
 var _shadow_panel: Panel = null
 var _art_tl_num_lbl: Label = null
@@ -426,6 +429,18 @@ func _ensure_art_layers() -> void:
 		_art_frame_rect.offset_right = -2.0
 		_art_frame_rect.offset_bottom = -2.0
 		bg_panel.add_child(_art_frame_rect)
+	if _art_dual_totem_ctrl == null:
+		_art_dual_totem_ctrl = Control.new()
+		_art_dual_totem_ctrl.name = "ArtDualTotemLayer"
+		_art_dual_totem_ctrl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_art_dual_totem_ctrl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		_art_dual_totem_ctrl.custom_minimum_size = Vector2(74, 74)
+		_art_dual_totem_ctrl.size = Vector2(74, 74)
+		_art_dual_totem_ctrl.visible = false
+		_art_dual_totem_ctrl.draw.connect(_on_dual_totem_draw)
+		bg_panel.add_child(_art_dual_totem_ctrl)
+		# 置于卡框之下，让双色框自带的中间斜线压在两半图腾接缝正上方
+		bg_panel.move_child(_art_dual_totem_ctrl, _art_frame_rect.get_index())
 	if _art_totem_rect == null:
 		_art_totem_rect = TextureRect.new()
 		_art_totem_rect.name = "ArtTotemLayer"
@@ -537,11 +552,30 @@ func _update_art_layers() -> void:
 	_art_frame_rect.visible = has_card_frame
 	_art_frame_rect.modulate = art_overrides.get(&"frame_modulate", Color.WHITE)
 
-	var totem_tex: Texture2D = art_overrides.get(&"icon_tex", null) as Texture2D if has_icon_override else (ArtCatalog.get_card_totem_texture(primary_color) if secondary_color == CardDefinition.CardColor.NONE else null)
+	var is_dual := secondary_color != CardDefinition.CardColor.NONE
+	var totem_tex: Texture2D = art_overrides.get(&"icon_tex", null) as Texture2D if has_icon_override else (ArtCatalog.get_card_totem_texture(primary_color) if not is_dual else null)
 	_art_totem_rect.texture = totem_tex
 	_art_totem_rect.visible = totem_tex != null
 	_art_totem_rect.modulate = art_overrides.get(&"icon_modulate", Color(1, 1, 1, 0.50 if not has_icon_override else 0.88))
 	_art_totem_rect.position = (bg_panel.size - _art_totem_rect.size) * 0.5
+
+	if _art_dual_totem_ctrl != null:
+		if is_dual and not has_icon_override:
+			var bl_col := primary_color
+			var tr_col := secondary_color
+			if (primary_color == CardDefinition.CardColor.RED and secondary_color == CardDefinition.CardColor.GREEN) or (primary_color == CardDefinition.CardColor.GREEN and secondary_color == CardDefinition.CardColor.RED):
+				bl_col = CardDefinition.CardColor.RED
+				tr_col = CardDefinition.CardColor.GREEN
+			elif (primary_color == CardDefinition.CardColor.BLUE and secondary_color == CardDefinition.CardColor.YELLOW) or (primary_color == CardDefinition.CardColor.YELLOW and secondary_color == CardDefinition.CardColor.BLUE):
+				bl_col = CardDefinition.CardColor.BLUE
+				tr_col = CardDefinition.CardColor.YELLOW
+			_dual_totem_bl_tex = ArtCatalog.get_card_totem_texture(bl_col)
+			_dual_totem_tr_tex = ArtCatalog.get_card_totem_texture(tr_col)
+			_art_dual_totem_ctrl.visible = (_dual_totem_bl_tex != null or _dual_totem_tr_tex != null)
+			_art_dual_totem_ctrl.position = (bg_panel.size - _art_dual_totem_ctrl.size) * 0.5
+			_art_dual_totem_ctrl.queue_redraw()
+		else:
+			_art_dual_totem_ctrl.visible = false
 
 	# 四角对角分工（只要存在实体卡框，全部统一接管四角圆环，彻底告别旧版偏移角标与空圆环）
 	var top_bar := get_node_or_null("Margin/Content/TopBar") as Control
@@ -670,6 +704,33 @@ func _create_corner_num_label(node_name: String, ax: float, ay: float) -> Label:
 	lbl.add_theme_color_override("font_color", ThemeStyles.COLOR_MINERAL_INK)
 	lbl.visible = false
 	return lbl
+
+func _on_dual_totem_draw() -> void:
+	if _art_dual_totem_ctrl == null:
+		return
+	var sz := _art_dual_totem_ctrl.size
+	var w := sz.x
+	var h := sz.y
+	if w <= 0.0 or h <= 0.0:
+		return
+	# 与卡面宽高比 (110:154 = 1:1.407) 一致的主对角斜线穿过中心 (w/2, h/2)
+	var dx := (h * 0.5) / 1.407
+	var x_top := clampf(w * 0.5 - dx, 0.0, w)
+	var x_bot := clampf(w * 0.5 + dx, 0.0, w)
+	var u_top := x_top / w
+	var u_bot := x_bot / w
+	var tint: Color = art_overrides.get(&"icon_modulate", Color(1.0, 1.0, 1.0, 0.52))
+	var cols := PackedColorArray([tint, tint, tint, tint])
+
+	if _dual_totem_bl_tex != null:
+		var bl_pts := PackedVector2Array([Vector2(0, 0), Vector2(x_top, 0), Vector2(x_bot, h), Vector2(0, h)])
+		var bl_uvs := PackedVector2Array([Vector2(0, 0), Vector2(u_top, 0), Vector2(u_bot, 1), Vector2(0, 1)])
+		_art_dual_totem_ctrl.draw_polygon(bl_pts, cols, bl_uvs, _dual_totem_bl_tex)
+
+	if _dual_totem_tr_tex != null:
+		var tr_pts := PackedVector2Array([Vector2(x_top, 0), Vector2(w, 0), Vector2(w, h), Vector2(x_bot, h)])
+		var tr_uvs := PackedVector2Array([Vector2(u_top, 0), Vector2(1, 0), Vector2(1, 1), Vector2(u_bot, 1)])
+		_art_dual_totem_ctrl.draw_polygon(tr_pts, cols, tr_uvs, _dual_totem_tr_tex)
 
 func _create_corner_suit_rect(node_name: String, ax: float, ay: float) -> TextureRect:
 	var tr := TextureRect.new()
