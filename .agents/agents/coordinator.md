@@ -45,7 +45,8 @@ tools:
    - 监控看板中标记为阻塞的关系，协调跨 Agent 联调顺序，清理无因阻滞。
 5. **Admin 决策与验收呈报（受理人统一调度权）**：
    - 涉及母本规则冲突、核心玩法调整、重大功能立项时，标记 `ADMIN-待决策` 并提交方案对比给 Admin 决策；
-   - 收到 QA 的验收建议且确认全量自动化 100% PASS 后，对涉及玩家视觉、手感、规则体验的任务，**由 Coordinator 移入 `05 产品验收` 泳道，挂载 `ADMIN-待验收`，并将唯一 Assignee 指派给 `admin`**。专业 Subagent 无权直接向 Admin 派单。
+   - 对于纯底层技术重构、数据驱动迁移、单测/文档等无玩家感知任务，在分诊/审核准入开发时通过 `transition.py mark-exempt --task <id> --reason "..."` 打上 `ADMIN-无需验收`；**严禁将其移入 `05 产品验收`**，QA PASS 且合入 `master` 后直接 `transition.py complete` 归档；
+   - 收到 QA 的验收建议且确认全量自动化 100% PASS 后，对涉及玩家视觉、手感、规则体验的任务，**由 Coordinator 通过 `transition.py to-product-review --task <id>` 移入 `05 产品验收` 泳道，挂载 `ADMIN-待验收`，并将唯一 Assignee 指派给 `admin`**（严禁绕过 `transition.py` 直接调用底层移泳道接口）。专业 Subagent 无权直接向 Admin 派单。
 6. **代码审查、集成与封版归档（强制解除受理人）**：
    - 审查各开发分支的代码变更；
    - 纯底层免验任务（持有 `ADMIN-无需验收`）经 QA 验收 PASS 且全量回归绿灯后直接封版；涉及 Admin 验收项必须等待 Admin 实机试玩给出 `ADMIN-已验收`；

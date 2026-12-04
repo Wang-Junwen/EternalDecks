@@ -129,6 +129,31 @@ def cmd_complete(args):
         sys.exit(1)
 
 
+def cmd_mark_exempt(args):
+    task_id = args.task
+    reason = args.reason or "纯底层技术重构/无玩家感知改动，免去 Admin 实机试玩验收环节（仍须通过 QA 自动化测试）。"
+    client = get_coordinator_client()
+    try:
+        snap = WorkflowGuard.get_task_snapshot(task_id)
+        # 移除冲突的 Admin 状态标签
+        client.workflow._remove_existing_labels(task_id, ["ADMIN-待验收", "ADMIN-验收中", "ADMIN-验收不通过"])
+        if 46 not in snap["labels"]:
+            client.labels.add_label_by_id(task_id, 46)
+        # 若当前指派了 admin，解除 admin 挂载
+        if 1 in snap["assignees"]:
+            client.tasks.unassign(task_id, 1)
+        client.comments.add_comment(
+            task_id,
+            f"### 🏷️ 【EXEMPT】标记为 ADMIN-无需验收\n- **判定人**：`coordinator_agent`\n- **判定依据**：{reason}"
+        )
+        print(f"✔ [SUCCESS] 任务 #{task_id} 已标记为 【ADMIN-无需验收】")
+        if 90 in snap["bucket_ids"] or WorkflowGuard.has_qa_pass(snap):
+            print(f"💡 提示: 该任务已通过 QA 或位于产品验收，若分支已合入 master，请执行 `transition.py complete --task {task_id}` 直接封版归档。")
+    except Exception as e:
+        print(f"❌ [ERROR] {e}", file=sys.stderr)
+        sys.exit(1)
+
+
 def main():
     parser = argparse.ArgumentParser(description="Eternal Decks Vikunja 工作流安全流转 CLI")
     subparsers = parser.add_subparsers(dest="action", required=True)
@@ -164,6 +189,12 @@ def main():
     p_done = subparsers.add_parser("complete", help="封版归档至 06 已完成 (需 ADMIN-已验收 或 ADMIN-无需验收)")
     p_done.add_argument("--task", type=int, required=True, help="任务 ID")
     p_done.set_defaults(func=cmd_complete)
+
+    # mark-exempt
+    p_exempt = subparsers.add_parser("mark-exempt", help="标记任务为 ADMIN-无需验收（纯底层技术重构/无玩家感知改动）")
+    p_exempt.add_argument("--task", type=int, required=True, help="任务 ID")
+    p_exempt.add_argument("--reason", type=str, default="", help="免验判定依据")
+    p_exempt.set_defaults(func=cmd_mark_exempt)
 
     args = parser.parse_args()
     args.func(args)

@@ -96,6 +96,7 @@ def scan_all_lanes():
     report = {
         "admin_rejected": [],
         "admin_approved": [],
+        "admin_exempt_ready": [],
         "todo": [],
         "design": [],
         "dev": [],
@@ -142,6 +143,11 @@ def scan_all_lanes():
         # 2. 检测是否包含已验收标签（仅针对未归档任务，已 done 的历史归档任务不重复提示）
         if not item["done"] and LABEL_MAP["ADMIN_APPROVED"] in labels:
             report["admin_approved"].append(item)
+            continue
+
+        # 2.5 检测是否持有 ADMIN-无需验收 且已 QA-PASS（可直接封版归档，不进或不应滞留产品验收）
+        if not item["done"] and LABEL_MAP["ADMIN_EXEMPT"] in labels and LABEL_MAP["QA_PASS"] in labels:
+            report["admin_exempt_ready"].append(item)
             continue
             
         # 3. 按泳道归类
@@ -396,6 +402,7 @@ def detect_pull_candidates(report: Optional[dict] = None) -> dict:
     return {
         "admin_rejected": [{"id": t["id"], "title": t["title"]} for t in report.get("admin_rejected", [])],
         "admin_approved": [{"id": t["id"], "title": t["title"]} for t in report.get("admin_approved", [])],
+        "admin_exempt_ready": [{"id": t["id"], "title": t["title"]} for t in report.get("admin_exempt_ready", [])],
         "pull_actions": pull_actions,
     }
 
@@ -415,6 +422,11 @@ def print_pull_plan(plan: dict) -> None:
         print("📦 [可立即封版] 检测到 Admin 已验收待归档项：")
         for t in plan["admin_approved"]:
             print(f"   - #{t['id']} {t['title']}")
+
+    if plan.get("admin_exempt_ready"):
+        print("📦 [免验可立即封版] 检测到持有 ADMIN-无需验收 且已 QA-PASS 的待归档项：")
+        for t in plan["admin_exempt_ready"]:
+            print(f"   - #{t['id']} {t['title']} (请直接执行 transition.py complete --task {t['id']})")
 
     has_action = False
     for act in plan.get("pull_actions", []):

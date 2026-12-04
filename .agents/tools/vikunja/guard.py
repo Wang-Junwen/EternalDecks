@@ -254,7 +254,13 @@ class WorkflowGuard:
           3. 必须具备 tests/qa/ 下针对该任务的独立异源 QA 测试脚本（严禁只跑开发自测就过关）！
         """
         snap = snapshot or cls.get_task_snapshot(task_id)
-        
+
+        if cls.is_admin_exempt(snap):
+            raise WorkflowGuardError(
+                f"[GUARD-BLOCK] 任务 #{task_id} 持有【ADMIN-无需验收】，禁止移入 05 产品验收！\n"
+                f"指引: 免验任务在 QA-PASS 后应直接执行 `transition.py complete --task {task_id}` 封版归档，勿占用 Admin 验收队列。"
+            )
+
         if not cls.has_dev_handoff(snap):
             raise WorkflowGuardError(
                 f"[GUARD-BLOCK] 任务 #{task_id} 移入产品验收被物理阻断！\n"
@@ -285,7 +291,7 @@ class WorkflowGuard:
         铁律: 必须存在 Dev 的【HANDOFF】提测评论！严禁无提测直接进 QA！
         """
         snap = snapshot or cls.get_task_snapshot(task_id)
-        
+
         if not cls.has_dev_handoff(snap):
             raise WorkflowGuardError(
                 f"[GUARD-BLOCK] 任务 #{task_id} 移入 QA 验证被物理阻断！\n"
@@ -339,6 +345,10 @@ class WorkflowGuard:
 
         # 2. 05 产品验收
         if b_id == LANE_PRODUCT and not snap["done"]:
+            if cls.is_admin_exempt(snap):
+                violations.append(
+                    f"🚨 [免验误入产品验收] 任务 #{task_id} '{title}' 持有 ADMIN-无需验收，不应滞留于【产品验收】泳道，请直接执行 complete 封版归档！"
+                )
             if not cls.has_qa_pass(snap):
                 violations.append(
                     f"🚨 [越权验收] 任务 #{task_id} '{title}' 位于【产品验收】，但尚未获得 QA-PASS！"

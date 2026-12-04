@@ -136,9 +136,12 @@ class WorkflowAPI:
     def _run_independent_qa_verification(self, task_id: int) -> None:
         """程序级强制实跑任务对应的 tests/qa/*.gd 独立测试脚本，不轻信 LLM 口头汇报"""
         snap = WorkflowGuard.get_task_snapshot(task_id)
-        if WorkflowGuard.is_admin_exempt(snap):
-            return
         qa_files = WorkflowGuard.find_qa_test_files(task_id, snap)
+        if not qa_files:
+            if WorkflowGuard.is_admin_exempt(snap):
+                print(f"[QA-GATE] 任务 #{task_id} 持有 ADMIN-无需验收 且无 tests/qa/*.gd 脚本，跳过自动化实跑。")
+                return
+            raise WorkflowGuardError(f"[QA-EXEC-ERROR] 任务 #{task_id} 未找到 tests/qa/*.gd 独立测试脚本！")
         if not os.path.isfile(GODOT_EXE):
             raise WorkflowGuardError(f"[QA-EXEC-ERROR] 找不到 Godot 可执行文件: {GODOT_EXE}，无法实跑 QA 套件！")
         for rel_path in qa_files:
@@ -193,13 +196,23 @@ class WorkflowAPI:
         self._assert_post_compliance(task_id)
         return self.client.tasks.get_task(task_id)
 
-    def transition_to_done(self, task_id: int) -> dict:
+    def transition_to_done(self, task_id: int, run_qa_exec: bool = True) -> dict:
         """
         移入 06 已完成
-        【硬性门禁】：必须获得 Admin 打标 ADMIN-已验收 或持有 ADMIN-无需验收！
-        操作：强制清空全部受理人，标记 done = true
+        【硬性门禁】：必须获得 Admin 打标 ADMIN-已验收 或持有 ADMIN-无需验收 + QA-PASS！
+        操作：若为免验直通归档且存在 tests/qa 脚本，强制实跑验证；清理过时标签；强制清空全部受理人，标记 done = true
         """
         WorkflowGuard.validate_closing(task_id)
+        snap = WorkflowGuard.get_task_snapshot(task_id)
+
+        if run_qa_exec and WorkflowGuard.is_admin_exempt(snap) and not WorkflowGuard.is_admin_approved(snap):
+            self._run_independent_qa_verification(task_id)
+
+        # 清理过时过程标签与冲突的 Admin 过程标签，确保 QA-PASS 标签在位
+        stale_ids = list(FORBIDDEN_STALE_TAGS_AT_PRODUCT)
+        self._remove_existing_labels(task_id, stale_ids + ["ADMIN-待验收", "ADMIN-验收中", "ADMIN-验收不通过"])
+        if 73 not in snap["labels"] and WorkflowGuard.has_qa_pass(snap):
+            self.client.labels.add_label_by_id(task_id, 73)
 
         res = self.client.tasks.archive_and_close_task(task_id, target_bucket_id=BUCKET_NAME_TO_ID["已完成"])
         self._assert_post_compliance(task_id)
