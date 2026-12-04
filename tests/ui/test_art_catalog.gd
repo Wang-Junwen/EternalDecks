@@ -37,7 +37,10 @@ func run_tests() -> void:
 	assert_true(ArtCatalog.get_card_frame_texture(CardDefinition.CardColor.RED, CardDefinition.CardColor.NONE, true) == null, "R 牌应返回 null 以保留全息极光")
 
 	assert_not_null(ArtCatalog.get_card_totem_texture(CardDefinition.CardColor.RED), "红色图腾 D-17 应可加载")
-	assert_true(ArtCatalog.get_card_totem_texture(CardDefinition.CardColor.PURPLE) == null, "紫色图腾暂未生成应安全返回 null")
+	assert_not_null(ArtCatalog.get_card_totem_texture(CardDefinition.CardColor.BLUE), "蓝色图腾 D-18 应可加载")
+	assert_not_null(ArtCatalog.get_card_totem_texture(CardDefinition.CardColor.GREEN), "绿色图腾 D-19 应可加载")
+	assert_not_null(ArtCatalog.get_card_totem_texture(CardDefinition.CardColor.YELLOW), "黄色图腾 D-20 应可加载")
+	assert_not_null(ArtCatalog.get_card_totem_texture(CardDefinition.CardColor.PURPLE), "紫色图腾 D-21 应可加载")
 
 	assert_not_null(ArtCatalog.get_ability_illustration_texture(&"ABILITY_PHOENIX"), "凤凰能力卡插画 D-34 应可加载")
 	assert_true(ArtCatalog.get_ability_illustration_texture(&"ABILITY_MEDUSA") == null, "美杜莎能力卡插画暂未生成应安全返回 null")

@@ -35,6 +35,10 @@ const PATH_CARD_ILLUST_CAMP := "res://assets/cards/illustrations/D-50.jpg"
 const PATH_CARD_ILLUST_MOUNTAIN := "res://assets/cards/illustrations/D-51.jpg"
 const PATH_CARD_ILLUST_CAVE := "res://assets/cards/illustrations/D-52.jpg"
 const PATH_CARD_TOTEM_RED := "res://assets/cards/totems/D-17.png"
+const PATH_CARD_TOTEM_BLUE := "res://assets/cards/totems/D-18.png"
+const PATH_CARD_TOTEM_GREEN := "res://assets/cards/totems/D-19.png"
+const PATH_CARD_TOTEM_YELLOW := "res://assets/cards/totems/D-20.png"
+const PATH_CARD_TOTEM_PURPLE := "res://assets/cards/totems/D-21.png"
 
 # 永恒者
 const PATH_ETERNAL_PORTRAIT_PHOENIX := "res://assets/eternals/portraits/E-01.jpg"
@@ -127,11 +131,19 @@ static func get_card_frame_texture(
 		_:
 			return null
 
-## 按花色获取数字卡图腾装饰贴图（当前提供朱砂红 D-17，其余返回 null 回退）
+## 按花色获取数字卡图腾装饰贴图（红 D-17 / 蓝 D-18 / 绿 D-19 / 黄 D-20 / 紫 D-21）
 static func get_card_totem_texture(primary: CardDefinition.CardColor) -> Texture2D:
 	match primary:
 		CardDefinition.CardColor.RED:
 			return load_texture(PATH_CARD_TOTEM_RED)
+		CardDefinition.CardColor.BLUE:
+			return load_texture(PATH_CARD_TOTEM_BLUE)
+		CardDefinition.CardColor.GREEN:
+			return load_texture(PATH_CARD_TOTEM_GREEN)
+		CardDefinition.CardColor.YELLOW:
+			return load_texture(PATH_CARD_TOTEM_YELLOW)
+		CardDefinition.CardColor.PURPLE:
+			return load_texture(PATH_CARD_TOTEM_PURPLE)
 		_:
 			return null
 
