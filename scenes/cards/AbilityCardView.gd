@@ -22,6 +22,8 @@ var _art_frame_rect: TextureRect = null
 var _art_illust_rect: TextureRect = null
 var _art_icon_rect: TextureRect = null
 var _art_back_rect: TextureRect = null
+var _art_select_rect: TextureRect = null
+var _art_top_crest_lbl: Label = null
 var is_face_down: bool = false
 var art_overrides: Dictionary = {}
 
@@ -111,11 +113,16 @@ func _ready() -> void:
 		mouse_default_cursor_shape = Control.CURSOR_ARROW
 
 	if title_label:
-		title_label.add_theme_color_override("font_color", ThemeStyles.COLOR_SUIT_PURPLE)
+		title_label.add_theme_font_override("font", ThemeStyles.get_serif_font_cn())
+		title_label.add_theme_font_size_override("font_size", 9)
+		title_label.add_theme_color_override("font_color", ThemeStyles.COLOR_MINERAL_PURPLE)
 	if icon_label:
 		icon_label.add_theme_color_override("font_color", ThemeStyles.COLOR_GOLD_ACCENT)
 	if desc_label:
-		desc_label.add_theme_color_override("font_color", ThemeStyles.COLOR_INK_SOFT)
+		desc_label.add_theme_font_override("font", ThemeStyles.get_serif_font_cn())
+		desc_label.add_theme_font_size_override("font_size", 7)
+		desc_label.add_theme_constant_override("line_spacing", -2)
+		desc_label.add_theme_color_override("font_color", ThemeStyles.COLOR_MINERAL_INK)
 	
 	mouse_entered.connect(_on_mouse_entered)
 	mouse_exited.connect(_on_mouse_exited)
@@ -309,17 +316,39 @@ func _ensure_art_layers() -> void:
 		_art_frame_rect = TextureRect.new()
 		_art_frame_rect.name = "ArtAbilityFrameLayer"
 		_art_frame_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_art_frame_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		_art_frame_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		_art_frame_rect.stretch_mode = TextureRect.STRETCH_SCALE
 		_art_frame_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		bg_panel.add_child(_art_frame_rect)
+	if _art_top_crest_lbl == null:
+		_art_top_crest_lbl = Label.new()
+		_art_top_crest_lbl.name = "ArtTopCrestLabel"
+		_art_top_crest_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_art_top_crest_lbl.text = "✦"
+		_art_top_crest_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_art_top_crest_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		_art_top_crest_lbl.anchor_left = 0.5
+		_art_top_crest_lbl.anchor_top = 0.072
+		_art_top_crest_lbl.anchor_right = 0.5
+		_art_top_crest_lbl.anchor_bottom = 0.072
+		_art_top_crest_lbl.offset_left = -10.0
+		_art_top_crest_lbl.offset_top = -10.0
+		_art_top_crest_lbl.offset_right = 10.0
+		_art_top_crest_lbl.offset_bottom = 10.0
+		_art_top_crest_lbl.add_theme_font_override("font", ThemeStyles.get_serif_font_display())
+		_art_top_crest_lbl.add_theme_font_size_override("font_size", 11)
+		_art_top_crest_lbl.add_theme_color_override("font_color", ThemeStyles.COLOR_MINERAL_PURPLE)
+		_art_top_crest_lbl.visible = false
+		_art_frame_rect.add_child(_art_top_crest_lbl)
 	if _art_illust_rect == null and icon_label != null and icon_label.get_parent() != null:
 		_art_illust_rect = TextureRect.new()
 		_art_illust_rect.name = "ArtAbilityIllustLayer"
 		_art_illust_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_art_illust_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		_art_illust_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		_art_illust_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		_art_illust_rect.custom_minimum_size = Vector2(44, 44)
+		_art_illust_rect.custom_minimum_size = Vector2(68, 68)
 		_art_illust_rect.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		_art_illust_rect.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		icon_label.get_parent().add_child(_art_illust_rect)
@@ -334,6 +363,20 @@ func _ensure_art_layers() -> void:
 		_art_icon_rect.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		_art_icon_rect.visible = false
 		icon_label.get_parent().add_child(_art_icon_rect)
+	if _art_select_rect == null:
+		_art_select_rect = TextureRect.new()
+		_art_select_rect.name = "ArtSelectVfxLayer"
+		_art_select_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_art_select_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		_art_select_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_art_select_rect.stretch_mode = TextureRect.STRETCH_SCALE
+		_art_select_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_art_select_rect.offset_left = -9.0
+		_art_select_rect.offset_top = -9.0
+		_art_select_rect.offset_right = 9.0
+		_art_select_rect.offset_bottom = 9.0
+		_art_select_rect.visible = false
+		add_child(_art_select_rect)
 	if _art_back_rect == null:
 		_art_back_rect = TextureRect.new()
 		_art_back_rect.name = "ArtBackLayer"
@@ -354,6 +397,8 @@ func _update_art_layers() -> void:
 				back_tex = ArtCatalog.get_card_back_texture()
 			_art_back_rect.texture = back_tex
 			_art_back_rect.visible = back_tex != null
+			if _art_select_rect != null:
+				_art_select_rect.visible = false
 			if margin_node != null:
 				margin_node.visible = false
 			return
@@ -372,7 +417,9 @@ func _update_art_layers() -> void:
 		var frame_tex: Texture2D = art_overrides.get(&"frame_tex", null) as Texture2D if art_overrides.has(&"frame_tex") else ArtCatalog.get_ability_frame_texture()
 		_art_frame_rect.texture = frame_tex
 		_art_frame_rect.visible = frame_tex != null
-		_art_frame_rect.modulate = art_overrides.get(&"frame_modulate", Color(1, 1, 1, 0.85))
+		_art_frame_rect.modulate = art_overrides.get(&"frame_modulate", Color.WHITE)
+	if _art_top_crest_lbl != null:
+		_art_top_crest_lbl.visible = (_art_frame_rect != null and _art_frame_rect.visible)
 
 	var illust_tex: Texture2D = art_overrides.get(&"illust_tex", null) as Texture2D if art_overrides.has(&"illust_tex") else ArtCatalog.get_ability_illustration_texture(_ability_id)
 	if _art_illust_rect != null:
@@ -387,6 +434,15 @@ func _update_art_layers() -> void:
 
 	if icon_label != null:
 		icon_label.visible = (illust_tex == null and icon_tex == null)
+
+	if _art_select_rect != null:
+		if is_selected:
+			var sel_tex := ArtCatalog.load_texture(ArtCatalog.PATH_VFX_CARD_SELECT)
+			_art_select_rect.texture = sel_tex
+			_art_select_rect.visible = sel_tex != null
+			_art_select_rect.modulate = Color(1.0, 1.0, 1.0, 0.96)
+		else:
+			_art_select_rect.visible = false
 
 func _on_mouse_entered() -> void:
 	if not is_interactive:
