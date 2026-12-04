@@ -29,6 +29,8 @@ var _art_tl_num_lbl: Label = null
 var _art_br_num_lbl: Label = null
 var _art_tr_suit_rect: TextureRect = null
 var _art_bl_suit_rect: TextureRect = null
+var _art_tr_suit_lbl: Label = null
+var _art_bl_suit_lbl: Label = null
 var _art_back_rect: TextureRect = null
 var is_face_down: bool = false
 var art_overrides: Dictionary = {}
@@ -448,6 +450,12 @@ func _ensure_art_layers() -> void:
 	if _art_bl_suit_rect == null:
 		_art_bl_suit_rect = _create_corner_suit_rect("ArtBLSuitIcon", 0.145, 0.893)
 		_art_frame_rect.add_child(_art_bl_suit_rect)
+	if _art_tr_suit_lbl == null:
+		_art_tr_suit_lbl = _create_corner_suit_label("ArtTRSuitLabel", 0.855, 0.107)
+		_art_frame_rect.add_child(_art_tr_suit_lbl)
+	if _art_bl_suit_lbl == null:
+		_art_bl_suit_lbl = _create_corner_suit_label("ArtBLSuitLabel", 0.145, 0.893)
+		_art_frame_rect.add_child(_art_bl_suit_lbl)
 	if _art_select_rect == null:
 		_art_select_rect = TextureRect.new()
 		_art_select_rect.name = "ArtSelectVfxLayer"
@@ -527,23 +535,25 @@ func _update_art_layers() -> void:
 	_art_totem_rect.modulate = art_overrides.get(&"icon_modulate", Color(1, 1, 1, 0.50 if not has_icon_override else 0.88))
 	_art_totem_rect.position = (bg_panel.size - _art_totem_rect.size) * 0.5
 
-	# 四角对角分工（仅在有实体卡框时接管四角圆环，否则保持默认 TopBar/BottomBar）
+	# 四角对角分工（只要存在实体卡框，全部统一接管四角圆环，彻底告别旧版偏移角标与空圆环）
 	var top_bar := get_node_or_null("Margin/Content/TopBar") as Control
 	var bottom_bar := get_node_or_null("Margin/Content/BottomBar") as Control
-	var suit_icon_tex: Texture2D = ArtCatalog.load_texture(ArtCatalog.PATH_ICON_RED_NUMBER) if (has_card_frame and primary_color == CardDefinition.CardColor.RED) else null
-	var use_corner_rings := has_card_frame and suit_icon_tex != null
+	var use_corner_rings := has_card_frame
 	if top_bar != null:
 		top_bar.modulate.a = 0.0 if use_corner_rings else 1.0
 	if bottom_bar != null:
 		bottom_bar.modulate.a = 0.0 if use_corner_rings else 1.0
+	var display_num := String(art_overrides.get(&"custom_title_text", str(number_value)))
+	if display_num.is_empty():
+		display_num = str(number_value)
 	for lbl_node in [_art_tl_num_lbl, _art_br_num_lbl]:
 		if lbl_node != null:
 			lbl_node.visible = use_corner_rings
-			lbl_node.text = str(number_value)
-	for icon_node in [_art_tr_suit_rect, _art_bl_suit_rect]:
-		if icon_node != null:
-			icon_node.visible = use_corner_rings
-			icon_node.texture = suit_icon_tex
+			lbl_node.text = display_num
+	var tr_color := primary_color
+	var bl_color := secondary_color if secondary_color != CardDefinition.CardColor.NONE else primary_color
+	_apply_corner_suit_slot(use_corner_rings, tr_color, _art_tr_suit_rect, _art_tr_suit_lbl)
+	_apply_corner_suit_slot(use_corner_rings, bl_color, _art_bl_suit_rect, _art_bl_suit_lbl)
 
 	# 中央大数字套色留白描边（将朱砂红数字与背后红色图腾利落分开）
 	if center_num_label != null:
@@ -572,8 +582,8 @@ func _draw() -> void:
 			draw_line(Vector2(size.x * 0.35, 2), Vector2(size.x * 0.65, 2), ThemeStyles.COLOR_RARE_AURA_CYAN, 1.5)
 			draw_line(Vector2(size.x * 0.35, size.y - 2), Vector2(size.x * 0.65, size.y - 2), ThemeStyles.COLOR_RARE_AURA_MAGENTA, 1.5)
 		
-	# 双色牌支持：绘制右上角对角对切色块与金线
-	elif secondary_color != CardDefinition.CardColor.NONE:
+	# 双色牌支持：无实体双色卡框时绘制程序兜底斜切色块与金线；有实体卡框时由贴图自行呈现
+	elif secondary_color != CardDefinition.CardColor.NONE and (_art_frame_rect == null or not _art_frame_rect.visible):
 		var sec_col: Color = ThemeStyles.get_suit_color(secondary_color)
 		sec_col.a = 0.32
 		var tri := PackedVector2Array([
@@ -670,3 +680,46 @@ func _create_corner_suit_rect(node_name: String, ax: float, ay: float) -> Textur
 	tr.offset_bottom = 5.5
 	tr.visible = false
 	return tr
+
+func _create_corner_suit_label(node_name: String, ax: float, ay: float) -> Label:
+	var lbl := Label.new()
+	lbl.name = node_name
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lbl.anchor_left = ax
+	lbl.anchor_top = ay
+	lbl.anchor_right = ax
+	lbl.anchor_bottom = ay
+	lbl.offset_left = -10.0
+	lbl.offset_top = -10.0
+	lbl.offset_right = 10.0
+	lbl.offset_bottom = 10.0
+	lbl.add_theme_font_size_override("font_size", 11)
+	lbl.add_theme_color_override("font_outline_color", ThemeStyles.COLOR_MINERAL_INK)
+	lbl.add_theme_constant_override("outline_size", 1)
+	lbl.visible = false
+	return lbl
+
+func _apply_corner_suit_slot(enabled: bool, suit_color: CardDefinition.CardColor, icon_rect: TextureRect, icon_lbl: Label) -> void:
+	if not enabled:
+		if icon_rect != null:
+			icon_rect.visible = false
+		if icon_lbl != null:
+			icon_lbl.visible = false
+		return
+	var tex: Texture2D = ArtCatalog.load_texture(ArtCatalog.PATH_ICON_RED_NUMBER) if suit_color == CardDefinition.CardColor.RED else null
+	if tex != null:
+		if icon_rect != null:
+			icon_rect.texture = tex
+			icon_rect.visible = true
+		if icon_lbl != null:
+			icon_lbl.visible = false
+	else:
+		if icon_rect != null:
+			icon_rect.visible = false
+		if icon_lbl != null:
+			var custom_sym := String(art_overrides.get(&"custom_icon_text", ""))
+			icon_lbl.text = custom_sym if not custom_sym.is_empty() else ThemeStyles.get_suit_symbol(suit_color)
+			icon_lbl.add_theme_color_override("font_color", ThemeStyles.get_suit_color(suit_color))
+			icon_lbl.visible = true
