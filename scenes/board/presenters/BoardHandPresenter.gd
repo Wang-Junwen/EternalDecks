@@ -105,6 +105,13 @@ func set_selected_cards(ctx: StateChangeContext) -> void:
 		if is_instance_valid(node) and node.has_method("set_selected"):
 			var is_sel: bool = (cid == c.selected_card_id) or c.selected_cards.has(cid) or (cid == c.give_card_id) or (cid == c.extra_discard)
 			node.set_selected(is_sel)
+	call_deferred("_reapply_selected_offsets")
+
+func _reapply_selected_offsets() -> void:
+	for cid in hand_card_nodes:
+		var node = hand_card_nodes[cid]
+		if is_instance_valid(node) and node.has_method("_update_selected_offset"):
+			node._update_selected_offset()
 
 func refresh_hand(state: GameState) -> void:
 	if state == null:

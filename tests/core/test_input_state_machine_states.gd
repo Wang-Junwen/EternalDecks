@@ -125,23 +125,25 @@ func test_task80_adsorption_and_cancel_preservation() -> void:
 	sm.on_hand_card_clicked(c0)
 	sm.on_hand_card_clicked(c1)
 	assert_equal(sm.current_state, InputStateMachine.State.PLAY_MODE, "点击手牌应进入 PLAY_MODE")
-	assert_equal(sm.selected_hand_cards, [c0, c1], "PLAY_MODE 应保留 2 张选中手牌")
+	assert_equal(sm.selected_hand_cards, [c1], "PLAY_MODE 必须严格互斥单选最后点击的 1 张手牌")
 
-	# 切入制宝模式吸附 2 张，再切入传牌模式降级保留最后 1 张
+	# 切入制宝模式保留当前选中 c1，并在 CRAFT_MODE 中多选追加 c0，再切入传牌模式降级保留最后 1 张
 	sm.start_craft_mode(RuleEngine.RECIPE_BASIC_2)
-	assert_equal(sm.selected_craft_cards, [c0, c1], "CRAFT_MODE 应智能吸附 2 张手牌")
+	assert_equal(sm.selected_craft_cards, [c1], "CRAFT_MODE 应吸附已选中的手牌 c1")
+	sm.on_hand_card_clicked(c0)
+	assert_equal(sm.selected_craft_cards, [c1, c0], "CRAFT_MODE 多张宝石配方应支持同时选中 2 张手牌")
 	sm.start_give_mode()
-	assert_equal(sm.selected_hand_cards, [c1], "GIVE_MODE 多选应优雅降级保留最后 1 张")
-	assert_equal(sm.selected_hand_card_id, c1, "GIVE_MODE 单卡指针应为 c1")
+	assert_equal(sm.selected_hand_cards, [c0], "GIVE_MODE 多选应优雅降级保留最后 1 张")
+	assert_equal(sm.selected_hand_card_id, c0, "GIVE_MODE 单卡指针应为 c0")
 
 	# cancel_action 保留到 IDLE，cancel_to_idle 彻底清空
 	sm.cancel_action()
 	assert_equal(sm.current_state, InputStateMachine.State.IDLE, "cancel_action 应退回 IDLE")
-	assert_equal(sm.selected_hand_cards, [c1], "cancel_action 应保留手牌")
-	assert_equal(last_ctx[0].selected_card_id, c1, "StateChangeContext 应携带保留卡 ID")
+	assert_equal(sm.selected_hand_cards, [c0], "cancel_action 应保留手牌")
+	assert_equal(last_ctx[0].selected_card_id, c0, "StateChangeContext 应携带保留卡 ID")
 
 	sm.on_hand_card_clicked(c2)
-	assert_equal(sm.selected_hand_cards, [c1, c2], "IDLE 保留态再点击 c2 应追加选中并进入 PLAY_MODE")
+	assert_equal(sm.selected_hand_cards, [c2], "IDLE 保留态再点击 c2 应互斥切换为 c2 并进入 PLAY_MODE")
 	sm.cancel_to_idle()
 	assert_true(sm.selected_hand_cards.is_empty(), "cancel_to_idle 必须清空全部手牌选中")
 	assert_equal(sm.selected_hand_card_id, -1, "cancel_to_idle 必须复位 selected_hand_card_id")

@@ -170,8 +170,27 @@ func setup(p_id: int, p_title: String, p_symbol: String, p_desc: String) -> void
 	_update_view()
 
 func set_selected(selected: bool) -> void:
+	if is_selected == selected:
+		return
 	is_selected = selected
 	_update_style()
+	_update_selected_offset()
+
+func _update_selected_offset() -> void:
+	var target_y := base_pos_y - (28.0 if is_selected else 0.0)
+	var target_scale := Vector2(1.06, 1.06) if is_selected else Vector2.ONE
+	z_index = 20 if is_selected else 0
+	if not is_inside_tree() or _tween_group.is_reduce_motion():
+		_tween_group.kill_tag(&"hover")
+		hover_tween = null
+		position.y = target_y
+		scale = target_scale
+		return
+	hover_tween = _tween_group.create_tween(self, &"hover")
+	if hover_tween != null:
+		hover_tween.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		hover_tween.tween_property(self, "position:y", target_y, 0.12)
+		hover_tween.parallel().tween_property(self, "scale", target_scale, 0.12)
 
 func set_suppress_aura_glow(suppress: bool, p_is_bottom: bool = false) -> void:
 	suppress_aura_glow = suppress
@@ -445,30 +464,36 @@ func _update_art_layers() -> void:
 			_art_select_rect.visible = false
 
 func _on_mouse_entered() -> void:
-	if not is_interactive:
+	if not is_interactive or is_selected:
 		return
+	z_index = 10
 	if _tween_group.is_reduce_motion():
 		_tween_group.kill_tag(&"hover")
 		hover_tween = null
 		position.y = base_pos_y - 10.0
+		scale = Vector2.ONE
 		return
 	hover_tween = _tween_group.create_tween(self, &"hover")
 	if hover_tween != null:
 		hover_tween.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		hover_tween.tween_property(self, "position:y", base_pos_y - 10.0, 0.12)
+		hover_tween.parallel().tween_property(self, "scale", Vector2(1.03, 1.03), 0.12)
 
 func _on_mouse_exited() -> void:
-	if not is_interactive:
+	if not is_interactive or is_selected:
 		return
+	z_index = 0
 	if _tween_group.is_reduce_motion():
 		_tween_group.kill_tag(&"hover")
 		hover_tween = null
 		position.y = base_pos_y
+		scale = Vector2.ONE
 		return
 	hover_tween = _tween_group.create_tween(self, &"hover")
 	if hover_tween != null:
 		hover_tween.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		hover_tween.tween_property(self, "position:y", base_pos_y, 0.12)
+		hover_tween.parallel().tween_property(self, "scale", Vector2.ONE, 0.12)
 
 func _on_gui_input(event: InputEvent) -> void:
 	if not is_interactive:

@@ -56,18 +56,21 @@ func test_tc_80_01_hand_retention_craft_flow() -> void:
 	var card1_id := cur_player.hand[0]
 	var card2_id := cur_player.hand[1]
 	
-	# 1. 玩家先点击 2 张手牌
+	# 1. 非制作宝石模式下，依次点击 2 张手牌必须严格互斥单选（仅最后一张保留选中）
 	board.state_machine.on_hand_card_clicked(card1_id)
+	assert_true(board.state_machine.selected_hand_cards.has(card1_id), "点击卡牌 1 后必须选中卡牌 1")
 	board.state_machine.on_hand_card_clicked(card2_id)
-	assert_true(board.state_machine.selected_hand_cards.has(card1_id), "卡牌 1 必须处于选中态")
+	assert_false(board.state_machine.selected_hand_cards.has(card1_id), "普通模式点击卡牌 2 后，卡牌 1 必须互斥取消选中")
 	assert_true(board.state_machine.selected_hand_cards.has(card2_id), "卡牌 2 必须处于选中态")
+	assert_equal(board.state_machine.selected_hand_cards.size(), 1, "非制宝模式下只能有 1 张手牌被选中")
 	
-	# 2. 玩家随后点击“制作宝石”
+	# 2. 玩家随后点击“制作宝石”，选择 2 张牌配方，并在 CRAFT_MODE 中补充选中第 2 张素材
 	board._on_btn_craft_pressed()
-	
-	# 3. 验证手牌绝对防冲刷
 	assert_equal(board.state_machine.current_state, InputStateMachine.State.CRAFT_MODE, "状态机必须成功切入 CRAFT_MODE")
-	assert_equal(board.state_machine.selected_craft_cards.size(), 2, "宝石工坊必须自动吸纳此前选中的 2 张手牌素材，严禁被清空！")
+	board.state_machine.select_craft_recipe(RuleEngine.RECIPE_BASIC_2)
+	assert_true(board.state_machine.selected_craft_cards.has(card2_id), "制宝模式必须保留此前选中的卡牌 2")
+	board.state_machine.on_hand_card_clicked(card1_id)
+	assert_equal(board.state_machine.selected_craft_cards.size(), 2, "多张牌宝石配方模式下，应允许同时选中 2 张手牌素材！")
 	assert_true(board.state_machine.selected_craft_cards.has(card1_id), "素材中必须包含卡牌 1")
 	assert_true(board.state_machine.selected_craft_cards.has(card2_id), "素材中必须包含卡牌 2")
 	

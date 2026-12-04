@@ -134,6 +134,8 @@ func cancel_action() -> void:
 			feedback_updated.emit(tr(LocalizationKeys.UI_SM_LOCKED_GHOST_CANCEL), true)
 			return
 	var preserved := _collect_hand_candidates(true)
+	if preserved.size() > 1:
+		preserved = [preserved[-1]]
 	selected_hand_cards = preserved
 	selected_hand_card_id = preserved[-1] if not preserved.is_empty() else -1
 	transition_to(IdleState.new(), {"preserve_selection": true})
@@ -258,17 +260,11 @@ func clear_hand_selection() -> void:
 
 func toggle_play_hand_selection(instance_id: int) -> bool:
 	if selected_hand_cards.has(instance_id):
-		selected_hand_cards.erase(instance_id)
-		if selected_hand_card_id == instance_id:
-			selected_hand_card_id = selected_hand_cards[-1] if not selected_hand_cards.is_empty() else -1
-	else:
-		if selected_hand_cards.size() >= 3:
-			selected_hand_cards.pop_front()
-		selected_hand_cards.append(instance_id)
-		selected_hand_card_id = instance_id
-	if selected_hand_cards.is_empty():
+		clear_hand_selection()
 		cancel_to_idle()
 		return false
+	selected_hand_cards = [instance_id]
+	selected_hand_card_id = instance_id
 	return true
 
 func execute_command_and_emit(cmd: GameCommand) -> ValidationResult:

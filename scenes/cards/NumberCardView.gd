@@ -105,16 +105,20 @@ func set_selected(selected: bool) -> void:
 	queue_redraw()
 
 func _update_selected_offset() -> void:
-	var target_y := base_pos_y - (20.0 if is_selected else 0.0)
+	var target_y := base_pos_y - (28.0 if is_selected else 0.0)
+	var target_scale := Vector2(1.06, 1.06) if is_selected else Vector2.ONE
+	z_index = 20 if is_selected else 0
 	if not is_inside_tree() or _tween_group.is_reduce_motion():
 		_tween_group.kill_tag(&"hover")
 		hover_tween = null
 		position.y = target_y
+		scale = target_scale
 		return
 	hover_tween = _tween_group.create_tween(self, &"hover")
 	if hover_tween != null:
 		hover_tween.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		hover_tween.tween_property(self, "position:y", target_y, 0.12)
+		hover_tween.parallel().tween_property(self, "scale", target_scale, 0.12)
 
 # --- OPT-004: 原生拖拽支持 (Drag & Drop) ---
 
@@ -659,8 +663,9 @@ func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, size), col, false, 2.0)
 
 func _on_mouse_entered() -> void:
-	if not is_interactive:
+	if not is_interactive or is_selected:
 		return
+	z_index = 10
 	if _tween_group.is_reduce_motion():
 		_tween_group.kill_tag(&"hover")
 		hover_tween = null
@@ -674,8 +679,9 @@ func _on_mouse_entered() -> void:
 		hover_tween.parallel().tween_property(self, "scale", Vector2(1.03, 1.03), 0.12)
 
 func _on_mouse_exited() -> void:
-	if not is_interactive:
+	if not is_interactive or is_selected:
 		return
+	z_index = 0
 	if _tween_group.is_reduce_motion():
 		_tween_group.kill_tag(&"hover")
 		hover_tween = null
