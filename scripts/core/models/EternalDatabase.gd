@@ -180,7 +180,7 @@ static func _register_eternal_resource(def: EternalDefinition) -> void:
 			"secondary_color_hex": _get_color_hex(sec_col_enum, false, false) if is_dual else "",
 			"symbol": _get_color_symbol(col_enum, is_rare, is_ab),
 			"label": _get_card_label(num, is_rare, is_ab),
-			"full_title": _get_card_full_title(col_enum, num, is_rare, is_ab, c_name)
+			"full_title": _get_card_full_title(col_enum, sec_col_enum, num, is_rare, is_ab, c_name)
 		})
 
 	var data := {
@@ -261,12 +261,15 @@ static func _get_card_label(num: int, is_rare: bool, is_ab: bool) -> String:
 		return "专属"
 	return str(num)
 
-static func _get_card_full_title(col: CardDefinition.CardColor, num: int, is_rare: bool, is_ab: bool, ab_name: String) -> String:
+static func _get_card_full_title(col: CardDefinition.CardColor, sec_col: CardDefinition.CardColor, num: int, is_rare: bool, is_ab: bool, ab_name: String) -> String:
 	if is_rare:
 		return "万能神灵鹿 R 牌"
 	if is_ab:
 		return "专属能力: " + (ab_name if ab_name != "" else "专属能力卡")
 	var c_name = _get_color_name(col, false, false)
+	if sec_col != CardDefinition.CardColor.NONE:
+		var s_name = _get_color_name(sec_col, false, false)
+		return "%s%s %d" % [c_name, s_name, num]
 	return "%s色 %d" % [c_name, num]
 
 # ==============================================================================

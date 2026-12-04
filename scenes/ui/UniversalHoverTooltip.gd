@@ -378,6 +378,8 @@ func _display_enhanced_eternal(data: TooltipData, et_spec: Dictionary, global_mo
 		cell.custom_minimum_size = Vector2(88, 38)
 		cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
+		var sec_hex: String = String(item.get("secondary_color_hex", ""))
+		var is_dual_cell := not sec_hex.is_empty()
 		var cell_sb := StyleBoxFlat.new()
 		cell_sb.bg_color = Color(item["color_hex"])
 		cell_sb.set_corner_radius_all(ThemeStyles.RADIUS_SM)
@@ -388,6 +390,19 @@ func _display_enhanced_eternal(data: TooltipData, et_spec: Dictionary, global_mo
 			cell_sb.border_color = grp_color
 			cell_sb.set_border_width_all(2)
 		cell.add_theme_stylebox_override("panel", cell_sb)
+
+		if is_dual_cell:
+			cell.clip_contents = true
+			var dual_fill := Control.new()
+			dual_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var col_a := Color(item["color_hex"])
+			var col_b := Color(sec_hex)
+			dual_fill.draw.connect(func() -> void:
+				var sz := dual_fill.size
+				dual_fill.draw_colored_polygon(PackedVector2Array([Vector2.ZERO, Vector2(sz.x, 0), Vector2(0, sz.y)]), col_a)
+				dual_fill.draw_colored_polygon(PackedVector2Array([Vector2(sz.x, 0), sz, Vector2(0, sz.y)]), col_b)
+			)
+			cell.add_child(dual_fill)
 
 		var cell_lbl := Label.new()
 		cell_lbl.text = item["label"]

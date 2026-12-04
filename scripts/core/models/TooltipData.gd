@@ -102,20 +102,38 @@ static func build_eternal_tooltip_data(et_id: String, state = null) -> TooltipDa
 	data.icon_badge = "供奉: %s" % def.jewel_need
 	
 	# --------------------------------------------------------------------------
-	# Section 1: 专属 8 张牌库分布与动态追踪 (三行法则精简版)
+	# Section 1: 专属 8 张牌库构成与动态追踪 (由 EternalDatabase 动态读取)
 	# --------------------------------------------------------------------------
-	var deck_bbcode: String = ""
+	var deck_items: Array[Dictionary] = EternalDatabase.get_deck_spec(def.eternal_id)
+	var deck_parts: Array[String] = []
+	for item in deck_items:
+		if item.get("is_rare", false):
+			deck_parts.append("[color=#38BDF8][b]R[/b][/color]")
+		elif item.get("is_ability", false):
+			deck_parts.append("[color=#FACC15]✦能力[/color]")
+		else:
+			var col_hex: String = String(item.get("color_hex", "#E2E8F0"))
+			var col_name: String = String(item.get("color_name", ""))
+			var num_val: int = int(item.get("num", 0))
+			if item.get("is_dual", false):
+				var sec_col := int(item.get("secondary_color", 0)) as CardDefinition.CardColor
+				var sec_name: String = EternalDatabase._get_color_name(sec_col, false, false)
+				deck_parts.append("[color=%s]%s%s%d[/color]" % [col_hex, col_name, sec_name, num_val])
+			else:
+				deck_parts.append("[color=%s]%s%d[/color]" % [col_hex, col_name, num_val])
+	var deck_bbcode: String = " ".join(deck_parts)
 	if state != null:
 		var counts: Dictionary = _trace_eternal_card_distribution(String(def.eternal_id), state)
 		if counts["total"] > 0:
-			deck_bbcode = "牌库剩余 [color=#4ADE80][b]%d[/b][/color] | 场上 [color=#FACC15][b]%d[/b][/color] | 弃牌 [color=#94A3B8][b]%d[/b][/color] | 手牌 [color=#60A5FA][b]%d[/b][/color]" % [
+			var trace_line := "牌库剩余 [color=#4ADE80][b]%d[/b][/color] | 场上 [color=#FACC15][b]%d[/b][/color] | 弃牌 [color=#94A3B8][b]%d[/b][/color] | 手牌 [color=#60A5FA][b]%d[/b][/color]" % [
 				counts["deck"], counts["field"], counts["river_vortex"], counts["hand"]
 			]
+			deck_bbcode = "%s\n%s" % [deck_bbcode, trace_line] if not deck_bbcode.is_empty() else trace_line
 	if deck_bbcode.is_empty():
 		if def.code == "B-4":
-			deck_bbcode = "纯色 6 张 + 2 张万能神鹿 R 牌"
+			deck_bbcode = "6 张数字牌 + 2 张万能神鹿 R 牌"
 		else:
-			deck_bbcode = "纯色 7 张 + 能力【%s】" % def.tooltip_ability_name
+			deck_bbcode = "7 张数字牌 + 能力【%s】" % def.tooltip_ability_name
 	data.add_section("📜 专属 8 张牌库分布", deck_bbcode, Color(0.22, 0.74, 0.97), &"info")
 	
 	# --------------------------------------------------------------------------
