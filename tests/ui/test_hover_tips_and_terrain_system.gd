@@ -284,7 +284,7 @@ func test_terrain_card_slot_lifecycle_and_deck_thickness() -> void:
 	# 1. 验证 Label 继承兼容性
 	assert_true(slot is Label, "TerrainCardSlot 必须继承 Label 保持向下兼容")
 	assert_true(slot is TerrainCardSlot, "必须是 TerrainCardSlot 实例")
-	assert_equal(slot.custom_minimum_size, ThemeStyles.CARD_SIZE_NORMAL, "尺寸规格必须为标准卡牌比例 110x154")
+	assert_equal(slot.custom_minimum_size, Vector2(97, 136), "尺寸规格必须为内框等比尺寸 97x136")
 
 	# 2. 验证 10 种地貌配置初始化
 	var test_terrains: Array[StringName] = [&"mountain", &"camp", &"swamp", &"desert", &"lake"]

@@ -269,7 +269,7 @@ theme_override_constants/separation = 12
 alignment = 0
 
 [node name="LeftPad" type="Control" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row0"]
-custom_minimum_size = Vector2(22, 0)
+custom_minimum_size = Vector2(24, 0)
 layout_mode = 2
 mouse_filter = 2
 
@@ -319,7 +319,7 @@ theme_override_constants/separation = 12
 alignment = 0
 
 [node name="LeftPad" type="Control" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row1"]
-custom_minimum_size = Vector2(22, 0)
+custom_minimum_size = Vector2(24, 0)
 layout_mode = 2
 mouse_filter = 2
 
@@ -386,7 +386,7 @@ theme_override_constants/separation = 12
 alignment = 0
 
 [node name="LeftPad" type="Control" parent="RootMargin/MainVBox/BodyHBox/CenterFieldPanel/Margin/VBox/Row2"]
-custom_minimum_size = Vector2(22, 0)
+custom_minimum_size = Vector2(24, 0)
 layout_mode = 2
 mouse_filter = 2
 

@@ -10,7 +10,7 @@ signal terrain_transition_started(row: int)
 signal row_locked_animation_finished(row: int)
 signal slot_clicked(row_index: int)
 
-const CARD_SIZE := ThemeStyles.CARD_SIZE_NORMAL
+const CARD_SIZE := Vector2(97, 136)
 
 # 状态变量
 @export var row_index: int = 0
@@ -116,12 +116,18 @@ func _build_ui_if_needed() -> void:
 
 	var vbox := _content_vbox
 
+	var title_row := HBoxContainer.new()
+	title_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	title_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	title_row.add_theme_constant_override("separation", 3)
+	vbox.add_child(title_row)
+
 	terrain_title = Label.new()
 	terrain_title.name = "TerrainTitle"
 	terrain_title.text = tr(LocalizationKeys.UI_TERRAIN_DEFAULT_NAME)
 	terrain_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	terrain_title.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_BODY)
-	vbox.add_child(terrain_title)
+	title_row.add_child(terrain_title)
 
 	difficulty_stars = Label.new()
 	difficulty_stars.name = "DifficultyStars"
@@ -129,7 +135,13 @@ func _build_ui_if_needed() -> void:
 	difficulty_stars.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	difficulty_stars.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_MICRO)
 	difficulty_stars.add_theme_color_override("font_color", ThemeStyles.COLOR_ACCENT_AMBER)
-	vbox.add_child(difficulty_stars)
+	title_row.add_child(difficulty_stars)
+
+	var rule_row := HBoxContainer.new()
+	rule_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rule_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	rule_row.add_theme_constant_override("separation", 3)
+	vbox.add_child(rule_row)
 
 	rune_icon = Label.new()
 	rune_icon.name = "RuneIcon"
@@ -137,15 +149,14 @@ func _build_ui_if_needed() -> void:
 	rune_icon.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	rune_icon.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	rune_icon.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_BODY)
-	vbox.add_child(rune_icon)
+	rule_row.add_child(rune_icon)
 
 	rule_short_label = Label.new()
 	rule_short_label.name = "RuleShort"
 	rule_short_label.text = ""
 	rule_short_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	rule_short_label.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_MICRO)
-	rule_short_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	vbox.add_child(rule_short_label)
+	rule_row.add_child(rule_short_label)
 
 	# 牌堆角标 (直接挂在根节点，以兼容 get_node_or_null("DeckBadge"))
 	deck_badge = Label.new()
@@ -299,21 +310,21 @@ func _update_view() -> void:
 	# 严格遵守 D-51「上画下字」分区：有插画时全部文字收进下部 25% 象牙米白留白区
 	if _content_margin != null and _content_vbox != null:
 		if has_art:
-			_content_margin.add_theme_constant_override("margin_left", 8)
-			_content_margin.add_theme_constant_override("margin_right", 8)
-			_content_margin.add_theme_constant_override("margin_top", 118)
+			_content_margin.add_theme_constant_override("margin_left", 6)
+			_content_margin.add_theme_constant_override("margin_right", 6)
+			_content_margin.add_theme_constant_override("margin_top", 104)
 			_content_margin.add_theme_constant_override("margin_bottom", 6)
 			_content_vbox.add_theme_constant_override("separation", 0)
 			terrain_title.add_theme_font_override("font", ThemeStyles.get_serif_font_cn())
-			terrain_title.add_theme_font_size_override("font_size", 10)
+			terrain_title.add_theme_font_size_override("font_size", 9)
 			terrain_title.add_theme_color_override("font_color", ThemeStyles.COLOR_MINERAL_INK)
 			difficulty_stars.add_theme_font_size_override("font_size", 7)
 			difficulty_stars.add_theme_color_override("font_color", ThemeStyles.COLOR_MINERAL_RED)
 			rune_icon.add_theme_font_override("font", ThemeStyles.get_serif_font_display())
-			rune_icon.add_theme_font_size_override("font_size", 9)
+			rune_icon.add_theme_font_size_override("font_size", 8)
 			rune_icon.add_theme_color_override("font_color", ThemeStyles.COLOR_MINERAL_INK)
 			rule_short_label.add_theme_font_override("font", ThemeStyles.get_serif_font_cn())
-			rule_short_label.add_theme_font_size_override("font_size", 8)
+			rule_short_label.add_theme_font_size_override("font_size", 7)
 			rule_short_label.add_theme_color_override("font_color", ThemeStyles.COLOR_MINERAL_INK)
 		else:
 			_content_margin.add_theme_constant_override("margin_left", 6)
