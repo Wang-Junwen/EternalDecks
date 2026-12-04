@@ -283,7 +283,9 @@ func _update_view() -> void:
 	var sb := StyleBoxFlat.new()
 	sb.set_corner_radius_all(5)
 	if has_art:
-		sb.bg_color = Color(0, 0, 0, 0)
+		# 注意：card_base 启用了 CLIP_CHILDREN_AND_DRAW 实现圆角裁切，
+		# 父节点 StyleBoxFlat 必须保留不透明底色作为裁切遮罩，否则子节点会被全部裁空。
+		sb.bg_color = ThemeStyles.COLOR_MINERAL_IVORY
 		sb.set_border_width_all(0)
 	else:
 		sb.bg_color = spec.get("bg_color", ThemeStyles.COLOR_TERRAIN_DEFAULT_BG)
