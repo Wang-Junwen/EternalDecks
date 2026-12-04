@@ -13,6 +13,8 @@ const PATH_BG_TABLETOP := "res://assets/backgrounds/B-03.jpg"
 
 # 版图组件
 const PATH_BOARD_MOUNTAIN_TRACK := "res://assets/board/C-08.jpg"
+const PATH_BOARD_CAVE_TRACK := "res://assets/board/C-09.jpg"
+const PATH_BOARD_CAMP_TRACK := "res://assets/board/C-10.jpg"
 const PATH_BOARD_FIELD_SLOT := "res://assets/board/C-11.png"
 const PATH_BOARD_SEAT_PANEL := "res://assets/board/C-19.png"
 
@@ -20,14 +22,30 @@ const PATH_BOARD_SEAT_PANEL := "res://assets/board/C-19.png"
 const PATH_CARD_BACK_COMMON := "res://assets/cards/backs/D-01.jpg"
 const PATH_CARD_BASE_PAPER := "res://assets/cards/frames/D-09.jpg"
 const PATH_CARD_FRAME_RED := "res://assets/cards/frames/D-10.png"
+const PATH_CARD_FRAME_BLUE := "res://assets/cards/frames/D-11.png"
+const PATH_CARD_FRAME_GREEN := "res://assets/cards/frames/D-12.png"
+const PATH_CARD_FRAME_YELLOW := "res://assets/cards/frames/D-13.png"
+const PATH_CARD_FRAME_PURPLE := "res://assets/cards/frames/D-14.png"
+const PATH_CARD_FRAME_DUAL_RG := "res://assets/cards/frames/D-15.png"
+const PATH_CARD_FRAME_DUAL_BY := "res://assets/cards/frames/D-16.png"
 const PATH_CARD_FRAME_ABILITY := "res://assets/cards/frames/D-33.png"
 const PATH_CARD_FRAME_ETERNAL := "res://assets/cards/frames/E-00.png"
 const PATH_CARD_ILLUST_PHOENIX_ABILITY := "res://assets/cards/illustrations/D-34.jpg"
+const PATH_CARD_ILLUST_CAMP := "res://assets/cards/illustrations/D-50.jpg"
 const PATH_CARD_ILLUST_MOUNTAIN := "res://assets/cards/illustrations/D-51.jpg"
+const PATH_CARD_ILLUST_CAVE := "res://assets/cards/illustrations/D-52.jpg"
 const PATH_CARD_TOTEM_RED := "res://assets/cards/totems/D-17.png"
 
 # 永恒者
 const PATH_ETERNAL_PORTRAIT_PHOENIX := "res://assets/eternals/portraits/E-01.jpg"
+const PATH_ETERNAL_PORTRAIT_MERMAID := "res://assets/eternals/portraits/E-02.jpg"
+const PATH_ETERNAL_PORTRAIT_KING := "res://assets/eternals/portraits/E-03.jpg"
+const PATH_ETERNAL_PORTRAIT_GHOST := "res://assets/eternals/portraits/E-05.jpg"
+const PATH_ETERNAL_PORTRAIT_SKELETON := "res://assets/eternals/portraits/E-06.jpg"
+const PATH_ETERNAL_PORTRAIT_WITCH := "res://assets/eternals/portraits/E-07.jpg"
+const PATH_ETERNAL_PORTRAIT_MEDUSA := "res://assets/eternals/portraits/E-09.jpg"
+const PATH_ETERNAL_PORTRAIT_MINOTAUR := "res://assets/eternals/portraits/E-10.jpg"
+const PATH_ETERNAL_PORTRAIT_KRAKEN := "res://assets/eternals/portraits/E-11.jpg"
 const PATH_ETERNAL_SEAL_PHOENIX := "res://assets/eternals/seals/E-01-S.png"
 
 # 角色与魔像
@@ -79,17 +97,33 @@ static func get_card_base_texture() -> Texture2D:
 static func get_card_back_texture() -> Texture2D:
 	return load_texture(PATH_CARD_BACK_COMMON)
 
-## 按花色获取数字卡卡框贴图（当前最小素材包提供朱砂红 D-10，其余花色返回 null 回退）
+## 按花色获取数字卡卡框贴图（支持五色单色卡框与红绿/蓝黄双色卡框）
 static func get_card_frame_texture(
 	primary: CardDefinition.CardColor,
 	secondary: CardDefinition.CardColor = CardDefinition.CardColor.NONE,
 	is_rare_wild: bool = false
 ) -> Texture2D:
-	if is_rare_wild or secondary != CardDefinition.CardColor.NONE:
+	if is_rare_wild:
+		return null
+	if secondary != CardDefinition.CardColor.NONE:
+		var has_rg := (primary == CardDefinition.CardColor.RED and secondary == CardDefinition.CardColor.GREEN) or (primary == CardDefinition.CardColor.GREEN and secondary == CardDefinition.CardColor.RED)
+		if has_rg:
+			return load_texture(PATH_CARD_FRAME_DUAL_RG)
+		var has_by := (primary == CardDefinition.CardColor.BLUE and secondary == CardDefinition.CardColor.YELLOW) or (primary == CardDefinition.CardColor.YELLOW and secondary == CardDefinition.CardColor.BLUE)
+		if has_by:
+			return load_texture(PATH_CARD_FRAME_DUAL_BY)
 		return null
 	match primary:
 		CardDefinition.CardColor.RED:
 			return load_texture(PATH_CARD_FRAME_RED)
+		CardDefinition.CardColor.BLUE:
+			return load_texture(PATH_CARD_FRAME_BLUE)
+		CardDefinition.CardColor.GREEN:
+			return load_texture(PATH_CARD_FRAME_GREEN)
+		CardDefinition.CardColor.YELLOW:
+			return load_texture(PATH_CARD_FRAME_YELLOW)
+		CardDefinition.CardColor.PURPLE:
+			return load_texture(PATH_CARD_FRAME_PURPLE)
 		_:
 			return null
 
@@ -117,11 +151,27 @@ static func get_ability_illustration_texture(ability_id: StringName) -> Texture2
 static func get_eternal_frame_texture() -> Texture2D:
 	return load_texture(PATH_CARD_FRAME_ETERNAL)
 
-## 按永恒者 ID 获取复苏态立绘贴图（当前提供凤凰 E-01）
+## 按永恒者 ID 获取复苏态立绘贴图
 static func get_eternal_portrait_texture(eternal_id: StringName) -> Texture2D:
 	match eternal_id:
 		&"ET_PHOENIX":
 			return load_texture(PATH_ETERNAL_PORTRAIT_PHOENIX)
+		&"ET_MERMAID":
+			return load_texture(PATH_ETERNAL_PORTRAIT_MERMAID)
+		&"ET_KING":
+			return load_texture(PATH_ETERNAL_PORTRAIT_KING)
+		&"ET_GHOST":
+			return load_texture(PATH_ETERNAL_PORTRAIT_GHOST)
+		&"ET_SKELETON":
+			return load_texture(PATH_ETERNAL_PORTRAIT_SKELETON)
+		&"ET_WITCH":
+			return load_texture(PATH_ETERNAL_PORTRAIT_WITCH)
+		&"ET_MEDUSA":
+			return load_texture(PATH_ETERNAL_PORTRAIT_MEDUSA)
+		&"ET_MINOTAUR":
+			return load_texture(PATH_ETERNAL_PORTRAIT_MINOTAUR)
+		&"ET_KRAKEN":
+			return load_texture(PATH_ETERNAL_PORTRAIT_KRAKEN)
 		_:
 			return null
 
@@ -133,11 +183,15 @@ static func get_eternal_seal_texture(eternal_id: StringName) -> Texture2D:
 		_:
 			return null
 
-## 按地形 ID 获取地形插画贴图（当前提供山脉 D-51）
+## 按地形 ID 获取地形插画贴图（营地 D-50 / 山脉 D-51 / 洞穴 D-52）
 static func get_terrain_illustration_texture(terrain_id: StringName) -> Texture2D:
 	var id_str := String(terrain_id).to_upper()
+	if id_str.contains("CAMP"):
+		return load_texture(PATH_CARD_ILLUST_CAMP)
 	if id_str.contains("MOUNTAIN"):
 		return load_texture(PATH_CARD_ILLUST_MOUNTAIN)
+	if id_str.contains("CAVE"):
+		return load_texture(PATH_CARD_ILLUST_CAVE)
 	return null
 
 # ==============================================================================

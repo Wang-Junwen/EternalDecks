@@ -28,8 +28,12 @@ func run_tests() -> void:
 
 	# 2. 验证语义化查询接口（已生成资源返回贴图，未生成资源返回 null 以触发回退）
 	assert_not_null(ArtCatalog.get_card_frame_texture(CardDefinition.CardColor.RED), "红色数字卡框 D-10 应可加载")
-	assert_true(ArtCatalog.get_card_frame_texture(CardDefinition.CardColor.BLUE) == null, "蓝色数字卡框暂未生成应安全返回 null")
-	assert_true(ArtCatalog.get_card_frame_texture(CardDefinition.CardColor.RED, CardDefinition.CardColor.GREEN) == null, "双色数字卡框暂未生成应安全返回 null")
+	assert_not_null(ArtCatalog.get_card_frame_texture(CardDefinition.CardColor.BLUE), "蓝色数字卡框 D-11 应可加载")
+	assert_not_null(ArtCatalog.get_card_frame_texture(CardDefinition.CardColor.GREEN), "绿色数字卡框 D-12 应可加载")
+	assert_not_null(ArtCatalog.get_card_frame_texture(CardDefinition.CardColor.YELLOW), "黄色数字卡框 D-13 应可加载")
+	assert_not_null(ArtCatalog.get_card_frame_texture(CardDefinition.CardColor.PURPLE), "紫色数字卡框 D-14 应可加载")
+	assert_not_null(ArtCatalog.get_card_frame_texture(CardDefinition.CardColor.RED, CardDefinition.CardColor.GREEN), "红绿双色数字卡框 D-15 应可加载")
+	assert_not_null(ArtCatalog.get_card_frame_texture(CardDefinition.CardColor.BLUE, CardDefinition.CardColor.YELLOW), "蓝黄双色数字卡框 D-16 应可加载")
 	assert_true(ArtCatalog.get_card_frame_texture(CardDefinition.CardColor.RED, CardDefinition.CardColor.NONE, true) == null, "R 牌应返回 null 以保留全息极光")
 
 	assert_not_null(ArtCatalog.get_card_totem_texture(CardDefinition.CardColor.RED), "红色图腾 D-17 应可加载")
@@ -39,10 +43,14 @@ func run_tests() -> void:
 	assert_true(ArtCatalog.get_ability_illustration_texture(&"ABILITY_MEDUSA") == null, "美杜莎能力卡插画暂未生成应安全返回 null")
 
 	assert_not_null(ArtCatalog.get_eternal_portrait_texture(&"ET_PHOENIX"), "凤凰立绘 E-01 应可加载")
+	assert_not_null(ArtCatalog.get_eternal_portrait_texture(&"ET_MERMAID"), "美人鱼立绘 E-02 应可加载")
+	assert_not_null(ArtCatalog.get_eternal_portrait_texture(&"ET_MEDUSA"), "美杜莎立绘 E-09 应可加载")
 	assert_not_null(ArtCatalog.get_eternal_seal_texture(&"ET_PHOENIX"), "凤凰印章 E-01-S 应可加载")
-	assert_true(ArtCatalog.get_eternal_portrait_texture(&"ET_MEDUSA") == null, "美杜莎立绘暂未生成应安全返回 null")
+	assert_true(ArtCatalog.get_eternal_portrait_texture(&"ET_FAIRY") == null, "妖精立绘暂未生成应安全返回 null")
 
+	assert_not_null(ArtCatalog.get_terrain_illustration_texture(&"TERRAIN_CAMP"), "营地地形插画 D-50 应可加载")
 	assert_not_null(ArtCatalog.get_terrain_illustration_texture(&"TERRAIN_MOUNTAIN"), "山脉地形插画 D-51 应可加载")
+	assert_not_null(ArtCatalog.get_terrain_illustration_texture(&"TERRAIN_CAVE"), "洞穴地形插画 D-52 应可加载")
 	assert_true(ArtCatalog.get_terrain_illustration_texture(&"TERRAIN_RIVER") == null, "未生成地形插画应安全返回 null")
 
 	# 3. 验证不存在路径安全兜底与缓存一致性

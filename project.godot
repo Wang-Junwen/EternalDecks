@@ -16,12 +16,17 @@ run/main_scene="res://scenes/main/Main.tscn"
 config/features=PackedStringArray("4.5", "Forward Plus")
 config/icon="res://icon.svg"
 
+[autoload]
+
+SaveService="*res://scripts/services/SaveService.gd"
+SettingsService="*res://scripts/services/SettingsService.gd"
+GameSession="*res://scripts/services/GameSession.gd"
+
 [display]
 
 window/size/viewport_width=1920
 window/size/viewport_height=1080
 window/stretch/mode="canvas_items"
-window/stretch/aspect="keep"
 
 [gui]
 
@@ -30,16 +35,10 @@ theme/custom="res://assets/theme/main.tres"
 [internationalization]
 
 locale/translations=PackedStringArray("res://assets/localization/ui_strings.zh_CN.translation", "res://assets/localization/ui_strings.en.translation")
-locale/fallback="zh_CN"
 locale/test="zh_CN"
+locale/fallback="zh_CN"
 
 [rendering]
 
 textures/vram_compression/import_etc2_astc=true
 environment/defaults/default_clear_color=Color(0.133333, 0.145098, 0.164706, 1)
-
-[autoload]
-
-SaveService="*res://scripts/services/SaveService.gd"
-SettingsService="*res://scripts/services/SettingsService.gd"
-GameSession="*res://scripts/services/GameSession.gd"

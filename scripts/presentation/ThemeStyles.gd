@@ -643,12 +643,18 @@ static func apply_board_theme_and_texts(board: Control) -> void:
 				tr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 				tr.modulate = Color(1, 1, 1, 0.35)
 				table_bg.add_child(tr)
-	var row0 := board.get_node_or_null("%Row0") as Control
-	if row0 != null:
-		row0.custom_minimum_size.y = 176
-		var track_tex := ArtCatalog.load_texture(ArtCatalog.PATH_BOARD_MOUNTAIN_TRACK)
-		if track_tex != null and not row0.draw.is_connected(ThemeStyles._on_row0_draw_track):
-			row0.draw.connect(ThemeStyles._on_row0_draw_track.bind(row0, track_tex))
+	var row_tracks := {
+		"%Row0": ArtCatalog.PATH_BOARD_MOUNTAIN_TRACK,
+		"%Row1": ArtCatalog.PATH_BOARD_CAVE_TRACK,
+		"%Row2": ArtCatalog.PATH_BOARD_CAMP_TRACK,
+	}
+	for row_path in row_tracks:
+		var row_ctrl := board.get_node_or_null(row_path) as Control
+		if row_ctrl != null:
+			row_ctrl.custom_minimum_size.y = 176
+			var track_tex := ArtCatalog.load_texture(row_tracks[row_path])
+			if track_tex != null and not row_ctrl.draw.is_connected(ThemeStyles._on_row0_draw_track):
+				row_ctrl.draw.connect(ThemeStyles._on_row0_draw_track.bind(row_ctrl, track_tex))
 	var center_field := board.get_node_or_null("%CenterFieldPanel") as PanelContainer
 	if center_field != null:
 		var clean_sb := make_flat_style(Color(0.11, 0.13, 0.17, 0.45), Color(0, 0, 0, 0), RADIUS_LG, 0)
