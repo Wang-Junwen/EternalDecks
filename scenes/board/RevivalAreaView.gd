@@ -3,10 +3,6 @@
 class_name RevivalAreaView
 extends PanelContainer
 
-const TooltipData = preload("res://scripts/core/models/TooltipData.gd")
-const EternalDatabase = preload("res://scripts/core/models/EternalDatabase.gd")
-const EternalCardView = preload("res://scenes/cards/EternalCardView.gd")
-const LocalizationKeys = preload("res://scripts/presentation/LocalizationKeys.gd")
 const PREFAB_ETERNAL_CARD := preload("res://scenes/cards/EternalCardView.tscn")
 
 signal curse_appease_requested(et_id: StringName)

@@ -2,8 +2,6 @@
 # 严格遵循官方母本说明书第 11.jpg 规则、BUG-004 规范与协调人指令
 extends "res://tests/framework/test_case.gd"
 
-const ChooseRevivalEternalCommand = preload("res://scripts/core/commands/ChooseRevivalEternalCommand.gd")
-
 func _init() -> void:
 	super("Task 3.6 永恒者复苏自由选择与卡槽阶梯扩展专项测试")
 

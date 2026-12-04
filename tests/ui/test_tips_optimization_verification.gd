@@ -2,11 +2,6 @@
 # 深度覆盖：真实手牌实例ID传参解析、原生与自定义Tooltip冲突叠罗汉、浮窗高度180px硬性上限、ResourceToken实体悬停感知、智能九宫格避让算法边界
 extends "res://tests/framework/test_case.gd"
 
-const TooltipData = preload("res://scripts/core/models/TooltipData.gd")
-const UniversalHoverTooltip = preload("res://scenes/ui/UniversalHoverTooltip.gd")
-const BoardView = preload("res://scenes/board/BoardView.gd")
-const ResourceToken = preload("res://scenes/components/ResourceToken.gd")
-
 func _init() -> void:
 	super("Tips 轻量化与交互分级重构专项深度测试")
 

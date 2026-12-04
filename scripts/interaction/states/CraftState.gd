@@ -2,8 +2,6 @@
 class_name CraftState
 extends InputStateBase
 
-const LocalizationKeys := preload("res://scripts/presentation/LocalizationKeys.gd")
-
 const RECIPE_KEYS: Dictionary = {
 	RuleEngine.RECIPE_1: LocalizationKeys.UI_RECIPE_1_SHORT,
 	RuleEngine.RECIPE_2: LocalizationKeys.UI_RECIPE_2_SHORT,

@@ -6,7 +6,6 @@ signal active_card_clicked(card_id: int)
 signal inactive_card_clicked(seat_id: int)
 signal golem_panel_mummy_clicked(seat_id: int)
 
-const LocalizationKeys := preload("res://scripts/presentation/LocalizationKeys.gd")
 const REF_HAND_CARD_NODES := &"hand_card_nodes"
 const REF_SOLO_GOLEMS_TRAY := &"solo_golems_tray"
 const REF_CENTER_HAND_AREA := &"center_hand_area"

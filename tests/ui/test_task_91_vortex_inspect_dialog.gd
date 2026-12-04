@@ -3,8 +3,6 @@
 class_name TestTask91VortexInspectDialog
 extends TestCase
 
-const VortexInspectDialog = preload("res://scenes/ui/VortexInspectDialog.gd")
-
 func get_suite_name() -> String:
 	return "【任务 #91】战场弃牌区（漩涡）视窗与卡牌检索专项测试"
 

@@ -2,8 +2,6 @@
 class_name NumberCardView
 extends Control
 
-const LocalizationKeys = preload("res://scripts/presentation/LocalizationKeys.gd")
-
 signal card_clicked(card_view: NumberCardView)
 signal card_rotated(card_view: NumberCardView)
 

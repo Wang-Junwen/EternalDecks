@@ -3,11 +3,6 @@ extends TestCase
 
 ## 核心数据模型与战役配置专项单元测试 (零 UI 依赖)
 
-const StageRunConfig = preload("res://scripts/core/models/StageRunConfig.gd")
-const CampaignProgress = preload("res://scripts/core/models/CampaignProgress.gd")
-const GameEngine = preload("res://scripts/core/engine/GameEngine.gd")
-const GameState = preload("res://scripts/core/models/GameState.gd")
-
 func _init() -> void:
 	super._init("核心数据模型与战役配置专项测试")
 

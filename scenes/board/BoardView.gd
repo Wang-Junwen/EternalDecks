@@ -11,11 +11,6 @@ const PREFAB_SEAT_PANEL := preload("res://scenes/components/PlayerSeatPanel.tscn
 const PREFAB_TOKEN := preload("res://scenes/components/ResourceToken.tscn")
 const PREFAB_PAUSE_DIALOG := preload("res://scenes/ui/PauseDialog.tscn")
 const PREFAB_HOVER_TOOLTIP := preload("res://scenes/ui/UniversalHoverTooltip.tscn")
-const UniversalHoverTooltip = preload("res://scenes/ui/UniversalHoverTooltip.gd")
-const TooltipData = preload("res://scripts/core/models/TooltipData.gd")
-const VortexInspectDialog = preload("res://scenes/ui/VortexInspectDialog.gd")
-const GhostRevealDialog = preload("res://scenes/ui/GhostRevealDialog.gd")
-const LocalizationKeys = preload("res://scripts/presentation/LocalizationKeys.gd")
 
 const UNIQUE_NODE_MAP := {
 	&"jewel_workshop": "%LeftJewelWorkshop", &"field_board_area": "%CenterFieldPanel", &"stage_column_area": "%RightObjectivePanel", &"river_container": "%RiverSection", &"revival_area": "%RevivalAreaView",

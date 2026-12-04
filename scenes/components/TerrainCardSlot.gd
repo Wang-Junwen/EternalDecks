@@ -4,9 +4,6 @@
 class_name TerrainCardSlot
 extends Label
 
-const TooltipData = preload("res://scripts/core/models/TooltipData.gd")
-const LocalizationKeys = preload("res://scripts/presentation/LocalizationKeys.gd")
-
 signal inspect_requested(data: TooltipData)
 signal inspect_canceled()
 signal terrain_transition_started(row: int)

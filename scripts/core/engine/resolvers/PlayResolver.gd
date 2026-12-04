@@ -2,9 +2,6 @@
 class_name PlayResolver
 extends RefCounted
 
-const AbilityResolver = preload("res://scripts/core/engine/resolvers/AbilityResolver.gd")
-const CardFactory = preload("res://scripts/core/models/CardFactory.gd")
-
 # 执行打牌行动
 static func resolve(
 	state: GameState,

@@ -5,8 +5,6 @@ extends TestCase
 
 const PREFAB_ETERNAL_CARD := preload("res://scenes/cards/EternalCardView.tscn")
 const PREFAB_TOOLTIP := preload("res://scenes/ui/UniversalHoverTooltip.tscn")
-const TooltipData = preload("res://scripts/core/models/TooltipData.gd")
-const EternalDatabase = preload("res://scripts/core/models/EternalDatabase.gd")
 
 func _init() -> void:
 	super._init("【QA-73】永恒者卡牌UI重塑、Tips大字版与翻面仪式独立验收套件")

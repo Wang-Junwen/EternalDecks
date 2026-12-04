@@ -2,12 +2,6 @@
 class_name ActionResolver
 extends RefCounted
 
-const ChooseRevivalEternalCommand = preload("res://scripts/core/commands/ChooseRevivalEternalCommand.gd")
-const PlayCampRewardCommand = preload("res://scripts/core/commands/PlayCampRewardCommand.gd")
-const MummyDrawStepCommand = preload("res://scripts/core/commands/MummyDrawStepCommand.gd")
-const EndGhostDiscussionCommand = preload("res://scripts/core/commands/EndGhostDiscussionCommand.gd")
-const CardFactory = preload("res://scripts/core/models/CardFactory.gd")
-
 # 调度执行命令并处理所有级联连锁反应
 static func execute_command_transactional(
 	state: GameState,

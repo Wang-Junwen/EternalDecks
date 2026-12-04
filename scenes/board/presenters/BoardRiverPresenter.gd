@@ -4,10 +4,7 @@ extends BoardPresenterBase
 
 signal slot_clicked(row: int, slot: int, is_river: bool)
 
-const CardSlot = preload("res://scenes/components/CardSlot.gd")
 const DEFAULT_PREFAB_CARD_SLOT := preload("res://scenes/components/CardSlot.tscn")
-const TooltipData := preload("res://scripts/core/models/TooltipData.gd")
-const LocalizationKeys := preload("res://scripts/presentation/LocalizationKeys.gd")
 
 const REF_RIVER_SLOTS_CONTAINER := &"river_slots_container"
 const REF_RIVER_SLOT_NODES := &"river_slot_nodes"

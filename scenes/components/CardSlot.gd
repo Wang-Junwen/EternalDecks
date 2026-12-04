@@ -2,8 +2,6 @@
 class_name CardSlot
 extends Control
 
-const LocalizationKeys = preload("res://scripts/presentation/LocalizationKeys.gd")
-
 signal slot_clicked(row_index: int, slot_index: int, is_river: bool)
 
 @export var row_index: int = -1

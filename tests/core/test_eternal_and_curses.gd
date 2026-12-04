@@ -1,8 +1,6 @@
 # 永恒者唤醒与诅咒安抚测试套件 (覆盖官方说明书母本 9 神诅咒条目、解咒供奉与集星规则)
 extends "res://tests/framework/test_case.gd"
 
-const ChooseRevivalEternalCommand = preload("res://scripts/core/commands/ChooseRevivalEternalCommand.gd")
-
 func _init() -> void:
 	super("Task 3.2 永恒者唤醒与诅咒安抚测试")
 

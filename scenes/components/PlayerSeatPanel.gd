@@ -2,8 +2,6 @@
 class_name PlayerSeatPanel
 extends Control
 
-const LocalizationKeys = preload("res://scripts/presentation/LocalizationKeys.gd")
-
 enum GiveHighlightRole {
 	NONE = 0,            # 非传牌模式：恢复常规 Active Turn 金色 / 待命中 / 木乃伊抽牌态
 	SENDER_SELF = 1,     # 传牌发起方（当前行动玩家自身，不可自传）

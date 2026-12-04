@@ -2,8 +2,6 @@
 class_name StageAbilitySlot
 extends PanelContainer
 
-const LocalizationKeys = preload("res://scripts/presentation/LocalizationKeys.gd")
-
 signal slot_clicked(card_id: int)
 
 @export var is_legal: bool = false

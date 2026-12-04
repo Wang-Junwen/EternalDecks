@@ -2,8 +2,6 @@
 class_name ThemeStyles
 extends RefCounted
 
-const LocalizationKeys = preload("res://scripts/presentation/LocalizationKeys.gd")
-
 # ==============================================================================
 # 1. 标准卡牌尺寸规范 (16:9 视口下的优雅扑克比例 1:1.4)
 # ==============================================================================

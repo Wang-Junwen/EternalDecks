@@ -11,7 +11,6 @@ class_name TestQABug76AbilityCardsStress
 extends TestCase
 
 const TestCase = preload("res://tests/framework/test_case.gd")
-const AbilityResolver = preload("res://scripts/core/engine/resolvers/AbilityResolver.gd")
 
 func _init() -> void:
 	super._init("QA-验收打压套件: Task #76 全量能力卡解算器与弃牌区数据流极限打压")

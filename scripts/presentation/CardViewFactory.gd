@@ -4,7 +4,6 @@ extends RefCounted
 
 const PREFAB_NUMBER_CARD: PackedScene = preload("res://scenes/cards/NumberCardView.tscn")
 const PREFAB_ABILITY_CARD: PackedScene = preload("res://scenes/cards/AbilityCardView.tscn")
-const LocalizationKeys = preload("res://scripts/presentation/LocalizationKeys.gd")
 
 ## 卡牌视图展示上下文枚举（决定默认交互性、发光抑制、穿透与尺寸预设）
 enum DisplayContext {

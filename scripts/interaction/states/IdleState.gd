@@ -2,8 +2,6 @@
 class_name IdleState
 extends InputStateBase
 
-const LocalizationKeys := preload("res://scripts/presentation/LocalizationKeys.gd")
-
 ## 返回 State.IDLE 枚举值
 func get_state_id() -> InputStateMachine.State:
 	return InputStateMachine.State.IDLE

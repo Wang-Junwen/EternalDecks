@@ -2,8 +2,6 @@
 class_name AbilityTargetState
 extends InputStateBase
 
-const LocalizationKeys := preload("res://scripts/presentation/LocalizationKeys.gd")
-
 const MULTI_STEP_ABILITIES: Array[StringName] = [
 	&"ABILITY_WITCH",
 	&"ABILITY_KRAKEN",

@@ -3,8 +3,6 @@ class_name TestRemainingAbilitiesCore
 extends TestCase
 
 const TestCase = preload("res://tests/framework/test_case.gd")
-const MummyDrawStepCommand = preload("res://scripts/core/commands/MummyDrawStepCommand.gd")
-const EndGhostDiscussionCommand = preload("res://scripts/core/commands/EndGhostDiscussionCommand.gd")
 
 func _init() -> void:
 	super._init("其余 8 位永恒者能力卡核心规则与挂起态测试 (Task #95)")

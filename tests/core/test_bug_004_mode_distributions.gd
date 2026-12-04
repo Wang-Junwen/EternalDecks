@@ -2,14 +2,6 @@
 class_name TestBug004ModeDistributions
 extends TestCase
 
-const StageRunConfig = preload("res://scripts/core/models/StageRunConfig.gd")
-const GameEngine = preload("res://scripts/core/engine/GameEngine.gd")
-const GameState = preload("res://scripts/core/models/GameState.gd")
-const CardInstance = preload("res://scripts/core/models/CardInstance.gd")
-const CardDefinition = preload("res://scripts/core/models/CardDefinition.gd")
-const EternalState = preload("res://scripts/core/models/EternalState.gd")
-const UseInsightCommand = preload("res://scripts/core/commands/UseInsightCommand.gd")
-
 func _init() -> void:
 	super._init("BUG-004 模式分发与兼容性回归测试")
 

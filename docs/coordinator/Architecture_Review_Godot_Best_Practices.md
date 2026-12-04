@@ -147,3 +147,23 @@
 - `scenes/` 内 `Color(` 字面量下降 ≥ 80%（改引用 Theme/语义色）。
 - 存档往返与确定性回放测试通过。
 - 全量 `run_all_tests.gd` 重构前后通过数不降。
+
+---
+
+## 六、 整改跟踪回溯表（截至 `master @ 3507d4a`）
+
+> 说明：保留上方 2026-11-26 历史审视原文作为基线参照，以下逐项回溯 `#104` ~ `#115` 合入 `master` 后的实际达成状态。
+
+| 整改项 | 当前状态 | 关联任务 | 实测对齐证据与备注 |
+| :--- | :---: | :---: | :--- |
+| **P0-1 `BoardView` 瘦身** | ✅ 已达标 | `#104` | `scenes/board/BoardView.gd` 从 1335 行降至 **399 行**（≤ 400 行目标）；拆出 9 大业务 Presenter 统一继承 `BoardPresenterBase`（`setup` / `render` / `dispose`），禁止 Presenter 互引。 |
+| **P0-2 数据驱动** | 🟡 部分达标 | `#105` | `EternalDefinition`(12)、`StageDefinition`(6)、`TerrainDefinition`(10)、`RecipeDefinition`(8) 共 **36** 份 `.tres` 已落盘至 `data/{eternals,stages,terrains,recipes}/` 并由 `ResourceCatalogLoader` 加载；普通数字/能力牌仍由 `CardFactory` + `data/cards_spec.json` 驱动（待后续迁至 `data/cards/*.tres`），`TooltipData.gd`（675 行）待后续完全外置。 |
+| **P0-3 `Dictionary` 强类型契约** | ✅ 已达标 | `#106` | 6 大跨模块强类型契约类落地：`SeatConfig`、`SlotRef`（含 `TargetKind`）、`ZoneMoveArgs`、`StateChangeContext`、`SettlementContext`、`MatchSnapshot`。 |
+| **P1-1 Autoload 服务层** | ✅ 已达标 | `#107` | `project.godot` `[autoload]` 已注册 `SaveService`、`SettingsService`、`GameSession`（均无 `class_name`）；`SceneRouter.gd` 标记 `@deprecated`；`scripts/core/**` 保持对 Autoload **0 引用**。 |
+| **P1-2 `InputStateMachine` 状态对象化** | ✅ 已达标 | `#108` | `scripts/interaction/InputStateMachine.gd` 从 953 行降至 **381 行**；拆为 `InputStateBase` + 5 个状态对象（`IdleState` / `PlayState` / `CraftState` / `GiveState` / `AbilityTargetState`）与 3 个上下文（`CraftContext` / `GiveContext` / `AbilityContext`）。 |
+| **P1-3 `SaveData` 与确定性回放** | ✅ 已达标 | `#109` | `SaveData.gd` v2 + `SaveSchemaMigrator`（v1➔v2）+ `ReplayLog` / `ReplayActionRecord` / `ReplayRunner` + `GameState.to_save()/from_save()/compute_state_hash()` 落地并通过确定性回放验证。 |
+| **P1-4 Theme / 语义色 / `tr()`** | ✅ 已达标 | `#110` | `assets/theme/main.tres`、`ThemeStyles.gd` 语义色表、`LocalizationKeys.gd` + `assets/localization/ui_strings.csv` + `tr()` 已合入 `master`；`scenes/*.gd` 内 `Color(` 字面量从 465 处降至 **27 处**（降幅 **94.2%**）。 |
+| **P1-5 动画 Tween 调度** | ✅ 已达标 | `#111` | `BoardAnimationScheduler.gd`（Class A 回合阻塞调度）+ `TweenGroup.gd`（Class B 生命周期容器）+ `CardAnimator.gd` 统一调度已合入 `master`，完整对接 `PresentationSyncController` 与 `SettingsService`。 |
+| **P2-3 测试体系整理** | ✅ 已达标 | `#112` | 测试目录已按 `core / ui / bugfix / qa / framework` 正交收口，清理历史失效与重复用例，并上线确定性模糊测试 `test_qa_deterministic_fuzzing.gd`。 |
+| **P2-4 文档与仓库卫生** | ✅ 已达标 | `#113` | 架构规格与索引同步、`Bug_List.md` 归档瘦身、重复文档与孤立 `.uid`/高危一次性脚本清理、全仓 `preload` 遮蔽归零，并上线 `.agents/tools/ci/arch_guard.py`（G-01~G-05）与 `.github/workflows/ci.yml`。 |
+

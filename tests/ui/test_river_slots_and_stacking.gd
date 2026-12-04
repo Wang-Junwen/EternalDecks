@@ -3,7 +3,6 @@
 extends "res://tests/framework/test_case.gd"
 
 const BoardViewPrefab = preload("res://scenes/board/BoardView.tscn")
-const CardSlot = preload("res://scenes/components/CardSlot.gd")
 
 func _init() -> void:
 	super("【任务 #77】河流区 5 槽位与 R 牌错位叠放展示专项测试")

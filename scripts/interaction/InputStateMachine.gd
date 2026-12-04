@@ -2,8 +2,6 @@
 class_name InputStateMachine
 extends RefCounted
 
-const LocalizationKeys := preload("res://scripts/presentation/LocalizationKeys.gd")
-
 enum State { IDLE, PLAY_MODE, CRAFT_MODE, GIVE_MODE, ABILITY_TARGET_MODE }
 
 signal state_changed(new_state: State, context: StateChangeContext)

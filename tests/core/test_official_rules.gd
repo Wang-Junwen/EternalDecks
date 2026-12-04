@@ -2,8 +2,6 @@
 class_name TestOfficialRules
 extends TestCase
 
-const ChooseRevivalEternalCommand = preload("res://scripts/core/commands/ChooseRevivalEternalCommand.gd")
-
 func _init() -> void:
 	super._init("官方母本与 Stage A 规则全景测试")
 

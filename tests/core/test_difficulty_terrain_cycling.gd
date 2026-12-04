@@ -3,18 +3,6 @@ extends TestCase
 
 ## 标准模式进阶地形堆叠、动态轮替与规则拦截专项测试
 
-const StageRunConfig = preload("res://scripts/core/models/StageRunConfig.gd")
-const GameEngine = preload("res://scripts/core/engine/GameEngine.gd")
-const GameState = preload("res://scripts/core/models/GameState.gd")
-const FieldState = preload("res://scripts/core/models/FieldState.gd")
-const CardDefinition = preload("res://scripts/core/models/CardDefinition.gd")
-const CardInstance = preload("res://scripts/core/models/CardInstance.gd")
-const CardZones = preload("res://scripts/core/zones/CardZones.gd")
-const PlacementValidator = preload("res://scripts/core/rules/PlacementValidator.gd")
-const TerrainRule = preload("res://scripts/core/rules/TerrainRule.gd")
-const ValidationResult = preload("res://scripts/core/rules/ValidationResult.gd")
-const ActionResolver = preload("res://scripts/core/engine/ActionResolver.gd")
-
 func _init() -> void:
 	super._init("标准模式动态地形堆叠与规则拦截专项测试")
 

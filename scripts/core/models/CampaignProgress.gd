@@ -2,8 +2,6 @@
 class_name CampaignProgress
 extends RefCounted
 
-const StageRunConfig = preload("res://scripts/core/models/StageRunConfig.gd")
-
 ## 官方 6 大关卡标准顺序定义（向后兼容只读门面，委托 StageDatabase 从 .tres 加载）
 static var STAGE_ORDER: Array[String]:
 	get:

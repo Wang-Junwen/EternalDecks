@@ -5,8 +5,6 @@ class_name TestBug115SealedRowBrightness
 extends TestCase
 
 const PREFAB_BOARD_VIEW := preload("res://scenes/board/BoardView.tscn")
-const PlayCardCommand := preload("res://scripts/core/commands/PlayCardCommand.gd")
-const PlayCampRewardCommand := preload("res://scripts/core/commands/PlayCampRewardCommand.gd")
 
 const SEALED_MODULATE := Color(0.45, 0.45, 0.45, 0.6)
 

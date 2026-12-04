@@ -3,9 +3,6 @@
 class_name EternalCardView
 extends Control
 
-const TooltipData = preload("res://scripts/core/models/TooltipData.gd")
-const EternalDatabase = preload("res://scripts/core/models/EternalDatabase.gd")
-const LocalizationKeys = preload("res://scripts/presentation/LocalizationKeys.gd")
 const GRAYSCALE_SHADER := preload("res://assets/shaders/grayscale_desaturate.gdshader")
 
 signal appease_requested(eternal_id: StringName)
