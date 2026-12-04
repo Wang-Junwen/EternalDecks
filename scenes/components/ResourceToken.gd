@@ -14,6 +14,7 @@ enum TokenType {
 
 var _flip_tween: Tween = null
 var _emoji_label: Label = null
+var _art_jewel_rect: TextureRect = null
 var _tween_group: TweenGroup = TweenGroup.new()
 
 func _exit_tree() -> void:
@@ -53,6 +54,20 @@ func _ensure_emoji_label() -> Label:
 		add_child(_emoji_label)
 	return _emoji_label
 
+func _ensure_jewel_art_rect() -> TextureRect:
+	if _art_jewel_rect != null and is_instance_valid(_art_jewel_rect):
+		return _art_jewel_rect
+	_art_jewel_rect = get_node_or_null("ArtJewelLayer") as TextureRect
+	if _art_jewel_rect == null:
+		_art_jewel_rect = TextureRect.new()
+		_art_jewel_rect.name = "ArtJewelLayer"
+		_art_jewel_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_art_jewel_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_art_jewel_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		_art_jewel_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		add_child(_art_jewel_rect)
+	return _art_jewel_rect
+
 func _sync_jewel_emoji_label() -> void:
 	if token_type == TokenType.JEWEL:
 		var lbl := _ensure_emoji_label()
@@ -60,9 +75,22 @@ func _sync_jewel_emoji_label() -> void:
 		lbl.visible = true
 		var font_px: int = maxi(ThemeStyles.FONT_SIZE_MICRO, int(round(minf(token_size, minf(size.x, size.y) if size.x > 0.0 and size.y > 0.0 else token_size) * 0.78)))
 		lbl.add_theme_font_size_override("font_size", font_px)
+		var jewel_tex := ArtCatalog.load_texture(ArtCatalog.PATH_ICON_RUBY)
+		var art_rect := _ensure_jewel_art_rect()
+		art_rect.texture = jewel_tex
+		art_rect.visible = jewel_tex != null
+		art_rect.modulate = Color.WHITE if is_active else ThemeStyles.COLOR_SLATE_BADGE_DIM
+		# 有贴图时隐藏文本颜色（保留 lbl.modulate == Color.WHITE 以兼容断言）
 		lbl.modulate = Color.WHITE if is_active else ThemeStyles.COLOR_SLATE_BADGE_DIM
-	elif _emoji_label != null and is_instance_valid(_emoji_label):
-		_emoji_label.visible = false
+		if jewel_tex != null:
+			lbl.add_theme_color_override("font_color", Color(1, 1, 1, 0.0))
+		else:
+			lbl.remove_theme_color_override("font_color")
+	else:
+		if _emoji_label != null and is_instance_valid(_emoji_label):
+			_emoji_label.visible = false
+		if _art_jewel_rect != null and is_instance_valid(_art_jewel_rect):
+			_art_jewel_rect.visible = false
 
 # 兼容既有设置接口
 func set_token(p_type: TokenType, p_active: bool) -> void:

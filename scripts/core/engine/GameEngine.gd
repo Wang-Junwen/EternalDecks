@@ -383,12 +383,15 @@ func _create_seat_color_deck(
 	numbers: Array[int]
 ) -> void:
 	for num in numbers:
-		var def: CardDefinition = CardDefinition.new()
-		def.card_id = StringName("STARTER_%s_%d" % [_color_to_string(color), num])
-		def.number_value = num
-		def.primary_color = color
-		def.rarity = CardDefinition.Rarity.COMMON
-		def.card_type = CardDefinition.CardType.NUMBER
+		var cid := StringName("STARTER_%s_%d" % [_color_to_string(color), num])
+		var def: CardDefinition = CardDatabase.get_card_def(cid)
+		if def == null:
+			def = CardDefinition.new()
+			def.card_id = cid
+			def.number_value = num
+			def.primary_color = color
+			def.rarity = CardDefinition.Rarity.COMMON
+			def.card_type = CardDefinition.CardType.NUMBER
 
 		var inst: CardInstance = p_state.create_card_instance(def, seat_id)
 		CardZones.move_card(p_state, inst.instance_id, CardInstance.Zone.PLAYER_DECK, ZoneMoveArgs.for_deck(seat_id, true))
@@ -406,12 +409,14 @@ func _add_random_secondary_color_cards(
 	# 仅抽取前 pick_count 个数字生成卡牌实例加入牌库底，其余数字彻底不生成实例，保证状态不变量
 	for i in range(mini(pick_count, available_nums.size())):
 		var num: int = available_nums[i]
-		var def: CardDefinition = CardDefinition.new()
-		def.card_id = StringName("STARTER_SEC_%s_%d" % [_color_to_string(color), num])
-		def.number_value = num
-		def.primary_color = color
-		def.rarity = CardDefinition.Rarity.COMMON
-		def.card_type = CardDefinition.CardType.NUMBER
+		var proto: CardDefinition = CardDatabase.get_card_def(StringName("STARTER_%s_%d" % [_color_to_string(color), num]))
+		var def: CardDefinition = proto if proto != null else CardDefinition.new()
+		if proto == null:
+			def.card_id = StringName("STARTER_SEC_%s_%d" % [_color_to_string(color), num])
+			def.number_value = num
+			def.primary_color = color
+			def.rarity = CardDefinition.Rarity.COMMON
+			def.card_type = CardDefinition.CardType.NUMBER
 
 		var inst: CardInstance = p_state.create_card_instance(def, seat_id)
 		# 垫在牌库底部
@@ -461,35 +466,42 @@ func _build_river_rare_deck(p_state: GameState) -> void:
 		# BUG-022: 专业模式河流奖励区剔除 R 牌，替换为紫色 1/5/9 星星卡牌
 		var star_nums: Array[int] = [1, 5, 9]
 		for s_num in star_nums:
-			var s_def: CardDefinition = CardDefinition.new()
-			s_def.card_id = StringName("EXPERT_STAR_PURPLE_%d" % s_num)
-			s_def.number_value = s_num
-			s_def.primary_color = CardDefinition.CardColor.PURPLE
-			s_def.card_type = CardDefinition.CardType.NUMBER
-			s_def.rarity = CardDefinition.Rarity.SPECIAL
-			s_def.description = "专业模式紫色 %d 星星卡牌" % s_num
+			var s_id := StringName("EXPERT_STAR_PURPLE_%d" % s_num)
+			var s_def: CardDefinition = CardDatabase.get_card_def(s_id)
+			if s_def == null:
+				s_def = CardDefinition.new()
+				s_def.card_id = s_id
+				s_def.number_value = s_num
+				s_def.primary_color = CardDefinition.CardColor.PURPLE
+				s_def.card_type = CardDefinition.CardType.NUMBER
+				s_def.rarity = CardDefinition.Rarity.SPECIAL
+				s_def.description = "专业模式紫色 %d 星星卡牌" % s_num
 			var inst_s: CardInstance = p_state.create_card_instance(s_def, -1)
 			CardZones.move_card(p_state, inst_s.instance_id, CardInstance.Zone.ETERNAL_POOL, ZoneMoveArgs.for_rare_deck())
 	else:
 		# 普通模式: 3 张官方万能神灵鹿 R 牌 (BUG-015)
+		var rare_proto: CardDefinition = CardDatabase.get_card_def(&"RARE_WILD_DEER")
 		for i in range(1, 4):
-			var r_def: CardDefinition = CardDefinition.new()
-			r_def.card_id = StringName("RARE_WILD_DEER_%d" % i)
-			r_def.card_type = CardDefinition.CardType.RARE
-			r_def.rarity = CardDefinition.Rarity.RARE
-			r_def.number_value = 0
-			r_def.primary_color = CardDefinition.CardColor.NONE
-			r_def.secondary_color = CardDefinition.CardColor.NONE
+			var r_def: CardDefinition = rare_proto if rare_proto != null else CardDefinition.new()
+			if rare_proto == null:
+				r_def.card_id = StringName("RARE_WILD_DEER_%d" % i)
+				r_def.card_type = CardDefinition.CardType.RARE
+				r_def.rarity = CardDefinition.Rarity.RARE
+				r_def.number_value = 0
+				r_def.primary_color = CardDefinition.CardColor.NONE
+				r_def.secondary_color = CardDefinition.CardColor.NONE
 			var inst_r: CardInstance = p_state.create_card_instance(r_def, -1)
 			CardZones.move_card(p_state, inst_r.instance_id, CardInstance.Zone.ETERNAL_POOL, ZoneMoveArgs.for_rare_deck())
 
 	# 底层【💀 游戏结束牌】
-	var go_def: CardDefinition = CardDefinition.new()
-	go_def.card_id = &"CARD_GAME_OVER"
-	go_def.card_type = CardDefinition.CardType.GAME_OVER_CARD
-	go_def.number_value = 0
-	go_def.primary_color = CardDefinition.CardColor.NONE
-	go_def.description = "💀 游戏结束牌：摸到此牌全队覆没"
+	var go_def: CardDefinition = CardDatabase.get_card_def(&"CARD_GAME_OVER")
+	if go_def == null:
+		go_def = CardDefinition.new()
+		go_def.card_id = &"CARD_GAME_OVER"
+		go_def.card_type = CardDefinition.CardType.GAME_OVER_CARD
+		go_def.number_value = 0
+		go_def.primary_color = CardDefinition.CardColor.NONE
+		go_def.description = "💀 游戏结束牌：摸到此牌全队覆没"
 	var inst_go: CardInstance = p_state.create_card_instance(go_def, -1)
 	CardZones.move_card(p_state, inst_go.instance_id, CardInstance.Zone.ETERNAL_POOL, ZoneMoveArgs.for_rare_deck())
 

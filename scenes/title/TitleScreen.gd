@@ -6,6 +6,7 @@ extends Control
 signal mode_selected(mode: SceneRouter.GameMode)
 signal run_config_selected(config: StageRunConfig)
 signal handbook_opened()
+signal art_sandbox_opened()
 signal exit_game_requested()
 
 const PREFAB_PLAYER_COUNT_MODAL := preload("res://scenes/ui/PlayerCountModal.tscn")
@@ -14,6 +15,7 @@ const PREFAB_PLAYER_COUNT_MODAL := preload("res://scenes/ui/PlayerCountModal.tsc
 @onready var passplay_btn: Button = $VBoxContainer/PassPlayButton
 @onready var handbook_btn: Button = $VBoxContainer/HandbookButton
 @onready var exit_btn: Button = $VBoxContainer/ExitButton
+@onready var art_sandbox_btn: Button = get_node_or_null("ArtSandboxButton") as Button
 
 var router: SceneRouter = null
 var current_run_config: StageRunConfig = null
@@ -43,6 +45,9 @@ func _ready() -> void:
 	if exit_btn:
 		ThemeStyles.apply_button_theme(exit_btn)
 		exit_btn.pressed.connect(_on_exit_pressed)
+	if art_sandbox_btn:
+		ThemeStyles.apply_button_theme(art_sandbox_btn)
+		art_sandbox_btn.pressed.connect(_on_art_sandbox_pressed)
 		
 	_ensure_player_count_modal()
 
@@ -92,6 +97,9 @@ func _on_player_count_selected(count: int) -> void:
 
 func _on_handbook_pressed() -> void:
 	handbook_opened.emit()
+
+func _on_art_sandbox_pressed() -> void:
+	art_sandbox_opened.emit()
 
 func _on_exit_pressed() -> void:
 	exit_game_requested.emit()

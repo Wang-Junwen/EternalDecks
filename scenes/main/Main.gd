@@ -11,6 +11,7 @@ const PREFAB_GAME_OVER := preload("res://scenes/ui/GameOverDialog.tscn")
 const PREFAB_PAUSE := preload("res://scenes/ui/PauseDialog.tscn")
 const PREFAB_HANDOVER := preload("res://scenes/ui/TurnHandoverOverlay.tscn")
 const PREFAB_HANDBOOK := preload("res://scenes/ui/RuleHandbookDialog.tscn")
+const PREFAB_ART_SANDBOX := preload("res://scenes/tools/ArtTestSandbox.tscn")
 
 var router: SceneRouter
 var engine: GameEngine
@@ -144,7 +145,15 @@ func show_title_screen() -> void:
 	title_screen.mode_selected.connect(_on_mode_selected)
 	title_screen.run_config_selected.connect(func(cfg): current_run_config = cfg)
 	title_screen.handbook_opened.connect(_on_handbook_opened)
+	title_screen.art_sandbox_opened.connect(show_art_sandbox)
 	title_screen.exit_game_requested.connect(func(): get_tree().quit())
+
+## 打开美术测试沙盒场景
+func show_art_sandbox() -> void:
+	_clear_screens()
+	var sandbox: ArtTestSandbox = PREFAB_ART_SANDBOX.instantiate()
+	UILayers.mount_to_layer(self, sandbox, UILayers.LAYER_SCREEN)
+	sandbox.exit_requested.connect(show_title_screen)
 
 ## 打开诸神图鉴与规则手册
 func _on_handbook_opened() -> void:

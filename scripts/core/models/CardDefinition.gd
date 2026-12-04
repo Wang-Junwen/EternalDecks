@@ -40,6 +40,37 @@ enum Rarity {
 @export var display_name: String = "" # 展示简称（用于永恒者专属能力卡或稀有卡）
 @export_multiline var description: String = ""
 
+@export_group("Art Overrides (可选美术覆盖)")
+@export var base_texture: Texture2D = null
+@export var frame_texture: Texture2D = null
+@export var back_texture: Texture2D = null
+@export var icon_texture: Texture2D = null
+@export var illust_texture: Texture2D = null
+@export var custom_icon_text: String = ""
+@export var custom_title_text: String = ""
+@export var custom_desc_text: String = ""
+
+## 提取当前资源中已配置的非空美术覆盖字典
+func to_art_overrides_dict() -> Dictionary:
+	var result: Dictionary = {}
+	if base_texture != null:
+		result[&"base_tex"] = base_texture
+	if frame_texture != null:
+		result[&"frame_tex"] = frame_texture
+	if back_texture != null:
+		result[&"back_tex"] = back_texture
+	if icon_texture != null:
+		result[&"icon_tex"] = icon_texture
+	if illust_texture != null:
+		result[&"illust_tex"] = illust_texture
+	if custom_icon_text != "":
+		result[&"custom_icon_text"] = custom_icon_text
+	if custom_title_text != "":
+		result[&"custom_title_text"] = custom_title_text
+	if custom_desc_text != "":
+		result[&"custom_desc_text"] = custom_desc_text
+	return result
+
 # 检查是否为双色卡
 func is_dual_color() -> bool:
 	return card_type == CardType.DUAL_COLOR or (primary_color != CardColor.NONE and secondary_color != CardColor.NONE)

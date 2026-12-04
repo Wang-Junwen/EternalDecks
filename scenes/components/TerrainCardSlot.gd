@@ -30,6 +30,10 @@ var deck_badge: Label
 var seal_overlay: PanelContainer
 var seal_label: Label
 var hover_hit_area: Control
+var _art_illust_rect: TextureRect = null
+var _content_margin: MarginContainer = null
+var _content_vbox: VBoxContainer = null
+var _shadow_panel: Panel = null
 
 var transition_tween: Tween = null
 var _tween_group: TweenGroup = TweenGroup.new()
@@ -62,27 +66,55 @@ func _build_ui_if_needed() -> void:
 	stack_shadows.draw.connect(_on_stack_shadows_draw)
 	add_child(stack_shadows)
 
-	# 2. 实体卡面容器
+	# 2. 实体卡面容器（底层柔和投影 + 微圆角裁切）
+	_shadow_panel = Panel.new()
+	_shadow_panel.name = "ArtTerrainShadowLayer"
+	_shadow_panel.custom_minimum_size = CARD_SIZE
+	_shadow_panel.size = CARD_SIZE
+	_shadow_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sh_sb := StyleBoxFlat.new()
+	sh_sb.bg_color = Color(0, 0, 0, 0)
+	sh_sb.set_corner_radius_all(5)
+	sh_sb.shadow_color = Color(0, 0, 0, 0.40)
+	sh_sb.shadow_size = 7
+	sh_sb.shadow_offset = Vector2(0, 4)
+	_shadow_panel.add_theme_stylebox_override("panel", sh_sb)
+	add_child(_shadow_panel)
+
 	card_base = PanelContainer.new()
 	card_base.name = "CardBase"
 	card_base.custom_minimum_size = CARD_SIZE
 	card_base.size = CARD_SIZE
+	card_base.clip_contents = true
+	card_base.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
 	card_base.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(card_base)
 
-	var margin := MarginContainer.new()
-	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	margin.add_theme_constant_override("margin_left", 6)
-	margin.add_theme_constant_override("margin_top", 6)
-	margin.add_theme_constant_override("margin_right", 6)
-	margin.add_theme_constant_override("margin_bottom", 6)
-	card_base.add_child(margin)
+	_art_illust_rect = TextureRect.new()
+	_art_illust_rect.name = "ArtTerrainIllustLayer"
+	_art_illust_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_art_illust_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	_art_illust_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_art_illust_rect.stretch_mode = TextureRect.STRETCH_SCALE
+	_art_illust_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_art_illust_rect.visible = false
+	card_base.add_child(_art_illust_rect)
 
-	var vbox := VBoxContainer.new()
-	vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
-	vbox.add_theme_constant_override("separation", 3)
-	margin.add_child(vbox)
+	_content_margin = MarginContainer.new()
+	_content_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_content_margin.add_theme_constant_override("margin_left", 6)
+	_content_margin.add_theme_constant_override("margin_top", 6)
+	_content_margin.add_theme_constant_override("margin_right", 6)
+	_content_margin.add_theme_constant_override("margin_bottom", 6)
+	card_base.add_child(_content_margin)
+
+	_content_vbox = VBoxContainer.new()
+	_content_vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_content_vbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	_content_vbox.add_theme_constant_override("separation", 3)
+	_content_margin.add_child(_content_vbox)
+
+	var vbox := _content_vbox
 
 	terrain_title = Label.new()
 	terrain_title.name = "TerrainTitle"
@@ -228,9 +260,13 @@ func _update_view() -> void:
 	rune_icon.text = spec.get("symbol", "")
 	rule_short_label.text = rule_str
 
-	terrain_title.add_theme_color_override("font_color", accent)
-	rune_icon.add_theme_color_override("font_color", accent)
-	rule_short_label.add_theme_color_override("font_color", ThemeStyles.COLOR_LIGHT_TEXT)
+	var terrain_tex := ArtCatalog.get_terrain_illustration_texture(terrain_id)
+	var has_art := terrain_tex != null
+
+	if _art_illust_rect != null:
+		_art_illust_rect.texture = terrain_tex
+		_art_illust_rect.visible = has_art
+		_art_illust_rect.modulate = Color.WHITE
 
 	# 兼容 Label 自身的 text 属性 (满足既有单元测试 contains 判断)
 	if is_sealed:
@@ -243,16 +279,54 @@ func _update_view() -> void:
 		text = "%s\n%s\n%s" % [title_str, rule_str, detail_str]
 		tooltip_text = ""
 
-	# 卡面底板样式
+	# 卡面底板样式：有插画时移除外部亮橙粗边框与压暗遮罩，原样展示 D-51 米白边框 + 微圆角裁切
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = spec.get("bg_color", ThemeStyles.COLOR_TERRAIN_DEFAULT_BG)
-	sb.border_color = accent
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(ThemeStyles.RADIUS_MD)
-	sb.shadow_color = ThemeStyles.COLOR_SHADOW_CARD_STRONG
-	sb.shadow_size = 6
-	sb.shadow_offset = Vector2(0, 2)
+	sb.set_corner_radius_all(5)
+	if has_art:
+		sb.bg_color = Color(0, 0, 0, 0)
+		sb.set_border_width_all(0)
+	else:
+		sb.bg_color = spec.get("bg_color", ThemeStyles.COLOR_TERRAIN_DEFAULT_BG)
+		sb.border_color = accent
+		sb.set_border_width_all(2)
+		sb.shadow_color = ThemeStyles.COLOR_SHADOW_CARD_STRONG
+		sb.shadow_size = 6
+		sb.shadow_offset = Vector2(0, 2)
 	card_base.add_theme_stylebox_override("panel", sb)
+
+	# 严格遵守 D-51「上画下字」分区：有插画时全部文字收进下部 25% 象牙米白留白区
+	if _content_margin != null and _content_vbox != null:
+		if has_art:
+			_content_margin.add_theme_constant_override("margin_left", 7)
+			_content_margin.add_theme_constant_override("margin_right", 7)
+			_content_margin.add_theme_constant_override("margin_top", 104)
+			_content_margin.add_theme_constant_override("margin_bottom", 5)
+			_content_vbox.add_theme_constant_override("separation", 0)
+			terrain_title.add_theme_font_override("font", ThemeStyles.get_serif_font_cn())
+			terrain_title.add_theme_font_size_override("font_size", 10)
+			terrain_title.add_theme_color_override("font_color", ThemeStyles.COLOR_MINERAL_INK)
+			difficulty_stars.add_theme_font_size_override("font_size", 7)
+			difficulty_stars.add_theme_color_override("font_color", ThemeStyles.COLOR_MINERAL_RED)
+			rune_icon.add_theme_font_override("font", ThemeStyles.get_serif_font_display())
+			rune_icon.add_theme_font_size_override("font_size", 9)
+			rune_icon.add_theme_color_override("font_color", ThemeStyles.COLOR_MINERAL_INK)
+			rule_short_label.add_theme_font_override("font", ThemeStyles.get_serif_font_cn())
+			rule_short_label.add_theme_font_size_override("font_size", 8)
+			rule_short_label.add_theme_color_override("font_color", ThemeStyles.COLOR_MINERAL_INK)
+		else:
+			_content_margin.add_theme_constant_override("margin_left", 6)
+			_content_margin.add_theme_constant_override("margin_right", 6)
+			_content_margin.add_theme_constant_override("margin_top", 6)
+			_content_margin.add_theme_constant_override("margin_bottom", 6)
+			_content_vbox.add_theme_constant_override("separation", 3)
+			terrain_title.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_BODY)
+			terrain_title.add_theme_color_override("font_color", accent)
+			difficulty_stars.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_MICRO)
+			difficulty_stars.add_theme_color_override("font_color", ThemeStyles.COLOR_ACCENT_AMBER)
+			rune_icon.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_BODY)
+			rune_icon.add_theme_color_override("font_color", accent)
+			rule_short_label.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_MICRO)
+			rule_short_label.add_theme_color_override("font_color", ThemeStyles.COLOR_LIGHT_TEXT)
 
 	# 牌堆角标表现
 	if deck_badge:

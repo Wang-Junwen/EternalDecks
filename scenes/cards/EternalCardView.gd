@@ -45,6 +45,14 @@ var _curse_glow_active: bool = false
 var _curse_target_text: String = "1"
 var _curse_target_color: Color = ThemeStyles.COLOR_CURSE_TEXT_NUMBER
 var _craft_highlight_mode: String = ""
+var _art_base_rect: TextureRect = null
+var _art_frame_rect: TextureRect = null
+var _art_portrait_rect: TextureRect = null
+var _art_icon_rect: TextureRect = null
+var _art_back_rect: TextureRect = null
+var _shadow_panel: Panel = null
+var is_face_down: bool = false
+var art_overrides: Dictionary = {}
 
 # 节点引用 - 主界面
 @onready var bg_panel: Panel = $BgPanel
@@ -205,8 +213,6 @@ func get_curse_target_text() -> String:
 
 ## 获取当前诅咒目标文字渲染色 (PRD #102)
 func get_curse_target_color() -> Color:
-	if curse_target_label != null and curse_target_label.has_theme_color_override("font_color"):
-		return curse_target_label.get_theme_color("font_color")
 	return _curse_target_color
 
 ## 播放诅咒被宝石净化置灰的瞬间过渡反馈 (由 #98 on_impact 触发)
@@ -403,56 +409,129 @@ func _set_visual_state(state: VisualState) -> void:
 			modulate = ThemeStyles.COLOR_ETERNAL_SLEEP_MODULATE
 			if portrait_icon:
 				portrait_icon.material = _get_portrait_grayscale_material()
+			if _art_portrait_rect:
+				_art_portrait_rect.material = _get_portrait_art_grayscale_material()
 			if aura_backdrop:
 				aura_backdrop.visible = false
 		VisualState.AWAKENED_FULL_COLOR:
 			modulate = Color.WHITE
 			if portrait_icon:
 				portrait_icon.material = null
+			if _art_portrait_rect:
+				_art_portrait_rect.material = null
 			if aura_backdrop:
 				aura_backdrop.visible = true
+				var has_portrait_art := _art_portrait_rect != null and _art_portrait_rect.visible
 				var grp_color: Color = get_group_color()
 				var aura_sb := StyleBoxFlat.new()
-				aura_sb.bg_color = ThemeStyles.with_alpha(grp_color, 0.24)
-				aura_sb.border_color = ThemeStyles.with_alpha(grp_color, 0.72)
-				aura_sb.set_border_width_all(2)
-				aura_sb.set_corner_radius_all(ThemeStyles.RADIUS_PILL)
-				aura_sb.shadow_color = ThemeStyles.with_alpha(grp_color, 0.45)
-				aura_sb.shadow_size = 8
+				if has_portrait_art:
+					aura_sb.bg_color = Color(0, 0, 0, 0)
+					aura_sb.border_color = Color(0, 0, 0, 0)
+					aura_sb.shadow_color = Color(0, 0, 0, 0)
+					aura_sb.shadow_size = 0
+				else:
+					aura_sb.bg_color = ThemeStyles.with_alpha(grp_color, 0.24)
+					aura_sb.border_color = ThemeStyles.with_alpha(grp_color, 0.72)
+					aura_sb.set_border_width_all(2)
+					aura_sb.set_corner_radius_all(ThemeStyles.RADIUS_PILL)
+					aura_sb.shadow_color = ThemeStyles.with_alpha(grp_color, 0.45)
+					aura_sb.shadow_size = 8
 				aura_backdrop.add_theme_stylebox_override("panel", aura_sb)
 		VisualState.PURIFIED_GLORY:
 			modulate = Color.WHITE
 			if portrait_icon:
 				portrait_icon.material = null
+			if _art_portrait_rect:
+				_art_portrait_rect.material = null
 			if aura_backdrop:
 				aura_backdrop.visible = true
+				var has_portrait_art := _art_portrait_rect != null and _art_portrait_rect.visible
 				var aura_sb := StyleBoxFlat.new()
-				aura_sb.bg_color = ThemeStyles.with_alpha(ThemeStyles.COLOR_ETERNAL_PURIFIED_BDR, 0.24)
-				aura_sb.border_color = ThemeStyles.COLOR_ETERNAL_PURIFIED_BDR
-				aura_sb.set_border_width_all(2)
-				aura_sb.set_corner_radius_all(ThemeStyles.RADIUS_PILL)
-				aura_sb.shadow_color = ThemeStyles.with_alpha(ThemeStyles.COLOR_ETERNAL_PURIFIED_BDR, 0.45)
-				aura_sb.shadow_size = 8
+				if has_portrait_art:
+					aura_sb.bg_color = Color(0, 0, 0, 0)
+					aura_sb.border_color = Color(0, 0, 0, 0)
+					aura_sb.shadow_color = Color(0, 0, 0, 0)
+					aura_sb.shadow_size = 0
+				else:
+					aura_sb.bg_color = ThemeStyles.with_alpha(ThemeStyles.COLOR_ETERNAL_PURIFIED_BDR, 0.24)
+					aura_sb.border_color = ThemeStyles.COLOR_ETERNAL_PURIFIED_BDR
+					aura_sb.set_border_width_all(2)
+					aura_sb.set_corner_radius_all(ThemeStyles.RADIUS_PILL)
+					aura_sb.shadow_color = ThemeStyles.with_alpha(ThemeStyles.COLOR_ETERNAL_PURIFIED_BDR, 0.45)
+					aura_sb.shadow_size = 8
 				aura_backdrop.add_theme_stylebox_override("panel", aura_sb)
+
+## 设置永恒者美术要素覆盖（供美术测试沙盒热替换使用）
+func set_art_override(key: StringName, value: Variant) -> void:
+	if value == null or (value is String and value == ""):
+		art_overrides.erase(key)
+	else:
+		art_overrides[key] = value
+	_update_view()
+
+## 批量合并美术覆盖配置
+func apply_art_overrides(overrides: Dictionary) -> void:
+	for k in overrides:
+		var v: Variant = overrides[k]
+		if v == null or (v is String and v == ""):
+			art_overrides.erase(StringName(k))
+		else:
+			art_overrides[StringName(k)] = v
+	_update_view()
+
+## 清除所有美术覆盖
+func clear_art_overrides() -> void:
+	art_overrides.clear()
+	_update_view()
+
+## 设置正/背面状态（支持卡背翻转动画）
+func set_face_down(face_down: bool, animated: bool = false) -> void:
+	if is_face_down == face_down:
+		_update_art_layers()
+		return
+	if animated and is_inside_tree():
+		CardAnimator.animate_card_spin_180(self, get_tree(), func():
+			is_face_down = face_down
+			_update_art_layers()
+		, Callable(), _tween_group)
+	else:
+		is_face_down = face_down
+		_update_art_layers()
 
 func _update_view() -> void:
 	if not is_inside_tree() or bg_panel == null:
 		return
 
 	var spec := EternalDatabase.get_eternal(eternal_id)
+	var et_def: EternalDefinition = EternalDatabase.get_eternal_def(eternal_id)
+	var merged_art: Dictionary = {}
+	if et_def != null:
+		merged_art = et_def.to_art_overrides_dict()
+	for k in art_overrides:
+		merged_art[k] = art_overrides[k]
 	var grp_color: Color = get_group_color()
 
-	# 1. 头部标题与编号徽章
-	var d_name: String = spec.get("name", eternal_name)
+	# 1. 头部标题与编号徽章（有卡框时采用象牙米白/日轮金 + 深炭墨描边 + 古典衬线字体）
+	var d_name: String = String(merged_art.get(&"custom_title_text", spec.get("name", eternal_name)))
 	var d_code: String = spec.get("code", "A-1")
+	var has_art_frame := ArtCatalog.get_eternal_frame_texture() != null
 	name_label.text = d_name
-	name_label.add_theme_color_override("font_color", grp_color)
 	code_badge.text = d_code
-	code_badge.add_theme_color_override("font_color", grp_color)
+	if has_art_frame:
+		name_label.add_theme_color_override("font_color", ThemeStyles.COLOR_MINERAL_IVORY)
+		name_label.add_theme_font_override("font", ThemeStyles.get_serif_font_cn())
+		name_label.add_theme_font_size_override("font_size", 11)
+		code_badge.add_theme_color_override("font_color", ThemeStyles.COLOR_MINERAL_YELLOW)
+		code_badge.add_theme_font_override("font", ThemeStyles.get_serif_font_display())
+		code_badge.add_theme_font_size_override("font_size", 10)
+	else:
+		name_label.add_theme_color_override("font_color", grp_color)
+		code_badge.add_theme_color_override("font_color", grp_color)
 
 	# 2. 居中巨幅神明图腾立绘 (同步兼容 TotemIcon，保持 JewelBadge 强制隐藏)
-	var totem := get_totem_icon(eternal_id)
+	var totem := String(merged_art.get(&"custom_icon_text", get_totem_icon(eternal_id)))
 	portrait_icon.text = totem
+	_update_art_layers(merged_art)
 	if totem_icon_compat:
 		totem_icon_compat.text = totem
 		totem_icon_compat.visible = false
@@ -464,6 +543,12 @@ func _update_view() -> void:
 
 	# 4. 诅咒与解咒状态呈现
 	_update_curse_consecration_slot(spec)
+	if merged_art.has(&"custom_number_text"):
+		var custom_num := String(merged_art[&"custom_number_text"])
+		if curse_target_label != null:
+			curse_target_label.text = custom_num
+		if curse_num_label != null:
+			curse_num_label.text = custom_num
 
 	# 5. 向下兼容老字段
 	if deck_label:
@@ -472,9 +557,11 @@ func _update_view() -> void:
 		var c_title: String = spec.get("title", curse_name if curse_name != "" else tr(LocalizationKeys.UI_CARD_ETERNAL_DEFAULT_CURSE))
 		popup_curse_name.text = "【%s】" % c_title
 	if popup_curse_desc:
-		popup_curse_desc.text = spec.get("curse_description", curse_desc if curse_desc != "" else tr(LocalizationKeys.UI_CARD_ETERNAL_DEFAULT_CURSE_DESC))
+		var desc_override: String = String(merged_art.get(&"custom_desc_text", ""))
+		popup_curse_desc.text = desc_override if desc_override != "" else spec.get("curse_description", curse_desc if curse_desc != "" else tr(LocalizationKeys.UI_CARD_ETERNAL_DEFAULT_CURSE_DESC))
 	if curse_summary_label:
-		curse_summary_label.text = spec.get("curse_rule", curse_name if curse_name != "" else tr(LocalizationKeys.UI_CARD_ETERNAL_DEFAULT_CURSE))
+		var summary_override: String = String(merged_art.get(&"custom_desc_text", ""))
+		curse_summary_label.text = summary_override if summary_override != "" else spec.get("curse_rule", curse_name if curse_name != "" else tr(LocalizationKeys.UI_CARD_ETERNAL_DEFAULT_CURSE))
 		curse_summary_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 	_kill_tween(pulse_tween)
@@ -557,15 +644,22 @@ func _build_mini_deck_chips(spec: Dictionary) -> void:
 		child.free()
 
 	var chips := EternalDatabase.get_deck_chips_data(spec.get("id", eternal_id))
+	var has_art_frame := ArtCatalog.get_eternal_frame_texture() != null
+	mini_chips_grid.add_theme_constant_override("h_separation", 2)
+	mini_chips_grid.add_theme_constant_override("v_separation", 2 if has_art_frame else 2)
+	mini_chips_grid.custom_minimum_size = Vector2(46, 24) if has_art_frame else Vector2(50, 34)
 	for chip in chips:
 		var chip_panel := Panel.new()
-		chip_panel.custom_minimum_size = Vector2(11, 16)
-		chip_panel.size = Vector2(11, 16)
+		var chip_sz := Vector2(10, 11) if has_art_frame else Vector2(11, 16)
+		chip_panel.custom_minimum_size = chip_sz
+		chip_panel.size = chip_sz
 		chip_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 		var sb := StyleBoxFlat.new()
 		sb.bg_color = Color(chip["color_hex"])
 		sb.set_corner_radius_all(2)
+		sb.border_color = ThemeStyles.COLOR_MINERAL_INK
+		sb.set_border_width_all(1)
 		sb.content_margin_left = 0.0
 		sb.content_margin_top = 0.0
 		sb.content_margin_right = 0.0
@@ -574,7 +668,7 @@ func _build_mini_deck_chips(spec: Dictionary) -> void:
 			sb.border_color = ThemeStyles.COLOR_ACCENT_AMBER
 			sb.set_border_width_all(1)
 		elif chip["is_ability"]:
-			sb.border_color = get_group_color()
+			sb.border_color = ThemeStyles.COLOR_MINERAL_GOLD
 			sb.set_border_width_all(1)
 		chip_panel.add_theme_stylebox_override("panel", sb)
 
@@ -591,8 +685,10 @@ func _build_mini_deck_chips(spec: Dictionary) -> void:
 		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		lbl.clip_text = true
-		lbl.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_MICRO)
-		lbl.add_theme_color_override("font_color", Color.WHITE)
+		lbl.add_theme_font_size_override("font_size", 9 if has_art_frame else ThemeStyles.FONT_SIZE_MICRO)
+		if has_art_frame:
+			lbl.add_theme_font_override("font", ThemeStyles.get_serif_font_display())
+		lbl.add_theme_color_override("font_color", ThemeStyles.COLOR_MINERAL_IVORY)
 		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		chip_panel.add_child(lbl)
 
@@ -652,12 +748,35 @@ func _update_curse_consecration_slot(spec: Dictionary) -> void:
 	if curse_target_label:
 		curse_target_label.text = _curse_target_text
 		curse_target_label.add_theme_font_size_override("font_size", int(badge_data["font_size"]))
-		curse_target_label.add_theme_color_override("font_color", _curse_target_color)
+		var has_art_frame := ArtCatalog.get_eternal_frame_texture() != null
+		var is_num_curse := _curse_target_color == ThemeStyles.COLOR_CURSE_TEXT_NUMBER
+		if has_art_frame:
+			curse_target_label.add_theme_font_override("font", ThemeStyles.get_serif_font_display())
+		if has_art_frame and is_num_curse:
+			curse_target_label.add_theme_color_override("font_color", ThemeStyles.COLOR_MINERAL_INK)
+		else:
+			curse_target_label.add_theme_color_override("font_color", _curse_target_color)
 
 	if curse_ban_label:
 		curse_ban_label.text = "✖"
+		curse_ban_label.visible = true
 		curse_ban_label.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_MICRO)
+		var ban_tex := ArtCatalog.load_texture(ArtCatalog.PATH_ICON_CURSE_BAN)
+		var ban_icon_rect := curse_ban_label.get_node_or_null("ArtCurseBanIcon") as TextureRect
+		if ban_icon_rect == null and ban_tex != null:
+			ban_icon_rect = TextureRect.new()
+			ban_icon_rect.name = "ArtCurseBanIcon"
+			ban_icon_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			ban_icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			ban_icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			ban_icon_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+			ban_icon_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			curse_ban_label.add_child(ban_icon_rect)
+		if ban_icon_rect != null:
+			ban_icon_rect.texture = ban_tex
+			ban_icon_rect.visible = ban_tex != null
 		curse_ban_label.add_theme_color_override("font_color", ThemeStyles.COLOR_CURSE_BAN_ICON)
+		curse_ban_label.self_modulate = Color(1, 1, 1, 0.0) if ban_tex != null else Color.WHITE
 
 	if curse_num_label:
 		curse_num_label.text = "%s ❌" % _curse_target_text
@@ -671,8 +790,16 @@ func _update_curse_consecration_slot(spec: Dictionary) -> void:
 	if curse_badge_panel == null:
 		return
 
+	var has_art_frame_badge := ArtCatalog.get_eternal_frame_texture() != null
+	if has_art_frame_badge:
+		curse_conce_slot.custom_minimum_size = Vector2(32, 24)
+		curse_badge_panel.custom_minimum_size = Vector2(32, 24)
+		curse_badge_panel.offset_left = -16.0
+		curse_badge_panel.offset_top = -12.0
+		curse_badge_panel.offset_right = 16.0
+		curse_badge_panel.offset_bottom = 12.0
 	curse_badge_panel.visible = true
-	curse_badge_panel.pivot_offset = curse_badge_panel.size * 0.5 if curse_badge_panel.size.x > 0.0 else Vector2(19.0, 17.0)
+	curse_badge_panel.pivot_offset = curse_badge_panel.size * 0.5 if curse_badge_panel.size.x > 0.0 else Vector2(16.0, 12.0)
 
 	var badge_sb := StyleBoxFlat.new()
 	badge_sb.set_corner_radius_all(ThemeStyles.RADIUS_SM)
@@ -700,12 +827,12 @@ func _update_curse_consecration_slot(spec: Dictionary) -> void:
 		if purged_icon_label:
 			purged_icon_label.text = "✦✔"
 	elif _is_awakened_status() and display_context == DisplayContext.REVIVAL_SHRINE:
-		# 2. 诅咒生效中 (AWAKENED，复苏区)：炽红暗底 + 亮红发光框 + 1.4s 呼吸脉动特效
-		badge_sb.bg_color = ThemeStyles.COLOR_ETERNAL_CURSE_ACTIVE_BG
-		badge_sb.border_color = ThemeStyles.COLOR_ETERNAL_CURSE_ACTIVE_BDR
-		badge_sb.set_border_width_all(2)
-		badge_sb.shadow_color = ThemeStyles.COLOR_ETERNAL_CURSE_ACTIVE_SHD
-		badge_sb.shadow_size = 8
+		# 2. 诅咒生效中 (AWAKENED，复苏区)：融入暖象牙米白纸面，极轻朱砂红 10% 底衬 + 1px 朱砂红细边
+		badge_sb.bg_color = ThemeStyles.with_alpha(ThemeStyles.COLOR_MINERAL_RED, 0.10) if has_art_frame_badge else ThemeStyles.COLOR_ETERNAL_CURSE_ACTIVE_BG
+		badge_sb.border_color = ThemeStyles.COLOR_MINERAL_RED if has_art_frame_badge else ThemeStyles.COLOR_ETERNAL_CURSE_ACTIVE_BDR
+		badge_sb.set_border_width_all(1 if has_art_frame_badge else 2)
+		badge_sb.set_corner_radius_all(3)
+		badge_sb.shadow_size = 0
 		curse_badge_panel.add_theme_stylebox_override("panel", badge_sb)
 		curse_badge_panel.material = null
 		curse_badge_panel.modulate = Color.WHITE
@@ -729,10 +856,11 @@ func _update_curse_consecration_slot(spec: Dictionary) -> void:
 				curse_glow_tween.tween_property(curse_badge_panel, "self_modulate", Color.WHITE, 0.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 				curse_glow_tween.tween_property(curse_badge_panel, "scale", Vector2.ONE, 0.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	else:
-		# 1. 沉睡未生效 (SLEEPING，场地或静态上下文)：暗沉底板 + 细暗红框，无脉冲
-		badge_sb.bg_color = ThemeStyles.COLOR_SURFACE_OBSIDIAN
-		badge_sb.border_color = ThemeStyles.with_alpha(ThemeStyles.COLOR_ETERNAL_CURSE_CARD_BDR, 0.55)
+		# 1. 沉睡未生效 (SLEEPING，场地或静态上下文)：融入米白纸面的极轻复古哑金细线框
+		badge_sb.bg_color = ThemeStyles.with_alpha(ThemeStyles.COLOR_MINERAL_RED, 0.06) if has_art_frame_badge else ThemeStyles.COLOR_SURFACE_OBSIDIAN
+		badge_sb.border_color = ThemeStyles.with_alpha(ThemeStyles.COLOR_MINERAL_GOLD, 0.85) if has_art_frame_badge else ThemeStyles.COLOR_MINERAL_INK
 		badge_sb.set_border_width_all(1)
+		badge_sb.set_corner_radius_all(3)
 		badge_sb.shadow_size = 0
 		curse_badge_panel.add_theme_stylebox_override("panel", badge_sb)
 		curse_badge_panel.material = null
@@ -780,21 +908,22 @@ func _update_style() -> void:
 		sb.set_border_width_all(2)
 	elif _is_awakened_status():
 		sb.bg_color = Color(grp_color.r * 0.18 + 0.08, grp_color.g * 0.12 + 0.06, grp_color.b * 0.18 + 0.08, 0.97)
-		sb.border_color = ThemeStyles.COLOR_ETERNAL_CURSE_CARD_BDR
-		sb.shadow_color = ThemeStyles.COLOR_ETERNAL_CURSE_CARD_SHD
+		sb.border_color = ThemeStyles.COLOR_MINERAL_RED
+		sb.shadow_color = Color(0, 0, 0, 0.40)
 		sb.shadow_size = 6
 	elif _is_purified_status():
 		sb.bg_color = ThemeStyles.COLOR_ETERNAL_PURIFIED_BG
 		sb.border_color = ThemeStyles.COLOR_ETERNAL_PURIFIED_BDR
-		sb.shadow_color = ThemeStyles.COLOR_ETERNAL_PURIFIED_SHD
+		sb.shadow_color = Color(0, 0, 0, 0.40)
 		sb.shadow_size = 6
 	else:
-		# 沉睡状态：带有微弱阵营色边框
+		# 沉睡状态：带有微弱阵营色边框与实体卡投影
 		sb.border_color = Color(grp_color.r * 0.5, grp_color.g * 0.5, grp_color.b * 0.5, 0.6)
-		sb.shadow_color = ThemeStyles.COLOR_SHADOW_TEXT
+		sb.shadow_color = Color(0, 0, 0, 0.40)
 		sb.shadow_size = 6
 
-	sb.shadow_offset = Vector2(0, 3)
+	sb.set_corner_radius_all(5)
+	sb.shadow_offset = Vector2(0, 4)
 	bg_panel.add_theme_stylebox_override("panel", sb)
 
 func build_tooltip_data(state = null) -> TooltipData:
@@ -826,3 +955,171 @@ func _on_gui_input(event: InputEvent) -> void:
 
 func _on_appease_pressed() -> void:
 	appease_requested.emit(eternal_id)
+
+func _get_portrait_art_grayscale_material() -> ShaderMaterial:
+	var mat := ShaderMaterial.new()
+	mat.shader = GRAYSCALE_SHADER
+	mat.set_shader_parameter("desaturate", 1.0)
+	mat.set_shader_parameter("brightness", 1.45)
+	return mat
+
+func _ensure_art_layers() -> void:
+	if _shadow_panel == null and bg_panel != null:
+		clip_contents = false
+		_shadow_panel = Panel.new()
+		_shadow_panel.name = "ArtCardShadowLayer"
+		_shadow_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_shadow_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		var sh_sb := StyleBoxFlat.new()
+		sh_sb.bg_color = Color(0, 0, 0, 0)
+		sh_sb.set_corner_radius_all(5)
+		sh_sb.shadow_color = Color(0, 0, 0, 0.40)
+		sh_sb.shadow_size = 7
+		sh_sb.shadow_offset = Vector2(0, 5)
+		_shadow_panel.add_theme_stylebox_override("panel", sh_sb)
+		add_child(_shadow_panel)
+		move_child(_shadow_panel, 0)
+	if bg_panel != null and _art_base_rect == null:
+		bg_panel.clip_contents = true
+		bg_panel.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+		_art_base_rect = TextureRect.new()
+		_art_base_rect.name = "ArtEternalBaseLayer"
+		_art_base_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_art_base_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_art_base_rect.stretch_mode = TextureRect.STRETCH_SCALE
+		_art_base_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_art_base_rect.visible = false
+		bg_panel.add_child(_art_base_rect)
+	if bg_panel != null and _art_portrait_rect == null:
+		_art_portrait_rect = TextureRect.new()
+		_art_portrait_rect.name = "ArtEternalPortraitLayer"
+		_art_portrait_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_art_portrait_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_art_portrait_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		_art_portrait_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		_art_portrait_rect.anchor_left = 0.08
+		_art_portrait_rect.anchor_top = 0.05
+		_art_portrait_rect.anchor_right = 0.92
+		_art_portrait_rect.anchor_bottom = 0.72
+		_art_portrait_rect.offset_left = 0.0
+		_art_portrait_rect.offset_top = 0.0
+		_art_portrait_rect.offset_right = 0.0
+		_art_portrait_rect.offset_bottom = 0.0
+		bg_panel.add_child(_art_portrait_rect)
+	if bg_panel != null and _art_frame_rect == null:
+		bg_panel.clip_contents = true
+		_art_frame_rect = TextureRect.new()
+		_art_frame_rect.name = "ArtEternalFrameLayer"
+		_art_frame_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_art_frame_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_art_frame_rect.stretch_mode = TextureRect.STRETCH_SCALE
+		_art_frame_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		_art_frame_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		bg_panel.add_child(_art_frame_rect)
+	if bg_panel != null and _art_base_rect != null and _art_portrait_rect != null and _art_frame_rect != null:
+		bg_panel.move_child(_art_base_rect, 0)
+		bg_panel.move_child(_art_portrait_rect, 1)
+		bg_panel.move_child(_art_frame_rect, 2)
+	if portrait_center != null and _art_icon_rect == null:
+		_art_icon_rect = TextureRect.new()
+		_art_icon_rect.name = "ArtEternalIconLayer"
+		_art_icon_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_art_icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_art_icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		_art_icon_rect.custom_minimum_size = Vector2(28, 28)
+		_art_icon_rect.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+		_art_icon_rect.position = Vector2(-30, -30)
+		_art_icon_rect.visible = false
+		portrait_center.add_child(_art_icon_rect)
+	if _art_back_rect == null:
+		_art_back_rect = TextureRect.new()
+		_art_back_rect.name = "ArtBackLayer"
+		_art_back_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_art_back_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_art_back_rect.stretch_mode = TextureRect.STRETCH_SCALE
+		_art_back_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_art_back_rect.visible = false
+		add_child(_art_back_rect)
+
+func _update_art_layers(overrides: Dictionary = art_overrides) -> void:
+	_ensure_art_layers()
+	var margin_node := get_node_or_null("Margin") as Control
+	if _art_back_rect != null:
+		if is_face_down:
+			var back_tex: Texture2D = overrides.get(&"back_tex", null) as Texture2D
+			if back_tex == null:
+				back_tex = ArtCatalog.get_card_back_texture()
+			_art_back_rect.texture = back_tex
+			_art_back_rect.visible = back_tex != null
+			if margin_node != null:
+				margin_node.visible = false
+			return
+		else:
+			_art_back_rect.visible = false
+			if margin_node != null:
+				margin_node.visible = true
+
+	if _art_base_rect != null:
+		var base_tex: Texture2D = overrides.get(&"base_tex", null) as Texture2D
+		_art_base_rect.texture = base_tex
+		_art_base_rect.visible = base_tex != null
+		_art_base_rect.modulate = overrides.get(&"base_modulate", Color(1, 1, 1, 0.9))
+
+	var frame_tex: Texture2D = overrides.get(&"frame_tex", null) as Texture2D if overrides.has(&"frame_tex") else ArtCatalog.get_eternal_frame_texture()
+	if _art_frame_rect != null:
+		_art_frame_rect.texture = frame_tex
+		_art_frame_rect.visible = frame_tex != null
+		_art_frame_rect.modulate = overrides.get(&"frame_modulate", Color(1, 1, 1, 0.95))
+
+	var portrait_tex: Texture2D = overrides.get(&"illust_tex", null) as Texture2D if overrides.has(&"illust_tex") else ArtCatalog.get_eternal_portrait_texture(eternal_id)
+	if _art_portrait_rect != null:
+		_art_portrait_rect.texture = portrait_tex
+		_art_portrait_rect.visible = portrait_tex != null
+		_art_portrait_rect.modulate = overrides.get(&"illust_modulate", Color.WHITE)
+		if portrait_icon != null:
+			portrait_icon.visible = portrait_tex == null
+
+	var margin_mc := get_node_or_null("Margin") as MarginContainer
+	if margin_mc != null:
+		var has_frame := frame_tex != null
+		margin_mc.add_theme_constant_override("margin_left", 14 if has_frame else 7)
+		margin_mc.add_theme_constant_override("margin_right", 14 if has_frame else 7)
+		margin_mc.add_theme_constant_override("margin_top", 14 if has_frame else 6)
+		margin_mc.add_theme_constant_override("margin_bottom", 7 if has_frame else 5)
+	if rule_footer_panel != null:
+		if frame_tex != null:
+			rule_footer_panel.custom_minimum_size = Vector2(86, 26)
+			var fm := rule_footer_panel.get_node_or_null("FooterMargin") as MarginContainer
+			if fm != null:
+				fm.add_theme_constant_override("margin_left", 1)
+				fm.add_theme_constant_override("margin_right", 1)
+				fm.add_theme_constant_override("margin_top", 1)
+				fm.add_theme_constant_override("margin_bottom", 1)
+			var trans_sb := StyleBoxFlat.new()
+			trans_sb.bg_color = Color(0, 0, 0, 0)
+			trans_sb.set_border_width_all(0)
+			trans_sb.set_content_margin_all(0.0)
+			rule_footer_panel.add_theme_stylebox_override("panel", trans_sb)
+		else:
+			rule_footer_panel.custom_minimum_size = Vector2(100, 46)
+			var footer_sb := ThemeStyles.make_flat_style(ThemeStyles.COLOR_SURFACE_OBSIDIAN, ThemeStyles.COLOR_BORDER_SUBTLE, ThemeStyles.RADIUS_SM, 1)
+			footer_sb.set_content_margin_all(0.0)
+			rule_footer_panel.add_theme_stylebox_override("panel", footer_sb)
+	if name_label != null:
+		name_label.add_theme_color_override("font_outline_color", ThemeStyles.COLOR_MINERAL_INK)
+		name_label.add_theme_constant_override("outline_size", 2)
+	if code_badge != null:
+		code_badge.add_theme_color_override("font_outline_color", ThemeStyles.COLOR_MINERAL_INK)
+		code_badge.add_theme_constant_override("outline_size", 2)
+
+	if _art_icon_rect != null:
+		var icon_tex: Texture2D = art_overrides.get(&"icon_tex", null) as Texture2D
+		_art_icon_rect.texture = icon_tex
+		_art_icon_rect.visible = icon_tex != null
+
+	if art_overrides.has(&"custom_number_text"):
+		var custom_num := String(art_overrides[&"custom_number_text"])
+		if curse_num_label != null:
+			curse_num_label.text = custom_num
+		if curse_target_label != null:
+			curse_target_label.text = custom_num

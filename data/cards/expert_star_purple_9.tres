@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="CardDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/models/CardDefinition.gd" id="1_carddef"]
+
+[resource]
+script = ExtResource("1_carddef")
+card_id = &"EXPERT_STAR_PURPLE_9"
+card_type = 0
+number_value = 9
+primary_color = 5
+secondary_color = 0
+rarity = 2
+ability_id = &""
+eternal_group = &""
+display_name = ""
+description = "专业模式紫色 9 星星卡牌"

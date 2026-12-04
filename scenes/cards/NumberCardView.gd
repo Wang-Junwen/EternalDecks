@@ -20,6 +20,18 @@ var _tween_group: TweenGroup = TweenGroup.new()
 var is_rotating: bool = false
 var suppress_aura_glow: bool = false
 var is_stacked_bottom: bool = false
+var _art_base_rect: TextureRect = null
+var _art_frame_rect: TextureRect = null
+var _art_totem_rect: TextureRect = null
+var _art_select_rect: TextureRect = null
+var _shadow_panel: Panel = null
+var _art_tl_num_lbl: Label = null
+var _art_br_num_lbl: Label = null
+var _art_tr_suit_rect: TextureRect = null
+var _art_bl_suit_rect: TextureRect = null
+var _art_back_rect: TextureRect = null
+var is_face_down: bool = false
+var art_overrides: Dictionary = {}
 
 @onready var bg_panel: Panel = $BgPanel
 @onready var corner_num_label: Label = $Margin/Content/TopBar/CornerNumLabel
@@ -59,6 +71,10 @@ func setup_from_instance(card: CardInstance) -> void:
 	number_value = card.get_effective_number()
 	primary_color = card.definition.primary_color
 	secondary_color = card.definition.secondary_color
+	var def_art: Dictionary = card.definition.to_art_overrides_dict()
+	for k in def_art:
+		if not art_overrides.has(k):
+			art_overrides[k] = def_art[k]
 	_update_view()
 
 func setup(p_id: int, p_num: int, p_color: CardDefinition.CardColor, p_sec_color: CardDefinition.CardColor = CardDefinition.CardColor.NONE, p_is_rare_wild: bool = false) -> void:
@@ -183,6 +199,43 @@ func rotate_colors(animated: bool = true) -> void:
 		_update_view()
 		card_rotated.emit(self)
 
+## 设置卡牌美术要素覆盖（供美术测试沙盒与皮肤系统热替换使用）
+func set_art_override(key: StringName, value: Variant) -> void:
+	if value == null or (value is String and value == ""):
+		art_overrides.erase(key)
+	else:
+		art_overrides[key] = value
+	_update_view()
+
+## 批量合并美术覆盖配置
+func apply_art_overrides(overrides: Dictionary) -> void:
+	for k in overrides:
+		var v: Variant = overrides[k]
+		if v == null or (v is String and v == ""):
+			art_overrides.erase(StringName(k))
+		else:
+			art_overrides[StringName(k)] = v
+	_update_view()
+
+## 清除所有美术覆盖，恢复默认 ArtCatalog 表现
+func clear_art_overrides() -> void:
+	art_overrides.clear()
+	_update_view()
+
+## 设置正/背面状态（支持卡背翻转动画）
+func set_face_down(face_down: bool, animated: bool = false) -> void:
+	if is_face_down == face_down:
+		_update_art_layers()
+		return
+	if animated and is_inside_tree():
+		CardAnimator.animate_card_spin_180(self, get_tree(), func():
+			is_face_down = face_down
+			_update_art_layers()
+		, Callable(), _tween_group)
+	else:
+		is_face_down = face_down
+		_update_art_layers()
+
 func _update_view() -> void:
 	if not is_inside_tree() or bg_panel == null:
 		return
@@ -232,8 +285,13 @@ func _update_view() -> void:
 		return
 		
 	var main_col: Color = ThemeStyles.get_suit_color(primary_color)
-	var suit_sym: String = ThemeStyles.get_suit_symbol(primary_color)
-	var num_str: String = str(number_value)
+	var suit_sym: String = String(art_overrides.get(&"custom_icon_text", ThemeStyles.get_suit_symbol(primary_color)))
+	var num_str: String = String(art_overrides.get(&"custom_title_text", str(number_value)))
+	for lbl in [corner_num_label, center_num_label, bottom_num_label]:
+		if lbl != null:
+			lbl.add_theme_font_override("font", ThemeStyles.get_serif_font_display())
+	if art_overrides.has(&"custom_title_text") and String(art_overrides[&"custom_title_text"]) == "":
+		num_str = str(number_value)
 	
 	corner_num_label.text = num_str
 	corner_num_label.add_theme_color_override("font_color", main_col)
@@ -306,6 +364,7 @@ func _update_style() -> void:
 			sb.shadow_color = ThemeStyles.COLOR_RARE_SHADOW
 			sb.shadow_size = 7
 		bg_panel.add_theme_stylebox_override("panel", sb)
+		_update_art_layers()
 		return
 
 	var border_color: Color = ThemeStyles.COLOR_CARD_BORDER_SUBTLE
@@ -315,12 +374,194 @@ func _update_style() -> void:
 		border_color = ThemeStyles.COLOR_ACTIVE_CARD_CYAN
 		border_width = 3
 		
-	sb = ThemeStyles.create_card_base_style(ThemeStyles.COLOR_IVORY_PAPER, border_color, ThemeStyles.RADIUS_MD)
+	sb = ThemeStyles.create_card_base_style(ThemeStyles.COLOR_IVORY_PAPER, border_color, 5)
 	sb.set_border_width_all(border_width)
 	if is_selected:
 		sb.shadow_color = ThemeStyles.COLOR_SELECTED_CARD_SHADOW # #38BDF8 天蓝外轮廓
 		sb.shadow_size = 12
 	bg_panel.add_theme_stylebox_override("panel", sb)
+	_update_art_layers()
+
+func _ensure_art_layers() -> void:
+	if bg_panel == null:
+		return
+	if _shadow_panel == null:
+		clip_contents = false
+		_shadow_panel = Panel.new()
+		_shadow_panel.name = "ArtCardShadowLayer"
+		_shadow_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_shadow_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		var sh_sb := StyleBoxFlat.new()
+		sh_sb.bg_color = Color(0, 0, 0, 0)
+		sh_sb.set_corner_radius_all(5)
+		sh_sb.shadow_color = Color(0, 0, 0, 0.40)
+		sh_sb.shadow_size = 7
+		sh_sb.shadow_offset = Vector2(0, 5)
+		_shadow_panel.add_theme_stylebox_override("panel", sh_sb)
+		add_child(_shadow_panel)
+		move_child(_shadow_panel, 0)
+	bg_panel.clip_contents = true
+	bg_panel.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+	if _art_base_rect == null:
+		_art_base_rect = TextureRect.new()
+		_art_base_rect.name = "ArtBaseLayer"
+		_art_base_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_art_base_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		_art_base_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_art_base_rect.stretch_mode = TextureRect.STRETCH_SCALE
+		_art_base_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		bg_panel.add_child(_art_base_rect)
+	if _art_frame_rect == null:
+		_art_frame_rect = TextureRect.new()
+		_art_frame_rect.name = "ArtFrameLayer"
+		_art_frame_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_art_frame_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		_art_frame_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_art_frame_rect.stretch_mode = TextureRect.STRETCH_SCALE
+		_art_frame_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_art_frame_rect.offset_left = 2.0
+		_art_frame_rect.offset_top = 2.0
+		_art_frame_rect.offset_right = -2.0
+		_art_frame_rect.offset_bottom = -2.0
+		bg_panel.add_child(_art_frame_rect)
+	if _art_totem_rect == null:
+		_art_totem_rect = TextureRect.new()
+		_art_totem_rect.name = "ArtTotemLayer"
+		_art_totem_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_art_totem_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		_art_totem_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_art_totem_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		_art_totem_rect.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+		_art_totem_rect.custom_minimum_size = Vector2(74, 74)
+		_art_totem_rect.size = Vector2(74, 74)
+		_art_totem_rect.position = -Vector2(37, 37)
+		bg_panel.add_child(_art_totem_rect)
+	if _art_tl_num_lbl == null:
+		_art_tl_num_lbl = _create_corner_num_label("ArtTLNumLabel", 0.145, 0.107)
+		_art_frame_rect.add_child(_art_tl_num_lbl)
+	if _art_br_num_lbl == null:
+		_art_br_num_lbl = _create_corner_num_label("ArtBRNumLabel", 0.855, 0.893)
+		_art_frame_rect.add_child(_art_br_num_lbl)
+	if _art_tr_suit_rect == null:
+		_art_tr_suit_rect = _create_corner_suit_rect("ArtTRSuitIcon", 0.855, 0.107)
+		_art_frame_rect.add_child(_art_tr_suit_rect)
+	if _art_bl_suit_rect == null:
+		_art_bl_suit_rect = _create_corner_suit_rect("ArtBLSuitIcon", 0.145, 0.893)
+		_art_frame_rect.add_child(_art_bl_suit_rect)
+	if _art_select_rect == null:
+		_art_select_rect = TextureRect.new()
+		_art_select_rect.name = "ArtSelectVfxLayer"
+		_art_select_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_art_select_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_art_select_rect.stretch_mode = TextureRect.STRETCH_SCALE
+		_art_select_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_art_select_rect.visible = false
+		bg_panel.add_child(_art_select_rect)
+	if _art_back_rect == null:
+		_art_back_rect = TextureRect.new()
+		_art_back_rect.name = "ArtBackLayer"
+		_art_back_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_art_back_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_art_back_rect.stretch_mode = TextureRect.STRETCH_SCALE
+		_art_back_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_art_back_rect.visible = false
+		add_child(_art_back_rect)
+
+func _update_art_layers() -> void:
+	_ensure_art_layers()
+	if _art_frame_rect == null or _art_totem_rect == null:
+		return
+
+	var margin_node := get_node_or_null("Margin") as Control
+	if _art_back_rect != null:
+		if is_face_down:
+			var back_tex: Texture2D = art_overrides.get(&"back_tex", null) as Texture2D
+			if back_tex == null:
+				back_tex = ArtCatalog.get_card_back_texture()
+			_art_back_rect.texture = back_tex
+			_art_back_rect.visible = back_tex != null
+			if margin_node != null:
+				margin_node.visible = false
+			return
+		else:
+			_art_back_rect.visible = false
+			if margin_node != null:
+				margin_node.visible = true
+
+	var has_base_override := art_overrides.has(&"base_tex")
+	var has_frame_override := art_overrides.has(&"frame_tex")
+	var has_icon_override := art_overrides.has(&"icon_tex")
+
+	if is_rare_wild or is_camp_reward:
+		if _art_base_rect != null:
+			var rare_base: Texture2D = art_overrides.get(&"base_tex", null) as Texture2D
+			_art_base_rect.texture = rare_base
+			_art_base_rect.visible = rare_base != null
+			_art_base_rect.modulate = art_overrides.get(&"base_modulate", Color(1, 1, 1, 0.9))
+		var rare_frame: Texture2D = art_overrides.get(&"frame_tex", null) as Texture2D
+		_art_frame_rect.texture = rare_frame
+		_art_frame_rect.visible = rare_frame != null
+		_art_frame_rect.modulate = art_overrides.get(&"frame_modulate", Color(1, 1, 1, 0.95))
+		var rare_icon: Texture2D = art_overrides.get(&"icon_tex", null) as Texture2D
+		_art_totem_rect.texture = rare_icon
+		_art_totem_rect.visible = rare_icon != null
+		_art_totem_rect.modulate = art_overrides.get(&"icon_modulate", Color(1, 1, 1, 0.85))
+		_art_totem_rect.position = (bg_panel.size - _art_totem_rect.size) * 0.5
+		return
+
+	var base_tex: Texture2D = art_overrides.get(&"base_tex", null) as Texture2D if has_base_override else ArtCatalog.get_card_base_texture()
+	if _art_base_rect != null:
+		_art_base_rect.texture = base_tex
+		_art_base_rect.visible = base_tex != null
+		_art_base_rect.modulate = art_overrides.get(&"base_modulate", Color(1, 1, 1, 0.92))
+
+	var frame_tex: Texture2D = art_overrides.get(&"frame_tex", null) as Texture2D if has_frame_override else ArtCatalog.get_card_frame_texture(primary_color, secondary_color, is_rare_wild)
+	var has_card_frame := frame_tex != null
+	_art_frame_rect.texture = frame_tex
+	_art_frame_rect.visible = has_card_frame
+	_art_frame_rect.modulate = art_overrides.get(&"frame_modulate", Color.WHITE)
+
+	var totem_tex: Texture2D = art_overrides.get(&"icon_tex", null) as Texture2D if has_icon_override else (ArtCatalog.get_card_totem_texture(primary_color) if secondary_color == CardDefinition.CardColor.NONE else null)
+	_art_totem_rect.texture = totem_tex
+	_art_totem_rect.visible = totem_tex != null
+	_art_totem_rect.modulate = art_overrides.get(&"icon_modulate", Color(1, 1, 1, 0.50 if not has_icon_override else 0.88))
+	_art_totem_rect.position = (bg_panel.size - _art_totem_rect.size) * 0.5
+
+	# 四角对角分工（仅在有实体卡框时接管四角圆环，否则保持默认 TopBar/BottomBar）
+	var top_bar := get_node_or_null("Margin/Content/TopBar") as Control
+	var bottom_bar := get_node_or_null("Margin/Content/BottomBar") as Control
+	var suit_icon_tex: Texture2D = ArtCatalog.load_texture(ArtCatalog.PATH_ICON_RED_NUMBER) if (has_card_frame and primary_color == CardDefinition.CardColor.RED) else null
+	var use_corner_rings := has_card_frame and suit_icon_tex != null
+	if top_bar != null:
+		top_bar.modulate.a = 0.0 if use_corner_rings else 1.0
+	if bottom_bar != null:
+		bottom_bar.modulate.a = 0.0 if use_corner_rings else 1.0
+	for lbl_node in [_art_tl_num_lbl, _art_br_num_lbl]:
+		if lbl_node != null:
+			lbl_node.visible = use_corner_rings
+			lbl_node.text = str(number_value)
+	for icon_node in [_art_tr_suit_rect, _art_bl_suit_rect]:
+		if icon_node != null:
+			icon_node.visible = use_corner_rings
+			icon_node.texture = suit_icon_tex
+
+	# 中央大数字套色留白描边（将朱砂红数字与背后红色图腾利落分开）
+	if center_num_label != null:
+		if totem_tex != null or has_card_frame:
+			center_num_label.add_theme_color_override("font_outline_color", ThemeStyles.COLOR_MINERAL_IVORY)
+			center_num_label.add_theme_constant_override("outline_size", 5)
+		else:
+			center_num_label.remove_theme_color_override("font_outline_color")
+			center_num_label.remove_theme_constant_override("outline_size")
+
+	if _art_select_rect != null:
+		if is_selected:
+			var sel_tex := ArtCatalog.load_texture(ArtCatalog.PATH_VFX_CARD_SELECT)
+			_art_select_rect.texture = sel_tex
+			_art_select_rect.visible = sel_tex != null
+			_art_select_rect.modulate = Color(1, 1, 1, 0.24)
+		else:
+			_art_select_rect.visible = false
 
 func _draw() -> void:
 	# 万能神鹿 R 牌：手牌/常规态绘制极光幻彩双层边框与星钻流光；展台展示态 (suppress_aura_glow) 强制关闭
@@ -391,3 +632,41 @@ func _on_gui_input(event: InputEvent) -> void:
 	elif event is InputEventKey and event.pressed:
 		if event.keycode == KEY_R:
 			rotate_colors(true)
+
+func _create_corner_num_label(node_name: String, ax: float, ay: float) -> Label:
+	var lbl := Label.new()
+	lbl.name = node_name
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lbl.anchor_left = ax
+	lbl.anchor_top = ay
+	lbl.anchor_right = ax
+	lbl.anchor_bottom = ay
+	lbl.offset_left = -10.0
+	lbl.offset_top = -10.0
+	lbl.offset_right = 10.0
+	lbl.offset_bottom = 10.0
+	lbl.add_theme_font_override("font", ThemeStyles.get_serif_font_display())
+	lbl.add_theme_font_size_override("font_size", 13)
+	lbl.add_theme_color_override("font_color", ThemeStyles.COLOR_MINERAL_INK)
+	lbl.visible = false
+	return lbl
+
+func _create_corner_suit_rect(node_name: String, ax: float, ay: float) -> TextureRect:
+	var tr := TextureRect.new()
+	tr.name = node_name
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tr.anchor_left = ax
+	tr.anchor_top = ay
+	tr.anchor_right = ax
+	tr.anchor_bottom = ay
+	tr.offset_left = -5.5
+	tr.offset_top = -5.5
+	tr.offset_right = 5.5
+	tr.offset_bottom = 5.5
+	tr.visible = false
+	return tr

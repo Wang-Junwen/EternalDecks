@@ -51,14 +51,14 @@ const GROUP_INFOS: Dictionary = {
 	}
 }
 
-# 卡牌色相 hex 代码
-const SUIT_HEX_RED: String = "#DC2626"
-const SUIT_HEX_BLUE: String = "#2563EB"
-const SUIT_HEX_GREEN: String = "#16A34A"
-const SUIT_HEX_YELLOW: String = "#D97706"
-const SUIT_HEX_PURPLE: String = "#9333EA"
-const SUIT_HEX_RARE: String = "#1E1B4B"
-const SUIT_HEX_ABILITY: String = "#4B5563"
+# 卡牌色相 hex 代码 (V3.0 复古矿物色板)
+const SUIT_HEX_RED: String = "#D93B1C"
+const SUIT_HEX_BLUE: String = "#225B9E"
+const SUIT_HEX_GREEN: String = "#2D7A6E"
+const SUIT_HEX_YELLOW: String = "#E2A83B"
+const SUIT_HEX_PURPLE: String = "#4E3468"
+const SUIT_HEX_RARE: String = "#192638"
+const SUIT_HEX_ABILITY: String = "#192638"
 
 # ==============================================================================
 # 2. 惰性加载与索引缓存

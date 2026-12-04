@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="CardDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/models/CardDefinition.gd" id="1_carddef"]
+
+[resource]
+script = ExtResource("1_carddef")
+card_id = &"card_camp_reward"
+card_type = 6
+number_value = 0
+primary_color = 0
+secondary_color = 0
+rarity = 2
+ability_id = &""
+eternal_group = &""
+display_name = ""
+description = "山脉第4回封印营地奖励卡：临时将所在行后续卡槽改造为营地规则（相邻异色异数）"

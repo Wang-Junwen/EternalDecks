@@ -1,0 +1,137 @@
+[gd_scene load_steps=2 format=3 uid="uid://arttestsandbox01"]
+
+[ext_resource type="Script" path="res://scenes/tools/ArtTestSandbox.gd" id="1_sandbox"]
+
+[node name="ArtTestSandbox" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_sandbox")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.0666667, 0.0823529, 0.109804, 1)
+
+[node name="MainVBox" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 12.0
+offset_top = 10.0
+offset_right = -12.0
+offset_bottom = -10.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 8
+
+[node name="TopBar" type="PanelContainer" parent="MainVBox"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+
+[node name="TopHBox" type="HBoxContainer" parent="MainVBox/TopBar"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="TitleLabel" type="Label" parent="MainVBox/TopBar/TopHBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "🎨 Eternal Decks 美术测试沙盒"
+
+[node name="Spacer" type="Control" parent="MainVBox/TopBar/TopHBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="ModeToggleBtn" type="Button" parent="MainVBox/TopBar/TopHBox"]
+layout_mode = 2
+text = "📚 切换全卡牌图鉴"
+
+[node name="FlipAllBtn" type="Button" parent="MainVBox/TopBar/TopHBox"]
+layout_mode = 2
+text = "🔄 全部翻面(正/背)"
+
+[node name="RuleModeCheck" type="CheckButton" parent="MainVBox/TopBar/TopHBox"]
+layout_mode = 2
+text = "严格规则校验"
+
+[node name="ResetArenaBtn" type="Button" parent="MainVBox/TopBar/TopHBox"]
+layout_mode = 2
+text = "🧹 重置桌面"
+
+[node name="BackToTitleBtn" type="Button" parent="MainVBox/TopBar/TopHBox"]
+layout_mode = 2
+text = "⬅ 返回主菜单"
+
+[node name="BodyHBox" type="HBoxContainer" parent="MainVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 10
+
+[node name="LeftPanel" type="PanelContainer" parent="MainVBox/BodyHBox"]
+custom_minimum_size = Vector2(360, 0)
+layout_mode = 2
+
+[node name="LeftScroll" type="ScrollContainer" parent="MainVBox/BodyHBox/LeftPanel"]
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="LeftVBox" type="VBoxContainer" parent="MainVBox/BodyHBox/LeftPanel/LeftScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="CenterPanel" type="PanelContainer" parent="MainVBox/BodyHBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="CenterStack" type="Control" parent="MainVBox/BodyHBox/CenterPanel"]
+layout_mode = 2
+
+[node name="ArenaVBox" type="VBoxContainer" parent="MainVBox/BodyHBox/CenterPanel/CenterStack"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 8
+
+[node name="GalleryScroll" type="ScrollContainer" parent="MainVBox/BodyHBox/CenterPanel/CenterStack"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+horizontal_scroll_mode = 0
+
+[node name="GalleryVBox" type="VBoxContainer" parent="MainVBox/BodyHBox/CenterPanel/CenterStack/GalleryScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 14
+
+[node name="RightPanel" type="PanelContainer" parent="MainVBox/BodyHBox"]
+custom_minimum_size = Vector2(310, 0)
+layout_mode = 2
+
+[node name="RightVBox" type="VBoxContainer" parent="MainVBox/BodyHBox/RightPanel"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="TextureFileDialog" type="FileDialog" parent="."]
+title = "选择本地贴图文件"
+initial_position = 2
+size = Vector2i(760, 520)
+ok_button_text = "加载贴图"
+file_mode = 0
+access = 2
+filters = PackedStringArray("*.png, *.jpg, *.jpeg, *.webp, *.svg ; 图片文件")

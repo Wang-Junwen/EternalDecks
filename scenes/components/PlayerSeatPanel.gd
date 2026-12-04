@@ -38,6 +38,8 @@ var crown_badge: Label = null
 var target_pointer_arrow: Control = null
 var selected_badge_bg: Panel = null
 var arrow_label: Label = null
+var _art_panel_rect: TextureRect = null
+var _art_avatar_rect: TextureRect = null
 
 func _ready() -> void:
 	if target_prompt_text == "":
@@ -227,6 +229,45 @@ func _kill_tweens() -> void:
 	arrow_tween = null
 	hover_tween = null
 
+func _ensure_art_layers() -> void:
+	if bg_panel == null:
+		return
+	bg_panel.clip_contents = true
+	if _art_panel_rect == null:
+		_art_panel_rect = TextureRect.new()
+		_art_panel_rect.name = "ArtSeatPanelLayer"
+		_art_panel_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_art_panel_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_art_panel_rect.stretch_mode = TextureRect.STRETCH_SCALE
+		_art_panel_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		bg_panel.add_child(_art_panel_rect)
+	if _art_avatar_rect == null:
+		_art_avatar_rect = TextureRect.new()
+		_art_avatar_rect.name = "ArtGolemAvatarLayer"
+		_art_avatar_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_art_avatar_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_art_avatar_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		_art_avatar_rect.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+		_art_avatar_rect.offset_left = -28.0
+		_art_avatar_rect.offset_top = 4.0
+		_art_avatar_rect.offset_right = -4.0
+		_art_avatar_rect.offset_bottom = 28.0
+		bg_panel.add_child(_art_avatar_rect)
+
+func _update_art_layers() -> void:
+	_ensure_art_layers()
+	if _art_panel_rect != null:
+		var panel_tex := ArtCatalog.load_texture(ArtCatalog.PATH_BOARD_SEAT_PANEL)
+		_art_panel_rect.texture = panel_tex
+		_art_panel_rect.visible = panel_tex != null
+		_art_panel_rect.modulate = Color(1, 1, 1, 0.22)
+	if _art_avatar_rect != null:
+		var is_golem := seat_name.contains("Golem") or seat_name.contains("魔像")
+		var avatar_tex := ArtCatalog.load_texture(ArtCatalog.PATH_CHAR_GOLEM_ALPHA) if is_golem else null
+		_art_avatar_rect.texture = avatar_tex
+		_art_avatar_rect.visible = avatar_tex != null
+		_art_avatar_rect.modulate = Color(1, 1, 1, 0.85)
+
 func _update_style() -> void:
 	if bg_panel == null or not is_inside_tree():
 		return
@@ -235,6 +276,7 @@ func _update_style() -> void:
 
 	if give_highlight_role != GiveHighlightRole.NONE:
 		_apply_give_role_style()
+		_update_art_layers()
 		return
 
 	var sb := StyleBoxFlat.new()
@@ -300,6 +342,7 @@ func _update_style() -> void:
 		scale = Vector2.ONE
 
 	bg_panel.add_theme_stylebox_override("panel", sb)
+	_update_art_layers()
 
 func _apply_give_role_style() -> void:
 	var sb := StyleBoxFlat.new()

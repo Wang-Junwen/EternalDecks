@@ -167,11 +167,11 @@ func _refresh_seal_bonuses(state: GameState) -> void:
 
 	if seal_0 != null:
 		if state.field.is_row_sealed(0):
-			seal_0.text = tr(LocalizationKeys.UI_BOARD_SEAL_ROW0_SEALED)
+			seal_0.text = tr(LocalizationKeys.UI_BOARD_SEAL_ROW0_SEALED).replace("⛺", "✦")
 		elif state.phase == GameState.Phase.AWAITING_CAMP_REWARD_TARGET:
-			seal_0.text = tr(LocalizationKeys.UI_BOARD_SEAL_ROW0_READY)
+			seal_0.text = tr(LocalizationKeys.UI_BOARD_SEAL_ROW0_READY).replace("⛺", "✦")
 		else:
-			seal_0.text = tr(LocalizationKeys.UI_BOARD_SEAL_ROW0_PROGRESS_FMT) % laps_0
+			seal_0.text = (tr(LocalizationKeys.UI_BOARD_SEAL_ROW0_PROGRESS_FMT) % laps_0).replace("⛺", "✦")
 	if seal_1 != null:
 		seal_1.text = tr(LocalizationKeys.UI_BOARD_SEAL_ROW1_PROGRESS_FMT) % laps_1
 	if seal_2 != null:

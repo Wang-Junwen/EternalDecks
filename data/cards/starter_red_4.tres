@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="CardDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/models/CardDefinition.gd" id="1_carddef"]
+
+[resource]
+script = ExtResource("1_carddef")
+card_id = &"STARTER_RED_4"
+card_type = 0
+number_value = 4
+primary_color = 1
+secondary_color = 0
+rarity = 0
+ability_id = &""
+eternal_group = &""
+display_name = ""
+description = ""

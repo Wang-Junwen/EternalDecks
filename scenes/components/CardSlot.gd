@@ -22,6 +22,7 @@ var _stacked_base_positions: Array[Vector2] = []
 var _fan_tween: Tween = null
 var is_fan_expanded: bool = false
 var _tween_group: TweenGroup = TweenGroup.new()
+var _art_slot_rect: TextureRect = null
 
 @onready var bg_panel: Panel = $BgPanel
 @onready var card_holder: CenterContainer = $CardHolder
@@ -318,6 +319,28 @@ func _update_guide_text() -> void:
 	else:
 		guide_label.text = tr(LocalizationKeys.UI_SLOT_EMPTY)
 
+func _update_art_slot_layer(occupied: bool) -> void:
+	if bg_panel == null:
+		return
+	if _art_slot_rect == null:
+		bg_panel.clip_contents = true
+		_art_slot_rect = TextureRect.new()
+		_art_slot_rect.name = "ArtSlotFrameLayer"
+		_art_slot_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_art_slot_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_art_slot_rect.stretch_mode = TextureRect.STRETCH_SCALE
+		_art_slot_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		bg_panel.add_child(_art_slot_rect)
+	var show_art := (not is_special_reward_slot) and (not is_river) and (not occupied) and (not is_sealed)
+	if show_art:
+		var tex := ArtCatalog.load_texture(ArtCatalog.PATH_BOARD_FIELD_SLOT)
+		_art_slot_rect.texture = tex
+		_art_slot_rect.visible = tex != null
+		_art_slot_rect.modulate = Color(1, 1, 1, 0.85)
+		_art_slot_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	else:
+		_art_slot_rect.visible = false
+
 func _update_style() -> void:
 	_ensure_node_refs()
 	if bg_panel == null:
@@ -328,6 +351,7 @@ func _update_style() -> void:
 		
 	var occupied := is_occupied()
 	guide_label.visible = not occupied
+	_update_art_slot_layer(occupied)
 	
 	if is_special_reward_slot:
 		bg_panel.modulate.a = 1.0
@@ -373,6 +397,12 @@ func _update_style() -> void:
 		if guide_label != null:
 			guide_label.remove_theme_color_override("font_color")
 		return
+	if guide_label != null:
+		guide_label.self_modulate = Color.WHITE
+		if is_camp_highlight and not occupied:
+			pass
+		elif not is_river and not is_special_reward_slot and not is_legal and not is_sealed and not occupied:
+			guide_label.self_modulate = Color(1, 1, 1, 0.0)
 	if is_camp_highlight and not occupied:
 		# Task #81: 营地奖励卡放置专属耀眼翠金脉动边框与光晕
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -419,6 +449,10 @@ func _update_style() -> void:
 		bg_panel.modulate.a = 1.0
 		mouse_default_cursor_shape = Control.CURSOR_ARROW
 		var sb := ThemeStyles.create_slot_style(false, occupied)
+		if not is_river and not occupied:
+			sb.bg_color = Color(0.039, 0.059, 0.094, 0.52) # #0A0F18 Alpha 52% 凹槽底衬
+			sb.set_border_width_all(0)
+			sb.set_corner_radius_all(4)
 		bg_panel.add_theme_stylebox_override("panel", sb)
 		if guide_label != null:
 			guide_label.add_theme_color_override("font_color", ThemeStyles.COLOR_TEXT_MUTED)

@@ -16,6 +16,14 @@ var hover_tween: Tween
 var _tween_group: TweenGroup = TweenGroup.new()
 var suppress_aura_glow: bool = false
 var is_stacked_bottom: bool = false
+var _ability_id: StringName = &""
+var _art_base_rect: TextureRect = null
+var _art_frame_rect: TextureRect = null
+var _art_illust_rect: TextureRect = null
+var _art_icon_rect: TextureRect = null
+var _art_back_rect: TextureRect = null
+var is_face_down: bool = false
+var art_overrides: Dictionary = {}
 
 ## 全量永恒者能力卡及兼容条目静态展示配置表（使用本地化键）
 const ABILITY_DISPLAY_CONFIG: Dictionary = {
@@ -125,6 +133,7 @@ func setup_from_instance(card: CardInstance) -> void:
 	card_instance_id = card.instance_id
 	var def := card.definition
 	var norm_id := StringName(String(def.ability_id).replace("ABILITY_ET_", "ABILITY_"))
+	_ability_id = norm_id
 
 	if ABILITY_DISPLAY_CONFIG.has(norm_id):
 		var cfg: Dictionary = ABILITY_DISPLAY_CONFIG[norm_id]
@@ -139,7 +148,11 @@ func setup_from_instance(card: CardInstance) -> void:
 		ability_title = tr(LocalizationKeys.UI_CARD_SECRET_TITLE)
 		ability_symbol = "★"
 		ability_desc = def.description if def.description != "" else tr(LocalizationKeys.UI_CARD_SECRET_DESC)
-		
+
+	var def_art: Dictionary = def.to_art_overrides_dict()
+	for k in def_art:
+		if not art_overrides.has(k):
+			art_overrides[k] = def_art[k]
 	_update_view()
 
 func setup(p_id: int, p_title: String, p_symbol: String, p_desc: String) -> void:
@@ -203,13 +216,51 @@ func _get_drag_data(_at_position: Vector2) -> Variant:
 		"view": self
 	}
 
+## 设置能力卡美术要素覆盖（供美术测试沙盒热替换使用）
+func set_art_override(key: StringName, value: Variant) -> void:
+	if value == null or (value is String and value == ""):
+		art_overrides.erase(key)
+	else:
+		art_overrides[key] = value
+	_update_view()
+
+## 批量合并美术覆盖配置
+func apply_art_overrides(overrides: Dictionary) -> void:
+	for k in overrides:
+		var v: Variant = overrides[k]
+		if v == null or (v is String and v == ""):
+			art_overrides.erase(StringName(k))
+		else:
+			art_overrides[StringName(k)] = v
+	_update_view()
+
+## 清除所有美术覆盖
+func clear_art_overrides() -> void:
+	art_overrides.clear()
+	_update_view()
+
+## 设置正/背面状态（支持卡背翻转动画）
+func set_face_down(face_down: bool, animated: bool = false) -> void:
+	if is_face_down == face_down:
+		_update_art_layers()
+		return
+	if animated and is_inside_tree():
+		CardAnimator.animate_card_spin_180(self, get_tree(), func():
+			is_face_down = face_down
+			_update_art_layers()
+		, Callable(), _tween_group)
+	else:
+		is_face_down = face_down
+		_update_art_layers()
+
 func _update_view() -> void:
 	if not is_inside_tree() or bg_panel == null:
 		return
-	var resolved_title := ability_title if ability_title != "" else tr(LocalizationKeys.UI_CARD_ABILITY_DEFAULT_TITLE)
-	var resolved_desc := ability_desc if ability_desc != "" else tr(LocalizationKeys.UI_CARD_ABILITY_DEFAULT_DESC)
+	var resolved_title := String(art_overrides.get(&"custom_title_text", ability_title if ability_title != "" else tr(LocalizationKeys.UI_CARD_ABILITY_DEFAULT_TITLE)))
+	var resolved_desc := String(art_overrides.get(&"custom_desc_text", ability_desc if ability_desc != "" else tr(LocalizationKeys.UI_CARD_ABILITY_DEFAULT_DESC)))
+	var resolved_icon := String(art_overrides.get(&"custom_icon_text", ability_symbol))
 	title_label.text = resolved_title
-	icon_label.text = ability_symbol
+	icon_label.text = resolved_icon
 	desc_label.text = resolved_desc
 	tooltip_text = tr(LocalizationKeys.UI_CARD_ABILITY_TOOLTIP_FMT) % [resolved_title, resolved_desc]
 	_update_style()
@@ -239,6 +290,103 @@ func _update_style() -> void:
 		sb.shadow_offset = Vector2(0, 2)
 		sb.set_expand_margin_all(0)
 	bg_panel.add_theme_stylebox_override("panel", sb)
+	_update_art_layers()
+
+func _ensure_art_layers() -> void:
+	if bg_panel == null:
+		return
+	bg_panel.clip_contents = true
+	if _art_base_rect == null:
+		_art_base_rect = TextureRect.new()
+		_art_base_rect.name = "ArtAbilityBaseLayer"
+		_art_base_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_art_base_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_art_base_rect.stretch_mode = TextureRect.STRETCH_SCALE
+		_art_base_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_art_base_rect.visible = false
+		bg_panel.add_child(_art_base_rect)
+	if _art_frame_rect == null:
+		_art_frame_rect = TextureRect.new()
+		_art_frame_rect.name = "ArtAbilityFrameLayer"
+		_art_frame_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_art_frame_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_art_frame_rect.stretch_mode = TextureRect.STRETCH_SCALE
+		_art_frame_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		bg_panel.add_child(_art_frame_rect)
+	if _art_illust_rect == null and icon_label != null and icon_label.get_parent() != null:
+		_art_illust_rect = TextureRect.new()
+		_art_illust_rect.name = "ArtAbilityIllustLayer"
+		_art_illust_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_art_illust_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_art_illust_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		_art_illust_rect.custom_minimum_size = Vector2(44, 44)
+		_art_illust_rect.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		_art_illust_rect.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		icon_label.get_parent().add_child(_art_illust_rect)
+	if _art_icon_rect == null and icon_label != null and icon_label.get_parent() != null:
+		_art_icon_rect = TextureRect.new()
+		_art_icon_rect.name = "ArtAbilityIconLayer"
+		_art_icon_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_art_icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_art_icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		_art_icon_rect.custom_minimum_size = Vector2(28, 28)
+		_art_icon_rect.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		_art_icon_rect.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_art_icon_rect.visible = false
+		icon_label.get_parent().add_child(_art_icon_rect)
+	if _art_back_rect == null:
+		_art_back_rect = TextureRect.new()
+		_art_back_rect.name = "ArtBackLayer"
+		_art_back_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_art_back_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_art_back_rect.stretch_mode = TextureRect.STRETCH_SCALE
+		_art_back_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_art_back_rect.visible = false
+		add_child(_art_back_rect)
+
+func _update_art_layers() -> void:
+	_ensure_art_layers()
+	var margin_node := get_node_or_null("Margin") as Control
+	if _art_back_rect != null:
+		if is_face_down:
+			var back_tex: Texture2D = art_overrides.get(&"back_tex", null) as Texture2D
+			if back_tex == null:
+				back_tex = ArtCatalog.get_card_back_texture()
+			_art_back_rect.texture = back_tex
+			_art_back_rect.visible = back_tex != null
+			if margin_node != null:
+				margin_node.visible = false
+			return
+		else:
+			_art_back_rect.visible = false
+			if margin_node != null:
+				margin_node.visible = true
+
+	if _art_base_rect != null:
+		var base_tex: Texture2D = art_overrides.get(&"base_tex", null) as Texture2D
+		_art_base_rect.texture = base_tex
+		_art_base_rect.visible = base_tex != null
+		_art_base_rect.modulate = art_overrides.get(&"base_modulate", Color(1, 1, 1, 0.9))
+
+	if _art_frame_rect != null:
+		var frame_tex: Texture2D = art_overrides.get(&"frame_tex", null) as Texture2D if art_overrides.has(&"frame_tex") else ArtCatalog.get_ability_frame_texture()
+		_art_frame_rect.texture = frame_tex
+		_art_frame_rect.visible = frame_tex != null
+		_art_frame_rect.modulate = art_overrides.get(&"frame_modulate", Color(1, 1, 1, 0.85))
+
+	var illust_tex: Texture2D = art_overrides.get(&"illust_tex", null) as Texture2D if art_overrides.has(&"illust_tex") else ArtCatalog.get_ability_illustration_texture(_ability_id)
+	if _art_illust_rect != null:
+		_art_illust_rect.texture = illust_tex
+		_art_illust_rect.visible = illust_tex != null
+		_art_illust_rect.modulate = art_overrides.get(&"illust_modulate", Color.WHITE)
+
+	var icon_tex: Texture2D = art_overrides.get(&"icon_tex", null) as Texture2D
+	if _art_icon_rect != null:
+		_art_icon_rect.texture = icon_tex
+		_art_icon_rect.visible = icon_tex != null and illust_tex == null
+
+	if icon_label != null:
+		icon_label.visible = (illust_tex == null and icon_tex == null)
 
 func _on_mouse_entered() -> void:
 	if not is_interactive:

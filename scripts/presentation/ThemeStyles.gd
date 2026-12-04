@@ -98,6 +98,69 @@ const COLOR_SUIT_GREEN  := Color("#2e7964") # 地 (绿) - ✚
 const COLOR_SUIT_YELLOW := Color("#dda15e") # 日 (黄) - ●
 const COLOR_SUIT_PURPLE := Color("#6f4a8e") # 奥 (紫) - ⬣
 
+# 4.6b V3.0 复古矿物印刷色板 (新艺术塔罗与版画体系)
+const COLOR_MINERAL_RED      := Color("#D93B1C") # 朱砂炽红
+const COLOR_MINERAL_BLUE     := Color("#225B9E") # 钴青深蓝
+const COLOR_MINERAL_GREEN    := Color("#2D7A6E") # 松石森绿
+const COLOR_MINERAL_YELLOW   := Color("#E2A83B") # 日轮赭金
+const COLOR_MINERAL_PURPLE   := Color("#4E3468") # 星夜幽紫
+const COLOR_MINERAL_INK      := Color("#141418") # 炭墨黑
+const COLOR_MINERAL_IVORY    := Color("#F3EAD8") # 象牙米白
+const COLOR_MINERAL_GOLD     := Color("#D8B15E") # 复古哑金
+const COLOR_MINERAL_CURSE_BG := Color("#8C2414") # 暗朱砂诅咒底
+
+static var _serif_font_cn: SystemFont = null
+static var _serif_font_display: SystemFont = null
+
+## 获取复古中文宋体/明朝体（SystemFont 自动按序匹配系统字体）
+static func get_serif_font_cn() -> SystemFont:
+	if _serif_font_cn == null:
+		_serif_font_cn = SystemFont.new()
+		_serif_font_cn.font_names = PackedStringArray([
+			"Source Han Serif SC",
+			"Noto Serif CJK SC",
+			"SimSun",
+			"NSimSun",
+			"Songti SC",
+			"STSong"
+		])
+		_serif_font_cn.antialiasing = TextServer.FONT_ANTIALIASING_LCD
+	return _serif_font_cn
+
+## 获取古典衬线英文/数字字体（SystemFont 自动按序匹配系统字体）
+static func get_serif_font_display() -> SystemFont:
+	if _serif_font_display == null:
+		_serif_font_display = SystemFont.new()
+		_serif_font_display.font_names = PackedStringArray([
+			"Cinzel",
+			"EB Garamond",
+			"Georgia",
+			"Times New Roman",
+			"Noto Serif"
+		])
+		_serif_font_display.antialiasing = TextServer.FONT_ANTIALIASING_LCD
+	return _serif_font_display
+
+## 将旧版或数据表中的色块 HEX 校准为 V3.0 复古矿物色板
+static func resolve_mineral_chip_color(raw_hex: String, is_rare: bool = false, is_ability: bool = false) -> Color:
+	if is_rare:
+		return COLOR_RARE_BG
+	if is_ability:
+		return COLOR_MINERAL_PURPLE
+	var col := Color(raw_hex)
+	# 按 RGB 主分量映射至五大复古矿物色
+	if col.r > 0.6 and col.g < 0.35 and col.b < 0.35:
+		return COLOR_MINERAL_RED
+	if col.b > 0.45 and col.r < 0.35 and col.g < 0.45:
+		return COLOR_MINERAL_BLUE
+	if col.g > 0.38 and col.r < 0.35:
+		return COLOR_MINERAL_GREEN
+	if col.r > 0.6 and col.g > 0.35 and col.b < 0.35:
+		return COLOR_MINERAL_YELLOW
+	if col.r > 0.25 and col.b > 0.35 and col.g < 0.35:
+		return COLOR_MINERAL_PURPLE
+	return col
+
 # 4.7 交互高亮与警示状态色
 const COLOR_HIGHLIGHT_LEGAL  := Color("#06d6a0") # 合法高亮光晕 (薄荷绿)
 const COLOR_HIGHLIGHT_WARN   := Color("#ef476f") # 非法操作警示 (珊瑚红)
@@ -484,6 +547,32 @@ static func apply_button_theme(btn: Button) -> void:
 	btn.add_theme_color_override("font_disabled_color", COLOR_TEXT_DISABLED)
 	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 
+## 为主按钮应用 V3.0 新艺术扁平版画贴图样式（贴图缺失时自动回退至 apply_button_theme）
+static func apply_primary_art_button_theme(btn: Button) -> void:
+	if btn == null:
+		return
+	var btn_tex := ArtCatalog.load_texture(ArtCatalog.PATH_UI_BUTTON_PRIMARY)
+	if btn_tex == null:
+		apply_button_theme(btn)
+		return
+	btn.add_theme_stylebox_override("normal", ArtCatalog.make_texture_stylebox(btn_tex, 10, Color.WHITE))
+	btn.add_theme_stylebox_override("hover", ArtCatalog.make_texture_stylebox(btn_tex, 10, Color(1.08, 1.05, 0.96, 1.0)))
+	btn.add_theme_stylebox_override("pressed", ArtCatalog.make_texture_stylebox(btn_tex, 10, Color(0.86, 0.84, 0.80, 1.0)))
+	btn.add_theme_stylebox_override("disabled", ArtCatalog.make_texture_stylebox(btn_tex, 10, Color(0.55, 0.55, 0.55, 0.6)))
+	btn.add_theme_color_override("font_color", COLOR_LIGHT_TEXT)
+	btn.add_theme_color_override("font_hover_color", COLOR_BTN_TEXT_HOVER)
+	btn.add_theme_color_override("font_disabled_color", COLOR_TEXT_DISABLED)
+	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+
+## 为小面板应用 V3.0 新艺术纸纹细框贴图样式（贴图缺失时自动回退）
+static func apply_small_art_panel_theme(panel: Control) -> void:
+	if panel == null:
+		return
+	var panel_tex := ArtCatalog.load_texture(ArtCatalog.PATH_UI_PANEL_SMALL)
+	if panel_tex == null:
+		return
+	panel.add_theme_stylebox_override("panel", ArtCatalog.make_texture_stylebox(panel_tex, 14, Color(1, 1, 1, 0.95)))
+
 ## 为 ScrollContainer 应用 6px 扁平暗金轨与胶囊滑块主题 (PRD 3.2 规范)
 static func apply_gold_scroll_container_theme(scroll_container: ScrollContainer) -> void:
 	if scroll_container == null:
@@ -542,6 +631,28 @@ static func apply_board_theme_and_texts(board: Control) -> void:
 	var table_bg := board.get_node_or_null("TableBg") as ColorRect
 	if table_bg != null:
 		table_bg.color = COLOR_TABLE_BG
+		if table_bg.get_node_or_null("ArtTabletopBgLayer") == null:
+			var bg_tex := ArtCatalog.load_texture(ArtCatalog.PATH_BG_TABLETOP)
+			if bg_tex != null:
+				var tr := TextureRect.new()
+				tr.name = "ArtTabletopBgLayer"
+				tr.texture = bg_tex
+				tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+				tr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+				tr.modulate = Color(1, 1, 1, 0.35)
+				table_bg.add_child(tr)
+	var row0 := board.get_node_or_null("%Row0") as Control
+	if row0 != null:
+		row0.custom_minimum_size.y = 176
+		var track_tex := ArtCatalog.load_texture(ArtCatalog.PATH_BOARD_MOUNTAIN_TRACK)
+		if track_tex != null and not row0.draw.is_connected(ThemeStyles._on_row0_draw_track):
+			row0.draw.connect(ThemeStyles._on_row0_draw_track.bind(row0, track_tex))
+	var center_field := board.get_node_or_null("%CenterFieldPanel") as PanelContainer
+	if center_field != null:
+		var clean_sb := make_flat_style(Color(0.11, 0.13, 0.17, 0.45), Color(0, 0, 0, 0), RADIUS_LG, 0)
+		center_field.add_theme_stylebox_override("panel", clean_sb)
 	var panel_sb := make_flat_style(COLOR_PANEL_BG_DARK, COLOR_PANEL_BORDER_SLATE, RADIUS_LG, 1)
 	panel_sb.shadow_color = COLOR_SHADOW_CARD
 	panel_sb.shadow_size = 6
@@ -567,14 +678,25 @@ static func apply_board_theme_and_texts(board: Control) -> void:
 		"%RiverCountLabel": COLOR_TEXT_SECONDARY,
 		"%RarePreviewLabel": COLOR_BOARD_RECIPE_LABEL,
 		"%HandTitle": COLOR_HIGHLIGHT_SELECT,
-		"%SealBonus0": COLOR_TEXT_SECONDARY,
-		"%SealBonus1": COLOR_TEXT_SECONDARY,
-		"%SealBonus2": COLOR_BOARD_RECIPE_LABEL,
+		"%SealBonus0": COLOR_MINERAL_IVORY,
+		"%SealBonus1": COLOR_MINERAL_IVORY,
+		"%SealBonus2": COLOR_MINERAL_YELLOW,
 	}
 	for node_path in color_map:
 		var ctrl := board.get_node_or_null(node_path) as Control
 		if ctrl != null:
 			ctrl.add_theme_color_override("font_color", color_map[node_path])
+	var seal_panel_sb := make_flat_style(Color(0.055, 0.086, 0.141, 0.62), with_alpha(COLOR_MINERAL_GOLD, 0.45), RADIUS_SM, 1)
+	seal_panel_sb.content_margin_left = 8
+	seal_panel_sb.content_margin_right = 8
+	seal_panel_sb.content_margin_top = 6
+	seal_panel_sb.content_margin_bottom = 6
+	for seal_path in ["%SealBonus0", "%SealBonus1", "%SealBonus2"]:
+		var seal_lbl := board.get_node_or_null(seal_path) as Label
+		if seal_lbl != null:
+			seal_lbl.custom_minimum_size.x = 156
+			seal_lbl.add_theme_font_override("font", get_serif_font_cn())
+			seal_lbl.add_theme_stylebox_override("normal", seal_panel_sb)
 	var default_texts := {
 		"%TurnLabel": TranslationServer.translate(LocalizationKeys.UI_BOARD_TURN_HEADER_FMT) % [1, "Golem A"],
 		"%JewelCountLabel": TranslationServer.translate(LocalizationKeys.UI_BOARD_JEWEL_COUNT_FMT) % [8, 8],
@@ -593,3 +715,8 @@ static func apply_board_theme_and_texts(board: Control) -> void:
 		var lbl := board.get_node_or_null(node_path) as Label
 		if lbl != null:
 			lbl.text = default_texts[node_path]
+
+static func _on_row0_draw_track(row0: Control, track_tex: Texture2D) -> void:
+	if row0 != null and track_tex != null:
+		row0.draw_texture_rect(track_tex, Rect2(Vector2.ZERO, row0.size), false, Color(0.82, 0.85, 0.90, 0.50))
+		row0.draw_rect(Rect2(Vector2.ZERO, row0.size), Color(0.055, 0.086, 0.141, 0.22), true)

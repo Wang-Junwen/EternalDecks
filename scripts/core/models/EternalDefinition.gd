@@ -46,6 +46,40 @@ extends Resource
 @export_multiline var tooltip_ability_desc: String = ""
 @export_multiline var tooltip_deck_desc: String = ""
 
+@export_group("Art Overrides (可选美术覆盖)")
+@export var base_texture: Texture2D = null
+@export var frame_texture: Texture2D = null
+@export var back_texture: Texture2D = null
+@export var icon_texture: Texture2D = null
+@export var portrait_texture: Texture2D = null
+@export var custom_icon_text: String = ""
+@export var custom_title_text: String = ""
+@export var custom_desc_text: String = ""
+@export var custom_number_text: String = ""
+
+## 提取当前永恒者资源中已配置的非空美术覆盖字典
+func to_art_overrides_dict() -> Dictionary:
+	var result: Dictionary = {}
+	if base_texture != null:
+		result[&"base_tex"] = base_texture
+	if frame_texture != null:
+		result[&"frame_tex"] = frame_texture
+	if back_texture != null:
+		result[&"back_tex"] = back_texture
+	if icon_texture != null:
+		result[&"icon_tex"] = icon_texture
+	if portrait_texture != null:
+		result[&"illust_tex"] = portrait_texture
+	if custom_icon_text != "":
+		result[&"custom_icon_text"] = custom_icon_text
+	if custom_title_text != "":
+		result[&"custom_title_text"] = custom_title_text
+	if custom_desc_text != "":
+		result[&"custom_desc_text"] = custom_desc_text
+	if custom_number_text != "":
+		result[&"custom_number_text"] = custom_number_text
+	return result
+
 ## 返回兼容原 TooltipData.ETERNAL_MASTER_SPECS[code] 的字典结构
 func to_tooltip_spec_dict() -> Dictionary:
 	return {

@@ -4,8 +4,11 @@ extends RefCounted
 
 static var _camp_reward_def: CardDefinition = null
 
-## 获取山脉第 4 回专属营地奖励卡定义
+## 获取山脉第 4 回专属营地奖励卡定义（优先加载真实 .tres 资产）
 static func get_camp_reward_definition() -> CardDefinition:
+	var loaded := CardDatabase.get_card_def(CardDefinition.CAMP_REWARD_DEF_ID)
+	if loaded != null:
+		return loaded
 	if _camp_reward_def == null:
 		_camp_reward_def = CardDefinition.new()
 		_camp_reward_def.card_id = CardDefinition.CAMP_REWARD_DEF_ID
