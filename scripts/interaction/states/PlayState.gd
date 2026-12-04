@@ -31,7 +31,9 @@ func handle_slot_clicked(sm: InputStateMachine, row: int, slot: int, is_river: b
 	else:
 		dest = PlayCardCommand.DestinationType.FIELD
 
-	var cmd := PlayCardCommand.new(st.current_seat_id, sm.selected_hand_card_id, dest, row, slot)
+	var sel_card := st.get_card(sm.selected_hand_card_id)
+	var is_rot := sel_card.is_rotated if sel_card != null else false
+	var cmd := PlayCardCommand.new(st.current_seat_id, sm.selected_hand_card_id, dest, row, slot, &"", is_rot)
 	var res := sm.execute_command_and_emit(cmd)
 	if res.is_valid:
 		sm.cancel_to_idle()

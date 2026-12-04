@@ -159,6 +159,17 @@ func on_seat_panel_clicked(sid: int) -> void:
 	if _state_machine != null and _state_machine.current_state == InputStateMachine.State.GIVE_MODE:
 		_state_machine.set_give_target_seat(sid)
 
+func on_active_hand_card_rotated(cid: int, is_rotated: bool) -> void:
+	var st := _get_state()
+	if st == null:
+		return
+	var card := st.get_card(cid)
+	if card != null:
+		card.is_rotated = is_rotated
+	if _state_machine != null and _state_machine.current_state == InputStateMachine.State.PLAY_MODE and _state_machine.selected_hand_card_id == cid:
+		if _state_machine.current_state_obj is PlayState:
+			(_state_machine.current_state_obj as PlayState).update_play_mode_highlights(_state_machine)
+
 func on_active_hand_card_clicked(cid: int) -> void:
 	var st := _get_state()
 	if st != null and st.phase == GameState.Phase.AWAITING_MUMMY_DRAW and _state_machine != null:

@@ -209,7 +209,7 @@ func _init_presenters() -> void:
 		p.feedback_requested.connect(on_feedback_updated); p.tooltip_requested.connect(show_tooltip); p.tooltip_canceled.connect(hide_tooltip); p.refresh_requested.connect(refresh_all)
 	for pair in [
 		[terrain_presenter.slot_clicked, input_router.on_slot_clicked], [river_presenter.slot_clicked, input_router.on_slot_clicked], [seat_presenter.seat_panel_clicked, input_router.on_seat_panel_clicked],
-		[seat_presenter.heart_restored_notified, feedback_presenter.report_heart_restored], [hand_presenter.active_card_clicked, input_router.on_active_hand_card_clicked], [hand_presenter.inactive_card_clicked, input_router.on_inactive_hand_card_clicked],
+		[seat_presenter.heart_restored_notified, feedback_presenter.report_heart_restored], [hand_presenter.active_card_clicked, input_router.on_active_hand_card_clicked], [hand_presenter.active_card_rotated, input_router.on_active_hand_card_rotated], [hand_presenter.inactive_card_clicked, input_router.on_inactive_hand_card_clicked],
 		[hand_presenter.golem_panel_mummy_clicked, input_router.on_golem_panel_mummy_clicked], [input_router.vortex_inspect_requested, open_vortex_inspect], [input_router.craft_button_blocked, func(msg: String): _on_feedback_updated(msg, true)],
 		[input_router.state_visual_sync_requested, _on_state_visual_sync_requested],
 	]: pair[0].connect(pair[1])

@@ -3,6 +3,7 @@ class_name BoardHandPresenter
 extends BoardPresenterBase
 
 signal active_card_clicked(card_id: int)
+signal active_card_rotated(card_id: int, is_rotated: bool)
 signal inactive_card_clicked(seat_id: int)
 signal golem_panel_mummy_clicked(seat_id: int)
 
@@ -75,6 +76,10 @@ func _kill_give_tweens() -> void:
 func _on_active_hand_card_clicked(_view_node: Control, cid: int) -> void:
 	active_card_clicked.emit(cid)
 
+func _on_active_hand_card_rotated(view_node: Control, cid: int) -> void:
+	var rot: bool = bool(view_node.get("is_rotated")) if view_node != null else false
+	active_card_rotated.emit(cid, rot)
+
 func _on_inactive_hand_card_clicked(_view_node: Control, seat_id: int = -1) -> void:
 	inactive_card_clicked.emit(seat_id)
 
@@ -136,6 +141,8 @@ func refresh_hand(state: GameState) -> void:
 					var cv := CardViewFactory.create_card_view(card, CardViewFactory.DisplayContext.INTERACTIVE_HAND)
 					if cv != null:
 						cv.card_clicked.connect(_on_active_hand_card_clicked.bind(cid))
+						if cv.has_signal("card_rotated"):
+							cv.card_rotated.connect(_on_active_hand_card_rotated.bind(cid))
 						hand_container.add_child(cv)
 						hand_card_nodes[cid] = cv
 
@@ -183,6 +190,8 @@ func render_solo_golems_tray(state: GameState) -> void:
 				if cv != null:
 					if is_active_seat:
 						cv.card_clicked.connect(_on_active_hand_card_clicked.bind(cid))
+						if cv.has_signal("card_rotated"):
+							cv.card_rotated.connect(_on_active_hand_card_rotated.bind(cid))
 						hand_card_nodes[cid] = cv
 					else:
 						cv.card_clicked.connect(_on_inactive_hand_card_clicked.bind(p.seat_id))

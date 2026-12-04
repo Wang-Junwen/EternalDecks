@@ -174,6 +174,53 @@ static func animate_card_spin_180(
 		tween.tween_callback(on_finished)
 	return tween
 
+# 3b. 双色卡牌顺时针平面旋转 180° 动效 (Clockwise 180° Planar Rotation)
+static func animate_card_rotate_180(
+	card_view: Control,
+	tree: SceneTree,
+	on_finished: Callable = Callable(),
+	p_group: TweenGroup = null,
+	p_speed_scale: float = -1.0,
+	p_reduce_motion: Variant = null
+) -> Tween:
+	if card_view == null or tree == null or not card_view.is_inside_tree():
+		if on_finished.is_valid():
+			on_finished.call()
+		return null
+
+	var params := TweenGroup.resolve_params(p_group, p_speed_scale, p_reduce_motion)
+	var eff_speed: float = float(params["speed_scale"])
+	var reduce: bool = bool(params["reduce_motion"])
+
+	card_view.pivot_offset = card_view.size * 0.5
+	var tween := _create_managed_tween(card_view, tree, p_group, eff_speed)
+	if tween == null:
+		if on_finished.is_valid():
+			on_finished.call()
+		return null
+
+	if reduce:
+		tween.tween_property(card_view, "modulate:a", 0.65, 0.04).set_trans(Tween.TRANS_SINE)
+		tween.tween_property(card_view, "modulate:a", 1.0, 0.04).set_trans(Tween.TRANS_SINE)
+	else:
+		var start_rot: float = card_view.rotation_degrees
+		tween.set_parallel(true)
+		tween.tween_property(card_view, "rotation_degrees", start_rot + 180.0, 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		var sc_chain := _create_managed_tween(card_view, tree, p_group, eff_speed)
+		if sc_chain != null:
+			sc_chain.set_parallel(false)
+			sc_chain.tween_property(card_view, "scale", Vector2(1.08, 1.08), 0.11).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			sc_chain.tween_property(card_view, "scale", Vector2(1.0, 1.0), 0.11).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tween.set_parallel(false)
+
+	tween.tween_callback(func():
+		card_view.rotation_degrees = 0.0
+		card_view.scale = Vector2.ONE
+		if on_finished.is_valid():
+			on_finished.call()
+	)
+	return tween
+
 # 4. 卡牌受拨动/非法拨动的弹性左右摆动 (Tilt Wobble)
 static func wobble_card(
 	node: Control,

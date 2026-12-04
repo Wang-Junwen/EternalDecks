@@ -18,6 +18,7 @@ var base_pos_y: float = 0.0
 var hover_tween: Tween
 var _tween_group: TweenGroup = TweenGroup.new()
 var is_rotating: bool = false
+var is_rotated: bool = false
 var suppress_aura_glow: bool = false
 var is_stacked_bottom: bool = false
 var _art_base_rect: TextureRect = null
@@ -74,8 +75,13 @@ func setup_from_instance(card: CardInstance) -> void:
 	is_rare_wild = card.is_rare_wild()
 	is_camp_reward = card.is_camp_reward()
 	number_value = card.get_effective_number()
-	primary_color = card.definition.primary_color
-	secondary_color = card.definition.secondary_color
+	is_rotated = card.is_rotated
+	if card.definition.secondary_color != CardDefinition.CardColor.NONE:
+		primary_color = card.get_left_color()
+		secondary_color = card.get_right_color()
+	else:
+		primary_color = card.definition.primary_color
+		secondary_color = CardDefinition.CardColor.NONE
 	var def_art: Dictionary = card.definition.to_art_overrides_dict()
 	for k in def_art:
 		if not art_overrides.has(k):
@@ -188,16 +194,17 @@ func rotate_colors(animated: bool = true) -> void:
 		
 	if animated and is_inside_tree():
 		is_rotating = true
-		CardAnimator.animate_card_spin_180(self, get_tree(), func():
+		CardAnimator.animate_card_rotate_180(self, get_tree(), func():
+			is_rotated = not is_rotated
 			var temp := primary_color
 			primary_color = secondary_color
 			secondary_color = temp
 			_update_view()
-		, func():
 			is_rotating = false
 			card_rotated.emit(self)
 		, _tween_group)
 	else:
+		is_rotated = not is_rotated
 		var temp := primary_color
 		primary_color = secondary_color
 		secondary_color = temp
@@ -553,6 +560,13 @@ func _update_art_layers() -> void:
 	_art_frame_rect.modulate = art_overrides.get(&"frame_modulate", Color.WHITE)
 
 	var is_dual := secondary_color != CardDefinition.CardColor.NONE
+	var frame_rot := 180.0 if (is_dual and is_rotated and has_card_frame) else 0.0
+	_art_frame_rect.pivot_offset = _art_frame_rect.size * 0.5
+	_art_frame_rect.rotation_degrees = frame_rot
+	for corner_child in [_art_tl_num_lbl, _art_br_num_lbl, _art_tr_suit_lbl, _art_bl_suit_lbl, _art_tr_suit_rect, _art_bl_suit_rect]:
+		if corner_child != null:
+			corner_child.pivot_offset = corner_child.size * 0.5
+			corner_child.rotation_degrees = frame_rot
 	var totem_tex: Texture2D = art_overrides.get(&"icon_tex", null) as Texture2D if has_icon_override else (ArtCatalog.get_card_totem_texture(primary_color) if not is_dual else null)
 	_art_totem_rect.texture = totem_tex
 	_art_totem_rect.visible = totem_tex != null
@@ -573,6 +587,8 @@ func _update_art_layers() -> void:
 			_dual_totem_tr_tex = ArtCatalog.get_card_totem_texture(tr_col)
 			_art_dual_totem_ctrl.visible = (_dual_totem_bl_tex != null or _dual_totem_tr_tex != null)
 			_art_dual_totem_ctrl.position = (bg_panel.size - _art_dual_totem_ctrl.size) * 0.5
+			_art_dual_totem_ctrl.pivot_offset = _art_dual_totem_ctrl.size * 0.5
+			_art_dual_totem_ctrl.rotation_degrees = 180.0 if is_rotated else 0.0
 			_art_dual_totem_ctrl.queue_redraw()
 		else:
 			_art_dual_totem_ctrl.visible = false
