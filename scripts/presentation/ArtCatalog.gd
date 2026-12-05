@@ -382,3 +382,24 @@ static func draw_h3_slice(
 		ci.draw_texture_rect_region(tex, Rect2(x0 + dl, y0, dm, h), Rect2(sl, 0.0, sm, ts.y), modulate)
 	if dr > 0.0 and sr > 0.0:
 		ci.draw_texture_rect_region(tex, Rect2(x0 + dl + dm, y0, dr, h), Rect2(ts.x - sr, 0.0, sr, ts.y), modulate)
+
+## 在卡牌最外侧绘制高亮九宫格选中特效与金色光晕 (I-10)
+static func draw_card_select_vfx(ci: CanvasItem, tex: Texture2D, total_size: Vector2, inset_px: float = 16.0) -> void:
+	if ci == null or tex == null or total_size.x <= 0.0 or total_size.y <= 0.0:
+		return
+	var card_rect := Rect2(Vector2(inset_px, inset_px), total_size - Vector2(inset_px * 2.0, inset_px * 2.0))
+	if card_rect.size.x > 0.0 and card_rect.size.y > 0.0:
+		# 多层柔和金色外发光光晕，环绕卡牌最外侧
+		var glow_layers := [
+			[10.0, Color(1.0, 0.80, 0.14, 0.14)],
+			[6.0, Color(1.0, 0.85, 0.22, 0.24)],
+			[3.0, Color(1.0, 0.90, 0.38, 0.42)],
+		]
+		for layer in glow_layers:
+			var pad: float = float(layer[0])
+			var col: Color = layer[1]
+			var r := Rect2(card_rect.position - Vector2(pad, pad), card_rect.size + Vector2(pad * 2.0, pad * 2.0))
+			ci.draw_rect(r, col, false, 4.0)
+	var cw := minf(total_size.x * 0.28, 36.0)
+	var ch := cw * (182.0 / 170.0)
+	draw_nine_slice(ci, tex, Rect2(Vector2.ZERO, total_size), 0.24, 0.20, 0.24, 0.20, cw, ch, Color(1.22, 1.15, 0.92, 1.0))

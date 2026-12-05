@@ -389,10 +389,10 @@ func _ensure_art_layers() -> void:
 		_art_select_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_art_select_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		_art_select_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		_art_select_rect.offset_left = -9.0
-		_art_select_rect.offset_top = -9.0
-		_art_select_rect.offset_right = 9.0
-		_art_select_rect.offset_bottom = 9.0
+		_art_select_rect.offset_left = -16.0
+		_art_select_rect.offset_top = -16.0
+		_art_select_rect.offset_right = 16.0
+		_art_select_rect.offset_bottom = 16.0
 		_art_select_rect.visible = false
 		_art_select_rect.draw.connect(_on_art_select_draw)
 		add_child(_art_select_rect)
@@ -466,9 +466,7 @@ func _update_art_layers() -> void:
 func _on_art_select_draw() -> void:
 	if _art_select_rect == null or _art_select_tex == null:
 		return
-	var cw := minf(_art_select_rect.size.x * 0.28, 34.0)
-	var ch := cw * (182.0 / 170.0)
-	ArtCatalog.draw_nine_slice(_art_select_rect, _art_select_tex, Rect2(Vector2.ZERO, _art_select_rect.size), 0.24, 0.20, 0.24, 0.20, cw, ch, Color(1.0, 1.0, 1.0, 0.96))
+	ArtCatalog.draw_card_select_vfx(_art_select_rect, _art_select_tex, _art_select_rect.size, 16.0)
 
 func _on_mouse_entered() -> void:
 	if not is_interactive or is_selected:
