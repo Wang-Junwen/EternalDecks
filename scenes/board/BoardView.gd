@@ -228,8 +228,8 @@ func _wire_runtime_signals() -> void:
 		[&"turn_started", func(s: int, _t = 0): refresh_all(); _flight_fx.call_deferred("dispatch_turn_started_sequence", self, engine, s)],
 		[&"hand_replenished", func(s: int, cnt: int): if engine and engine.get_state(): _flight_fx.call_deferred("on_hand_replenished", self, s, cnt, engine.get_state())],
 		[&"resources_changed", func(avail_h: int, _sp: int, _j: int, _st: int): if workshop_presenter and engine: workshop_presenter.render(engine.get_state()); if seat_presenter and engine: seat_presenter.handle_resources_changed(avail_h, engine.get_state())],
-		[&"river_bonus_triggered", func(_s: int, cid: int): _on_feedback_updated(tr(LocalizationKeys.UI_BOARD_RIVER_BONUS_FMT) % _s, false); if river_presenter: river_presenter.on_river_bonus_triggered(cid)],
-		[&"river_cleared", river_presenter.on_river_cleared],
+		[&"river_bonus_triggered", func(s: int, cid: int): _on_feedback_updated(tr(LocalizationKeys.UI_BOARD_RIVER_BONUS_FMT) % s, false); _flight_fx.mark_river_bonus_pending(s, cid)],
+		[&"river_cleared", func(): _flight_fx.on_river_cleared(self)],
 		[&"eternal_awakened", func(_i, r: int): if revival_coordinator and engine: revival_coordinator.render(engine.get_state()); _flight_fx.mark_revival_discard_pending(r)],
 		[&"eternal_curse_appeased", _on_curse_appeased_event],
 		[&"eternal_revival_choice_requested", revival_coordinator.on_eternal_revival_choice_requested],
@@ -263,7 +263,7 @@ func _on_curse_appeased_event(et_id) -> void:
 func _on_presentation_sync_requested(sync_id: int, context: Dictionary) -> void:
 	_on_sync_batch_dispatched(sync_id, context)
 func _on_sync_batch_skipped(_sync_id: int, context: Dictionary) -> void:
-	var et_id: StringName = context.get("purified_eternal_id", &"")
+	_flight_fx.clear_river_pending(); var et_id: StringName = context.get("purified_eternal_id", &"")
 	_last_sync_handled_purify = (et_id != &"")
 	if et_id != &"" and revival_coordinator and revival_coordinator.revival_area and is_instance_valid(revival_coordinator.revival_area):
 		revival_coordinator.revival_area.clear_deferred_purify_visual(et_id)
@@ -302,9 +302,9 @@ func _on_state_changed(new_state: InputStateMachine.State, context: StateChangeC
 func _on_state_visual_sync_requested(new_state: InputStateMachine.State, ctx: StateChangeContext) -> void:
 	if hand_presenter: hand_presenter.set_selected_cards(ctx)
 	if river_presenter: river_presenter.sync_ability_selection(new_state, ctx)
-	if workshop_presenter and engine: workshop_presenter.highlight_active_recipe(ctx.recipe, engine.get_state())
+	if workshop_presenter and engine: workshop_presenter.highlight_active_recipe(ctx.recipe, engine.get_state(), new_state, ctx)
 	_sync_all_seat_highlights(new_state, ctx.target_seat)
-	if revival_coordinator: revival_coordinator.sync_craft_selection(new_state, ctx)
+	if revival_coordinator: revival_coordinator.sync_craft_selection(new_state, ctx); revival_coordinator.sync_curse_triggered_alerts(new_state, ctx)
 func _sync_all_seat_highlights(new_state: InputStateMachine.State, target_seat: int = -1) -> void:
 	var st := engine.get_state() if engine != null else null
 	if st != null and seat_presenter: seat_presenter.sync_target_highlights(st, new_state, target_seat)
@@ -326,6 +326,7 @@ func _on_action_executed(cmd: GameCommand, result: ValidationResult) -> void:
 		if terrain_presenter and engine: terrain_presenter.refresh_field(engine.get_state())
 	else:
 		if feedback_presenter and engine: feedback_presenter.report_action_executed_feedback(cmd, engine.get_state())
+		if engine and engine.get_state() and _flight_fx.dispatch_river_overflow_fallback(self, engine, cmd, origins): return
 		refresh_all()
 		if engine and engine.get_state(): _flight_fx.play_command_flights(self, cmd, engine.get_state(), origins)
 func _unhandled_input(event: InputEvent) -> void:

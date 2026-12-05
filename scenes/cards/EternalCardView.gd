@@ -38,6 +38,7 @@ var flip_tween: Tween
 var curse_glow_tween: Tween
 var _purify_flash_tween: Tween
 var _tween_group: TweenGroup = TweenGroup.new()
+var _is_curse_triggered_alert: bool = false
 
 var _portrait_grayscale_mat: ShaderMaterial = null
 var _curse_grayscale_mat: ShaderMaterial = null
@@ -277,6 +278,14 @@ func _on_craft_select_vfx_draw() -> void:
 
 func _update_craft_outer_vfx() -> void:
 	_ensure_craft_outer_vfx()
+	_tween_group.kill_tag(&"craft_pulse")
+	if _craft_select_glow_panel != null:
+		_craft_select_glow_panel.modulate = Color.WHITE
+		_craft_select_glow_panel.scale = Vector2.ONE
+	if craft_hint_banner != null:
+		craft_hint_banner.modulate = Color.WHITE
+		craft_hint_banner.scale = Vector2.ONE
+
 	if _craft_highlight_mode == "" or _is_purified_status():
 		if _craft_select_glow_panel != null:
 			_craft_select_glow_panel.visible = false
@@ -311,9 +320,37 @@ func _update_craft_outer_vfx() -> void:
 		_craft_select_glow_panel.add_theme_stylebox_override("panel", call_sb)
 		_craft_select_glow_panel.visible = true
 		_craft_select_vfx_layer.visible = false
+		_start_craft_pulse_anim()
+	elif _craft_highlight_mode == "candidate":
+		var cand_sb := StyleBoxFlat.new()
+		cand_sb.bg_color = Color(0.24, 0.88, 0.68, 0.06)
+		cand_sb.border_color = ThemeStyles.COLOR_CRAFT_CAND_BORDER
+		cand_sb.set_border_width_all(2)
+		cand_sb.set_corner_radius_all(8)
+		cand_sb.shadow_color = ThemeStyles.with_alpha(ThemeStyles.COLOR_CRAFT_CAND_BORDER, 0.75)
+		cand_sb.shadow_size = 14
+		_craft_select_glow_panel.add_theme_stylebox_override("panel", cand_sb)
+		_craft_select_glow_panel.visible = true
+		_craft_select_vfx_layer.visible = false
+		_start_craft_pulse_anim()
 	else:
 		_craft_select_glow_panel.visible = false
 		_craft_select_vfx_layer.visible = false
+
+func _start_craft_pulse_anim() -> void:
+	if not is_inside_tree() or _tween_group.is_reduce_motion() or _craft_select_glow_panel == null:
+		return
+	var pulse_tw := _tween_group.create_tween(_craft_select_glow_panel, &"craft_pulse")
+	if pulse_tw == null:
+		return
+	pulse_tw.set_loops()
+	pulse_tw.tween_property(_craft_select_glow_panel, "modulate:a", 0.38, 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	if craft_hint_banner != null and craft_hint_banner.visible:
+		craft_hint_banner.pivot_offset = craft_hint_banner.size * 0.5
+		pulse_tw.parallel().tween_property(craft_hint_banner, "scale", Vector2(1.05, 1.05), 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	pulse_tw.tween_property(_craft_select_glow_panel, "modulate:a", 1.0, 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	if craft_hint_banner != null and craft_hint_banner.visible:
+		pulse_tw.parallel().tween_property(craft_hint_banner, "scale", Vector2.ONE, 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 func _update_craft_banner() -> void:
 	if craft_hint_banner == null or craft_hint_label == null:
@@ -952,6 +989,7 @@ func _update_curse_consecration_slot(spec: Dictionary) -> void:
 		curse_num_label.text = "%s ❌" % _curse_target_text
 
 	_tween_group.kill_tag(&"curse_glow")
+	_tween_group.kill_tag(&"curse_alert")
 	_tween_group.kill_tag(&"purify_flash")
 	curse_glow_tween = null
 	_purify_flash_tween = null
@@ -1015,18 +1053,25 @@ func _update_curse_consecration_slot(spec: Dictionary) -> void:
 		if purged_view:
 			purged_view.visible = false
 
-		_curse_glow_active = true
-		if is_inside_tree() and not _tween_group.is_reduce_motion():
-			curse_glow_tween = _tween_group.create_tween(curse_badge_panel, &"curse_glow")
-			if curse_glow_tween != null:
-				curse_glow_tween.set_loops()
-				curse_glow_tween.set_parallel(true)
-				curse_glow_tween.tween_property(curse_badge_panel, "self_modulate", ThemeStyles.COLOR_MODULATE_CURSE_PEAK, 0.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-				curse_glow_tween.tween_property(curse_badge_panel, "scale", Vector2(1.06, 1.06), 0.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-				curse_glow_tween.chain().set_parallel(true)
-				curse_glow_tween.tween_property(curse_badge_panel, "self_modulate", Color.WHITE, 0.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-				curse_glow_tween.tween_property(curse_badge_panel, "scale", Vector2.ONE, 0.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		if _is_curse_triggered_alert:
+			_apply_curse_triggered_alert_fx(has_art_frame_badge)
+		else:
+			curse_badge_panel.z_index = 0
+			_curse_glow_active = true
+			if is_inside_tree() and not _tween_group.is_reduce_motion():
+				curse_glow_tween = _tween_group.create_tween(curse_badge_panel, &"curse_glow")
+				if curse_glow_tween != null:
+					curse_glow_tween.set_loops()
+					curse_glow_tween.set_parallel(true)
+					curse_glow_tween.tween_property(curse_badge_panel, "self_modulate", ThemeStyles.COLOR_MODULATE_CURSE_PEAK, 0.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+					curse_glow_tween.tween_property(curse_badge_panel, "scale", Vector2(1.06, 1.06), 0.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+					curse_glow_tween.chain().set_parallel(true)
+					curse_glow_tween.tween_property(curse_badge_panel, "self_modulate", Color.WHITE, 0.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+					curse_glow_tween.tween_property(curse_badge_panel, "scale", Vector2.ONE, 0.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	else:
+		_is_curse_triggered_alert = false
+		if curse_badge_panel != null:
+			curse_badge_panel.z_index = 0
 		# 1. 沉睡未生效 (SLEEPING，场地或静态上下文)：融入米白纸面的极轻复古哑金细线框
 		badge_sb.bg_color = ThemeStyles.with_alpha(ThemeStyles.COLOR_MINERAL_RED, 0.06) if has_art_frame_badge else ThemeStyles.COLOR_SURFACE_OBSIDIAN
 		badge_sb.border_color = ThemeStyles.with_alpha(ThemeStyles.COLOR_MINERAL_GOLD, 0.85) if has_art_frame_badge else ThemeStyles.COLOR_MINERAL_INK
@@ -1043,6 +1088,42 @@ func _update_curse_consecration_slot(spec: Dictionary) -> void:
 			curse_view.visible = true
 		if purged_view:
 			purged_view.visible = false
+
+func set_curse_triggered_alert(active: bool) -> void:
+	var effective: bool = active and _is_awakened_status() and (not _is_purified_status()) and display_context == DisplayContext.REVIVAL_SHRINE
+	if _is_curse_triggered_alert == effective:
+		return
+	_is_curse_triggered_alert = effective
+	_update_view()
+
+func _apply_curse_triggered_alert_fx(has_art_frame_badge: bool) -> void:
+	if curse_badge_panel == null or not is_instance_valid(curse_badge_panel):
+		return
+	_tween_group.kill_tag(&"curse_glow")
+	_tween_group.kill_tag(&"curse_alert")
+	var alert_sb := StyleBoxFlat.new()
+	alert_sb.bg_color = ThemeStyles.with_alpha(ThemeStyles.COLOR_MINERAL_RED, 0.34 if has_art_frame_badge else 0.75)
+	alert_sb.border_color = ThemeStyles.COLOR_MINERAL_RED
+	alert_sb.set_border_width_all(2)
+	alert_sb.set_corner_radius_all(4)
+	alert_sb.shadow_color = ThemeStyles.with_alpha(ThemeStyles.COLOR_MINERAL_RED, 0.85)
+	alert_sb.shadow_size = 10
+	curse_badge_panel.add_theme_stylebox_override("panel", alert_sb)
+	curse_badge_panel.z_index = 26
+	curse_badge_panel.pivot_offset = curse_badge_panel.size * 0.5 if curse_badge_panel.size.x > 0.0 else Vector2(16.0, 12.0)
+
+	if not is_inside_tree() or _tween_group.is_reduce_motion():
+		curse_badge_panel.scale = Vector2(1.30, 1.30)
+		curse_badge_panel.self_modulate = Color(1.25, 1.02, 1.02, 1.0)
+		return
+
+	var tw := _tween_group.create_tween(curse_badge_panel, &"curse_alert")
+	if tw != null:
+		tw.set_loops()
+		tw.tween_property(curse_badge_panel, "scale", Vector2(1.36, 1.36), 0.38).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		tw.parallel().tween_property(curse_badge_panel, "self_modulate", Color(1.35, 1.05, 1.05, 1.0), 0.38).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		tw.tween_property(curse_badge_panel, "scale", Vector2(1.22, 1.22), 0.38).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		tw.parallel().tween_property(curse_badge_panel, "self_modulate", Color(1.08, 0.96, 0.96, 1.0), 0.38).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 func _update_style() -> void:
 	if bg_panel == null:

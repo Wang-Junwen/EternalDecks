@@ -199,6 +199,10 @@ func sync_camp_slot_highlights(state: GameState) -> void:
 					slot_node.set_legal(false)
 
 func highlight_field_slots(legal_slots: Array[SlotRef]) -> void:
+	var st := _get_state()
+	if st != null and st.phase == GameState.Phase.AWAITING_CAMP_REWARD_TARGET:
+		sync_camp_slot_highlights(st)
+		return
 	for r in range(field_slot_nodes.size()):
 		for s in range(field_slot_nodes[r].size()):
 			field_slot_nodes[r][s].set_legal(false)

@@ -772,7 +772,8 @@ static func animate_card_flight(
 	fx_card.name = "FlyingCardFX"
 	fx_card.size = p_card_size
 	fx_card.pivot_offset = p_card_size * 0.5
-	fx_card.rotation = PI if p_is_rotated else 0.0
+	# CardViewFactory.create_card_view 已根据 card_inst.is_rotated 渲染正确的双色朝向，不可再次整卡翻转 PI
+	fx_card.rotation = 0.0 if card_inst != null else (PI if p_is_rotated else 0.0)
 	fx_card.z_index = 20
 	CardViewFactory.set_mouse_passthrough_recursive(fx_card, true)
 	fx_card.mouse_filter = Control.MOUSE_FILTER_IGNORE

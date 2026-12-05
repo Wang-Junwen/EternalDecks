@@ -26,6 +26,7 @@ var jewel_workshop: Control = null
 var _astrolabe_dial: Control = null
 var _astrolabe_slots: Dictionary = {} # StringName (recipe_id) -> Button
 var _astrolabe_tags: Dictionary = {}  # StringName (recipe_id) -> Button
+var _craft_btn_tween_group: TweenGroup = TweenGroup.new()
 
 func _on_setup(refs: Dictionary) -> void:
 	var ext_recipes = refs.get(REF_RECIPE_BUTTONS, null)
@@ -513,7 +514,12 @@ func refresh_workshop_recipes(state: GameState) -> void:
 			tag_btn.modulate = dial_mod
 			_apply_astrolabe_tag_style(tag_btn, false, is_used, is_craftable)
 
-func highlight_active_recipe(active_recipe_id: StringName, state: GameState) -> void:
+func highlight_active_recipe(
+	active_recipe_id: StringName,
+	state: GameState,
+	new_state: InputStateMachine.State = InputStateMachine.State.IDLE,
+	ctx: StateChangeContext = null
+) -> void:
 	var has_unpurified := state != null and state.has_unpurified_eternal()
 	var hand_cards := _get_current_hand_cards(state) if has_unpurified else []
 	for r_id in recipe_buttons:
@@ -539,6 +545,35 @@ func highlight_active_recipe(active_recipe_id: StringName, state: GameState) -> 
 		if tag_btn != null:
 			_apply_astrolabe_tag_style(tag_btn, is_sel, is_used, is_craftable)
 			tag_btn.modulate = ThemeStyles.COLOR_PULSE_ABILITY if is_sel else base_mod
+	_update_craft_confirm_button_fx(new_state, state, ctx)
+
+func _update_craft_confirm_button_fx(new_state: InputStateMachine.State, state: GameState, ctx: StateChangeContext) -> void:
+	_craft_btn_tween_group.kill_tag(&"craft_btn_pulse")
+	if btn_confirm_craft == null or not is_instance_valid(btn_confirm_craft):
+		return
+	btn_confirm_craft.pivot_offset = btn_confirm_craft.size * 0.5
+	if new_state != InputStateMachine.State.CRAFT_MODE or state == null or ctx == null:
+		btn_confirm_craft.scale = Vector2.ONE
+		btn_confirm_craft.modulate = Color.WHITE
+		return
+
+	var needed: int = InputStateMachine.get_recipe_required_card_count(ctx.recipe)
+	var has_enough_cards: bool = needed > 0 and ctx.selected_cards.size() >= needed
+	var has_target: bool = (ctx.target_slot >= 0 or ctx.target_eternal != &"") and state.has_unpurified_eternal()
+	var is_ready: bool = has_enough_cards and has_target and not ctx.is_locked
+	if is_ready:
+		btn_confirm_craft.modulate = Color.WHITE
+		if btn_confirm_craft.is_inside_tree() and not _craft_btn_tween_group.is_reduce_motion():
+			var tw := _craft_btn_tween_group.create_tween(btn_confirm_craft, &"craft_btn_pulse")
+			if tw != null:
+				tw.set_loops()
+				tw.tween_property(btn_confirm_craft, "scale", Vector2(1.13, 1.13), 0.48).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+				tw.parallel().tween_property(btn_confirm_craft, "modulate", Color(1.22, 1.15, 0.72, 1.0), 0.48).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+				tw.tween_property(btn_confirm_craft, "scale", Vector2.ONE, 0.48).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+				tw.parallel().tween_property(btn_confirm_craft, "modulate", Color.WHITE, 0.48).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	else:
+		btn_confirm_craft.scale = Vector2.ONE
+		btn_confirm_craft.modulate = Color(0.82, 0.84, 0.90, 0.88)
 
 ## 获取指定配方的宝石飞行起点全局坐标
 func get_recipe_jewel_start_pos(recipe_id: StringName) -> Vector2:
@@ -562,6 +597,7 @@ func get_recipe_jewel_start_pos(recipe_id: StringName) -> Vector2:
 	return Vector2.ZERO
 
 func _on_dispose() -> void:
+	_craft_btn_tween_group.kill_all()
 	for r_id in recipe_buttons:
 		var btn: Button = recipe_buttons[r_id]
 		if btn != null and is_instance_valid(btn):

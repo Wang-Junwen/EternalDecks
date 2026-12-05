@@ -355,6 +355,9 @@ func _update_view() -> void:
 		bottom_num_label.add_theme_color_override("font_color", main_col)
 		tooltip_text = tr(LocalizationKeys.UI_CARD_NUMBER_TOOLTIP_FMT) % [ThemeStyles.get_suit_name_cn(primary_color), number_value]
 		
+	if bottom_num_label != null:
+		bottom_num_label.pivot_offset = bottom_num_label.size * 0.5
+		bottom_num_label.rotation_degrees = 180.0
 	_update_style()
 	queue_redraw()
 
@@ -554,7 +557,24 @@ func _update_art_layers() -> void:
 	var has_frame_override := art_overrides.has(&"frame_tex")
 	var has_icon_override := art_overrides.has(&"icon_tex")
 
-	if is_rare_wild or is_camp_reward:
+	if is_camp_reward:
+		var camp_base: Texture2D = art_overrides.get(&"base_tex", null) as Texture2D if has_base_override else ArtCatalog.get_card_base_texture()
+		if _art_base_rect != null:
+			_art_base_rect.texture = camp_base
+			_art_base_rect.visible = camp_base != null
+			_art_base_rect.modulate = art_overrides.get(&"base_modulate", Color(1, 1, 1, 0.92))
+		var camp_frame: Texture2D = art_overrides.get(&"frame_tex", null) as Texture2D if has_frame_override else ArtCatalog.get_card_frame_texture(CardDefinition.CardColor.GREEN, CardDefinition.CardColor.NONE, false)
+		_art_frame_rect.texture = camp_frame
+		_art_frame_rect.visible = camp_frame != null
+		_art_frame_rect.modulate = art_overrides.get(&"frame_modulate", Color(1, 1, 1, 0.95))
+		var camp_illust: Texture2D = art_overrides.get(&"icon_tex", null) as Texture2D if has_icon_override else ArtCatalog.get_terrain_illustration_texture(&"camp")
+		_art_totem_rect.texture = camp_illust
+		_art_totem_rect.visible = camp_illust != null
+		_art_totem_rect.modulate = art_overrides.get(&"icon_modulate", Color(1, 1, 1, 0.92))
+		_art_totem_rect.position = (bg_panel.size - _art_totem_rect.size) * 0.5
+		return
+
+	if is_rare_wild:
 		if _art_base_rect != null:
 			var rare_base: Texture2D = art_overrides.get(&"base_tex", null) as Texture2D
 			_art_base_rect.texture = rare_base
@@ -584,13 +604,19 @@ func _update_art_layers() -> void:
 	_art_frame_rect.modulate = art_overrides.get(&"frame_modulate", Color.WHITE)
 
 	var is_dual := secondary_color != CardDefinition.CardColor.NONE
-	var frame_rot := 180.0 if (is_dual and is_rotated and has_card_frame) else 0.0
+	var frame_rot := _get_dual_frame_rotation_degrees(has_card_frame)
 	_art_frame_rect.pivot_offset = _art_frame_rect.size * 0.5
 	_art_frame_rect.rotation_degrees = frame_rot
-	for corner_child in [_art_tl_num_lbl, _art_br_num_lbl, _art_tr_suit_lbl, _art_bl_suit_lbl, _art_tr_suit_rect, _art_bl_suit_rect]:
-		if corner_child != null:
-			corner_child.pivot_offset = corner_child.size * 0.5
-			corner_child.rotation_degrees = frame_rot
+	if _art_tl_num_lbl != null:
+		_art_tl_num_lbl.pivot_offset = _art_tl_num_lbl.size * 0.5
+		_art_tl_num_lbl.rotation_degrees = 0.0
+	if _art_br_num_lbl != null:
+		_art_br_num_lbl.pivot_offset = _art_br_num_lbl.size * 0.5
+		_art_br_num_lbl.rotation_degrees = 180.0
+	for suit_child in [_art_tr_suit_lbl, _art_bl_suit_lbl, _art_tr_suit_rect, _art_bl_suit_rect]:
+		if suit_child != null:
+			suit_child.pivot_offset = suit_child.size * 0.5
+			suit_child.rotation_degrees = frame_rot
 	var totem_tex: Texture2D = art_overrides.get(&"icon_tex", null) as Texture2D if has_icon_override else (ArtCatalog.get_card_totem_texture(primary_color) if not is_dual else null)
 	_art_totem_rect.texture = totem_tex
 	_art_totem_rect.visible = totem_tex != null
@@ -612,7 +638,7 @@ func _update_art_layers() -> void:
 			_art_dual_totem_ctrl.visible = (_dual_totem_bl_tex != null or _dual_totem_tr_tex != null)
 			_art_dual_totem_ctrl.position = (bg_panel.size - _art_dual_totem_ctrl.size) * 0.5
 			_art_dual_totem_ctrl.pivot_offset = _art_dual_totem_ctrl.size * 0.5
-			_art_dual_totem_ctrl.rotation_degrees = 180.0 if is_rotated else 0.0
+			_art_dual_totem_ctrl.rotation_degrees = frame_rot
 			_art_dual_totem_ctrl.queue_redraw()
 		else:
 			_art_dual_totem_ctrl.visible = false
@@ -632,8 +658,11 @@ func _update_art_layers() -> void:
 		if lbl_node != null:
 			lbl_node.visible = use_corner_rings
 			lbl_node.text = display_num
-	var tr_color := primary_color
-	var bl_color := secondary_color if secondary_color != CardDefinition.CardColor.NONE else primary_color
+	# _art_bl / _art_tr 为 _art_frame_rect 子节点：frame_rot=180° 时会随框对调到对角，故按屏幕最终位置反推归属颜色
+	var right_col := secondary_color if secondary_color != CardDefinition.CardColor.NONE else primary_color
+	var is_frame_flipped := is_equal_approx(frame_rot, 180.0)
+	var bl_color := right_col if is_frame_flipped else primary_color
+	var tr_color := primary_color if is_frame_flipped else right_col
 	_apply_corner_suit_slot(use_corner_rings, tr_color, _art_tr_suit_rect, _art_tr_suit_lbl)
 	_apply_corner_suit_slot(use_corner_rings, bl_color, _art_bl_suit_rect, _art_bl_suit_lbl)
 
@@ -654,6 +683,18 @@ func _update_art_layers() -> void:
 			_art_select_rect.queue_redraw()
 		else:
 			_art_select_rect.visible = false
+
+func _get_dual_frame_rotation_degrees(has_card_frame: bool) -> float:
+	if not has_card_frame or secondary_color == CardDefinition.CardColor.NONE:
+		return 0.0
+	# D-15.png 原生 0° 为左红右绿；D-16.png 原生 0° 为左蓝右黄
+	if (primary_color == CardDefinition.CardColor.RED and secondary_color == CardDefinition.CardColor.GREEN) \
+		or (primary_color == CardDefinition.CardColor.GREEN and secondary_color == CardDefinition.CardColor.RED):
+		return 180.0 if primary_color == CardDefinition.CardColor.GREEN else 0.0
+	if (primary_color == CardDefinition.CardColor.BLUE and secondary_color == CardDefinition.CardColor.YELLOW) \
+		or (primary_color == CardDefinition.CardColor.YELLOW and secondary_color == CardDefinition.CardColor.BLUE):
+		return 180.0 if primary_color == CardDefinition.CardColor.YELLOW else 0.0
+	return 180.0 if is_rotated else 0.0
 
 func _on_art_select_draw() -> void:
 	if _art_select_rect == null or _art_select_tex == null:

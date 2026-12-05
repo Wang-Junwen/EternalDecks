@@ -10,6 +10,10 @@ var pending_turn_draw_counts: Dictionary = {} # seat_id -> int
 var _pending_cmd: GameCommand = null
 var _pending_origins: Dictionary = {}
 var _pending_revival_discard_row: int = -1
+var _pending_river_bonus_seat: int = -1
+var _pending_river_bonus_card_id: int = -1
+var _pending_river_cleared: bool = false
+var _pre_river_snapshot: Array[Dictionary] = []
 
 func clear() -> void:
 	card_centers.clear()
@@ -19,6 +23,37 @@ func clear() -> void:
 	_pending_cmd = null
 	_pending_origins.clear()
 	_pending_revival_discard_row = -1
+	clear_river_pending()
+
+func clear_river_pending() -> void:
+	_pending_river_bonus_seat = -1
+	_pending_river_bonus_card_id = -1
+	_pending_river_cleared = false
+	_pre_river_snapshot.clear()
+
+func mark_river_bonus_pending(seat_id: int, drawn_card_id: int) -> void:
+	_pending_river_bonus_seat = seat_id
+	_pending_river_bonus_card_id = drawn_card_id
+
+func on_river_cleared(board_view: Node) -> void:
+	_pending_river_cleared = true
+	if board_view == null:
+		return
+	var sc: Variant = board_view.get("sync_controller")
+	var auto_skip: bool = (sc == null or not is_instance_valid(sc) or bool(sc.should_auto_skip()))
+	if auto_skip and not has_pending_command():
+		var rp = board_view.get("river_presenter")
+		if rp != null:
+			rp.on_river_cleared()
+
+func mark_river_cleared_pending() -> void:
+	_pending_river_cleared = true
+
+func has_pending_command() -> bool:
+	return _pending_cmd != null
+
+func has_pending_river_sequence() -> bool:
+	return _pending_river_cleared or _pending_river_bonus_card_id >= 0
 
 func capture_before_refresh(board_view: Node, state: GameState) -> void:
 	if board_view == null or state == null or not board_view.is_inside_tree():
@@ -81,8 +116,30 @@ func prepare_before_command(board_view: Node, cmd: GameCommand, state: GameState
 	_pending_cmd = cmd
 	_pending_origins = prepare_command_origins(board_view, cmd, state)
 	_pending_revival_discard_row = -1
+	clear_river_pending()
 	if state != null:
 		capture_before_refresh(board_view, state)
+		_capture_pre_river_snapshot(board_view, state)
+
+func _capture_pre_river_snapshot(board_view: Node, state: GameState) -> void:
+	_pre_river_snapshot.clear()
+	if board_view == null or state == null or not board_view.is_inside_tree():
+		return
+	var river_slots = board_view.get("river_slot_nodes")
+	for i in range(mini(state.river_cards.size(), 5)):
+		var cid: int = state.river_cards[i]
+		var card := state.get_card(cid)
+		var pos := _get_river_slot_center(board_view, i)
+		if river_slots is Array and i < river_slots.size():
+			var slot_ctrl := river_slots[i] as Control
+			if slot_ctrl != null and is_instance_valid(slot_ctrl) and slot_ctrl.is_inside_tree():
+				pos = _get_control_center(slot_ctrl)
+		_pre_river_snapshot.append({
+			"card_id": cid,
+			"slot_idx": i,
+			"center": pos,
+			"is_rotated": card.is_rotated if card != null else false
+		})
 
 func prepare_command_origins(board_view: Node, cmd: GameCommand, state: GameState = null) -> Dictionary:
 	var origins: Dictionary = {}
@@ -137,6 +194,10 @@ func dispatch_sync_sequence(board_view: Node, engine: GameEngine, context: Dicti
 		var recipe_id: StringName = context.get("used_recipe_id", &"")
 		var shrine_slot: int = int(context.get("purified_shrine_slot", -1))
 		_run_purify_sequence(board_view, engine, cmd, origins, recipe_id, shrine_slot, et_id)
+		return true
+
+	if has_pending_river_sequence() and cmd != null:
+		_dispatch_river_overflow_sequence(board_view, engine, cmd, origins)
 		return true
 
 	if revival_row >= 0 and sched != null:
@@ -204,9 +265,21 @@ func _run_purify_sequence(
 	var hand = board_view.get("hand_presenter")
 	var start_pos: Vector2 = workshop.get_recipe_jewel_start_pos(recipe_id) if workshop != null else board_view.global_position
 
+	var has_river_overflow := has_pending_river_sequence()
+	var bonus_seat := _pending_river_bonus_seat
+	var bonus_cid := _pending_river_bonus_card_id
+	var drain_cards: Array[Dictionary] = []
+	if has_river_overflow:
+		drain_cards = _build_river_drain_snapshot(board_view, cmd, st)
+		clear_river_pending()
+
 	var step_cards := func(step_done: Callable, task_ctx: Dictionary) -> void:
-		if hand != null: hand.render(st)
-		if river != null: river.render(st)
+		if hand != null:
+			hand.render(st)
+			if bonus_cid >= 0:
+				_hide_specific_hand_card(board_view, bonus_cid)
+		if river != null and not has_river_overflow:
+			river.render(st)
 		if terrain != null: terrain.refresh_field(st)
 		if cmd != null:
 			run_command_flight_step(board_view, cmd, st, origins, step_done, task_ctx)
@@ -227,10 +300,168 @@ func _run_purify_sequence(
 		else:
 			step_done.call()
 
+	var steps: Array[Callable] = [step_cards, step_jewel]
+	if has_river_overflow:
+		if bonus_cid >= 0:
+			steps.append(func(step_done: Callable, task_ctx: Dictionary) -> void:
+				_run_river_bonus_to_hand_step(board_view, bonus_seat, bonus_cid, st, step_done, task_ctx)
+			)
+		steps.append(func(step_done: Callable, task_ctx: Dictionary) -> void:
+			_run_river_drain_to_vortex_step(board_view, drain_cards, st, step_done, task_ctx)
+		)
+	steps.append(step_stars)
+
 	if sched != null:
-		sched.play_sequence(&"jewel_purify_sequence", [step_cards, step_jewel, step_stars], 4.5)
+		sched.play_sequence(&"jewel_purify_sequence", steps, 5.5 if has_river_overflow else 4.5)
 	else:
-		step_cards.call(func(): step_jewel.call(func(): step_stars.call(Callable(), {}), {}), {})
+		_run_callables_chain(steps)
+
+func dispatch_river_overflow_fallback(board_view: Node, engine: GameEngine, cmd: GameCommand, origins: Dictionary) -> bool:
+	if not has_pending_river_sequence() or board_view == null or engine == null or engine.get_state() == null:
+		return false
+	_dispatch_river_overflow_sequence(board_view, engine, cmd, origins)
+	return true
+
+func _dispatch_river_overflow_sequence(board_view: Node, engine: GameEngine, cmd: GameCommand, origins: Dictionary) -> void:
+	var st := engine.get_state()
+	var sched = board_view.get("anim_scheduler")
+	var hand = board_view.get("hand_presenter")
+	var bonus_seat := _pending_river_bonus_seat
+	var bonus_cid := _pending_river_bonus_card_id
+	var drain_cards := _build_river_drain_snapshot(board_view, cmd, st)
+	clear_river_pending()
+
+	var step_play := func(step_done: Callable, task_ctx: Dictionary) -> void:
+		if hand != null:
+			hand.render(st)
+		if bonus_cid >= 0:
+			_hide_specific_hand_card(board_view, bonus_cid)
+		if cmd != null:
+			run_command_flight_step(board_view, cmd, st, origins, step_done, task_ctx)
+		else:
+			step_done.call()
+
+	var steps: Array[Callable] = [step_play]
+	if bonus_cid >= 0:
+		steps.append(func(step_done: Callable, task_ctx: Dictionary) -> void:
+			_run_river_bonus_to_hand_step(board_view, bonus_seat, bonus_cid, st, step_done, task_ctx)
+		)
+	steps.append(func(step_done: Callable, task_ctx: Dictionary) -> void:
+		_run_river_drain_to_vortex_step(board_view, drain_cards, st, step_done, task_ctx)
+	)
+
+	if sched != null:
+		sched.play_sequence(&"river_overflow_sequence", steps, 4.5)
+	else:
+		_run_callables_chain(steps)
+
+func _run_callables_chain(steps: Array[Callable], idx: int = 0) -> void:
+	if idx >= steps.size():
+		return
+	steps[idx].call(func(): _run_callables_chain(steps, idx + 1), {})
+
+func _build_river_drain_snapshot(board_view: Node, cmd: GameCommand, state: GameState) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for item in _pre_river_snapshot:
+		result.append(item.duplicate())
+	var base_idx := result.size()
+	if cmd is PlayCardCommand:
+		var p_cmd := cmd as PlayCardCommand
+		if p_cmd.destination == PlayCardCommand.DestinationType.RIVER:
+			var slot_idx := clampi(base_idx, 0, 4)
+			result.append({
+				"card_id": p_cmd.card_instance_id,
+				"slot_idx": slot_idx,
+				"center": _get_river_slot_center(board_view, slot_idx),
+				"is_rotated": p_cmd.is_rotated
+			})
+	elif cmd is CraftJewelCommand:
+		var c_cmd := cmd as CraftJewelCommand
+		for i in range(c_cmd.ingredient_card_ids.size()):
+			var cid := c_cmd.ingredient_card_ids[i]
+			var slot_idx := clampi(base_idx + i, 0, 4)
+			var card := state.get_card(cid) if state != null else null
+			result.append({
+				"card_id": cid,
+				"slot_idx": slot_idx,
+				"center": _get_river_slot_center(board_view, slot_idx),
+				"is_rotated": card.is_rotated if card != null else false
+			})
+	return result
+
+func _hide_specific_hand_card(board_view: Node, cid: int) -> void:
+	if board_view == null or cid < 0:
+		return
+	var hand_nodes = board_view.get("hand_card_nodes")
+	if hand_nodes is Dictionary and hand_nodes.has(cid):
+		var cv = hand_nodes[cid]
+		if cv is Control and is_instance_valid(cv):
+			cv.modulate.a = 0.0
+
+func _run_river_bonus_to_hand_step(
+	board_view: Node,
+	seat_id: int,
+	drawn_card_id: int,
+	state: GameState,
+	on_all_done: Callable,
+	task_ctx: Dictionary = {}
+) -> void:
+	if board_view == null or state == null or drawn_card_id < 0 or not board_view.is_inside_tree():
+		if on_all_done.is_valid():
+			on_all_done.call()
+		return
+	var start_pos := _get_river_slot_center(board_view, 5)
+	var target_pos := _get_seat_hand_center(board_view, seat_id)
+	var reveal_ctrl: Control = null
+	var hand_nodes = board_view.get("hand_card_nodes")
+	if hand_nodes is Dictionary and hand_nodes.has(drawn_card_id):
+		var cv = hand_nodes[drawn_card_id]
+		if cv is Control and is_instance_valid(cv) and cv.is_inside_tree():
+			target_pos = _get_control_center(cv)
+			reveal_ctrl = cv
+	var card_inst := state.get_card(drawn_card_id)
+	_play_flight_batch(board_view, [{
+		"start": start_pos,
+		"target": target_pos,
+		"card": card_inst,
+		"dur": 0.34,
+		"delay": 0.0,
+		"rot": false,
+		"reveal": reveal_ctrl
+	}], on_all_done, task_ctx)
+
+func _run_river_drain_to_vortex_step(
+	board_view: Node,
+	drain_cards: Array[Dictionary],
+	state: GameState,
+	on_all_done: Callable,
+	task_ctx: Dictionary = {}
+) -> void:
+	if board_view == null or state == null or not board_view.is_inside_tree():
+		if on_all_done.is_valid():
+			on_all_done.call()
+		return
+	var river = board_view.get("river_presenter")
+	if river != null:
+		river.render(state)
+	var target_pos := _get_vortex_center(board_view)
+	var flights: Array[Dictionary] = []
+	for i in range(drain_cards.size()):
+		var item: Dictionary = drain_cards[i]
+		var cid: int = int(item.get("card_id", -1))
+		flights.append({
+			"start": item.get("center", _get_river_slot_center(board_view, mini(i, 4))),
+			"target": target_pos,
+			"card": state.get_card(cid),
+			"dur": 0.30,
+			"delay": float(i) * 0.05,
+			"rot": bool(item.get("is_rotated", false))
+		})
+	var done_cb := func() -> void:
+		board_view.call("refresh_all")
+		if on_all_done.is_valid():
+			on_all_done.call()
+	_play_flight_batch(board_view, flights, done_cb, task_ctx)
 
 func run_command_flight_step(board_view: Node, cmd: GameCommand, state: GameState, origins: Dictionary, on_all_done: Callable, task_ctx: Dictionary = {}) -> void:
 	if bool(task_ctx.get("instant", false)) or board_view == null or cmd == null or state == null or not board_view.is_inside_tree():
@@ -533,7 +764,10 @@ func _resolve_hand_card_center(board_view: Node, hand_nodes: Variant, cid: int, 
 func _get_river_card_target_pos(board_view: Node, state: GameState, cid: int, fallback_idx: int) -> Vector2:
 	var idx := state.river_cards.find(cid)
 	if idx < 0:
-		idx = clampi(fallback_idx, 0, 4)
+		if not _pre_river_snapshot.is_empty():
+			idx = clampi(_pre_river_snapshot.size() + fallback_idx, 0, 4)
+		else:
+			idx = clampi(fallback_idx, 0, 4)
 	return _get_river_slot_center(board_view, idx)
 
 func _get_river_slot_center(board_view: Node, idx: int) -> Vector2:

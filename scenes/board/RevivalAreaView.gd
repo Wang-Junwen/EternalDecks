@@ -640,6 +640,13 @@ func _update_physical_stars(has_star1: bool, has_star2: bool, has_star3: bool, g
 				stat.text = txt
 				stat.add_theme_color_override("font_color", ThemeStyles.COLOR_SLATE_DIM_TEXT)
 
+func update_curse_triggered_alerts(blocked_eternal_ids: Array[StringName]) -> void:
+	for i in range(slot_panels.size()):
+		var card_view: EternalCardView = get_shrine_eternal_card(i)
+		if card_view == null:
+			continue
+		card_view.set_curse_triggered_alert(blocked_eternal_ids.has(card_view.eternal_id))
+
 func update_craft_selection(in_craft_mode: bool, selected_slot: int, craft_stage: int = 1) -> void:
 	_craft_mode_active = in_craft_mode
 	_selected_slot_index = selected_slot

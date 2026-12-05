@@ -125,6 +125,17 @@ func defer_purify_visual(eternal_id: StringName) -> void:
 	if revival_area != null and is_instance_valid(revival_area) and eternal_id != &"":
 		revival_area.defer_purify_visual(eternal_id)
 
+func sync_curse_triggered_alerts(new_state: InputStateMachine.State, ctx: StateChangeContext) -> void:
+	if revival_area == null or not is_instance_valid(revival_area):
+		return
+	var blocked_ids: Array[StringName] = []
+	var st := _get_state()
+	if st != null and ctx != null and new_state == InputStateMachine.State.PLAY_MODE and ctx.selected_card_id != -1:
+		var card := st.get_card(ctx.selected_card_id)
+		if card != null:
+			blocked_ids = CurseFilter.get_blocking_eternal_ids(st, card)
+	revival_area.update_curse_triggered_alerts(blocked_ids)
+
 func sync_craft_selection(new_state: InputStateMachine.State, ctx: StateChangeContext) -> void:
 	if revival_area == null or not is_instance_valid(revival_area):
 		return

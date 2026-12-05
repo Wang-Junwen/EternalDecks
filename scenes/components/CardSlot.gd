@@ -379,13 +379,27 @@ func _update_art_slot_layer(occupied: bool) -> void:
 		_art_slot_rect.stretch_mode = TextureRect.STRETCH_SCALE
 		_art_slot_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		bg_panel.add_child(_art_slot_rect)
-	var show_field_art := (not is_special_reward_slot) and (not is_river) and (not occupied) and (not is_sealed)
+	var show_camp_preview := is_camp_highlight and (not is_special_reward_slot) and (not is_river) and (not occupied) and (not is_sealed)
+	var show_field_art := (not show_camp_preview) and (not is_special_reward_slot) and (not is_river) and (not occupied) and (not is_sealed)
 	var show_reward_art := is_special_reward_slot and (not occupied) and (not is_sealed)
-	if show_field_art:
+	if show_camp_preview:
+		var camp_tex := ArtCatalog.get_terrain_illustration_texture(&"camp")
+		_art_slot_rect.texture = camp_tex if camp_tex != null else ArtCatalog.load_texture(ArtCatalog.PATH_BOARD_FIELD_SLOT)
+		_art_slot_rect.visible = _art_slot_rect.texture != null
+		_art_slot_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		_art_slot_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		_art_slot_rect.modulate = Color(1, 1, 1, 0.78)
+		_art_slot_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_art_slot_rect.offset_left = 4.0
+		_art_slot_rect.offset_top = 4.0
+		_art_slot_rect.offset_right = -4.0
+		_art_slot_rect.offset_bottom = -4.0
+	elif show_field_art:
 		var tex := ArtCatalog.load_texture(ArtCatalog.PATH_BOARD_FIELD_SLOT)
 		_art_slot_rect.texture = tex
 		_art_slot_rect.visible = tex != null
 		_art_slot_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		_art_slot_rect.stretch_mode = TextureRect.STRETCH_SCALE
 		_art_slot_rect.modulate = Color(1, 1, 1, 0.85)
 		_art_slot_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	elif show_reward_art:
@@ -393,6 +407,7 @@ func _update_art_slot_layer(occupied: bool) -> void:
 		_art_slot_rect.texture = r_tex
 		_art_slot_rect.visible = r_tex != null
 		_art_slot_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		_art_slot_rect.stretch_mode = TextureRect.STRETCH_SCALE
 		_art_slot_rect.modulate = Color(1, 1, 1, 0.72)
 		_art_slot_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	else:
