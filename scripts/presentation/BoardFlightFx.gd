@@ -342,6 +342,9 @@ func _get_seat_deck_center(board_view: Node, seat_id: int) -> Vector2:
 			if gp != null and is_instance_valid(gp) and gp.visible:
 				# 魔像面板左上角牌库计数徽标附近作为牌库发牌点
 				return gp.global_position + Vector2(36.0, 28.0)
+	var right_deck := board_view.get("right_seats_container") as Control
+	if right_deck != null and is_instance_valid(right_deck) and right_deck.visible:
+		return _get_control_center(right_deck)
 	var seat_nodes = board_view.get("seat_panel_nodes")
 	if seat_nodes is Dictionary and seat_nodes.has(seat_id):
 		var sp := seat_nodes[seat_id] as Control

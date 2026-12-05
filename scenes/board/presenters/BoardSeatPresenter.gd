@@ -31,6 +31,11 @@ var _wheel_mirror_wrapper: Control = null
 var _wheel_mirror_panel: PlayerSeatPanel = null
 var _last_wheel_seat_id: int = -1
 var _give_target_dialog: GiveTargetDialog = null
+var _deck_pile_root: VBoxContainer = null
+var _deck_stack_holder: Control = null
+var _deck_count_label: Label = null
+var _cached_deck_seat_id: int = -1
+var _cached_deck_count: int = -1
 
 func _on_setup(refs: Dictionary) -> void:
 	_state_machine = refs.get(REF_STATE_MACHINE, null) as InputStateMachine
@@ -65,12 +70,16 @@ func rebuild_seats(state: GameState) -> void:
 	for child in right_seats_container.get_children():
 		right_seats_container.remove_child(child)
 		child.queue_free()
-	right_seats_container.visible = false
+	right_seats_container.visible = true
 	seat_panel_nodes.clear()
 	_wheel_wrappers.clear()
 	_wheel_mirror_wrapper = null
 	_wheel_mirror_panel = null
 	_last_wheel_seat_id = -1
+	_cached_deck_seat_id = -1
+	_cached_deck_count = -1
+
+	_build_right_deck_pile()
 
 	_wheel_viewport = Control.new()
 	_wheel_viewport.name = "SeatWheelViewport"
@@ -120,6 +129,7 @@ func _on_render(state: GameState) -> void:
 				continue
 			sp.update_data(p.hand.size(), p.draw_pile.size(), p.seat_id == state.current_seat_id)
 	_layout_wheel(state, true)
+	_update_right_deck_pile(state)
 	var active_state: InputStateMachine.State = _state_machine.current_state if _state_machine != null else _cached_input_state
 	var active_target: int = _state_machine.selected_give_target_seat if _state_machine != null else _cached_target_seat
 	sync_target_highlights(state, active_state, active_target)
@@ -360,6 +370,11 @@ func _on_dispose() -> void:
 	_wheel_wrappers.clear()
 	_wheel_mirror_wrapper = null
 	_wheel_mirror_panel = null
+	_deck_pile_root = null
+	_deck_stack_holder = null
+	_deck_count_label = null
+	_cached_deck_seat_id = -1
+	_cached_deck_count = -1
 	_last_wheel_seat_id = -1
 	left_seats_container = null
 	right_seats_container = null
@@ -368,3 +383,113 @@ func _on_dispose() -> void:
 	last_available_hearts = -1
 	_cached_input_state = InputStateMachine.State.IDLE
 	_cached_target_seat = -1
+
+func _build_right_deck_pile() -> void:
+	if right_seats_container == null:
+		return
+	_deck_pile_root = VBoxContainer.new()
+	_deck_pile_root.name = "RightPlayerDeckPile"
+	_deck_pile_root.alignment = BoxContainer.ALIGNMENT_CENTER
+	_deck_pile_root.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_deck_pile_root.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_deck_pile_root.add_theme_constant_override("separation", 6)
+	right_seats_container.add_child(_deck_pile_root)
+
+	_deck_stack_holder = Control.new()
+	_deck_stack_holder.name = "DeckStackHolder"
+	_deck_stack_holder.custom_minimum_size = Vector2(126.0, 152.0)
+	_deck_stack_holder.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_deck_stack_holder.mouse_filter = Control.MOUSE_FILTER_PASS
+	_deck_pile_root.add_child(_deck_stack_holder)
+
+	_deck_count_label = Label.new()
+	_deck_count_label.name = "DeckCountLabel"
+	_deck_count_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_deck_count_label.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_BODY)
+	_deck_count_label.add_theme_color_override("font_color", ThemeStyles.COLOR_LIGHT_TEXT)
+	_deck_pile_root.add_child(_deck_count_label)
+
+func _update_right_deck_pile(state: GameState) -> void:
+	if state == null or _deck_stack_holder == null or not is_instance_valid(_deck_stack_holder):
+		return
+	var cur_p := state.get_current_player()
+	if cur_p == null:
+		return
+	var count := cur_p.draw_pile.size()
+	if _deck_count_label != null and is_instance_valid(_deck_count_label):
+		_deck_count_label.text = "%s 牌库: %d 张" % [cur_p.seat_name, count]
+		_deck_count_label.add_theme_color_override("font_color", ThemeStyles.COLOR_STATUS_DANGER if count == 0 else ThemeStyles.COLOR_GOLD_ACCENT)
+
+	if _cached_deck_seat_id == cur_p.seat_id and _cached_deck_count == count:
+		return
+	_cached_deck_seat_id = cur_p.seat_id
+	_cached_deck_count = count
+
+	for ch in _deck_stack_holder.get_children():
+		_deck_stack_holder.remove_child(ch)
+		ch.queue_free()
+
+	var card_sz := Vector2(96.0, 134.0)
+	var base_pos := Vector2(18.0, 14.0)
+	if count <= 0:
+		var empty_panel := PanelContainer.new()
+		empty_panel.position = base_pos
+		empty_panel.custom_minimum_size = card_sz
+		empty_panel.size = card_sz
+		var empty_sb := ThemeStyles.make_flat_style(Color(0.06, 0.08, 0.12, 0.45), Color(0.45, 0.48, 0.56, 0.55), ThemeStyles.RADIUS_MD, 2)
+		empty_panel.add_theme_stylebox_override("panel", empty_sb)
+		var empty_lbl := Label.new()
+		empty_lbl.text = "牌库已空"
+		empty_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		empty_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		empty_lbl.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_CAPTION)
+		empty_lbl.add_theme_color_override("font_color", ThemeStyles.COLOR_TEXT_SECONDARY)
+		empty_panel.add_child(empty_lbl)
+		_deck_stack_holder.add_child(empty_panel)
+		return
+
+	var layers := mini(count, 5)
+	var back_tex := ArtCatalog.get_card_back_texture()
+	for i in range(layers):
+		var layer_card := PanelContainer.new()
+		layer_card.custom_minimum_size = card_sz
+		layer_card.size = card_sz
+		layer_card.position = base_pos + Vector2(-3.0 * float(i), -2.5 * float(i))
+		layer_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var is_top := (i == layers - 1)
+		var sb := ThemeStyles.make_flat_style(
+			Color(0.11, 0.13, 0.20, 0.98),
+			ThemeStyles.COLOR_GOLD_ACCENT if is_top else Color(0.35, 0.38, 0.48, 0.85),
+			ThemeStyles.RADIUS_MD,
+			2 if is_top else 1
+		)
+		if is_top:
+			sb.shadow_color = Color(0.0, 0.0, 0.0, 0.65)
+			sb.shadow_size = 8
+		layer_card.add_theme_stylebox_override("panel", sb)
+		if back_tex != null:
+			var tex_rect := TextureRect.new()
+			tex_rect.texture = back_tex
+			tex_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+			tex_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			tex_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+			tex_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			tex_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			layer_card.add_child(tex_rect)
+		_deck_stack_holder.add_child(layer_card)
+
+		if is_top:
+			var badge := PanelContainer.new()
+			badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var badge_sb := ThemeStyles.make_flat_style(Color(0.06, 0.08, 0.14, 0.86), ThemeStyles.COLOR_GOLD_ACCENT, ThemeStyles.RADIUS_SM, 1)
+			badge.add_theme_stylebox_override("panel", badge_sb)
+			badge.position = layer_card.position + Vector2(card_sz.x * 0.5 - 20.0, card_sz.y * 0.5 - 15.0)
+			badge.custom_minimum_size = Vector2(40.0, 30.0)
+			var num_lbl := Label.new()
+			num_lbl.text = str(count)
+			num_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			num_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			num_lbl.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_HEADING)
+			num_lbl.add_theme_color_override("font_color", ThemeStyles.COLOR_GOLD_ACCENT)
+			badge.add_child(num_lbl)
+			_deck_stack_holder.add_child(badge)

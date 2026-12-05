@@ -184,7 +184,7 @@ func test_multiplayer_board_presentation() -> void:
 	assert_false(board.solo_golems_tray.visible, "多人模式下 SoloGolemsTray 必须隐藏")
 	assert_true(board.center_hand_area.visible, "多人模式下 CenterHandArea 必须可见展示当前行动手牌")
 	assert_true(board.left_seats_container.visible, "多人模式下左侧滚轮席位容器必须可见")
-	assert_false(board.right_seats_container.visible, "多人模式下右侧席位容器必须隐藏（席位统一归置左侧滚轮）")
+	assert_true(board.right_seats_container.visible, "多人模式下右侧玩家牌库容器必须可见")
 	assert_equal(board.jewel_token_nodes.size(), 8, "4人局工坊储备宝石上限应为 8 颗")
 	
 	await _unmount_and_free(board)
