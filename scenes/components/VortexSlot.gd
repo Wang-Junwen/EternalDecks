@@ -24,8 +24,8 @@ func _exit_tree() -> void:
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	if custom_minimum_size.y < 140.0:
-		custom_minimum_size = Vector2(maxf(custom_minimum_size.x, 220.0), 174.0)
+	if custom_minimum_size.y < 184.0 or custom_minimum_size.x < 270.0:
+		custom_minimum_size = Vector2(maxf(custom_minimum_size.x, 270.0), maxf(custom_minimum_size.y, 184.0))
 	pivot_offset = size * 0.5
 	
 	_setup_styles()
@@ -118,13 +118,13 @@ func _layout_stacked_cards() -> void:
 	if count <= 0:
 		return
 
-	const CARD_SCALE := 0.65
-	const STEP := Vector2(10.0, -4.0)
+	const CARD_SCALE := 1.0
+	const STEP := Vector2(10.0, -3.0)
 	var container_size := _stack_container.size
 	if container_size.x <= 10.0 or container_size.y <= 10.0:
-		var slot_w := size.x if size.x > 10.0 else maxf(custom_minimum_size.x, 220.0)
-		var slot_h := size.y if size.y > 10.0 else maxf(custom_minimum_size.y, 174.0)
-		container_size = Vector2(slot_w, maxf(slot_h - 26.0, 120.0))
+		var slot_w := size.x if size.x > 10.0 else maxf(custom_minimum_size.x, 270.0)
+		var slot_h := size.y if size.y > 10.0 else maxf(custom_minimum_size.y, 184.0)
+		container_size = Vector2(slot_w, maxf(slot_h - 26.0, 150.0))
 	var center := container_size * 0.5
 	var base_offset := -STEP * float(count - 1) * 0.5
 
@@ -132,7 +132,7 @@ func _layout_stacked_cards() -> void:
 		var cv := _stack_container.get_child(idx) as Control
 		if cv == null or not is_instance_valid(cv):
 			continue
-		var card_sz := cv.custom_minimum_size if cv.custom_minimum_size.x > 0.0 else ThemeStyles.CARD_SIZE_COMPACT
+		var card_sz := cv.custom_minimum_size if cv.custom_minimum_size.x > 0.0 else ThemeStyles.CARD_SIZE_NORMAL
 		cv.size = card_sz
 		cv.pivot_offset = card_sz * 0.5
 		cv.rotation_degrees = -90.0

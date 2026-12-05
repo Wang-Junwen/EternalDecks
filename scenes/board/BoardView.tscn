@@ -103,7 +103,7 @@ theme_override_constants/separation = 10
 
 [node name="LeftJewelWorkshop" type="PanelContainer" parent="RootMargin/MainVBox/BodyHBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(240, 0)
+custom_minimum_size = Vector2(290, 0)
 layout_mode = 2
 mouse_filter = 1
 
@@ -250,7 +250,7 @@ mouse_filter = 1
 
 [node name="VortexSlot" type="PanelContainer" parent="RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(240, 174)
+custom_minimum_size = Vector2(270, 184)
 layout_mode = 2
 mouse_filter = 0
 script = ExtResource("6_vortexslot")
