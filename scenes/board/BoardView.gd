@@ -32,6 +32,7 @@ var vortex_inspect_dialog: VortexInspectDialog = null
 var ghost_reveal_dialog: GhostRevealDialog = null
 var _is_restarting: bool = false
 var _last_sync_handled_purify: bool = false
+var _flight_fx: BoardFlightFx = BoardFlightFx.new()
 var _bound_engine_signals: Array = []
 var _bound_sm_signals: Array = []
 
@@ -142,6 +143,7 @@ func _exit_tree() -> void:
 	vortex_inspect_dialog = null; hover_tooltip = null; pause_dialog = null; ghost_reveal_dialog = null
 
 func _teardown_runtime() -> void:
+	_flight_fx.clear()
 	if anim_scheduler and is_instance_valid(anim_scheduler):
 		anim_scheduler.cancel_all(); anim_scheduler.unbind_sync_signals(_on_sync_batch_dispatched, _on_sync_batch_skipped)
 	if engine and engine.get_events():
@@ -204,9 +206,7 @@ func _init_presenters() -> void:
 	for k: StringName in UNIQUE_NODE_MAP: refs[k] = get(k)
 	for k: StringName in [&"engine", &"state_machine", &"star_token_nodes", &"row_terrain_tags", &"field_slot_nodes", &"row_eternal_nodes", &"eternal_view_nodes", &"river_slot_nodes", &"recipe_buttons", &"heart_token_nodes", &"jewel_token_nodes", &"hand_card_nodes", &"seat_panel_nodes"]: refs[k] = get(k)
 	_presenters = [top_bar_presenter, terrain_presenter, revival_coordinator, river_presenter, hand_presenter, workshop_presenter, seat_presenter, feedback_presenter, input_router]
-	for p in _presenters:
-		p.setup(refs)
-		p.feedback_requested.connect(on_feedback_updated); p.tooltip_requested.connect(show_tooltip); p.tooltip_canceled.connect(hide_tooltip); p.refresh_requested.connect(refresh_all)
+	for p in _presenters: p.setup(refs); p.feedback_requested.connect(on_feedback_updated); p.tooltip_requested.connect(show_tooltip); p.tooltip_canceled.connect(hide_tooltip); p.refresh_requested.connect(refresh_all)
 	for pair in [
 		[terrain_presenter.slot_clicked, input_router.on_slot_clicked], [river_presenter.slot_clicked, input_router.on_slot_clicked], [seat_presenter.seat_panel_clicked, input_router.on_seat_panel_clicked],
 		[seat_presenter.heart_restored_notified, feedback_presenter.report_heart_restored], [hand_presenter.active_card_clicked, input_router.on_active_hand_card_clicked], [hand_presenter.active_card_rotated, input_router.on_active_hand_card_rotated], [hand_presenter.inactive_card_clicked, input_router.on_inactive_hand_card_clicked],
@@ -217,27 +217,30 @@ func _init_presenters() -> void:
 func refresh_all() -> void:
 	if engine == null or engine.get_state() == null: return
 	var st := engine.get_state()
+	_flight_fx.capture_before_refresh(self, st)
 	for p in _presenters:
 		if p != null: p.render(st)
 	_sync_all_seat_highlights(state_machine.current_state if state_machine else InputStateMachine.State.IDLE, state_machine.selected_give_target_seat if state_machine else -1)
+	_flight_fx.capture_after_refresh(self, st)
 
 func _wire_runtime_signals() -> void:
 	var ev := engine.get_events()
 	_bound_engine_signals = [
-		[&"turn_started", func(_s, _t = 0): refresh_all()],
+		[&"turn_started", func(s: int, _t = 0): refresh_all(); if engine and engine.get_state(): _flight_fx.call_deferred("on_turn_started", self, s, engine.get_state())],
+		[&"hand_replenished", func(s: int, cnt: int): if engine and engine.get_state(): _flight_fx.call_deferred("on_hand_replenished", self, s, cnt, engine.get_state())],
 		[&"resources_changed", func(avail_h: int, _sp: int, _j: int, _st: int): if workshop_presenter and engine: workshop_presenter.render(engine.get_state()); if seat_presenter and engine: seat_presenter.handle_resources_changed(avail_h, engine.get_state())],
 		[&"river_bonus_triggered", func(_s: int, cid: int): _on_feedback_updated(tr(LocalizationKeys.UI_BOARD_RIVER_BONUS_FMT) % _s, false); if river_presenter: river_presenter.on_river_bonus_triggered(cid)],
 		[&"river_cleared", river_presenter.on_river_cleared],
-		[&"eternal_awakened", func(_i, _r): if revival_coordinator and engine: revival_coordinator.render(engine.get_state())],
+		[&"eternal_awakened", func(_i, r: int): if revival_coordinator and engine: revival_coordinator.render(engine.get_state()); if engine and engine.get_state(): _flight_fx.play_revival_discard_flight(self, r, engine.get_state())],
 		[&"eternal_curse_appeased", _on_curse_appeased_event],
 		[&"eternal_revival_choice_requested", revival_coordinator.on_eternal_revival_choice_requested],
 		[&"terrain_changed", terrain_presenter.on_terrain_changed],
 		[&"camp_reward_triggered", func(_s, _c): if terrain_presenter and engine: terrain_presenter.refresh_field(engine.get_state()); _sync_camp_reward_guidance()],
 		[&"camp_reward_placed", func(_s, _r, _sl, _c): _sync_camp_reward_guidance()],
 		[&"mummy_draw_started", func(_s, total: int): refresh_all(); if feedback_presenter: feedback_presenter.report_mummy_draw_started(total)],
-		[&"mummy_card_drawn", func(_s, ts: int, cid: int, rem: int): refresh_all(); if hand_presenter: hand_presenter.highlight_drawn_card(cid); if feedback_presenter and engine: feedback_presenter.report_mummy_card_drawn(engine.get_state(), ts, cid, rem)],
+		[&"mummy_card_drawn", func(s: int, ts: int, cid: int, rem: int): refresh_all(); if hand_presenter: hand_presenter.highlight_drawn_card(cid); if engine and engine.get_state(): _flight_fx.call_deferred("play_mummy_draw_flight", self, s, ts, cid, engine.get_state()); if feedback_presenter and engine: feedback_presenter.report_mummy_card_drawn(engine.get_state(), ts, cid, rem)],
 		[&"ghost_hands_revealed", func(_s): refresh_all(); open_ghost_reveal_dialog(); if feedback_presenter: feedback_presenter.report_ghost_hands_revealed()],
-		[&"ghost_solo_draw_resolved", func(_s, d: Dictionary): refresh_all(); if feedback_presenter and engine: feedback_presenter.report_ghost_solo_draw_resolved(engine.get_state(), d)],
+		[&"ghost_solo_draw_resolved", func(_s, d: Dictionary): refresh_all(); if engine and engine.get_state(): _flight_fx.call_deferred("play_ghost_solo_draw_flights", self, d, engine.get_state()); if feedback_presenter and engine: feedback_presenter.report_ghost_solo_draw_resolved(engine.get_state(), d)],
 	]
 	if sync_controller == null or not is_instance_valid(sync_controller):
 		_bound_engine_signals.append([&"presentation_sync_requested", _on_presentation_sync_requested])
@@ -312,26 +315,24 @@ func _sync_all_seat_highlights(new_state: InputStateMachine.State, target_seat: 
 	if st != null and hand_presenter and st.game_mode == GameState.GameMode.SOLO_GOLEMS: hand_presenter.refresh_give_target_highlights(st, new_state == InputStateMachine.State.GIVE_MODE, target_seat)
 func _on_action_executed(cmd: GameCommand, result: ValidationResult) -> void:
 	if not result.is_valid: _on_feedback_updated(tr(LocalizationKeys.UI_BOARD_ACTION_FAILED_FMT) % result.error_message, true); return
-	if _last_sync_handled_purify:
-		_last_sync_handled_purify = false
+	var flight_origins := _flight_fx.prepare_command_origins(self, cmd)
+	if engine and engine.get_state(): _flight_fx.capture_before_refresh(self, engine.get_state())
+	var handled_purify := _last_sync_handled_purify
+	_last_sync_handled_purify = false
+	if handled_purify or (cmd is CraftJewelCommand) or (cmd is PlayCardCommand and cmd.ability_target_eternal_id != &""):
+		if not handled_purify:
+			if cmd is CraftJewelCommand: _play_jewel_purify_vfx(cmd.recipe_id, cmd.target_shrine_slot, cmd.chosen_eternal_id)
+			else: _play_jewel_purify_vfx(cmd.ability_recipe_id, cmd.ability_target_shrine_slot, cmd.ability_target_eternal_id)
 		if terrain_presenter and engine: terrain_presenter.refresh_field(engine.get_state())
-		return
-	if cmd is CraftJewelCommand:
-		_play_jewel_purify_vfx(cmd.recipe_id, cmd.target_shrine_slot, cmd.chosen_eternal_id)
-		if terrain_presenter and engine: terrain_presenter.refresh_field(engine.get_state())
-		return
-	if cmd is PlayCardCommand and cmd.ability_target_eternal_id != &"":
-		_play_jewel_purify_vfx(cmd.ability_recipe_id, cmd.ability_target_shrine_slot, cmd.ability_target_eternal_id)
-		if terrain_presenter and engine: terrain_presenter.refresh_field(engine.get_state())
-		return
-	if feedback_presenter and engine: feedback_presenter.report_action_executed_feedback(cmd, engine.get_state())
-	refresh_all()
+	else:
+		if feedback_presenter and engine: feedback_presenter.report_action_executed_feedback(cmd, engine.get_state())
+		refresh_all()
+	if engine and engine.get_state(): _flight_fx.play_command_flights(self, cmd, engine.get_state(), flight_origins)
 func _unhandled_input(event: InputEvent) -> void:
 	if input_router: input_router.handle_unhandled_input(event, get_viewport(), ghost_reveal_dialog != null and ghost_reveal_dialog.visible)
 func _mount_modal(dlg: Node) -> void:
 	if is_inside_tree(): UILayers.mount_to_layer(self, dlg, UILayers.LAYER_MODAL)
 	elif dlg.get_parent() == null: add_child(dlg)
-# 弹窗、Tooltip 与外部测试兼容委托门面
 func open_vortex_inspect(p_select_mode: bool = false, p_filter_rare_only: bool = false) -> void:
 	hide_tooltip(true)
 	if vortex_inspect_dialog == null or not is_instance_valid(vortex_inspect_dialog):
@@ -352,7 +353,6 @@ func get_row_terrain_name(row: int) -> String:
 func get_row_terrain_deck_count(row: int) -> int: return terrain_presenter.get_row_terrain_deck_count(row) if terrain_presenter else 0
 func get_row_terrain_card(row: int) -> Control: _resolve_unique_nodes(); return row_terrain_tags[row] if (row >= 0 and row < row_terrain_tags.size()) else null
 func create_card_view_for_instance(card: CardInstance) -> Control: return CardViewFactory.create_card_view(card, CardViewFactory.DisplayContext.INTERACTIVE_HAND)
-
 func _on_use_insight_pressed(seat_id: int) -> void: if hand_presenter: hand_presenter.on_use_insight_pressed(seat_id)
 func _on_recipe_button_pressed(r_id: StringName) -> void: if input_router: input_router.on_recipe_button_pressed(r_id)
 func _on_btn_craft_pressed() -> void: if input_router: input_router.on_btn_craft_pressed()
@@ -365,7 +365,6 @@ func _on_gm_grant_rare_pressed() -> void:
 	var sid := engine.get_state().current_seat_id; var ok := engine.gm_grant_rare_card_to_current_player() != null
 	if ok: refresh_all()
 	_on_feedback_updated("[GM] 已为 Player %d 发放 1 张万能神鹿 R 牌" % (sid + 1) if ok else "[GM] 发牌失败", not ok)
-
 func _on_reset_pressed() -> void: if not _is_restarting: _is_restarting = true; restart_game_requested.emit()
 func _on_pause_restarted() -> void: if not _is_restarting: _is_restarting = true; restart_game_requested.emit()
 func _on_pause_pressed() -> void:

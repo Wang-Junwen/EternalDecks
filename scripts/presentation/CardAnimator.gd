@@ -711,3 +711,126 @@ static func animate_jewel_fly_and_purify(
 			on_finished.call()
 	)
 	return tween
+
+# 12. 通用卡牌飞行替身动效 (挂载至 LAYER_FX，支持正面卡牌或牌背，零阻塞且自动清理)
+static func animate_card_flight(
+	parent_container: Node,
+	start_center_pos: Vector2,
+	target_center_pos: Vector2,
+	card_inst: CardInstance,
+	tree: SceneTree,
+	duration: float = 0.28,
+	on_finished: Callable = Callable(),
+	p_group: TweenGroup = null,
+	p_speed_scale: float = -1.0,
+	p_reduce_motion: Variant = null,
+	p_delay: float = 0.0,
+	p_card_size: Vector2 = Vector2(88, 124),
+	p_is_rotated: bool = false
+) -> Tween:
+	if parent_container == null or tree == null or not parent_container.is_inside_tree():
+		if on_finished.is_valid():
+			on_finished.call()
+		return null
+
+	var params := TweenGroup.resolve_params(p_group, p_speed_scale, p_reduce_motion)
+	var eff_speed: float = float(params["speed_scale"])
+	var reduce: bool = bool(params["reduce_motion"])
+
+	var fx_card: Control = null
+	if card_inst != null:
+		fx_card = CardViewFactory.create_card_view(
+			card_inst,
+			CardViewFactory.DisplayContext.FIELD_SLOT,
+			{
+				CardViewFactory.OPT_SIZE_PRESET: CardViewFactory.SizePreset.CUSTOM,
+				CardViewFactory.OPT_CUSTOM_SIZE: p_card_size,
+				CardViewFactory.OPT_MOUSE_PASSTHROUGH: true,
+				CardViewFactory.OPT_SUPPRESS_AURA_GLOW: true
+			}
+		)
+	if fx_card == null:
+		var back_panel := PanelContainer.new()
+		back_panel.custom_minimum_size = p_card_size
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.12, 0.14, 0.2, 0.96)
+		sb.border_color = Color(0.75, 0.65, 0.42, 0.9)
+		sb.set_border_width_all(2)
+		sb.set_corner_radius_all(6)
+		back_panel.add_theme_stylebox_override("panel", sb)
+		var back_tex := ArtCatalog.get_card_back_texture()
+		if back_tex != null:
+			var tex_rect := TextureRect.new()
+			tex_rect.texture = back_tex
+			tex_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+			tex_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			tex_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+			tex_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			back_panel.add_child(tex_rect)
+		fx_card = back_panel
+
+	fx_card.name = "FlyingCardFX"
+	fx_card.size = p_card_size
+	fx_card.pivot_offset = p_card_size * 0.5
+	fx_card.rotation = PI if p_is_rotated else 0.0
+	fx_card.z_index = 20
+	CardViewFactory.set_mouse_passthrough_recursive(fx_card, true)
+	fx_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	UILayers.mount_to_layer(parent_container, fx_card, UILayers.LAYER_FX)
+	if p_group != null:
+		p_group.track_fx_node(fx_card)
+
+	var tween := _create_managed_tween(fx_card, tree, p_group, eff_speed)
+	if tween == null:
+		if fx_card != null and is_instance_valid(fx_card):
+			var fx_p := fx_card.get_parent()
+			if fx_p != null:
+				fx_p.remove_child(fx_card)
+			fx_card.queue_free()
+		if on_finished.is_valid():
+			on_finished.call()
+		return null
+
+	var half_size := p_card_size * 0.5
+	var p0 := start_center_pos - half_size
+	var p2 := target_center_pos - half_size
+	tween.set_parallel(false)
+
+	if reduce:
+		fx_card.global_position = p2
+		fx_card.scale = Vector2.ONE
+		fx_card.modulate.a = 0.85
+		tween.tween_property(fx_card, "modulate:a", 0.0, 0.05).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	else:
+		fx_card.global_position = p0
+		fx_card.scale = Vector2(0.92, 0.92)
+		if p_delay > 0.0:
+			fx_card.visible = false
+			tween.tween_interval(p_delay)
+			tween.tween_callback(func():
+				if fx_card != null and is_instance_valid(fx_card):
+					fx_card.visible = true
+			)
+		var fly_dur := maxf(0.06, duration)
+		var mid_pos := (p0 + p2) * 0.5 + Vector2(0.0, -28.0)
+		tween.tween_method(func(t: float):
+			if fx_card == null or not is_instance_valid(fx_card):
+				return
+			var u := 1.0 - t
+			fx_card.global_position = (u * u) * p0 + (2.0 * u * t) * mid_pos + (t * t) * p2
+			var s := lerpf(0.92, 1.08, t * 2.0) if t < 0.5 else lerpf(1.08, 0.94, (t - 0.5) * 2.0)
+			fx_card.scale = Vector2(s, s)
+		, 0.0, 1.0, fly_dur).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tween.tween_property(fx_card, "modulate:a", 0.0, 0.06).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+	tween.tween_callback(func():
+		if fx_card != null and is_instance_valid(fx_card):
+			var fx_p := fx_card.get_parent()
+			if fx_p != null:
+				fx_p.remove_child(fx_card)
+			fx_card.queue_free()
+		if on_finished.is_valid():
+			on_finished.call()
+	)
+	return tween

@@ -418,6 +418,9 @@ func _sync_group_overrides() -> void:
 			_apply_overrides_to_group(t_group)
 			t_group.refresh_running_speed_scales()
 
+func get_tween_group() -> TweenGroup:
+	return _tween_group
+
 func _apply_overrides_to_group(group: TweenGroup) -> void:
 	if group == null:
 		return
