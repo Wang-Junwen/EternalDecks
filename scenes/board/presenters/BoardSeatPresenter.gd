@@ -148,6 +148,7 @@ func _layout_wheel(state: GameState, allow_animate: bool) -> void:
 	var vw := _wheel_viewport.size.x if _wheel_viewport.size.x > 40.0 else _wheel_viewport.custom_minimum_size.x
 	var panel_sz := Vector2(240.0, 80.0)
 	var base_x := (vw - panel_sz.x) * 0.5
+	var pos_exit := Vector2(base_x, -36.0 - panel_sz.y * 0.5)
 	var pos_prev := Vector2(base_x, 38.0 - panel_sz.y * 0.5)
 	var pos_cur := Vector2(base_x, 112.0 - panel_sz.y * 0.5)
 	var pos_next := Vector2(base_x, 186.0 - panel_sz.y * 0.5)
@@ -166,6 +167,7 @@ func _layout_wheel(state: GameState, allow_animate: bool) -> void:
 	var cur_wrap: Control = _wheel_wrappers.get(cur_sid, null) as Control
 	var next_wrap: Control = _wheel_wrappers.get(next_sid, null) as Control if total > 1 else null
 	var prev_wrap: Control = null
+	var exit_wrap: Control = null
 	if total == 2:
 		prev_wrap = _wheel_mirror_wrapper
 		if _wheel_mirror_panel != null and is_instance_valid(_wheel_mirror_panel):
@@ -176,6 +178,11 @@ func _layout_wheel(state: GameState, allow_animate: bool) -> void:
 			prev_wrap.pivot_offset = panel_sz * 0.5
 	elif total >= 3:
 		prev_wrap = _wheel_wrappers.get(prev_sid, null) as Control
+		if total >= 4:
+			var exit_idx: int = (cur_idx - 2 + total) % total
+			var exit_sid: int = state.players[exit_idx].seat_id
+			if exit_sid != next_sid and exit_sid != prev_sid and exit_sid != cur_sid:
+				exit_wrap = _wheel_wrappers.get(exit_sid, null) as Control
 
 	var should_spin: bool = allow_animate and (_last_wheel_seat_id != -1) and (_last_wheel_seat_id != cur_sid) and _wheel_viewport.is_inside_tree() and not _tween_group.is_reduce_motion()
 	_last_wheel_seat_id = cur_sid
@@ -183,35 +190,57 @@ func _layout_wheel(state: GameState, allow_animate: bool) -> void:
 	if should_spin:
 		var tw := _tween_group.create_tween(_wheel_viewport, &"wheel_spin", true)
 		if tw != null:
-			tw.set_parallel(true)
-			tw.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+			const SPIN_DUR := 0.62
+			if exit_wrap != null and is_instance_valid(exit_wrap):
+				exit_wrap.visible = true
+				exit_wrap.z_index = 0
+				exit_wrap.position = pos_prev
+				exit_wrap.scale = scale_side
+				exit_wrap.modulate.a = 0.70
 			if prev_wrap != null and is_instance_valid(prev_wrap):
 				prev_wrap.visible = true
-				prev_wrap.z_index = 1
+				prev_wrap.z_index = 2
 				prev_wrap.position = pos_cur
 				prev_wrap.scale = scale_cur
 				prev_wrap.modulate.a = 1.0
-				tw.tween_property(prev_wrap, "position", pos_prev, 0.30)
-				tw.tween_property(prev_wrap, "scale", scale_side, 0.30)
-				tw.tween_property(prev_wrap, "modulate:a", 0.70, 0.30)
 			if cur_wrap != null and is_instance_valid(cur_wrap):
 				cur_wrap.visible = true
 				cur_wrap.z_index = 5
 				cur_wrap.position = pos_next
 				cur_wrap.scale = scale_side
 				cur_wrap.modulate.a = 0.70
-				tw.tween_property(cur_wrap, "position", pos_cur, 0.30)
-				tw.tween_property(cur_wrap, "scale", scale_cur, 0.30)
-				tw.tween_property(cur_wrap, "modulate:a", 1.0, 0.30)
 			if next_wrap != null and is_instance_valid(next_wrap):
 				next_wrap.visible = true
 				next_wrap.z_index = 1
 				next_wrap.position = pos_enter
-				next_wrap.scale = Vector2(0.72, 0.72)
+				next_wrap.scale = Vector2(0.70, 0.70)
 				next_wrap.modulate.a = 0.0
-				tw.tween_property(next_wrap, "position", pos_next, 0.30)
-				tw.tween_property(next_wrap, "scale", scale_side, 0.30)
-				tw.tween_property(next_wrap, "modulate:a", 0.70, 0.30)
+
+			tw.tween_method(func(t: float):
+				var e := CardAnimator.cubic_bezier_ease(t, 0.18, 1.10, 0.30, 1.0)
+				var e_clamped := clampf(e, 0.0, 1.15)
+				if exit_wrap != null and is_instance_valid(exit_wrap):
+					exit_wrap.position = pos_prev.lerp(pos_exit, e)
+					exit_wrap.scale = scale_side.lerp(Vector2(0.70, 0.70), clampf(t, 0.0, 1.0))
+					exit_wrap.modulate.a = lerpf(0.70, 0.0, clampf(t * 1.25, 0.0, 1.0))
+				if prev_wrap != null and is_instance_valid(prev_wrap):
+					prev_wrap.position = pos_cur.lerp(pos_prev, e)
+					prev_wrap.scale = scale_cur.lerp(scale_side, e_clamped)
+					prev_wrap.modulate.a = lerpf(1.0, 0.70, clampf(t, 0.0, 1.0))
+				if cur_wrap != null and is_instance_valid(cur_wrap):
+					cur_wrap.position = pos_next.lerp(pos_cur, e)
+					cur_wrap.scale = scale_side.lerp(scale_cur, e_clamped)
+					cur_wrap.modulate.a = lerpf(0.70, 1.0, clampf(t, 0.0, 1.0))
+				if next_wrap != null and is_instance_valid(next_wrap):
+					next_wrap.position = pos_enter.lerp(pos_next, e)
+					next_wrap.scale = Vector2(0.70, 0.70).lerp(scale_side, e_clamped)
+					next_wrap.modulate.a = lerpf(0.0, 0.70, clampf(t, 0.0, 1.0))
+			, 0.0, 1.0, SPIN_DUR)
+			tw.tween_callback(func():
+				if exit_wrap != null and is_instance_valid(exit_wrap):
+					exit_wrap.visible = false
+					exit_wrap.modulate.a = 1.0
+			)
 			return
 
 	_tween_group.kill_tag(&"wheel_spin")

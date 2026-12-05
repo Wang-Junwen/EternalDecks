@@ -238,15 +238,15 @@ func start_gameplay(stage_id: String, seed_val: int = 0) -> void:
 	board_view.return_to_stage_select_requested.connect(show_stage_select_screen)
 	board_view.pause_requested.connect(_on_pause_requested)
 
-	# 3. 挂载本地多人 Pass-and-Play 换人遮罩至 HandoverLayer (70)
+	# 3. 挂载本地多人换人遮罩至 HandoverLayer (70)（默认保持隐藏，不阻塞席位轮转视觉演示）
 	handover_overlay = PREFAB_HANDOVER.instantiate()
 	UILayers.mount_to_layer(self, handover_overlay, UILayers.LAYER_HANDOVER)
+	handover_overlay.hide()
 	var is_pass_and_play: bool = (gs.current_mode == gs.GameMode.PASS_AND_PLAY) if gs != null else (router != null and router.current_mode == SceneRouter.GameMode.PASS_AND_PLAY)
 	if is_pass_and_play:
-		ev.turn_started.connect(func(seat_id: int, _turn_number: int = 0):
+		ev.turn_started.connect(func(_seat_id: int, _turn_number: int = 0):
 			if board_view and is_instance_valid(board_view):
 				board_view.hide_tooltip(true)
-			handover_overlay.display_handover(seat_id)
 		)
 
 	# 4. 创建单一暂停菜单并挂载至 ModalLayer (50)

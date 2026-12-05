@@ -105,7 +105,7 @@ func test_blocking_sync_delays_handover_and_locks_input() -> void:
 	assert_equal(st.phase, GameState.Phase.NORMAL, "状态机应恢复 NORMAL")
 	assert_equal(st.current_seat_id, 1, "票据释放后席位应推进至玩家 2 (Seat 1)")
 	assert_false(main.board_view.state_machine.is_input_locked, "票据释放后必须解除输入锁")
-	assert_true(main.handover_overlay.visible, "票据释放后 TurnHandoverOverlay 必须立刻弹出")
+	assert_false(main.handover_overlay.visible, "已取消回合隐私交接弹窗，票据释放后不得弹出遮挡席位轮转")
 
 	await _unmount_and_free(main)
 

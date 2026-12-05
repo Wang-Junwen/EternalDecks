@@ -236,12 +236,14 @@ func test_single_pause_dialog_and_tooltip_auto_hide() -> void:
 	assert_false(tip.visible, "打开 VortexInspectDialog 时必须主动隐藏 UniversalHoverTooltip")
 	board.vortex_inspect_dialog.close_dialog()
 
-	# 3. 激活 Tooltip 后触发切人隐私遮罩
+	# 3. 激活 Tooltip 后触发切回合（不再弹出隐私交接遮罩，但必须主动隐藏 Tooltip）
 	tip.visible = true
 	main.engine.get_events().turn_started.emit(1, 2)
 	await _wait_frames(1)
-	assert_false(tip.visible, "触发 TurnHandoverOverlay 时必须主动隐藏 UniversalHoverTooltip")
-	assert_true(main.handover_overlay.visible, "TurnHandoverOverlay 必须可见")
+	assert_false(tip.visible, "切回合时必须主动隐藏 UniversalHoverTooltip")
+	assert_false(main.handover_overlay.visible, "切回合时已取消自动弹出 TurnHandoverOverlay")
+	main.handover_overlay.display_handover(1)
+	assert_true(main.handover_overlay.visible, "手动调用 display_handover 时 TurnHandoverOverlay 应可见")
 
 	await _unmount_and_free(main)
 
