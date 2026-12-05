@@ -17,6 +17,7 @@ var river_slot_nodes: Array[CardSlot] = []
 var river_count_label: Label = null
 var river_rare_preview: Label = null
 var _prefab_card_slot: PackedScene = DEFAULT_PREFAB_CARD_SLOT
+var _ability_selected_card_ids: Array[int] = []
 
 func _on_setup(refs: Dictionary) -> void:
 	river_slots_container = refs.get(REF_RIVER_SLOTS_CONTAINER, null) as HBoxContainer
@@ -137,6 +138,9 @@ func refresh_river(state: GameState) -> void:
 		var rare_slot: CardSlot = river_slot_nodes[5]
 		_refresh_rare_slot(rare_slot, state)
 
+	# 2.5 同步能力选牌选中态（如克拉肯河流捞牌）
+	_apply_ability_selection()
+
 	# 3. 刷新容量标签与预览提示
 	if river_count_label != null:
 		river_count_label.text = tr(LocalizationKeys.UI_BOARD_RIVER_CAPACITY_FMT) % mini(r_cards.size(), 5)
@@ -172,6 +176,19 @@ func clear_highlights() -> void:
 	for r_slot in river_slot_nodes:
 		if r_slot != null and is_instance_valid(r_slot):
 			r_slot.set_legal(false)
+
+func sync_ability_selection(new_state: InputStateMachine.State, ctx: StateChangeContext) -> void:
+	_ability_selected_card_ids.clear()
+	if new_state == InputStateMachine.State.ABILITY_TARGET_MODE and ctx != null and ctx.ability_id == &"ABILITY_KRAKEN":
+		_ability_selected_card_ids = ctx.ability_selected_cards.duplicate()
+	_apply_ability_selection()
+
+func _apply_ability_selection() -> void:
+	for s in range(mini(river_slot_nodes.size(), 5)):
+		var r_slot: CardSlot = river_slot_nodes[s]
+		if r_slot != null and is_instance_valid(r_slot):
+			var is_sel := (r_slot.current_card_id != -1 and _ability_selected_card_ids.has(r_slot.current_card_id))
+			r_slot.set_ability_selected(is_sel)
 
 func _refresh_rare_slot(slot: CardSlot, state: GameState) -> void:
 	if slot == null:

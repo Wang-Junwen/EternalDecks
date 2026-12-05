@@ -278,7 +278,6 @@ func _play_jewel_purify_vfx(recipe_id: StringName, slot_idx: int, eternal_id: St
 			refresh_all()
 			if top_bar_presenter and engine: top_bar_presenter.run_pop_newly_earned_stars_step(engine.get_state(), step_done, task_ctx)
 			else: step_done.call())
-
 func _sync_camp_reward_guidance() -> void:
 	if engine == null or engine.get_state() == null: return
 	var st := engine.get_state()
@@ -303,6 +302,7 @@ func _on_state_changed(new_state: InputStateMachine.State, context: StateChangeC
 	if input_router: input_router.on_state_changed(new_state, context)
 func _on_state_visual_sync_requested(new_state: InputStateMachine.State, ctx: StateChangeContext) -> void:
 	if hand_presenter: hand_presenter.set_selected_cards(ctx)
+	if river_presenter: river_presenter.sync_ability_selection(new_state, ctx)
 	if workshop_presenter and engine: workshop_presenter.highlight_active_recipe(ctx.recipe, engine.get_state())
 	_sync_all_seat_highlights(new_state, ctx.target_seat)
 	if revival_coordinator: revival_coordinator.sync_craft_selection(new_state, ctx)

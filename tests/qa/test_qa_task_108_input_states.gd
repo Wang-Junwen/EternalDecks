@@ -481,12 +481,12 @@ func test_qa_04_ability_target_streams_compat_writes_and_null_gameover_guards() 
 	sm.select_witch_target_eternal(1, &"ET_MERMAID")
 	assert_equal(sm.current_state, InputStateMachine.State.IDLE, "女巫成功净化 ET_MERMAID 后必须复位回 IDLE")
 
-	# 2. 克拉肯流：空河拦截 -> 1张河牌点1次即提交 -> >=2张去重连点后提交
+	# 2. 克拉肯流：空河拦截 -> 1张河牌点1次即提交 -> >=2张支持再次点击取消选中，选满2张后提交
 	st.river_cards.clear()
 	sm.play_card_to_vortex(kraken_cid)
 	assert_equal(sm.current_state, InputStateMachine.State.IDLE, "空河时克拉肯必须被预检拦截并停留在 IDLE")
 
-	# 放 2 张牌进河流，验证重复点击同一槽位不重复计数
+	# 放 2 张牌进河流，验证再次点击同一槽位可取消选中并可重新点选
 	_create_number_card_in_river(st, 2)
 	_create_number_card_in_river(st, 4)
 
@@ -496,8 +496,10 @@ func test_qa_04_ability_target_streams_compat_writes_and_null_gameover_guards() 
 	sm.play_card_to_vortex(kraken2_cid)
 	assert_equal(sm.current_state, InputStateMachine.State.ABILITY_TARGET_MODE, "河流有牌时克拉肯进入 ABILITY_TARGET_MODE")
 	sm.on_slot_clicked(-1, 0, true)
-	sm.on_slot_clicked(-1, 0, true) # 重复点击同一张牌
-	assert_equal(sm.pending_ability_targets.size(), 1, "克拉肯重复点击同一河流槽位必须去重")
+	assert_equal(sm.pending_ability_targets.size(), 1, "克拉肯点击第 1 张河流牌应选中 1 张")
+	sm.on_slot_clicked(-1, 0, true) # 再次点击同一张牌应取消选中
+	assert_equal(sm.pending_ability_targets.size(), 0, "克拉肯再次点击已选河流槽位必须取消选中")
+	sm.on_slot_clicked(-1, 0, true)
 	sm.on_slot_clicked(-1, 1, true)
 	assert_equal(sm.current_state, InputStateMachine.State.IDLE, "克拉肯选满 2 张后必须提交并复位回 IDLE")
 

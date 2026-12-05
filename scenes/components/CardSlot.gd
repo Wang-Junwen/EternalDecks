@@ -11,6 +11,7 @@ signal slot_clicked(row_index: int, slot_index: int, is_river: bool)
 @export var is_camp_highlight: bool = false
 @export var is_special_reward_slot: bool = false
 @export var is_sealed: bool = false
+@export var is_ability_selected: bool = false
 
 var current_card_view: Control = null
 var current_card_id: int = -1
@@ -23,6 +24,7 @@ var _fan_tween: Tween = null
 var is_fan_expanded: bool = false
 var _tween_group: TweenGroup = TweenGroup.new()
 var _art_slot_rect: TextureRect = null
+var _selected_badge: PanelContainer = null
 
 @onready var bg_panel: Panel = $BgPanel
 @onready var card_holder: CenterContainer = $CardHolder
@@ -76,6 +78,8 @@ func set_sealed(sealed: bool) -> void:
 	if is_sealed:
 		is_legal = false
 		is_camp_highlight = false
+		is_ability_selected = false
+		_update_selected_badge()
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_update_guide_text()
 		_update_style()
@@ -115,6 +119,48 @@ func set_camp_highlight(active: bool) -> void:
 	is_legal = active
 	_update_guide_text()
 	_update_style()
+
+## 能力选牌态（如克拉肯河流捞牌）专属醒目选中效果
+func set_ability_selected(selected: bool) -> void:
+	if is_sealed or is_special_reward_slot or (is_river and slot_index == 5):
+		selected = false
+	if is_ability_selected == selected and (current_card_view == null or not current_card_view.has_method("set_selected")):
+		_update_selected_badge()
+		return
+	is_ability_selected = selected
+	if current_card_view != null and current_card_view.has_method("set_selected"):
+		current_card_view.set_selected(selected)
+	_update_selected_badge()
+	_update_style()
+
+func _update_selected_badge() -> void:
+	if is_ability_selected and is_occupied():
+		if _selected_badge == null:
+			_selected_badge = PanelContainer.new()
+			_selected_badge.name = "AbilitySelectedBadge"
+			_selected_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_selected_badge.z_index = 30
+			var badge_sb := StyleBoxFlat.new()
+			badge_sb.bg_color = Color(1.0, 0.84, 0.14, 1.0)
+			badge_sb.border_color = Color(0.16, 0.11, 0.02, 1.0)
+			badge_sb.set_border_width_all(2)
+			badge_sb.set_corner_radius_all(10)
+			badge_sb.content_margin_left = 6
+			badge_sb.content_margin_right = 6
+			badge_sb.content_margin_top = 1
+			badge_sb.content_margin_bottom = 1
+			_selected_badge.add_theme_stylebox_override("panel", badge_sb)
+			var lbl := Label.new()
+			lbl.text = "✓"
+			lbl.add_theme_font_size_override("font_size", 14)
+			lbl.add_theme_color_override("font_color", Color(0.14, 0.09, 0.02, 1.0))
+			_selected_badge.add_child(lbl)
+			add_child(_selected_badge)
+		_selected_badge.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 2)
+		_selected_badge.position = Vector2(maxf(0.0, size.x - 24.0), -6.0)
+		_selected_badge.visible = true
+	elif _selected_badge != null:
+		_selected_badge.visible = false
 
 # --- OPT-004: 原生拖放接收与拖拽阻断 (Drag & Drop Defense) ---
 
@@ -288,6 +334,8 @@ func clear_stacked_card_views() -> void:
 func clear_card_view() -> void:
 	_ensure_node_refs()
 	current_card_id = -1
+	is_ability_selected = false
+	_update_selected_badge()
 	self.tooltip_text = ""
 	clear_stacked_card_views()
 	if card_holder == null:
@@ -352,6 +400,7 @@ func _update_style() -> void:
 	var occupied := is_occupied()
 	guide_label.visible = not occupied
 	_update_art_slot_layer(occupied)
+	z_index = 10 if (is_ability_selected and occupied) else 0
 	
 	if is_special_reward_slot:
 		bg_panel.modulate.a = 1.0
@@ -388,6 +437,8 @@ func _update_style() -> void:
 	if is_sealed:
 		is_legal = false
 		is_camp_highlight = false
+		is_ability_selected = false
+		_update_selected_badge()
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		mouse_default_cursor_shape = Control.CURSOR_ARROW
 		modulate = ThemeStyles.COLOR_SLOT_SEALED_MODULATE
@@ -403,7 +454,20 @@ func _update_style() -> void:
 			pass
 		elif not is_river and not is_special_reward_slot and not is_legal and not is_sealed and not occupied:
 			guide_label.self_modulate = Color(1, 1, 1, 0.0)
-	if is_camp_highlight and not occupied:
+	if is_ability_selected and occupied:
+		# 能力目标已选中（如克拉肯河流捞牌）：耀眼金色外扩发光边框 + 可点击取消手型光标
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		var sb := StyleBoxFlat.new()
+		sb.set_corner_radius_all(ThemeStyles.RADIUS_LG)
+		sb.bg_color = Color(0.28, 0.22, 0.04, 0.42)
+		sb.border_color = Color(1.0, 0.86, 0.16, 1.0)
+		sb.set_border_width_all(4)
+		sb.set_expand_margin_all(4)
+		sb.shadow_color = Color(1.0, 0.80, 0.12, 0.90)
+		sb.shadow_size = 16
+		bg_panel.add_theme_stylebox_override("panel", sb)
+		modulate = Color.WHITE
+	elif is_camp_highlight and not occupied:
 		# Task #81: 营地奖励卡放置专属耀眼翠金脉动边框与光晕
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		var sb := StyleBoxFlat.new()

@@ -14,6 +14,7 @@ func run_tests() -> void:
 	await test_river_slots_0_to_3_normal_flow()
 	await test_card_slot_component_stacking_offsets()
 	await test_rare_slot_hover_fan_out_and_no_slot_border_glow()
+	await test_kraken_river_selection_highlight_and_toggle_cancel()
 
 func _mount_scene(node: Node) -> Node:
 	var tree := Engine.get_main_loop() as SceneTree
@@ -316,5 +317,67 @@ func test_rare_slot_hover_fan_out_and_no_slot_border_glow() -> void:
 
 	# 6. 严防拖拽发起
 	assert_true(rare_slot._get_drag_data(Vector2.ZERO) == null, "即便处于 Hover 扇形状态，Slot 5 也严禁发起拖拽！")
+
+	await _unmount_and_free(board)
+
+# ------------------------------------------------------------------------------
+# 7. 验证克拉肯河流选牌高亮选中态与再次点击取消选中闭环
+# ------------------------------------------------------------------------------
+func test_kraken_river_selection_highlight_and_toggle_cancel() -> void:
+	print("  >>> 子测试 7: 克拉肯河流选牌醒目高亮与再次点击取消选中")
+	var fixture = await _create_test_board()
+	var board = fixture["board"]
+	var engine: GameEngine = fixture["engine"]
+	var state: GameState = engine.get_state()
+
+	state.river_cards.clear()
+	for i in range(2):
+		var def_n := CardDefinition.new()
+		def_n.card_id = StringName("TEST_KRAKEN_RIVER_%d" % i)
+		def_n.card_type = CardDefinition.CardType.NUMBER
+		def_n.primary_color = CardDefinition.CardColor.BLUE
+		def_n.number_value = i + 3
+		var inst_n := state.create_card_instance(def_n, -1)
+		state.river_cards.append(inst_n.instance_id)
+
+	var kraken_def := CardDefinition.new()
+	kraken_def.card_id = &"TEST_KRAKEN_CARD"
+	kraken_def.card_type = CardDefinition.CardType.ABILITY
+	kraken_def.ability_id = &"ABILITY_KRAKEN"
+	kraken_def.eternal_group = &"C"
+	var kraken_inst := state.create_card_instance(kraken_def, state.current_seat_id)
+	state.get_player(state.current_seat_id).hand.append(kraken_inst.instance_id)
+
+	board.refresh_all()
+
+	var sm: InputStateMachine = board.state_machine
+	sm.play_card_to_vortex(kraken_inst.instance_id)
+	assert_equal(sm.current_state, InputStateMachine.State.ABILITY_TARGET_MODE, "应进入克拉肯选牌态")
+
+	var slot0: CardSlot = board.river_slot_nodes[0]
+	var slot1: CardSlot = board.river_slot_nodes[1]
+	assert_false(slot0.is_ability_selected, "初始 Slot 0 不应处于选中态")
+
+	# 1. 点击第 1 张河流牌 -> 选中并展示醒目高亮与角标
+	sm.on_slot_clicked(-1, 0, true)
+	assert_equal(sm.pending_ability_targets.size(), 1, "点选第 1 张后应选中 1 张")
+	assert_true(slot0.is_ability_selected, "Slot 0 必须进入 is_ability_selected=true")
+	assert_true(slot0.current_card_view != null and slot0.current_card_view.get("is_selected") == true, "Slot 0 内卡牌视图必须同步进入 is_selected=true")
+	assert_true(slot0._selected_badge != null and slot0._selected_badge.visible, "Slot 0 必须展示 ✓ 选中角标")
+	assert_false(slot1.is_ability_selected, "Slot 1 应保持未选中")
+
+	# 2. 再次点击 Slot 0 -> 取消选中并清除视觉高亮与角标
+	sm.on_slot_clicked(-1, 0, true)
+	assert_equal(sm.pending_ability_targets.size(), 0, "再次点击已选河流牌必须取消选中")
+	assert_false(slot0.is_ability_selected, "取消选中后 Slot 0 is_ability_selected 必须恢复 false")
+	assert_true(slot0.current_card_view != null and slot0.current_card_view.get("is_selected") == false, "取消选中后卡牌视图 is_selected 必须恢复 false")
+	assert_false(slot0._selected_badge != null and slot0._selected_badge.visible, "取消选中后选中角标必须隐藏")
+
+	# 3. 重新点选 Slot 0 与 Slot 1 -> 选满 2 张结算并复位 IDLE，清空所有河流选中态
+	sm.on_slot_clicked(-1, 0, true)
+	sm.on_slot_clicked(-1, 1, true)
+	assert_equal(sm.current_state, InputStateMachine.State.IDLE, "选满 2 张后必须回到 IDLE")
+	assert_false(slot0.is_ability_selected, "结算后 Slot 0 选中态必须清空")
+	assert_false(slot1.is_ability_selected, "结算后 Slot 1 选中态必须清空")
 
 	await _unmount_and_free(board)

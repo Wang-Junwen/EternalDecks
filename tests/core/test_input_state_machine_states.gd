@@ -281,7 +281,9 @@ func test_ability_target_state_full_flows() -> void:
 	sm.on_slot_clicked(-1, 0, true)
 	assert_equal(sm.pending_ability_targets.size(), 1, "点击第 1 个河流槽位后应选 1 张")
 	sm.on_slot_clicked(-1, 0, true)
-	assert_equal(sm.pending_ability_targets.size(), 1, "重复点击同一河流槽位必须去重")
+	assert_equal(sm.pending_ability_targets.size(), 0, "再次点击已选河流槽位必须取消选中")
+	sm.on_slot_clicked(-1, 0, true)
+	assert_equal(sm.pending_ability_targets.size(), 1, "取消后应可重新点选该河流槽位")
 	sm.on_slot_clicked(-1, 1, true)
 	assert_equal(sm.current_state, InputStateMachine.State.IDLE, "选满 2 张后克拉肯结算并复位 IDLE")
 

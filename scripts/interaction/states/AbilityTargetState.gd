@@ -130,7 +130,7 @@ func select_medusa_vortex_card(sm: InputStateMachine, vortex_card_id: int) -> vo
 		sm.feedback_updated.emit(tr(LocalizationKeys.UI_SM_ABILITY_MEDUSA_FAILED_FMT) % res.error_message, true)
 	sm.cancel_to_idle()
 
-## 克拉肯：逐张点选生命之河卡牌（至多 2 张），选满后提交命令并复位回 IdleState
+## 克拉肯：逐张点选生命之河卡牌（至多 2 张），再次点击已选卡牌可取消选中，选满后提交命令并复位回 IdleState
 func _handle_kraken_river_slot_click(sm: InputStateMachine, slot_idx: int) -> void:
 	if sm.engine == null or sm.engine.get_state() == null:
 		return
@@ -138,10 +138,20 @@ func _handle_kraken_river_slot_click(sm: InputStateMachine, slot_idx: int) -> vo
 	if slot_idx < 0 or slot_idx >= st.river_cards.size():
 		return
 	var chosen_cid := st.river_cards[slot_idx]
+	var max_take := mini(2, st.river_cards.size())
 	if ctx.pending_ability_targets.has(chosen_cid):
+		ctx.pending_ability_targets.erase(chosen_cid)
+		_emit_kraken_river_highlights(sm, st)
+		sm.emit_state_changed(StateChangeContext.for_ability(&"ABILITY_KRAKEN", &"", &"", 1, max_take, ctx.pending_ability_targets))
+		if ctx.pending_ability_targets.is_empty():
+			sm.feedback_updated.emit(tr(LocalizationKeys.UI_SM_ABILITY_KRAKEN_ENTER_FMT) % [max_take, max_take], false)
+		else:
+			sm.feedback_updated.emit(
+				tr(LocalizationKeys.UI_SM_ABILITY_KRAKEN_NEXT_FMT) % [ctx.pending_ability_targets.size(), max_take],
+				false
+			)
 		return
 	ctx.pending_ability_targets.append(chosen_cid)
-	var max_take := mini(2, st.river_cards.size())
 	if ctx.pending_ability_targets.size() >= max_take:
 		var cmd := PlayCardCommand.new(st.current_seat_id, ctx.pending_ability_card_id, PlayCardCommand.DestinationType.VORTEX)
 		cmd.ability_target_cards = ctx.pending_ability_targets.duplicate()
