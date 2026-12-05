@@ -66,9 +66,13 @@ func set_state_machine(sm: InputStateMachine) -> void:
 	_state_machine = sm
 
 func _init_button_styles() -> void:
-	for btn in [btn_mode_play, btn_mode_craft, btn_mode_give, btn_cancel_action, btn_confirm_craft, btn_confirm_give]:
+	for btn in [btn_mode_play, btn_mode_craft, btn_mode_give, btn_cancel_action, btn_confirm_give]:
 		if btn != null:
 			ThemeStyles.apply_button_theme(btn)
+	if btn_mode_play != null:
+		btn_mode_play.visible = false
+	if btn_mode_craft != null:
+		btn_mode_craft.visible = false
 	for r_id in recipe_buttons:
 		var btn: Button = recipe_buttons[r_id]
 		if btn != null:
@@ -224,6 +228,9 @@ func on_recipe_button_pressed(r_id: StringName) -> void:
 		_state_machine.select_witch_recipe(r_id)
 		return
 	if _state_machine != null:
+		if _state_machine.current_state == InputStateMachine.State.CRAFT_MODE and _state_machine.selected_craft_recipe == r_id:
+			_state_machine.cancel_action()
+			return
 		_state_machine.start_craft_mode(r_id)
 
 func on_btn_confirm_craft_pressed() -> void:
@@ -236,9 +243,9 @@ func on_btn_confirm_give_pressed() -> void:
 
 func on_state_changed(new_state: InputStateMachine.State, context: StateChangeContext) -> void:
 	if btn_mode_play != null:
-		btn_mode_play.modulate = ThemeStyles.COLOR_PULSE_ABILITY if new_state == InputStateMachine.State.PLAY_MODE else Color.WHITE
+		btn_mode_play.visible = false
 	if btn_mode_craft != null:
-		btn_mode_craft.modulate = ThemeStyles.COLOR_PULSE_ABILITY if new_state == InputStateMachine.State.CRAFT_MODE else Color.WHITE
+		btn_mode_craft.visible = false
 	if btn_mode_give != null:
 		btn_mode_give.modulate = ThemeStyles.COLOR_PULSE_ABILITY if new_state == InputStateMachine.State.GIVE_MODE else Color.WHITE
 	if btn_cancel_action != null:

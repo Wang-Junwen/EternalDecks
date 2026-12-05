@@ -206,6 +206,45 @@ func _setup_astrolabe_backdrop() -> void:
 		stage.add_child(tag_btn)
 		_astrolabe_tags[r_id] = tag_btn
 
+	_mount_center_confirm_button(dial_center)
+
+func _mount_center_confirm_button(dial_center: Vector2) -> void:
+	if btn_confirm_craft == null or not is_instance_valid(btn_confirm_craft) or _astrolabe_dial == null:
+		return
+	const CENTER_BTN_SIZE := 54.0
+	var old_parent := btn_confirm_craft.get_parent()
+	if old_parent != null and old_parent != _astrolabe_dial:
+		old_parent.remove_child(btn_confirm_craft)
+		_astrolabe_dial.add_child(btn_confirm_craft)
+	elif old_parent == null:
+		_astrolabe_dial.add_child(btn_confirm_craft)
+
+	btn_confirm_craft.text = "合成"
+	btn_confirm_craft.focus_mode = Control.FOCUS_NONE
+	btn_confirm_craft.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	btn_confirm_craft.custom_minimum_size = Vector2(CENTER_BTN_SIZE, CENTER_BTN_SIZE)
+	btn_confirm_craft.size = Vector2(CENTER_BTN_SIZE, CENTER_BTN_SIZE)
+	btn_confirm_craft.position = dial_center - Vector2(CENTER_BTN_SIZE * 0.5, CENTER_BTN_SIZE * 0.5)
+	btn_confirm_craft.z_index = 10
+	btn_confirm_craft.add_theme_font_size_override("font_size", 14)
+	btn_confirm_craft.add_theme_color_override("font_color", ThemeStyles.COLOR_GOLD_ACCENT)
+	btn_confirm_craft.add_theme_color_override("font_hover_color", Color(1.0, 0.96, 0.72, 1.0))
+	btn_confirm_craft.add_theme_color_override("font_pressed_color", Color(0.18, 0.12, 0.02, 1.0))
+
+	var sb_norm := ThemeStyles.make_flat_style(Color(0.10, 0.12, 0.20, 0.95), ThemeStyles.COLOR_GOLD_ACCENT, 27, 2)
+	sb_norm.shadow_color = Color(1.0, 0.84, 0.20, 0.45)
+	sb_norm.shadow_size = 10
+	var sb_hover := ThemeStyles.make_flat_style(Color(0.22, 0.18, 0.06, 0.98), Color(1.0, 0.92, 0.45, 1.0), 27, 2)
+	sb_hover.shadow_color = Color(1.0, 0.86, 0.25, 0.75)
+	sb_hover.shadow_size = 14
+	var sb_press := ThemeStyles.make_flat_style(ThemeStyles.COLOR_GOLD_ACCENT, Color(1.0, 0.96, 0.75, 1.0), 27, 2)
+	var sb_dis := ThemeStyles.make_flat_style(Color(0.08, 0.09, 0.14, 0.72), Color(0.35, 0.38, 0.46, 0.55), 27, 1)
+
+	btn_confirm_craft.add_theme_stylebox_override("normal", sb_norm)
+	btn_confirm_craft.add_theme_stylebox_override("hover", sb_hover)
+	btn_confirm_craft.add_theme_stylebox_override("pressed", sb_press)
+	btn_confirm_craft.add_theme_stylebox_override("disabled", sb_dis)
+
 func _apply_astrolabe_slot_style(s_btn: Button, is_selected: bool, is_used: bool, is_craftable: bool = true) -> void:
 	if s_btn == null:
 		return
