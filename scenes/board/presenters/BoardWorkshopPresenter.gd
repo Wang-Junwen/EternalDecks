@@ -25,6 +25,7 @@ var btn_confirm_craft: Button = null
 var jewel_workshop: Control = null
 var _astrolabe_dial: Control = null
 var _astrolabe_slots: Dictionary = {} # StringName (recipe_id) -> Button
+var _astrolabe_tags: Dictionary = {}  # StringName (recipe_id) -> Button
 
 func _on_setup(refs: Dictionary) -> void:
 	var ext_recipes = refs.get(REF_RECIPE_BUTTONS, null)
@@ -58,27 +59,57 @@ func _setup_astrolabe_backdrop() -> void:
 	var old_bg := jewel_workshop.get_node_or_null("ArtWorkshopAstrolabeBg")
 	if old_bg != null:
 		old_bg.queue_free()
+	var vbox := jewel_workshop.get_node_or_null("Margin/VBox") as VBoxContainer
+	if vbox == null:
+		return
+
+	# 隐藏旧版 2x4 矩形配方列表与副标题，保留节点供信号与既有单测兼容
+	var recipe_box := vbox.get_node_or_null("RecipeBox") as VBoxContainer
+	if recipe_box != null:
+		var old_sub := recipe_box.get_node_or_null("Label") as Control
+		if old_sub != null:
+			old_sub.visible = false
+		var old_cols := recipe_box.get_node_or_null("RecipeColumns") as Control
+		if old_cols != null:
+			old_cols.visible = false
+
 	if _astrolabe_dial != null and is_instance_valid(_astrolabe_dial):
 		return
 	var tex := ArtCatalog.load_texture(ArtCatalog.PATH_BOARD_JEWEL_WORKSHOP_ASTROLABE)
 	if tex == null:
 		return
-	var vbox := jewel_workshop.get_node_or_null("Margin/VBox") as VBoxContainer
-	if vbox == null:
-		return
 
-	const DIAL_SIZE := 212.0
+	jewel_workshop.custom_minimum_size.x = maxf(jewel_workshop.custom_minimum_size.x, 284.0)
+
+	const STAGE_W := 264.0
+	const STAGE_H := 252.0
+	const DIAL_SIZE := 164.0
+
 	var center_wrap := CenterContainer.new()
 	center_wrap.name = "AstrolabeWrap"
 	center_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vbox.add_child(center_wrap)
+	if recipe_box != null:
+		recipe_box.add_child(center_wrap)
+		var confirm_btn := recipe_box.get_node_or_null("BtnConfirmCraft")
+		if confirm_btn != null:
+			recipe_box.move_child(center_wrap, confirm_btn.get_index())
+	else:
+		vbox.add_child(center_wrap)
+
+	var stage := Control.new()
+	stage.name = "AstrolabeStage"
+	stage.custom_minimum_size = Vector2(STAGE_W, STAGE_H)
+	stage.size = Vector2(STAGE_W, STAGE_H)
+	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	center_wrap.add_child(stage)
 
 	_astrolabe_dial = Control.new()
 	_astrolabe_dial.name = "AstrolabeDial"
 	_astrolabe_dial.custom_minimum_size = Vector2(DIAL_SIZE, DIAL_SIZE)
 	_astrolabe_dial.size = Vector2(DIAL_SIZE, DIAL_SIZE)
+	_astrolabe_dial.position = Vector2((STAGE_W - DIAL_SIZE) * 0.5, (STAGE_H - DIAL_SIZE) * 0.5)
 	_astrolabe_dial.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	center_wrap.add_child(_astrolabe_dial)
+	stage.add_child(_astrolabe_dial)
 
 	var dial_rect := TextureRect.new()
 	dial_rect.name = "DialTexture"
@@ -91,13 +122,26 @@ func _setup_astrolabe_backdrop() -> void:
 	_astrolabe_dial.add_child(dial_rect)
 
 	_astrolabe_slots.clear()
-	var center := Vector2(DIAL_SIZE * 0.5, DIAL_SIZE * 0.5)
+	_astrolabe_tags.clear()
+	var dial_center := Vector2(DIAL_SIZE * 0.5, DIAL_SIZE * 0.5)
 	var ring_r := DIAL_SIZE * 0.323
-	const SLOT_SIZE := 32.0
+	const SLOT_SIZE := 28.0
+	var stage_center := Vector2(STAGE_W * 0.5, STAGE_H * 0.5)
+	var tag_specs := [
+		{"pos": stage_center + Vector2(0, -104), "w": 68.0},    # 0 正上: 任意 2 张
+		{"pos": stage_center + Vector2(88, -68), "w": 66.0},    # 1 右上: 任意 3 张
+		{"pos": stage_center + Vector2(104, 0), "w": 58.0},     # 2 正右: 同色 3 张
+		{"pos": stage_center + Vector2(88, 68), "w": 66.0},     # 3 右下: 异色 3 张
+		{"pos": stage_center + Vector2(0, 104), "w": 76.0},     # 4 正下: 1 或 9 (1张)
+		{"pos": stage_center + Vector2(-88, 68), "w": 66.0},    # 5 左下: 同数 2 张
+		{"pos": stage_center + Vector2(-104, 0), "w": 58.0},    # 6 正左: 同数 3 张
+		{"pos": stage_center + Vector2(-88, -68), "w": 68.0},   # 7 左上: 1・5・9 ★
+	]
+
 	for i in range(RuleEngine.ALL_RECIPES.size()):
 		var r_id: StringName = RuleEngine.ALL_RECIPES[i]
 		var angle := -PI * 0.5 + float(i) * (TAU / 8.0)
-		var slot_center := center + Vector2(cos(angle), sin(angle)) * ring_r
+		var slot_center := dial_center + Vector2(cos(angle), sin(angle)) * ring_r
 
 		var s_btn := Button.new()
 		s_btn.name = "AstrolabeSlot_%d" % (i + 1)
@@ -113,25 +157,14 @@ func _setup_astrolabe_backdrop() -> void:
 		var j_tok: ResourceToken = PREFAB_TOKEN.instantiate()
 		j_tok.name = "DialJewelToken"
 		j_tok.token_type = ResourceToken.TokenType.JEWEL
-		j_tok.token_size = 22.0
+		j_tok.token_size = 18.0
 		j_tok.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		j_tok.set_anchors_preset(Control.PRESET_CENTER)
-		j_tok.offset_left = -11.0
-		j_tok.offset_top = -11.0
-		j_tok.offset_right = 11.0
-		j_tok.offset_bottom = 11.0
+		j_tok.offset_left = -9.0
+		j_tok.offset_top = -9.0
+		j_tok.offset_right = 9.0
+		j_tok.offset_bottom = 9.0
 		s_btn.add_child(j_tok)
-
-		var idx_lbl := Label.new()
-		idx_lbl.name = "SlotIndexBadge"
-		idx_lbl.text = "★" if r_id == RuleEngine.RECIPE_8 else str(i + 1)
-		idx_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		idx_lbl.add_theme_font_size_override("font_size", 10)
-		idx_lbl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.35, 1.0) if r_id == RuleEngine.RECIPE_8 else Color(0.95, 0.90, 0.78, 1.0))
-		idx_lbl.add_theme_color_override("font_outline_color", Color(0.08, 0.08, 0.12, 1.0))
-		idx_lbl.add_theme_constant_override("outline_size", 3)
-		idx_lbl.position = Vector2(SLOT_SIZE - 10.0, -3.0)
-		s_btn.add_child(idx_lbl)
 
 		s_btn.pressed.connect(func():
 			var linked: Button = recipe_buttons.get(r_id, null)
@@ -143,6 +176,64 @@ func _setup_astrolabe_backdrop() -> void:
 
 		_astrolabe_dial.add_child(s_btn)
 		_astrolabe_slots[r_id] = s_btn
+
+		# 外侧配方简称铭牌
+		var linked_btn: Button = recipe_buttons.get(r_id, null)
+		var short_txt := linked_btn.text if linked_btn != null else ""
+		var t_spec: Dictionary = tag_specs[i]
+		var tw: float = float(t_spec["w"])
+		const TH := 20.0
+		var tag_btn := Button.new()
+		tag_btn.name = "AstrolabeTag_%d" % (i + 1)
+		tag_btn.text = short_txt
+		tag_btn.clip_text = true
+		tag_btn.focus_mode = Control.FOCUS_NONE
+		tag_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		tag_btn.custom_minimum_size = Vector2(tw, TH)
+		tag_btn.size = Vector2(tw, TH)
+		tag_btn.position = (t_spec["pos"] as Vector2) - Vector2(tw * 0.5, TH * 0.5)
+		tag_btn.add_theme_font_size_override("font_size", 10)
+		tag_btn.set_meta("recipe_id", r_id)
+		_apply_astrolabe_tag_style(tag_btn, false, false)
+
+		tag_btn.pressed.connect(func():
+			var lb: Button = recipe_buttons.get(r_id, null)
+			if lb != null and not lb.disabled:
+				lb.pressed.emit()
+		)
+		tag_btn.mouse_entered.connect(_on_recipe_button_mouse_entered.bind(tag_btn))
+		tag_btn.mouse_exited.connect(_on_tooltip_mouse_exited)
+		stage.add_child(tag_btn)
+		_astrolabe_tags[r_id] = tag_btn
+
+func _apply_astrolabe_tag_style(tag_btn: Button, is_selected: bool, is_used: bool) -> void:
+	if tag_btn == null:
+		return
+	var sb := StyleBoxFlat.new()
+	sb.set_corner_radius_all(6)
+	sb.content_margin_left = 4.0
+	sb.content_margin_right = 4.0
+	sb.content_margin_top = 1.0
+	sb.content_margin_bottom = 1.0
+	if is_selected:
+		sb.bg_color = Color(0.28, 0.22, 0.05, 0.92)
+		sb.border_color = Color(1.0, 0.86, 0.18, 1.0)
+		sb.set_border_width_all(2)
+		tag_btn.add_theme_color_override("font_color", Color(1.0, 0.95, 0.72, 1.0))
+	elif is_used:
+		sb.bg_color = Color(0.08, 0.10, 0.14, 0.70)
+		sb.border_color = Color(0.24, 0.28, 0.34, 0.50)
+		sb.set_border_width_all(1)
+		tag_btn.add_theme_color_override("font_color", Color(0.45, 0.50, 0.58, 0.75))
+	else:
+		sb.bg_color = Color(0.09, 0.12, 0.18, 0.88)
+		sb.border_color = Color(0.76, 0.64, 0.36, 0.65)
+		sb.set_border_width_all(1)
+		tag_btn.add_theme_color_override("font_color", Color(0.94, 0.91, 0.84, 1.0))
+	tag_btn.add_theme_stylebox_override("normal", sb)
+	tag_btn.add_theme_stylebox_override("hover", sb)
+	tag_btn.add_theme_stylebox_override("pressed", sb)
+	tag_btn.add_theme_stylebox_override("disabled", sb)
 
 func _apply_astrolabe_slot_style(s_btn: Button, is_selected: bool, is_used: bool) -> void:
 	if s_btn == null:
@@ -339,6 +430,13 @@ func refresh_workshop_recipes(state: GameState) -> void:
 			dial_btn.modulate = btn.modulate
 			_apply_astrolabe_slot_style(dial_btn, false, is_used)
 
+		var tag_btn: Button = _astrolabe_tags.get(r_id, null)
+		if tag_btn != null:
+			tag_btn.text = btn.text
+			tag_btn.disabled = btn.disabled
+			tag_btn.modulate = btn.modulate
+			_apply_astrolabe_tag_style(tag_btn, false, is_used)
+
 func highlight_active_recipe(active_recipe_id: StringName, state: GameState) -> void:
 	for r_id in recipe_buttons:
 		var btn: Button = recipe_buttons[r_id]
@@ -356,6 +454,13 @@ func highlight_active_recipe(active_recipe_id: StringName, state: GameState) -> 
 				dial_btn.modulate = ThemeStyles.COLOR_PULSE_ABILITY
 			elif not is_used:
 				dial_btn.modulate = Color.WHITE if (state == null or state.has_unpurified_eternal()) else ThemeStyles.COLOR_BTN_NO_TARGET_DIM
+		var tag_btn: Button = _astrolabe_tags.get(r_id, null)
+		if tag_btn != null:
+			_apply_astrolabe_tag_style(tag_btn, is_sel, is_used)
+			if is_sel:
+				tag_btn.modulate = ThemeStyles.COLOR_PULSE_ABILITY
+			elif not is_used:
+				tag_btn.modulate = Color.WHITE if (state == null or state.has_unpurified_eternal()) else ThemeStyles.COLOR_BTN_NO_TARGET_DIM
 
 ## 获取指定配方的宝石飞行起点全局坐标
 func get_recipe_jewel_start_pos(recipe_id: StringName) -> Vector2:
