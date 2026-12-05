@@ -769,8 +769,11 @@ func _update_curse_consecration_slot(spec: Dictionary) -> void:
 	_curse_target_text = badge_data["text"]
 	_curse_target_color = badge_data["color"]
 
+	var f_colors: Array = spec.get("forbidden_colors", [])
+	var has_color_curse := not f_colors.is_empty()
 	if curse_target_label:
-		curse_target_label.text = _curse_target_text
+		curse_target_label.text = "" if has_color_curse else _curse_target_text
+		curse_target_label.visible = true
 		curse_target_label.add_theme_font_size_override("font_size", int(badge_data["font_size"]))
 		var has_art_frame := ArtCatalog.get_eternal_frame_texture() != null
 		var is_num_curse := _curse_target_color == ThemeStyles.COLOR_CURSE_TEXT_NUMBER
@@ -781,23 +784,54 @@ func _update_curse_consecration_slot(spec: Dictionary) -> void:
 		else:
 			curse_target_label.add_theme_color_override("font_color", _curse_target_color)
 
-	# C 组双色附带禁令迷你斜切色块（美杜莎/克拉肯: 红绿；米诺陶/木乃伊: 蓝黄）
+	# 禁止颜色色块 + C 组双色附带禁令斜切色块（如美杜莎: 红 + 红绿；米诺陶: 蓝 + 蓝黄；克拉肯: 绿 + 红绿）
 	var et_key := String(spec.get("id", eternal_id)).to_upper()
 	var is_rg_curse := (et_key == "ET_MEDUSA" or et_key == "ET_KRAKEN" or bool(spec.get("forbid_red_green_dual", false)))
 	var is_by_curse := (et_key == "ET_MINOTAUR" or et_key == "ET_MUMMY" or bool(spec.get("forbid_blue_yellow_dual", false)))
 	var has_dual_curse := is_rg_curse or is_by_curse
+	var badge_hbox := curse_target_label.get_parent() as HBoxContainer if curse_target_label != null else null
 	if curse_view != null:
-		var dual_chip := curse_view.get_node_or_null("ArtDualCurseChip") as Control
+		var legacy_dual := curse_view.get_node_or_null("ArtDualCurseChip")
+		if legacy_dual != null:
+			legacy_dual.queue_free()
+	if badge_hbox != null:
+		badge_hbox.add_theme_constant_override("separation", 2)
+		var single_chip := badge_hbox.get_node_or_null("ArtSingleColorCurseChip") as Control
+		if has_color_curse:
+			var col_enum: CardDefinition.CardColor = f_colors[0] as CardDefinition.CardColor
+			var single_col := Color(EternalDatabase._get_color_hex(col_enum, false, false))
+			if single_chip == null:
+				single_chip = Control.new()
+				single_chip.name = "ArtSingleColorCurseChip"
+				single_chip.custom_minimum_size = Vector2(10, 12)
+				single_chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+				single_chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				badge_hbox.add_child(single_chip)
+				if curse_ban_label != null and curse_ban_label.get_parent() == badge_hbox:
+					badge_hbox.move_child(single_chip, curse_ban_label.get_index())
+			for conn in single_chip.draw.get_connections():
+				single_chip.draw.disconnect(conn.callable)
+			single_chip.draw.connect(func() -> void:
+				var sz := single_chip.size
+				single_chip.draw_rect(Rect2(Vector2.ZERO, sz), single_col, true)
+				single_chip.draw_rect(Rect2(Vector2.ZERO, sz), ThemeStyles.COLOR_MINERAL_INK, false, 1.0)
+			)
+			single_chip.visible = true
+			single_chip.queue_redraw()
+		elif single_chip != null:
+			single_chip.visible = false
+
+		var dual_chip := badge_hbox.get_node_or_null("ArtDualCurseChip") as Control
 		if has_dual_curse:
 			if dual_chip == null:
 				dual_chip = Control.new()
 				dual_chip.name = "ArtDualCurseChip"
-				dual_chip.custom_minimum_size = Vector2(9, 11)
+				dual_chip.custom_minimum_size = Vector2(10, 12)
 				dual_chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 				dual_chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				curse_view.add_child(dual_chip)
-				if curse_ban_label != null and curse_ban_label.get_parent() == curse_view:
-					curse_view.move_child(dual_chip, curse_ban_label.get_index())
+				badge_hbox.add_child(dual_chip)
+				if curse_ban_label != null and curse_ban_label.get_parent() == badge_hbox:
+					badge_hbox.move_child(dual_chip, curse_ban_label.get_index())
 			for conn in dual_chip.draw.get_connections():
 				dual_chip.draw.disconnect(conn.callable)
 			var c_left := Color(EternalDatabase.SUIT_HEX_RED if is_rg_curse else EternalDatabase.SUIT_HEX_BLUE)
@@ -848,7 +882,7 @@ func _update_curse_consecration_slot(spec: Dictionary) -> void:
 
 	var has_art_frame_badge := ArtCatalog.get_eternal_frame_texture() != null
 	if has_art_frame_badge:
-		var badge_w := 40.0 if has_dual_curse else 32.0
+		var badge_w := 46.0 if (has_color_curse and has_dual_curse) else (40.0 if has_dual_curse else 32.0)
 		curse_conce_slot.custom_minimum_size = Vector2(badge_w, 24)
 		curse_badge_panel.custom_minimum_size = Vector2(badge_w, 24)
 		curse_badge_panel.offset_left = -badge_w * 0.5
