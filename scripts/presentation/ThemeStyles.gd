@@ -555,10 +555,10 @@ static func apply_primary_art_button_theme(btn: Button) -> void:
 	if btn_tex == null:
 		apply_button_theme(btn)
 		return
-	btn.add_theme_stylebox_override("normal", ArtCatalog.make_texture_stylebox(btn_tex, 10, Color.WHITE))
-	btn.add_theme_stylebox_override("hover", ArtCatalog.make_texture_stylebox(btn_tex, 10, Color(1.08, 1.05, 0.96, 1.0)))
-	btn.add_theme_stylebox_override("pressed", ArtCatalog.make_texture_stylebox(btn_tex, 10, Color(0.86, 0.84, 0.80, 1.0)))
-	btn.add_theme_stylebox_override("disabled", ArtCatalog.make_texture_stylebox(btn_tex, 10, Color(0.55, 0.55, 0.55, 0.6)))
+	btn.add_theme_stylebox_override("normal", ArtCatalog.make_scaled_h3_stylebox(btn_tex, 0.145, 0.145, 38, Color.WHITE))
+	btn.add_theme_stylebox_override("hover", ArtCatalog.make_scaled_h3_stylebox(btn_tex, 0.145, 0.145, 38, Color(1.08, 1.05, 0.96, 1.0)))
+	btn.add_theme_stylebox_override("pressed", ArtCatalog.make_scaled_h3_stylebox(btn_tex, 0.145, 0.145, 38, Color(0.86, 0.84, 0.80, 1.0)))
+	btn.add_theme_stylebox_override("disabled", ArtCatalog.make_scaled_h3_stylebox(btn_tex, 0.145, 0.145, 38, Color(0.55, 0.55, 0.55, 0.6)))
 	btn.add_theme_color_override("font_color", COLOR_LIGHT_TEXT)
 	btn.add_theme_color_override("font_hover_color", COLOR_BTN_TEXT_HOVER)
 	btn.add_theme_color_override("font_disabled_color", COLOR_TEXT_DISABLED)
@@ -571,7 +571,7 @@ static func apply_small_art_panel_theme(panel: Control) -> void:
 	var panel_tex := ArtCatalog.load_texture(ArtCatalog.PATH_UI_PANEL_SMALL)
 	if panel_tex == null:
 		return
-	panel.add_theme_stylebox_override("panel", ArtCatalog.make_texture_stylebox(panel_tex, 14, Color(1, 1, 1, 0.95)))
+	panel.add_theme_stylebox_override("panel", ArtCatalog.make_scaled_9slice_stylebox(panel_tex, 0.115, 16, Color(1, 1, 1, 0.95)))
 
 ## 为 ScrollContainer 应用 6px 扁平暗金轨与胶囊滑块主题 (PRD 3.2 规范)
 static func apply_gold_scroll_container_theme(scroll_container: ScrollContainer) -> void:

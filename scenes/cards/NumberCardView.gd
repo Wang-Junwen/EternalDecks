@@ -27,7 +27,8 @@ var _art_totem_rect: TextureRect = null
 var _art_dual_totem_ctrl: Control = null
 var _dual_totem_bl_tex: Texture2D = null
 var _dual_totem_tr_tex: Texture2D = null
-var _art_select_rect: TextureRect = null
+var _art_select_rect: Control = null
+var _art_select_tex: Texture2D = null
 var _shadow_panel: Panel = null
 var _art_tl_num_lbl: Label = null
 var _art_br_num_lbl: Label = null
@@ -485,12 +486,10 @@ func _ensure_art_layers() -> void:
 		_art_bl_suit_lbl = _create_corner_suit_label("ArtBLSuitLabel", 0.145, 0.893)
 		_art_frame_rect.add_child(_art_bl_suit_lbl)
 	if _art_select_rect == null:
-		_art_select_rect = TextureRect.new()
+		_art_select_rect = Control.new()
 		_art_select_rect.name = "ArtSelectVfxLayer"
 		_art_select_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_art_select_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-		_art_select_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		_art_select_rect.stretch_mode = TextureRect.STRETCH_SCALE
 		_art_select_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		# 外扩 9px 挂载于根节点（非裁切的 bg_panel 内），确保 I-10 金框包住卡面且四角星芒不被裁切
 		_art_select_rect.offset_left = -9.0
@@ -498,6 +497,7 @@ func _ensure_art_layers() -> void:
 		_art_select_rect.offset_right = 9.0
 		_art_select_rect.offset_bottom = 9.0
 		_art_select_rect.visible = false
+		_art_select_rect.draw.connect(_on_art_select_draw)
 		add_child(_art_select_rect)
 	if _art_back_rect == null:
 		_art_back_rect = TextureRect.new()
@@ -631,11 +631,18 @@ func _update_art_layers() -> void:
 	if _art_select_rect != null:
 		if is_selected:
 			var sel_tex := ArtCatalog.load_texture(ArtCatalog.PATH_VFX_CARD_SELECT)
-			_art_select_rect.texture = sel_tex
+			_art_select_tex = sel_tex
 			_art_select_rect.visible = sel_tex != null
-			_art_select_rect.modulate = Color(1.0, 1.0, 1.0, 0.96)
+			_art_select_rect.queue_redraw()
 		else:
 			_art_select_rect.visible = false
+
+func _on_art_select_draw() -> void:
+	if _art_select_rect == null or _art_select_tex == null:
+		return
+	var cw := minf(_art_select_rect.size.x * 0.28, 34.0)
+	var ch := cw * (182.0 / 170.0)
+	ArtCatalog.draw_nine_slice(_art_select_rect, _art_select_tex, Rect2(Vector2.ZERO, _art_select_rect.size), 0.24, 0.20, 0.24, 0.20, cw, ch, Color(1.0, 1.0, 1.0, 0.96))
 
 func _draw() -> void:
 	# 万能神鹿 R 牌：手牌/常规态绘制极光幻彩双层边框与星钻流光；展台展示态 (suppress_aura_glow) 强制关闭

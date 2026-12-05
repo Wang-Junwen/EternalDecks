@@ -78,6 +78,7 @@ const PATH_VFX_CARD_SELECT := "res://assets/vfx/I-10.png"
 # ==============================================================================
 
 static var _texture_cache: Dictionary = {}
+static var _scaled_slice_cache: Dictionary = {}
 
 ## 安全加载 Texture2D；若路径不存在或加载失败则返回 null（触发调用方纯色/符号回退）。
 static func load_texture(res_path: String) -> Texture2D:
@@ -96,6 +97,7 @@ static func load_texture(res_path: String) -> Texture2D:
 ## 清空贴图缓存（供测试或热重载使用）。
 static func clear_cache() -> void:
 	_texture_cache.clear()
+	_scaled_slice_cache.clear()
 
 # ==============================================================================
 # 3. 语义化资产查询接口（缺失时返回 null，交由视图优雅回退）
@@ -233,3 +235,150 @@ static func make_texture_stylebox(
 		sb.texture_margin_right = margin_px
 		sb.texture_margin_bottom = margin_px
 	return sb
+
+static func _get_scaled_texture(tex: Texture2D, target_w: int, target_h: int) -> Texture2D:
+	if tex == null:
+		return null
+	var cache_key := "%s_%dx%d" % [tex.resource_path if not tex.resource_path.is_empty() else str(tex.get_rid()), target_w, target_h]
+	if _scaled_slice_cache.has(cache_key):
+		return _scaled_slice_cache[cache_key] as Texture2D
+	var img := tex.get_image()
+	if img == null or img.is_empty():
+		return tex
+	var resized := img.duplicate() as Image
+	resized.resize(maxi(4, target_w), maxi(4, target_h), Image.INTERPOLATE_LANCZOS)
+	var out_tex := ImageTexture.create_from_image(resized)
+	_scaled_slice_cache[cache_key] = out_tex
+	return out_tex
+
+## 基于按目标边角尺寸预缩放的 Texture2D 创建原生九宫格 StyleBoxTexture（保证高分素材切线对齐且角部不放大变形）
+static func make_scaled_9slice_stylebox(
+	tex: Texture2D,
+	uv_margin: float,
+	target_corner_px: int,
+	modulate: Color = Color.WHITE
+) -> StyleBoxTexture:
+	if tex == null or uv_margin <= 0.0:
+		return make_texture_stylebox(tex, target_corner_px, modulate)
+	var tex_size := tex.get_size()
+	var scale_ratio := float(target_corner_px) / maxf(1.0, minf(tex_size.x, tex_size.y) * uv_margin)
+	var scaled_w := int(round(tex_size.x * scale_ratio))
+	var scaled_h := int(round(tex_size.y * scale_ratio))
+	var scaled_tex := _get_scaled_texture(tex, scaled_w, scaled_h)
+	return make_texture_stylebox(scaled_tex, target_corner_px, modulate)
+
+## 基于按目标高度等比预缩放的 Texture2D 创建水平三宫格 StyleBoxTexture（仅左右固定端头，上下 margin=0）
+static func make_scaled_h3_stylebox(
+	tex: Texture2D,
+	uv_left: float,
+	uv_right: float,
+	target_height_px: int,
+	modulate: Color = Color.WHITE
+) -> StyleBoxTexture:
+	if tex == null:
+		return make_texture_stylebox(tex, 0, modulate)
+	var tex_size := tex.get_size()
+	if tex_size.y <= 0.0:
+		return make_texture_stylebox(tex, 0, modulate)
+	var scale_ratio := float(target_height_px) / tex_size.y
+	var scaled_w := int(round(tex_size.x * scale_ratio))
+	var scaled_tex := _get_scaled_texture(tex, scaled_w, target_height_px)
+	var sb := StyleBoxTexture.new()
+	sb.texture = scaled_tex
+	sb.modulate_color = modulate
+	sb.texture_margin_left = round(float(scaled_w) * uv_left)
+	sb.texture_margin_right = round(float(scaled_w) * uv_right)
+	sb.texture_margin_top = 0.0
+	sb.texture_margin_bottom = 0.0
+	return sb
+
+## 在 CanvasItem 上按比例绘制九宫格贴图（四角按目标尺寸锁定比例，四边单向拉伸、中心双向填充）
+static func draw_nine_slice(
+	ci: CanvasItem,
+	tex: Texture2D,
+	dest_rect: Rect2,
+	uv_l: float,
+	uv_t: float,
+	uv_r: float,
+	uv_b: float,
+	corner_w: float,
+	corner_h: float,
+	modulate: Color = Color.WHITE
+) -> void:
+	if ci == null or tex == null or dest_rect.size.x <= 0.0 or dest_rect.size.y <= 0.0:
+		return
+	var ts := tex.get_size()
+	if ts.x <= 0.0 or ts.y <= 0.0:
+		return
+	var sl := ts.x * uv_l
+	var sr := ts.x * uv_r
+	var st := ts.y * uv_t
+	var sb := ts.y * uv_b
+	var sm_x := maxf(0.0, ts.x - sl - sr)
+	var sm_y := maxf(0.0, ts.y - st - sb)
+
+	var dl := minf(corner_w, dest_rect.size.x * 0.48)
+	var dr := minf(corner_w, dest_rect.size.x * 0.48)
+	var dt := minf(corner_h, dest_rect.size.y * 0.48)
+	var db := minf(corner_h, dest_rect.size.y * 0.48)
+	var dm_x := maxf(0.0, dest_rect.size.x - dl - dr)
+	var dm_y := maxf(0.0, dest_rect.size.y - dt - db)
+
+	var x0 := dest_rect.position.x
+	var y0 := dest_rect.position.y
+	var xs := [x0, x0 + dl, x0 + dl + dm_x]
+	var ys := [y0, y0 + dt, y0 + dt + dm_y]
+	var dws := [dl, dm_x, dr]
+	var dhs := [dt, dm_y, db]
+	var sxs := [0.0, sl, ts.x - sr]
+	var sys := [0.0, st, ts.y - sb]
+	var sws := [sl, sm_x, sr]
+	var shs := [st, sm_y, sb]
+
+	for row in range(3):
+		if dhs[row] <= 0.0 or shs[row] <= 0.0:
+			continue
+		for col in range(3):
+			if dws[col] <= 0.0 or sws[col] <= 0.0:
+				continue
+			ci.draw_texture_rect_region(
+				tex,
+				Rect2(xs[col], ys[row], dws[col], dhs[row]),
+				Rect2(sxs[col], sys[row], sws[col], shs[row]),
+				modulate
+			)
+
+## 在 CanvasItem 上绘制水平三宫格贴图（左右两端按目标高度等比锁定不拉伸，中间段横向延展填充）
+static func draw_h3_slice(
+	ci: CanvasItem,
+	tex: Texture2D,
+	dest_rect: Rect2,
+	uv_left: float,
+	uv_right: float,
+	modulate: Color = Color.WHITE
+) -> void:
+	if ci == null or tex == null or dest_rect.size.x <= 0.0 or dest_rect.size.y <= 0.0:
+		return
+	var ts := tex.get_size()
+	if ts.x <= 0.0 or ts.y <= 0.0:
+		return
+	var sl := ts.x * uv_left
+	var sr := ts.x * uv_right
+	var sm := maxf(0.0, ts.x - sl - sr)
+	var scale_y := dest_rect.size.y / ts.y
+	var dl := sl * scale_y
+	var dr := sr * scale_y
+	if dl + dr > dest_rect.size.x and (dl + dr) > 0.0:
+		var shrink := dest_rect.size.x / (dl + dr)
+		dl *= shrink
+		dr *= shrink
+	var dm := maxf(0.0, dest_rect.size.x - dl - dr)
+	var x0 := dest_rect.position.x
+	var y0 := dest_rect.position.y
+	var h := dest_rect.size.y
+	if dl > 0.0 and sl > 0.0:
+		ci.draw_texture_rect_region(tex, Rect2(x0, y0, dl, h), Rect2(0.0, 0.0, sl, ts.y), modulate)
+	if dm > 0.0 and sm > 0.0:
+		ci.draw_texture_rect_region(tex, Rect2(x0 + dl, y0, dm, h), Rect2(sl, 0.0, sm, ts.y), modulate)
+	if dr > 0.0 and sr > 0.0:
+		ci.draw_texture_rect_region(tex, Rect2(x0 + dl + dm, y0, dr, h), Rect2(ts.x - sr, 0.0, sr, ts.y), modulate)

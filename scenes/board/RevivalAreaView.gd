@@ -351,7 +351,7 @@ func _build_shrine_slots() -> void:
 		group_panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		group_panel.mouse_filter = Control.MOUSE_FILTER_PASS
 		if revival_tex != null:
-			var g_sb := ArtCatalog.make_texture_stylebox(revival_tex, 24, Color(1, 1, 1, 0.98))
+			var g_sb := ArtCatalog.make_scaled_h3_stylebox(revival_tex, 0.155, 0.155, 182, Color(1, 1, 1, 0.98))
 			g_sb.content_margin_left = 24.0
 			g_sb.content_margin_right = 24.0
 			g_sb.content_margin_top = 12.0

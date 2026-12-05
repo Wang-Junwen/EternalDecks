@@ -38,7 +38,9 @@ var crown_badge: Label = null
 var target_pointer_arrow: Control = null
 var selected_badge_bg: Panel = null
 var arrow_label: Label = null
-var _art_panel_rect: TextureRect = null
+var _art_panel_rect: Control = null
+var _art_panel_tex: Texture2D = null
+var _art_panel_modulate: Color = Color(1, 1, 1, 0.96)
 var _avatar_circle_clip: Panel = null
 var _art_avatar_rect: TextureRect = null
 var _avatar_badge_label: Label = null
@@ -275,25 +277,30 @@ func _ensure_art_layers() -> void:
 		_avatar_badge_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		_avatar_circle_clip.add_child(_avatar_badge_label)
 	if _art_panel_rect == null:
-		_art_panel_rect = TextureRect.new()
+		_art_panel_rect = Control.new()
 		_art_panel_rect.name = "ArtSeatPanelLayer"
 		_art_panel_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_art_panel_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-		_art_panel_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		_art_panel_rect.stretch_mode = TextureRect.STRETCH_SCALE
 		_art_panel_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_art_panel_rect.draw.connect(_on_art_panel_draw)
 		bg_panel.add_child(_art_panel_rect)
 	bg_panel.move_child(_avatar_circle_clip, 0)
 	bg_panel.move_child(_art_panel_rect, 1)
+
+func _on_art_panel_draw() -> void:
+	if _art_panel_rect == null or _art_panel_tex == null:
+		return
+	ArtCatalog.draw_h3_slice(_art_panel_rect, _art_panel_tex, Rect2(Vector2.ZERO, _art_panel_rect.size), 0.308, 0.050, _art_panel_modulate)
 
 func _update_art_layers() -> void:
 	_ensure_art_layers()
 	var is_dim_candidate := (give_highlight_role == GiveHighlightRole.CANDIDATE and has_any_give_selection)
 	if _art_panel_rect != null:
 		var panel_tex := ArtCatalog.load_texture(ArtCatalog.PATH_BOARD_SEAT_PANEL)
-		_art_panel_rect.texture = panel_tex
+		_art_panel_tex = panel_tex
 		_art_panel_rect.visible = panel_tex != null
-		_art_panel_rect.modulate = Color(0.75, 0.75, 0.75, 0.58) if is_dim_candidate else Color(1, 1, 1, 0.96)
+		_art_panel_modulate = Color(0.75, 0.75, 0.75, 0.58) if is_dim_candidate else Color(1, 1, 1, 0.96)
+		_art_panel_rect.queue_redraw()
 	if _art_avatar_rect != null:
 		var is_golem := seat_name.contains("Golem") or seat_name.contains("魔像")
 		var avatar_tex := ArtCatalog.load_texture(ArtCatalog.PATH_CHAR_GOLEM_ALPHA) if is_golem else null
