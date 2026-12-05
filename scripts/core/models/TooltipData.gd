@@ -348,6 +348,12 @@ static func build_recipe_tooltip_data(recipe_id: Variant, player_hand: Array = [
 	
 	return data
 
+## 判断指定手牌是否满足目标配方的合成条件
+static func can_craft_recipe(recipe_id: Variant, player_hand: Array) -> bool:
+	var r_num: int = _parse_recipe_number(recipe_id)
+	var res: Dictionary = _evaluate_recipe_hand_match(r_num, player_hand)
+	return bool(res.get("can_craft", false))
+
 ## 计算手牌与配方的匹配度透视
 static func _evaluate_recipe_hand_match(recipe_num: int, player_hand: Array) -> Dictionary:
 	var hand_cards: Array = []

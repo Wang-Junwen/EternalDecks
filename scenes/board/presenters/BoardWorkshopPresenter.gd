@@ -206,7 +206,37 @@ func _setup_astrolabe_backdrop() -> void:
 		stage.add_child(tag_btn)
 		_astrolabe_tags[r_id] = tag_btn
 
-func _apply_astrolabe_tag_style(tag_btn: Button, is_selected: bool, is_used: bool) -> void:
+func _apply_astrolabe_slot_style(s_btn: Button, is_selected: bool, is_used: bool, is_craftable: bool = true) -> void:
+	if s_btn == null:
+		return
+	var sb := StyleBoxFlat.new()
+	sb.set_corner_radius_all(999)
+	if is_selected:
+		sb.bg_color = Color(0.32, 0.25, 0.06, 0.45)
+		sb.border_color = Color(1.0, 0.86, 0.18, 1.0)
+		sb.set_border_width_all(3)
+		sb.shadow_color = Color(1.0, 0.80, 0.12, 0.85)
+		sb.shadow_size = 8
+	elif is_used:
+		sb.bg_color = Color(0.08, 0.10, 0.14, 0.55)
+		sb.border_color = Color(0.30, 0.34, 0.40, 0.5)
+		sb.set_border_width_all(1)
+	elif is_craftable:
+		sb.bg_color = Color(0.24, 0.18, 0.04, 0.30)
+		sb.border_color = Color(1.0, 0.84, 0.32, 0.92)
+		sb.set_border_width_all(2)
+		sb.shadow_color = Color(1.0, 0.80, 0.22, 0.55)
+		sb.shadow_size = 5
+	else:
+		sb.bg_color = Color(0.05, 0.06, 0.09, 0.45)
+		sb.border_color = Color(0.35, 0.38, 0.44, 0.45)
+		sb.set_border_width_all(1)
+	s_btn.add_theme_stylebox_override("normal", sb)
+	s_btn.add_theme_stylebox_override("hover", sb)
+	s_btn.add_theme_stylebox_override("pressed", sb)
+	s_btn.add_theme_stylebox_override("disabled", sb)
+
+func _apply_astrolabe_tag_style(tag_btn: Button, is_selected: bool, is_used: bool, is_craftable: bool = true) -> void:
 	if tag_btn == null:
 		return
 	var sb := StyleBoxFlat.new()
@@ -225,39 +255,25 @@ func _apply_astrolabe_tag_style(tag_btn: Button, is_selected: bool, is_used: boo
 		sb.border_color = Color(0.24, 0.28, 0.34, 0.50)
 		sb.set_border_width_all(1)
 		tag_btn.add_theme_color_override("font_color", Color(0.45, 0.50, 0.58, 0.75))
-	else:
-		sb.bg_color = Color(0.09, 0.12, 0.18, 0.88)
-		sb.border_color = Color(0.76, 0.64, 0.36, 0.65)
+	elif is_craftable:
+		sb.bg_color = Color(0.14, 0.16, 0.22, 0.94)
+		sb.border_color = Color(0.98, 0.82, 0.34, 0.90)
 		sb.set_border_width_all(1)
-		tag_btn.add_theme_color_override("font_color", Color(0.94, 0.91, 0.84, 1.0))
+		sb.shadow_color = Color(1.0, 0.80, 0.22, 0.38)
+		sb.shadow_size = 4
+		tag_btn.add_theme_color_override("font_color", Color(1.0, 0.96, 0.84, 1.0))
+	else:
+		sb.bg_color = Color(0.06, 0.08, 0.12, 0.72)
+		sb.border_color = Color(0.28, 0.32, 0.38, 0.45)
+		sb.set_border_width_all(1)
+		tag_btn.add_theme_color_override("font_color", Color(0.48, 0.52, 0.60, 0.78))
 	tag_btn.add_theme_stylebox_override("normal", sb)
 	tag_btn.add_theme_stylebox_override("hover", sb)
 	tag_btn.add_theme_stylebox_override("pressed", sb)
 	tag_btn.add_theme_stylebox_override("disabled", sb)
 
-func _apply_astrolabe_slot_style(s_btn: Button, is_selected: bool, is_used: bool) -> void:
-	if s_btn == null:
-		return
-	var sb := StyleBoxFlat.new()
-	sb.set_corner_radius_all(999)
-	if is_selected:
-		sb.bg_color = Color(0.32, 0.25, 0.06, 0.45)
-		sb.border_color = Color(1.0, 0.86, 0.18, 1.0)
-		sb.set_border_width_all(3)
-		sb.shadow_color = Color(1.0, 0.80, 0.12, 0.85)
-		sb.shadow_size = 8
-	elif is_used:
-		sb.bg_color = Color(0.08, 0.10, 0.14, 0.55)
-		sb.border_color = Color(0.30, 0.34, 0.40, 0.5)
-		sb.set_border_width_all(1)
-	else:
-		sb.bg_color = Color(0, 0, 0, 0)
-		sb.border_color = Color(0.85, 0.72, 0.38, 0.45)
-		sb.set_border_width_all(1)
-	s_btn.add_theme_stylebox_override("normal", sb)
-	s_btn.add_theme_stylebox_override("hover", sb)
-	s_btn.add_theme_stylebox_override("pressed", sb)
-	s_btn.add_theme_stylebox_override("disabled", sb)
+func _apply_astrolabe_slot_style_legacy_removed() -> void:
+	pass
 
 func _bind_hover_tips() -> void:
 	for r_id in recipe_buttons:
@@ -391,15 +407,30 @@ func refresh_resources(state: GameState) -> void:
 
 	refresh_workshop_recipes(state)
 
+func _get_current_hand_cards(state: GameState) -> Array:
+	var cards: Array = []
+	if state == null:
+		return cards
+	var p: PlayerState = state.get_player(state.current_seat_id)
+	if p == null:
+		return cards
+	for cid in p.hand:
+		var c := state.get_card(cid)
+		if c != null:
+			cards.append(c)
+	return cards
+
 func refresh_workshop_recipes(state: GameState) -> void:
 	if state == null:
 		return
 	var has_unpurified := state.has_unpurified_eternal()
+	var hand_cards := _get_current_hand_cards(state) if has_unpurified else []
 	for r_id in RuleEngine.ALL_RECIPES:
 		var btn: Button = recipe_buttons.get(r_id, null)
 		if btn == null:
 			continue
 		var is_used: bool = state.is_recipe_used(r_id)
+		var is_craftable: bool = has_unpurified and (not is_used) and TooltipData.can_craft_recipe(r_id, hand_cards)
 
 		var j_tok: ResourceToken = btn.get_node_or_null("JewelToken") as ResourceToken
 		if j_tok == null:
@@ -421,46 +452,54 @@ func refresh_workshop_recipes(state: GameState) -> void:
 			btn.disabled = not has_unpurified
 			btn.modulate = Color.WHITE if has_unpurified else ThemeStyles.COLOR_BTN_NO_TARGET_DIM
 
+		var dial_mod := ThemeStyles.COLOR_BTN_USED_DIM if is_used else (
+			ThemeStyles.COLOR_BTN_NO_TARGET_DIM if not has_unpurified else (
+				Color(1.08, 1.08, 1.0, 1.0) if is_craftable else Color(0.55, 0.58, 0.65, 0.72)
+			)
+		)
+
 		var dial_btn: Button = _astrolabe_slots.get(r_id, null)
 		if dial_btn != null:
 			var d_tok := dial_btn.get_node_or_null("DialJewelToken") as ResourceToken
 			if d_tok != null:
 				d_tok.set_token(ResourceToken.TokenType.JEWEL, not is_used)
 			dial_btn.disabled = btn.disabled
-			dial_btn.modulate = btn.modulate
-			_apply_astrolabe_slot_style(dial_btn, false, is_used)
+			dial_btn.modulate = dial_mod
+			_apply_astrolabe_slot_style(dial_btn, false, is_used, is_craftable)
 
 		var tag_btn: Button = _astrolabe_tags.get(r_id, null)
 		if tag_btn != null:
 			tag_btn.text = btn.text
 			tag_btn.disabled = btn.disabled
-			tag_btn.modulate = btn.modulate
-			_apply_astrolabe_tag_style(tag_btn, false, is_used)
+			tag_btn.modulate = dial_mod
+			_apply_astrolabe_tag_style(tag_btn, false, is_used, is_craftable)
 
 func highlight_active_recipe(active_recipe_id: StringName, state: GameState) -> void:
+	var has_unpurified := state != null and state.has_unpurified_eternal()
+	var hand_cards := _get_current_hand_cards(state) if has_unpurified else []
 	for r_id in recipe_buttons:
 		var btn: Button = recipe_buttons[r_id]
 		var is_used: bool = (state != null and state.is_recipe_used(r_id))
 		var is_sel: bool = (StringName(r_id) == active_recipe_id)
+		var is_craftable: bool = has_unpurified and (not is_used) and TooltipData.can_craft_recipe(r_id, hand_cards)
 		if btn != null:
 			if is_sel:
 				btn.modulate = ThemeStyles.COLOR_PULSE_ABILITY
 			elif not is_used:
 				btn.modulate = Color.WHITE
+		var base_mod := ThemeStyles.COLOR_BTN_USED_DIM if is_used else (
+			ThemeStyles.COLOR_BTN_NO_TARGET_DIM if not has_unpurified else (
+				Color(1.08, 1.08, 1.0, 1.0) if is_craftable else Color(0.55, 0.58, 0.65, 0.72)
+			)
+		)
 		var dial_btn: Button = _astrolabe_slots.get(r_id, null)
 		if dial_btn != null:
-			_apply_astrolabe_slot_style(dial_btn, is_sel, is_used)
-			if is_sel:
-				dial_btn.modulate = ThemeStyles.COLOR_PULSE_ABILITY
-			elif not is_used:
-				dial_btn.modulate = Color.WHITE if (state == null or state.has_unpurified_eternal()) else ThemeStyles.COLOR_BTN_NO_TARGET_DIM
+			_apply_astrolabe_slot_style(dial_btn, is_sel, is_used, is_craftable)
+			dial_btn.modulate = ThemeStyles.COLOR_PULSE_ABILITY if is_sel else base_mod
 		var tag_btn: Button = _astrolabe_tags.get(r_id, null)
 		if tag_btn != null:
-			_apply_astrolabe_tag_style(tag_btn, is_sel, is_used)
-			if is_sel:
-				tag_btn.modulate = ThemeStyles.COLOR_PULSE_ABILITY
-			elif not is_used:
-				tag_btn.modulate = Color.WHITE if (state == null or state.has_unpurified_eternal()) else ThemeStyles.COLOR_BTN_NO_TARGET_DIM
+			_apply_astrolabe_tag_style(tag_btn, is_sel, is_used, is_craftable)
+			tag_btn.modulate = ThemeStyles.COLOR_PULSE_ABILITY if is_sel else base_mod
 
 ## 获取指定配方的宝石飞行起点全局坐标
 func get_recipe_jewel_start_pos(recipe_id: StringName) -> Vector2:
