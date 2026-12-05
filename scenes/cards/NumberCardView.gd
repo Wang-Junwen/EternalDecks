@@ -140,38 +140,20 @@ func _get_drag_data(_at_position: Vector2) -> Variant:
 	if not is_selected:
 		card_clicked.emit(self)
 	
-	# 创建轻量化半透明卡牌预览虚影
-	var preview := Control.new()
+	# 创建与真实卡牌一致的美术预览虚影
+	var preview := CardViewFactory.PREFAB_NUMBER_CARD.instantiate() as NumberCardView
 	preview.custom_minimum_size = size
 	preview.size = size
-	
-	var preview_panel := Panel.new()
-	preview_panel.size = size
-	var sb: StyleBoxFlat
-	if is_rare_wild:
-		sb = ThemeStyles.create_rare_card_base_style(ThemeStyles.COLOR_RARE_AURA_CYAN, ThemeStyles.RADIUS_MD)
-		sb.shadow_color = ThemeStyles.with_alpha(ThemeStyles.COLOR_RARE_AURA_CYAN, 0.6)
-	else:
-		sb = ThemeStyles.create_card_base_style(ThemeStyles.COLOR_IVORY_PAPER, ThemeStyles.COLOR_GOLD_ACCENT, ThemeStyles.RADIUS_MD)
-		sb.shadow_color = ThemeStyles.COLOR_SHADOW_CARD_STRONG
-	sb.shadow_size = 12
-	preview_panel.add_theme_stylebox_override("panel", sb)
-	preview.add_child(preview_panel)
-	
-	var center_lbl := Label.new()
-	if is_rare_wild:
-		center_lbl.text = "%s✦" % tr(LocalizationKeys.UI_CARD_RARE_LABEL)
-		center_lbl.add_theme_color_override("font_color", ThemeStyles.COLOR_RARE_DIAMOND_WHITE)
-	else:
-		center_lbl.text = "%s%s" % [str(number_value), ThemeStyles.get_suit_symbol(primary_color)]
-		center_lbl.add_theme_color_override("font_color", ThemeStyles.get_suit_color(primary_color))
-	center_lbl.add_theme_font_size_override("font_size", ThemeStyles.FONT_SIZE_TITLE)
-	center_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	center_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	center_lbl.size = size
-	preview.add_child(center_lbl)
-	
-	preview.modulate.a = 0.85
+	preview.is_interactive = false
+	preview.is_selected = false
+	preview.suppress_aura_glow = true
+	preview.is_camp_reward = is_camp_reward
+	preview.is_rotated = is_rotated
+	preview.art_overrides = art_overrides.duplicate(true)
+	preview.setup(card_instance_id, number_value, primary_color, secondary_color, is_rare_wild)
+	CardViewFactory.set_mouse_passthrough_recursive(preview, true)
+	preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	preview.modulate.a = 0.88
 	# BUG-011: 使用透明无尺寸根容器包裹 preview，消除 Godot 4 引擎每帧将根节点位置覆盖归零的问题
 	var drag_root := Control.new()
 	drag_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
