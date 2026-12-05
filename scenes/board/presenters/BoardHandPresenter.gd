@@ -135,7 +135,7 @@ func refresh_hand(state: GameState) -> void:
 		if left_seats_container != null:
 			left_seats_container.visible = true
 		if right_seats_container != null:
-			right_seats_container.visible = true
+			right_seats_container.visible = false
 		if center_hand_area != null:
 			center_hand_area.visible = true
 			if current_player_label != null:
