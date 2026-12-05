@@ -67,6 +67,7 @@ func _ensure_stack_container() -> void:
 	_stack_container.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_stack_container.offset_top = 4.0
 	_stack_container.offset_bottom = -22.0
+	_stack_container.resized.connect(_layout_stacked_cards)
 	add_child(_stack_container)
 	if vortex_slot_label != null and vortex_slot_label.get_parent() == self:
 		move_child(_stack_container, vortex_slot_label.get_index())
@@ -89,37 +90,54 @@ func refresh_vortex_cards(state: GameState) -> void:
 	for i in range(start_idx, total):
 		top_ids.append(state.vortex_cards[i])
 	if top_ids == _stacked_card_ids:
+		_layout_stacked_cards()
 		return
 	_clear_stacked_cards()
 	_stacked_card_ids = top_ids.duplicate()
 	if top_ids.is_empty():
 		return
 
-	const CARD_SCALE := 0.56
-	const STEP := Vector2(10.0, -5.0)
-	var count := top_ids.size()
-	var container_size := _stack_container.size
-	if container_size.x <= 10.0 or container_size.y <= 10.0:
-		container_size = Vector2(maxf(custom_minimum_size.x, 220.0), maxf(custom_minimum_size.y - 26.0, 140.0))
-	var center := container_size * 0.5
-	var base_offset := -STEP * float(count - 1) * 0.5
-
-	for idx in range(count):
-		var cid: int = top_ids[idx]
+	for cid in top_ids:
 		var card: CardInstance = state.get_card(cid)
 		if card == null:
 			continue
 		var cv := CardViewFactory.create_card_view(card, CardViewFactory.DisplayContext.DIALOG_PREVIEW)
 		if cv == null:
 			continue
-		cv.scale = Vector2(CARD_SCALE, CARD_SCALE)
 		if cv.has_method("set_interactive"):
 			cv.set_interactive(false)
 		_set_mouse_filter_ignore_recursive(cv)
-		var card_sz := cv.custom_minimum_size if cv.custom_minimum_size.x > 0.0 else ThemeStyles.CARD_SIZE_NORMAL
-		var scaled_sz := card_sz * CARD_SCALE
-		cv.position = center - scaled_sz * 0.5 + base_offset + STEP * float(idx)
 		_stack_container.add_child(cv)
+	_layout_stacked_cards()
+
+# 将弃牌堆卡牌横置并严格居中对齐漩涡中心
+func _layout_stacked_cards() -> void:
+	if _stack_container == null or not is_instance_valid(_stack_container):
+		return
+	var count := _stack_container.get_child_count()
+	if count <= 0:
+		return
+
+	const CARD_SCALE := 0.65
+	const STEP := Vector2(10.0, -4.0)
+	var container_size := _stack_container.size
+	if container_size.x <= 10.0 or container_size.y <= 10.0:
+		var slot_w := size.x if size.x > 10.0 else maxf(custom_minimum_size.x, 220.0)
+		var slot_h := size.y if size.y > 10.0 else maxf(custom_minimum_size.y, 174.0)
+		container_size = Vector2(slot_w, maxf(slot_h - 26.0, 120.0))
+	var center := container_size * 0.5
+	var base_offset := -STEP * float(count - 1) * 0.5
+
+	for idx in range(count):
+		var cv := _stack_container.get_child(idx) as Control
+		if cv == null or not is_instance_valid(cv):
+			continue
+		var card_sz := cv.custom_minimum_size if cv.custom_minimum_size.x > 0.0 else ThemeStyles.CARD_SIZE_COMPACT
+		cv.size = card_sz
+		cv.pivot_offset = card_sz * 0.5
+		cv.rotation_degrees = -90.0
+		cv.scale = Vector2(CARD_SCALE, CARD_SCALE)
+		cv.position = center - card_sz * 0.5 + base_offset + STEP * float(idx)
 
 func _set_mouse_filter_ignore_recursive(node: Node) -> void:
 	if node is Control:
