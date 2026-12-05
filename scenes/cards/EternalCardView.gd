@@ -1089,9 +1089,9 @@ func _ensure_art_layers() -> void:
 		_art_portrait_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		_art_portrait_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		_art_portrait_rect.anchor_left = 0.08
-		_art_portrait_rect.anchor_top = 0.05
+		_art_portrait_rect.anchor_top = 0.055
 		_art_portrait_rect.anchor_right = 0.92
-		_art_portrait_rect.anchor_bottom = 0.72
+		_art_portrait_rect.anchor_bottom = 0.755
 		_art_portrait_rect.offset_left = 0.0
 		_art_portrait_rect.offset_top = 0.0
 		_art_portrait_rect.offset_right = 0.0
