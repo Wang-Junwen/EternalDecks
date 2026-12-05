@@ -52,6 +52,7 @@ static func resolve(
 						state.pending_revival_row = row_idx
 						state.pending_revival_candidates = candidates
 						state.pending_revival_seat = cmd.seat_id
+						state.push_pending_effect(PendingEffectContext.new(&"REVIVAL_CHOICE", cmd.card_instance_id, cmd.seat_id, 1, {"row": row_idx, "candidates": candidates}))
 						if event_queue:
 							event_queue.push_revival_choice_requested(row_idx, candidates)
 				else:

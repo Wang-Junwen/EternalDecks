@@ -47,24 +47,40 @@ func complete_presentation_sync(sync_id: int) -> bool:
 	_commit_post_action(post_action, true)
 	return true
 
-# 启动新回合 (步骤 1: 检查合法行动，若无路可走即刻裁定全队失败)
+# 启动新回合（入口：先进入回合开始前前置检查，再进入回合开始）
 func start_turn() -> bool:
+	return enter_pre_turn()
+
+# 阶段 1：回合开始前（PRE_TURN）— 前置胜负与合法行动死局检查
+func enter_pre_turn() -> bool:
 	if state.is_game_over:
+		state.turn_stage = GameState.TurnStage.GAME_OVER
 		return false
-
+	state.turn_stage = GameState.TurnStage.PRE_TURN
 	var seat_id: int = state.current_seat_id
+	if events_hub:
+		events_hub.turn_stage_changed.emit(int(state.turn_stage), seat_id)
 
-	# 1. 检查是否存在合法行动
 	var has_legals: bool = ObjectiveTracker.check_seat_legal_actions(state, seat_id)
 	if not has_legals:
+		state.turn_stage = GameState.TurnStage.GAME_OVER
 		if events_hub:
 			events_hub.game_defeat.emit(seat_id, state.game_over_reason)
 		return false
 
-	# 2. 触发回合开始事件
+	return enter_turn_start()
+
+# 阶段 2：回合开始（TURN_START）— 发射回合开始信号并切换至回合中（IN_TURN）
+func enter_turn_start() -> bool:
+	var seat_id: int = state.current_seat_id
+	state.turn_stage = GameState.TurnStage.TURN_START
 	if events_hub:
+		events_hub.turn_stage_changed.emit(int(state.turn_stage), seat_id)
 		events_hub.turn_started.emit(seat_id, state.turn_count)
 
+	state.sync_turn_stage_from_state()
+	if events_hub:
+		events_hub.turn_stage_changed.emit(int(state.turn_stage), seat_id)
 	return true
 
 # 执行席位提交的行动 (步骤 2~4: 事务执行、连锁处理与补牌轮转)
@@ -92,8 +108,8 @@ func execute_action(cmd: GameCommand) -> ValidationResult:
 	if cmd is EndGhostDiscussionCommand and cmd.seat_id < 0:
 		cmd.seat_id = state.pending_ghost_seat if state.pending_ghost_seat >= 0 else state.current_seat_id
 
-	# 单人魔像模式下：沟通圆片为各魔像的即时免费技能，允许任何魔像在任何时候跨回合使用 (BUG-023)
-	if cmd is UseInsightCommand and state.game_mode == GameState.GameMode.SOLO_GOLEMS:
+	# 按模式策略校验回合外行动权限（多人模式严格禁止跨席位操作；单人魔像模式允许跨回合使用沟通圆片）
+	if state.get_mode_strategy().can_act_outside_turn(cmd):
 		pass
 	elif (
 		(cmd is ChooseRevivalEternalCommand and cmd.seat_id == state.pending_revival_seat)
@@ -139,6 +155,10 @@ func execute_action(cmd: GameCommand) -> ValidationResult:
 		if not prev_used_recipes.has(r_id):
 			used_recipe_id = r_id
 			break
+
+	state.sync_turn_stage_from_state()
+	if events_hub:
+		events_hub.turn_stage_changed.emit(int(state.turn_stage), acting_seat_id)
 
 	# 构造后置推进上下文
 	var trigger_victory: bool = state.is_victory
@@ -192,34 +212,45 @@ func execute_action(cmd: GameCommand) -> ValidationResult:
 	_commit_post_action(post_action, false)
 	return res
 
-# 统一执行后置状态推进（胜负结算 / 挂起态保持 / 补牌并轮转回合）
+# 统一执行后置状态推进 -> 进入回合结束（TURN_END）阶段
 func _commit_post_action(post_action: Dictionary, emit_deferred_defeat: bool) -> void:
+	enter_turn_end(post_action, emit_deferred_defeat)
+
+# 阶段 4：回合结束（TURN_END）— 终局裁定、补足手牌并轮转至下一席位 PRE_TURN
+func enter_turn_end(post_action: Dictionary, emit_deferred_defeat: bool) -> void:
 	# 1. 胜利判定优先
 	if post_action.get("trigger_victory", false):
+		state.turn_stage = GameState.TurnStage.GAME_OVER
 		if events_hub:
 			events_hub.game_victory.emit(state.game_over_reason)
 		return
 
 	# 2. 行动中触发失败 (如摸到底层游戏结束牌)
 	if post_action.get("trigger_defeat", false):
+		state.turn_stage = GameState.TurnStage.GAME_OVER
 		if emit_deferred_defeat and events_hub:
 			var d_seat: int = int(post_action.get("defeat_seat_id", state.current_seat_id))
 			var d_reason: String = String(post_action.get("defeat_reason", state.game_over_reason))
 			events_hub.game_defeat.emit(d_seat, d_reason)
 		return
 
-	# 3. 免费行动或进入挂起态，不补牌不轮转席位
+	# 3. 免费行动或处于能力执行挂起态（ABILITY_EXECUTING），不补牌不轮转席位
 	if not post_action.get("should_replenish_and_advance", false):
+		state.sync_turn_stage_from_state()
 		return
 
-	# 步骤 5: 补足手牌至当前席位专属上限 (魔像 A 补至 3, 魔像 B/C 补至 2; 多人模式补至 3)
+	state.turn_stage = GameState.TurnStage.TURN_END
+	if events_hub:
+		events_hub.turn_stage_changed.emit(int(state.turn_stage), state.current_seat_id)
+
+	# 步骤 5: 补足手牌至当前席位专属上限 (多人模式固定 3 张; 魔像模式 A 补至 3, B/C 补至 2)
 	_replenish_hand(state.current_seat_id)
 
 	# 步骤 6: 推进至下一席位
 	_advance_turn()
 
-	# 步骤 7: 启动新席位的回合 (自动前置检查下一席位合法性)
-	start_turn()
+	# 步骤 7: 进入下一席位的 PRE_TURN 前置检查与 TURN_START
+	enter_pre_turn()
 
 # 获取命令对象的标准类名标识 (供表现层同步 context 使用)
 func _get_command_type_name(cmd: GameCommand) -> StringName:

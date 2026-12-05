@@ -215,11 +215,14 @@ static func perform_eternal_revival(
 	# 4.1 动态地形轮换检查 (清行翻开新地形并派发 terrain_changed)
 	_try_cycle_terrain(state, row_index, events_hub, event_queue)
 
-	# 5. 恢复状态机为正常阶段
+	# 5. 恢复状态机为正常阶段并弹出复苏效果上下文
+	if state.is_executing_effect(&"REVIVAL_CHOICE"):
+		state.pop_active_effect()
 	state.phase = GameState.Phase.NORMAL
 	state.pending_revival_row = -1
 	state.pending_revival_candidates.clear()
 	state.pending_revival_seat = -1
+	state.sync_turn_stage_from_state()
 
 	return true
 
@@ -293,6 +296,7 @@ static func _handle_row_completed(
 					state.phase = GameState.Phase.AWAITING_CAMP_REWARD_TARGET
 					state.pending_camp_reward_card_id = camp_inst.instance_id
 					state.pending_camp_reward_seat = triggering_seat
+					state.push_pending_effect(PendingEffectContext.new(&"CAMP_REWARD_PLACE", camp_inst.instance_id, triggering_seat, 1))
 					if events_hub:
 						events_hub.camp_reward_triggered.emit(triggering_seat, camp_inst.instance_id)
 				else:
@@ -414,6 +418,9 @@ static func _resolve_play_camp_reward(
 			state.pending_revival_row = target_row
 			state.pending_revival_candidates = candidates
 			state.pending_revival_seat = cmd.seat_id
+			if state.is_executing_effect(&"CAMP_REWARD_PLACE"):
+				state.pop_active_effect()
+			state.push_pending_effect(PendingEffectContext.new(&"REVIVAL_CHOICE", camp_card_id, cmd.seat_id, 1, {"row": target_row, "candidates": candidates}))
 			if event_queue:
 				event_queue.push_revival_choice_requested(target_row, candidates)
 		else:
@@ -421,9 +428,15 @@ static func _resolve_play_camp_reward(
 			state.field.complete_and_seal_row(target_row)
 			if event_queue:
 				event_queue.push_row_completed(target_row, cmd.seat_id)
+			if state.is_executing_effect(&"CAMP_REWARD_PLACE"):
+				state.pop_active_effect()
 			state.phase = GameState.Phase.NORMAL
+			state.sync_turn_stage_from_state()
 	else:
+		if state.is_executing_effect(&"CAMP_REWARD_PLACE"):
+			state.pop_active_effect()
 		state.phase = GameState.Phase.NORMAL
+		state.sync_turn_stage_from_state()
 
 	return true
 
@@ -462,12 +475,19 @@ static func _resolve_mummy_draw_step(
 
 	var acting_seat: int = state.pending_mummy_seat
 	var remaining_draws: int = state.pending_mummy_draws_left if any_deck_left else 0
+	if state.is_executing_effect(&"ABILITY_MUMMY"):
+		var eff := state.get_active_effect()
+		if eff != null:
+			eff.remaining_steps = remaining_draws
 
 	if remaining_draws <= 0:
+		if state.is_executing_effect(&"ABILITY_MUMMY"):
+			state.pop_active_effect()
 		state.phase = GameState.Phase.NORMAL
 		state.pending_mummy_seat = -1
 		state.pending_mummy_draws_left = 0
 		state.pending_mummy_drawn_cards.clear()
+		state.sync_turn_stage_from_state()
 
 	if event_queue:
 		event_queue.push_mummy_card_drawn(acting_seat, cmd.target_seat_id, drawn_card_id, remaining_draws)
@@ -481,8 +501,11 @@ static func _resolve_end_ghost_discussion(
 ) -> bool:
 	if state == null or cmd == null:
 		return false
+	if state.is_executing_effect(&"ABILITY_GHOST"):
+		state.pop_active_effect()
 	state.pending_ghost_seat = -1
 	state.phase = GameState.Phase.NORMAL
+	state.sync_turn_stage_from_state()
 	return true
 
 # 兼容旧测试辅助方法

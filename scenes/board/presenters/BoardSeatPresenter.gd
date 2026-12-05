@@ -137,7 +137,7 @@ func _on_render(state: GameState) -> void:
 		last_available_hearts = state.resources.available_hearts
 
 func run_wheel_spin_step(state: GameState, step_done: Callable, task_ctx: Dictionary = {}) -> void:
-	if state == null or state.game_mode == GameState.GameMode.SOLO_GOLEMS or _wheel_viewport == null or not is_instance_valid(_wheel_viewport):
+	if state == null or state.get_mode_strategy().allows_insight_skill() or _wheel_viewport == null or not is_instance_valid(_wheel_viewport):
 		if step_done.is_valid():
 			step_done.call()
 		return
@@ -301,7 +301,7 @@ func sync_target_highlights(state: GameState, current_input_state: InputStateMac
 	_cached_target_seat = target_seat
 	if state == null:
 		return
-	var is_mummy_phase: bool = (state.phase == GameState.Phase.AWAITING_MUMMY_DRAW)
+	var is_mummy_phase: bool = state.is_executing_effect(&"ABILITY_MUMMY") or (state.phase == GameState.Phase.AWAITING_MUMMY_DRAW)
 	var in_give_mode: bool = (not is_mummy_phase) and (current_input_state == InputStateMachine.State.GIVE_MODE)
 	var has_any_sel: bool = (target_seat != -1)
 
@@ -329,7 +329,7 @@ func sync_target_highlights(state: GameState, current_input_state: InputStateMac
 	_sync_give_target_dialog(state, in_give_mode, target_seat)
 
 func _sync_give_target_dialog(state: GameState, in_give_mode: bool, target_seat: int) -> void:
-	if in_give_mode and state.game_mode != GameState.GameMode.SOLO_GOLEMS and target_seat == -1:
+	if in_give_mode and state.get_mode_strategy().should_suspend_on_ghost() and target_seat == -1:
 		if _board_view != null and is_instance_valid(_board_view) and _board_view.is_inside_tree():
 			if _give_target_dialog == null or not is_instance_valid(_give_target_dialog):
 				_give_target_dialog = GiveTargetDialog.new()

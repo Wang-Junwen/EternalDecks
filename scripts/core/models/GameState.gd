@@ -7,6 +7,15 @@ enum GameMode {
 	PASS_AND_PLAY  # 本地多人合作模式 (同机传屏: 各 3 手牌，回合交接遮罩屏)
 }
 
+enum TurnStage {
+	PRE_TURN,           # 回合开始前：胜负/死局前置检查
+	TURN_START,         # 回合开始：发射回合开始信号与发牌表现
+	IN_TURN,            # 回合中：等待当前席位决策
+	ABILITY_EXECUTING,  # 回合中：通用能力/挂起效果执行态
+	TURN_END,           # 回合结束：补牌结算、胜负复核与轮转
+	GAME_OVER           # 对局终局
+}
+
 enum Phase {
 	NORMAL,                      # 正常回合行动阶段
 	AWAITING_REVIVAL_CHOICE,     # 挂起态：等待打出末张卡牌的玩家自由选择复苏神明
@@ -19,7 +28,10 @@ enum Phase {
 # 元数据与生命周期
 var stage_id: StringName = &"STAGE_A_NATURE_STAR"
 var game_mode: GameMode = GameMode.SOLO_GOLEMS
+var turn_stage: TurnStage = TurnStage.IN_TURN
 var phase: Phase = Phase.NORMAL
+var effect_queue: Array[PendingEffectContext] = []
+var _mode_strategy: GameModeStrategy = null
 var pending_revival_row: int = -1
 var pending_revival_candidates: Array[StringName] = []
 var pending_revival_seat: int = -1
@@ -143,7 +155,10 @@ func _init() -> void:
 	stage_a_abilities_played = []
 	turn_count = 1
 	current_seat_id = 0
+	turn_stage = TurnStage.PRE_TURN
 	phase = Phase.NORMAL
+	effect_queue.clear()
+	_mode_strategy = null
 	pending_revival_row = -1
 	pending_revival_candidates = []
 	pending_revival_seat = -1
@@ -156,6 +171,48 @@ func _init() -> void:
 	is_game_over = false
 	is_victory = false
 	game_over_reason = ""
+
+# 获取当前模式对应的规则策略对象 (解耦多人合作与单人魔像分支)
+func get_mode_strategy() -> GameModeStrategy:
+	if _mode_strategy == null or _mode_strategy.get_mode_id() != game_mode:
+		_mode_strategy = GameModeStrategy.create_for_mode(game_mode)
+	return _mode_strategy
+
+func push_pending_effect(ctx: PendingEffectContext) -> void:
+	if ctx == null:
+		return
+	effect_queue.append(ctx)
+	turn_stage = TurnStage.ABILITY_EXECUTING
+
+func get_active_effect() -> PendingEffectContext:
+	return effect_queue[0] if not effect_queue.is_empty() else null
+
+func pop_active_effect() -> PendingEffectContext:
+	if effect_queue.is_empty():
+		return null
+	var top: PendingEffectContext = effect_queue.pop_front()
+	if effect_queue.is_empty() and not is_game_over:
+		turn_stage = TurnStage.IN_TURN
+	return top
+
+func is_executing_effect(eff_id: StringName = &"") -> bool:
+	if effect_queue.is_empty():
+		return false
+	if eff_id == &"":
+		return true
+	return effect_queue[0].effect_id == eff_id
+
+func clear_effects() -> void:
+	effect_queue.clear()
+
+func sync_turn_stage_from_state() -> void:
+	if is_game_over:
+		turn_stage = TurnStage.GAME_OVER
+		return
+	if not effect_queue.is_empty() or phase in [Phase.AWAITING_REVIVAL_CHOICE, Phase.AWAITING_CAMP_REWARD_TARGET, Phase.AWAITING_MUMMY_DRAW, Phase.AWAITING_GHOST_DISCUSSION]:
+		turn_stage = TurnStage.ABILITY_EXECUTING
+	else:
+		turn_stage = TurnStage.IN_TURN
 
 # 设置随机种子
 func set_seed(p_seed: int) -> void:
@@ -553,6 +610,7 @@ func from_save(snapshot: MatchSnapshot) -> ValidationResult:
 	current_seat_id = snapshot.current_seat_id
 	is_game_over = snapshot.is_game_over
 	is_victory = snapshot.is_victory
+	sync_turn_stage_from_state()
 	game_over_reason = snapshot.game_over_reason
 
 	pending_revival_row = snapshot.pending_revival_row
@@ -755,6 +813,11 @@ func deserialize(data: Dictionary) -> void:
 	is_game_over = data.get("is_game_over", false)
 	is_victory = data.get("is_victory", false)
 	game_over_reason = data.get("game_over_reason", "")
+	effect_queue.clear()
+	for eff_d in data.get("effect_queue", []):
+		if eff_d is Dictionary:
+			effect_queue.append(PendingEffectContext.from_dict(eff_d))
+	sync_turn_stage_from_state()
 
 	var resolved_seed: int = MatchSnapshot.resolve_uint64(int(data.get("rng_seed", 0)), String(data.get("rng_seed_hex", "")))
 	var resolved_state: int = MatchSnapshot.resolve_uint64(int(data.get("rng_state", 0)), String(data.get("rng_state_hex", "")))

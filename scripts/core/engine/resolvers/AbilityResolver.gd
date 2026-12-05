@@ -212,7 +212,8 @@ static func _resolve_ghost_ability(
 	cmd: PlayCardCommand,
 	event_queue: EventQueue
 ) -> bool:
-	if state.game_mode == GameState.GameMode.SOLO_GOLEMS:
+	# 按模式策略分流：单人模式即时抽牌，多人模式进入能力执行态（ABILITY_EXECUTING）公开手牌讨论
+	if not state.get_mode_strategy().should_suspend_on_ghost():
 		var drawn_by_seat: Dictionary = {}
 		for p in state.players:
 			if not p.draw_pile.is_empty():
@@ -230,9 +231,10 @@ static func _resolve_ghost_ability(
 			event_queue.push_ghost_solo_draw_resolved(cmd.seat_id, drawn_by_seat)
 		return true
 
-	# 多人模式 (PASS_AND_PLAY)：绝不抽牌！进入公开讨论挂起态，待提交 EndGhostDiscussionCommand 后结束回合
+	# 多人模式 (PASS_AND_PLAY)：绝不抽牌！进入能力执行态进行公开讨论
 	state.phase = GameState.Phase.AWAITING_GHOST_DISCUSSION
 	state.pending_ghost_seat = cmd.seat_id
+	state.push_pending_effect(PendingEffectContext.new(&"ABILITY_GHOST", cmd.card_instance_id, cmd.seat_id, 1))
 	if event_queue:
 		event_queue.push_ghost_hands_revealed(cmd.seat_id)
 	return true
@@ -289,12 +291,13 @@ static func _resolve_mummy_ability(
 	if total_decks <= 0:
 		return true
 
-	# 进入逐张选库抽牌挂起态（抽 1 看 1 再选下一张，不可撤销）
+	# 进入能力执行态：逐张选库抽牌（抽 1 看 1 再选下一张，不可撤销）
 	var total_draws: int = mini(total_to_draw, total_decks)
 	state.phase = GameState.Phase.AWAITING_MUMMY_DRAW
 	state.pending_mummy_seat = cmd.seat_id
 	state.pending_mummy_draws_left = total_draws
 	state.pending_mummy_drawn_cards = []
+	state.push_pending_effect(PendingEffectContext.new(&"ABILITY_MUMMY", cmd.card_instance_id, cmd.seat_id, total_draws))
 
 	if event_queue:
 		event_queue.push_mummy_draw_started(cmd.seat_id, total_draws)
@@ -354,6 +357,7 @@ static func resolve_minotaur_swap(
 				state.pending_revival_row = row
 				state.pending_revival_candidates = candidates
 				state.pending_revival_seat = cmd.seat_id
+				state.push_pending_effect(PendingEffectContext.new(&"REVIVAL_CHOICE", cmd.card_instance_id, cmd.seat_id, 1, {"row": row, "candidates": candidates}))
 				if event_queue:
 					event_queue.push_revival_choice_requested(row, candidates)
 		else:

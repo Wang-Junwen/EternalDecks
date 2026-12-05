@@ -22,6 +22,9 @@ signal river_bonus_triggered(triggering_seat: int, rare_card_id: int)
 signal river_cleared()
 
 # 回合与对局结果事件
+signal turn_stage_changed(stage: int, seat_id: int)
+signal effect_started(effect_id: StringName, owner_seat_id: int)
+signal effect_finished(effect_id: StringName, owner_seat_id: int)
 signal turn_started(current_seat_id: int, turn_number: int)
 signal hand_replenished(seat_id: int, drawn_cards_count: int)
 signal game_victory(reason: String)
