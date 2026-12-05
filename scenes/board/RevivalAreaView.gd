@@ -63,16 +63,10 @@ func _ensure_nodes() -> void:
 
 func _init_styles() -> void:
 	_ensure_nodes()
-	var revival_tex := ArtCatalog.load_texture(ArtCatalog.PATH_BOARD_REVIVAL_PANEL)
-	if revival_tex != null:
-		var t_sb := ArtCatalog.make_texture_stylebox(revival_tex, 18, Color(1, 1, 1, 0.96))
-		t_sb.set_content_margin_all(1.0)
-		add_theme_stylebox_override("panel", t_sb)
-	else:
-		var sb := ThemeStyles.make_flat_style(ThemeStyles.COLOR_SURFACE_OBSIDIAN, ThemeStyles.COLOR_GOLD_ACCENT, ThemeStyles.RADIUS_LG, 1)
-		sb.shadow_color = ThemeStyles.COLOR_SHADOW_PANEL
-		sb.shadow_size = 6
-		add_theme_stylebox_override("panel", sb)
+	var sb := ThemeStyles.make_flat_style(ThemeStyles.COLOR_SURFACE_OBSIDIAN, ThemeStyles.COLOR_GOLD_ACCENT, ThemeStyles.RADIUS_LG, 1)
+	sb.shadow_color = ThemeStyles.COLOR_SHADOW_PANEL
+	sb.shadow_size = 6
+	add_theme_stylebox_override("panel", sb)
 	var title_lbl := get_node_or_null("Margin/VBox/HeaderHBox/Title") as Label
 	if title_lbl:
 		title_lbl.add_theme_color_override("font_color", ThemeStyles.COLOR_HIGHLIGHT_SELECT)
@@ -349,35 +343,58 @@ func _build_shrine_slots() -> void:
 	var star3_node := _create_star_badge(3, tr(LocalizationKeys.UI_REVIVAL_STAR_SHORT_FMT) % 3)
 	physical_star_nodes = [star1_node, star2_node, star3_node]
 
-	for i in range(9):
-		var slot_p := PanelContainer.new()
-		slot_p.name = "ShrineCard_%d" % (i + 1)
-		slot_p.custom_minimum_size = CARD_SLOT_SIZE
-		slot_p.size = CARD_SLOT_SIZE
-		slot_p.pivot_offset = CARD_SLOT_SIZE * 0.5
-		slot_p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		slot_p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		slot_p.mouse_filter = Control.MOUSE_FILTER_PASS
-		slot_p.add_theme_stylebox_override("panel", _create_empty_slot_style())
+	var revival_tex := ArtCatalog.load_texture(ArtCatalog.PATH_BOARD_REVIVAL_PANEL)
+	for g in range(3):
+		var group_panel := PanelContainer.new()
+		group_panel.name = "ShrineGroupPanel_%d" % (g + 1)
+		group_panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		group_panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		group_panel.mouse_filter = Control.MOUSE_FILTER_PASS
+		if revival_tex != null:
+			var g_sb := ArtCatalog.make_texture_stylebox(revival_tex, 14, Color(1, 1, 1, 0.96))
+			g_sb.content_margin_left = 8.0
+			g_sb.content_margin_right = 8.0
+			g_sb.content_margin_top = 4.0
+			g_sb.content_margin_bottom = 4.0
+			group_panel.add_theme_stylebox_override("panel", g_sb)
+		else:
+			var g_sb := ThemeStyles.make_flat_style(ThemeStyles.COLOR_SURFACE_OBSIDIAN, ThemeStyles.COLOR_GOLD_ACCENT, ThemeStyles.RADIUS_MD, 1)
+			g_sb.set_content_margin_all(4.0)
+			group_panel.add_theme_stylebox_override("panel", g_sb)
 
-		var empty_view := _create_empty_shrine_view(i)
-		slot_p.add_child(empty_view)
-		_empty_views.append(empty_view)
-		_embedded_cards.append(null)
+		var group_hbox := HBoxContainer.new()
+		group_hbox.name = "GroupSlotsHBox"
+		group_hbox.alignment = BoxContainer.ALIGNMENT_CENTER
+		group_hbox.add_theme_constant_override("separation", 6)
+		group_hbox.mouse_filter = Control.MOUSE_FILTER_PASS
+		group_panel.add_child(group_hbox)
 
-		slot_p.mouse_entered.connect(_on_shrine_slot_mouse_entered.bind(i))
-		slot_p.mouse_exited.connect(_on_shrine_slot_mouse_exited.bind(i))
-		slot_p.gui_input.connect(_on_shrine_slot_gui_input.bind(i))
+		for k in range(3):
+			var i := g * 3 + k
+			var slot_p := PanelContainer.new()
+			slot_p.name = "ShrineCard_%d" % (i + 1)
+			slot_p.custom_minimum_size = CARD_SLOT_SIZE
+			slot_p.size = CARD_SLOT_SIZE
+			slot_p.pivot_offset = CARD_SLOT_SIZE * 0.5
+			slot_p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			slot_p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			slot_p.mouse_filter = Control.MOUSE_FILTER_PASS
+			slot_p.add_theme_stylebox_override("panel", _create_empty_slot_style())
 
-		slots_container.add_child(slot_p, true)
-		slot_panels.append(slot_p)
+			var empty_view := _create_empty_shrine_view(i)
+			slot_p.add_child(empty_view)
+			_empty_views.append(empty_view)
+			_embedded_cards.append(null)
 
-		if i == 2:
-			slots_container.add_child(star1_node, true)
-		elif i == 5:
-			slots_container.add_child(star2_node, true)
-		elif i == 8:
-			slots_container.add_child(star3_node, true)
+			slot_p.mouse_entered.connect(_on_shrine_slot_mouse_entered.bind(i))
+			slot_p.mouse_exited.connect(_on_shrine_slot_mouse_exited.bind(i))
+			slot_p.gui_input.connect(_on_shrine_slot_gui_input.bind(i))
+
+			group_hbox.add_child(slot_p, true)
+			slot_panels.append(slot_p)
+
+		slots_container.add_child(group_panel, true)
+		slots_container.add_child(physical_star_nodes[g], true)
 
 func _on_shrine_slot_mouse_entered(idx: int) -> void:
 	if engine == null or engine.get_state() == null:
