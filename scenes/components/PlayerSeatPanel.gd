@@ -39,13 +39,15 @@ var target_pointer_arrow: Control = null
 var selected_badge_bg: Panel = null
 var arrow_label: Label = null
 var _art_panel_rect: TextureRect = null
+var _avatar_circle_clip: Panel = null
 var _art_avatar_rect: TextureRect = null
+var _avatar_badge_label: Label = null
 
 func _ready() -> void:
 	if target_prompt_text == "":
 		target_prompt_text = tr(LocalizationKeys.UI_SEAT_GIVE_POINTER)
-	custom_minimum_size = Vector2(140, 85)
-	size = Vector2(140, 85)
+	custom_minimum_size = Vector2(240, 80)
+	size = Vector2(240, 80)
 	pivot_offset = size * 0.5
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	if name_label:
@@ -172,50 +174,56 @@ func _update_view() -> void:
 		return
 	name_label.text = seat_name
 	stats_label.text = tr(LocalizationKeys.UI_SEAT_STATS_FMT) % [hand_count, deck_count]
+	var has_c19 := ArtCatalog.load_texture(ArtCatalog.PATH_BOARD_SEAT_PANEL) != null
+	if has_c19:
+		stats_label.add_theme_color_override("font_color", Color(0.24, 0.29, 0.38, 1.0))
+	else:
+		stats_label.add_theme_color_override("font_color", ThemeStyles.COLOR_TEXT_SECONDARY)
 
 	if give_highlight_role != GiveHighlightRole.NONE:
 		_update_give_role_texts()
 	else:
-		name_label.add_theme_color_override("font_color", ThemeStyles.COLOR_LIGHT_TEXT)
+		name_label.add_theme_color_override("font_color", Color(0.11, 0.14, 0.20, 1.0) if has_c19 else ThemeStyles.COLOR_LIGHT_TEXT)
 		var is_mummy_prompt: bool = is_targetable and _is_mummy_target_prompt(target_prompt_text)
 		if is_active_turn and is_targetable:
 			turn_indicator.text = tr(LocalizationKeys.UI_SEAT_TURN_MUMMY) if is_mummy_prompt else tr(LocalizationKeys.UI_SEAT_TURN_TARGET)
-			turn_indicator.add_theme_color_override("font_color", ThemeStyles.COLOR_SEAT_MUMMY_BORDER)
+			turn_indicator.add_theme_color_override("font_color", Color(0.75, 0.38, 0.02, 1.0) if has_c19 else ThemeStyles.COLOR_SEAT_MUMMY_BORDER)
 		elif is_active_turn:
 			turn_indicator.text = tr(LocalizationKeys.UI_SEAT_TURN_ACTIVE)
-			turn_indicator.add_theme_color_override("font_color", ThemeStyles.COLOR_ACTIVE_SEAT_GOLD)
+			turn_indicator.add_theme_color_override("font_color", Color(0.68, 0.42, 0.02, 1.0) if has_c19 else ThemeStyles.COLOR_ACTIVE_SEAT_GOLD)
 		elif is_targetable:
 			if is_mummy_prompt:
 				turn_indicator.text = tr(LocalizationKeys.UI_SEAT_ACTION_MUMMY)
-				turn_indicator.add_theme_color_override("font_color", ThemeStyles.COLOR_SEAT_MUMMY_BORDER)
+				turn_indicator.add_theme_color_override("font_color", Color(0.75, 0.38, 0.02, 1.0) if has_c19 else ThemeStyles.COLOR_SEAT_MUMMY_BORDER)
 			else:
 				turn_indicator.text = tr(LocalizationKeys.UI_SEAT_ACTION_GIVE)
-				turn_indicator.add_theme_color_override("font_color", ThemeStyles.COLOR_GIVE_TARGET_EMERALD)
+				turn_indicator.add_theme_color_override("font_color", Color(0.02, 0.50, 0.30, 1.0) if has_c19 else ThemeStyles.COLOR_GIVE_TARGET_EMERALD)
 		else:
 			turn_indicator.text = tr(LocalizationKeys.UI_SEAT_IDLE)
-			turn_indicator.add_theme_color_override("font_color", ThemeStyles.COLOR_TEXT_MUTED)
+			turn_indicator.add_theme_color_override("font_color", Color(0.35, 0.42, 0.52, 1.0) if has_c19 else ThemeStyles.COLOR_TEXT_MUTED)
 
 	_update_style()
 
 func _update_give_role_texts() -> void:
+	var has_c19 := ArtCatalog.load_texture(ArtCatalog.PATH_BOARD_SEAT_PANEL) != null
 	match give_highlight_role:
 		GiveHighlightRole.SENDER_SELF:
-			name_label.add_theme_color_override("font_color", ThemeStyles.COLOR_LIGHT_TEXT)
+			name_label.add_theme_color_override("font_color", Color(0.11, 0.14, 0.20, 1.0) if has_c19 else ThemeStyles.COLOR_LIGHT_TEXT)
 			turn_indicator.text = tr(LocalizationKeys.UI_SEAT_GIVE_SENDER_TURN)
-			turn_indicator.add_theme_color_override("font_color", ThemeStyles.COLOR_ACTIVE_SEAT_GOLD)
+			turn_indicator.add_theme_color_override("font_color", Color(0.68, 0.42, 0.02, 1.0) if has_c19 else ThemeStyles.COLOR_ACTIVE_SEAT_GOLD)
 		GiveHighlightRole.SELECTED_TARGET:
-			name_label.add_theme_color_override("font_color", Color.WHITE)
+			name_label.add_theme_color_override("font_color", Color(0.08, 0.12, 0.18, 1.0) if has_c19 else Color.WHITE)
 			turn_indicator.text = tr(LocalizationKeys.UI_SEAT_GIVE_SELECTED_ACTION)
-			turn_indicator.add_theme_color_override("font_color", ThemeStyles.COLOR_GIVE_SELECTED_TEXT)
+			turn_indicator.add_theme_color_override("font_color", Color(0.02, 0.46, 0.26, 1.0) if has_c19 else ThemeStyles.COLOR_GIVE_SELECTED_TEXT)
 		GiveHighlightRole.CANDIDATE:
 			if has_any_give_selection:
-				name_label.add_theme_color_override("font_color", ThemeStyles.COLOR_GIVE_DIM_NAME_TEXT)
+				name_label.add_theme_color_override("font_color", Color(0.32, 0.36, 0.44, 1.0) if has_c19 else ThemeStyles.COLOR_GIVE_DIM_NAME_TEXT)
 				turn_indicator.text = tr(LocalizationKeys.UI_SEAT_GIVE_SWITCH_ACTION)
-				turn_indicator.add_theme_color_override("font_color", ThemeStyles.COLOR_GIVE_DIM_TEXT)
+				turn_indicator.add_theme_color_override("font_color", Color(0.40, 0.45, 0.52, 1.0) if has_c19 else ThemeStyles.COLOR_GIVE_DIM_TEXT)
 			else:
-				name_label.add_theme_color_override("font_color", ThemeStyles.COLOR_LIGHT_TEXT)
+				name_label.add_theme_color_override("font_color", Color(0.11, 0.14, 0.20, 1.0) if has_c19 else ThemeStyles.COLOR_LIGHT_TEXT)
 				turn_indicator.text = tr(LocalizationKeys.UI_SEAT_ACTION_GIVE)
-				turn_indicator.add_theme_color_override("font_color", ThemeStyles.COLOR_GIVE_TARGET_EMERALD)
+				turn_indicator.add_theme_color_override("font_color", Color(0.02, 0.50, 0.30, 1.0) if has_c19 else ThemeStyles.COLOR_GIVE_TARGET_EMERALD)
 
 func _exit_tree() -> void:
 	_tween_group.kill_all()
@@ -233,40 +241,68 @@ func _ensure_art_layers() -> void:
 	if bg_panel == null:
 		return
 	bg_panel.clip_contents = true
-	if _art_panel_rect == null:
-		_art_panel_rect = TextureRect.new()
-		_art_panel_rect.name = "ArtSeatPanelLayer"
-		_art_panel_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_art_panel_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		_art_panel_rect.stretch_mode = TextureRect.STRETCH_SCALE
-		_art_panel_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		bg_panel.add_child(_art_panel_rect)
+	if _avatar_circle_clip == null:
+		_avatar_circle_clip = Panel.new()
+		_avatar_circle_clip.name = "ArtAvatarCircleClip"
+		_avatar_circle_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_avatar_circle_clip.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+		_avatar_circle_clip.anchor_left = 0.06
+		_avatar_circle_clip.anchor_top = 0.14
+		_avatar_circle_clip.anchor_right = 0.295
+		_avatar_circle_clip.anchor_bottom = 0.86
+		var clip_sb := StyleBoxFlat.new()
+		clip_sb.bg_color = Color(0.08, 0.11, 0.17, 1.0)
+		clip_sb.set_corner_radius_all(999)
+		_avatar_circle_clip.add_theme_stylebox_override("panel", clip_sb)
+		bg_panel.add_child(_avatar_circle_clip)
 	if _art_avatar_rect == null:
 		_art_avatar_rect = TextureRect.new()
 		_art_avatar_rect.name = "ArtGolemAvatarLayer"
 		_art_avatar_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_art_avatar_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		_art_avatar_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		_art_avatar_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		_art_avatar_rect.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-		_art_avatar_rect.offset_left = -28.0
-		_art_avatar_rect.offset_top = 4.0
-		_art_avatar_rect.offset_right = -4.0
-		_art_avatar_rect.offset_bottom = 28.0
-		bg_panel.add_child(_art_avatar_rect)
+		_art_avatar_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		_art_avatar_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_avatar_circle_clip.add_child(_art_avatar_rect)
+	if _avatar_badge_label == null:
+		_avatar_badge_label = Label.new()
+		_avatar_badge_label.name = "AvatarBadgeLabel"
+		_avatar_badge_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_avatar_badge_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_avatar_badge_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		_avatar_badge_label.add_theme_font_size_override("font_size", 15)
+		_avatar_badge_label.add_theme_color_override("font_color", Color(0.92, 0.78, 0.44, 1.0))
+		_avatar_badge_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_avatar_circle_clip.add_child(_avatar_badge_label)
+	if _art_panel_rect == null:
+		_art_panel_rect = TextureRect.new()
+		_art_panel_rect.name = "ArtSeatPanelLayer"
+		_art_panel_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_art_panel_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		_art_panel_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_art_panel_rect.stretch_mode = TextureRect.STRETCH_SCALE
+		_art_panel_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		bg_panel.add_child(_art_panel_rect)
+	bg_panel.move_child(_avatar_circle_clip, 0)
+	bg_panel.move_child(_art_panel_rect, 1)
 
 func _update_art_layers() -> void:
 	_ensure_art_layers()
+	var is_dim_candidate := (give_highlight_role == GiveHighlightRole.CANDIDATE and has_any_give_selection)
 	if _art_panel_rect != null:
 		var panel_tex := ArtCatalog.load_texture(ArtCatalog.PATH_BOARD_SEAT_PANEL)
 		_art_panel_rect.texture = panel_tex
 		_art_panel_rect.visible = panel_tex != null
-		_art_panel_rect.modulate = Color(1, 1, 1, 0.22)
+		_art_panel_rect.modulate = Color(0.75, 0.75, 0.75, 0.58) if is_dim_candidate else Color(1, 1, 1, 0.96)
 	if _art_avatar_rect != null:
 		var is_golem := seat_name.contains("Golem") or seat_name.contains("魔像")
 		var avatar_tex := ArtCatalog.load_texture(ArtCatalog.PATH_CHAR_GOLEM_ALPHA) if is_golem else null
 		_art_avatar_rect.texture = avatar_tex
 		_art_avatar_rect.visible = avatar_tex != null
-		_art_avatar_rect.modulate = Color(1, 1, 1, 0.85)
+		_art_avatar_rect.modulate = Color(1, 1, 1, 0.96)
+		if _avatar_badge_label != null:
+			_avatar_badge_label.visible = (avatar_tex == null)
+			_avatar_badge_label.text = "P%d" % (seat_id + 1)
 
 func _update_style() -> void:
 	if bg_panel == null or not is_inside_tree():
