@@ -128,7 +128,7 @@ func _on_render(state: GameState) -> void:
 			if sp == null or not is_instance_valid(sp):
 				continue
 			sp.update_data(p.hand.size(), p.draw_pile.size(), p.seat_id == state.current_seat_id)
-	_layout_wheel(state, true)
+	_layout_wheel(state, false)
 	_update_right_deck_pile(state)
 	var active_state: InputStateMachine.State = _state_machine.current_state if _state_machine != null else _cached_input_state
 	var active_target: int = _state_machine.selected_give_target_seat if _state_machine != null else _cached_target_seat
@@ -136,7 +136,23 @@ func _on_render(state: GameState) -> void:
 	if state.resources != null:
 		last_available_hearts = state.resources.available_hearts
 
-func _layout_wheel(state: GameState, allow_animate: bool) -> void:
+func run_wheel_spin_step(state: GameState, step_done: Callable, task_ctx: Dictionary = {}) -> void:
+	if state == null or state.game_mode == GameState.GameMode.SOLO_GOLEMS or _wheel_viewport == null or not is_instance_valid(_wheel_viewport):
+		if step_done.is_valid():
+			step_done.call()
+		return
+	var is_instant := bool(task_ctx.get("instant", false))
+	var reduce := bool(task_ctx.get("reduce_motion", _tween_group.is_reduce_motion()))
+	var cur_sid := state.current_seat_id
+	if is_instant or reduce or not _wheel_viewport.is_inside_tree() or _last_wheel_seat_id == -1 or _last_wheel_seat_id == cur_sid:
+		_layout_wheel(state, false)
+		if step_done.is_valid():
+			step_done.call()
+		return
+	var grp := task_ctx.get("group", _tween_group) as TweenGroup
+	_layout_wheel(state, true, step_done, grp)
+
+func _layout_wheel(state: GameState, allow_animate: bool, on_spin_done: Callable = Callable(), p_group: TweenGroup = null) -> void:
 	if state == null or _wheel_viewport == null or not is_instance_valid(_wheel_viewport):
 		return
 	var total := state.players.size()
@@ -195,10 +211,12 @@ func _layout_wheel(state: GameState, allow_animate: bool) -> void:
 				exit_wrap = _wheel_wrappers.get(exit_sid, null) as Control
 
 	var should_spin: bool = allow_animate and (_last_wheel_seat_id != -1) and (_last_wheel_seat_id != cur_sid) and _wheel_viewport.is_inside_tree() and not _tween_group.is_reduce_motion()
-	_last_wheel_seat_id = cur_sid
+	if allow_animate or _last_wheel_seat_id == -1:
+		_last_wheel_seat_id = cur_sid
 
 	if should_spin:
-		var tw := _tween_group.create_tween(_wheel_viewport, &"wheel_spin", true)
+		var grp := p_group if p_group != null else _tween_group
+		var tw := grp.create_tween(_wheel_viewport, &"wheel_spin", true)
 		if tw != null:
 			const SPIN_DUR := 0.62
 			if exit_wrap != null and is_instance_valid(exit_wrap):
@@ -250,8 +268,13 @@ func _layout_wheel(state: GameState, allow_animate: bool) -> void:
 				if exit_wrap != null and is_instance_valid(exit_wrap):
 					exit_wrap.visible = false
 					exit_wrap.modulate.a = 1.0
+				if on_spin_done.is_valid():
+					on_spin_done.call()
 			)
 			return
+
+	if should_spin and on_spin_done.is_valid():
+		on_spin_done.call()
 
 	_tween_group.kill_tag(&"wheel_spin")
 	if prev_wrap != null and is_instance_valid(prev_wrap):

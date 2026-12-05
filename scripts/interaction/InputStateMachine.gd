@@ -7,6 +7,7 @@ enum State { IDLE, PLAY_MODE, CRAFT_MODE, GIVE_MODE, ABILITY_TARGET_MODE }
 signal state_changed(new_state: State, context: StateChangeContext)
 signal highlight_slots_requested(legal_slots: Array[SlotRef])
 signal feedback_updated(text: String, is_warning: bool)
+signal command_about_to_execute(cmd: GameCommand)
 signal action_executed(cmd: GameCommand, result: ValidationResult)
 signal craft_stage2_consecration_requested(recipe_id: StringName, available_eternals: Array[StringName])
 signal give_target_highlight_requested(eligible_seat_ids: Array[int])
@@ -268,6 +269,7 @@ func toggle_play_hand_selection(instance_id: int) -> bool:
 	return true
 
 func execute_command_and_emit(cmd: GameCommand) -> ValidationResult:
+	command_about_to_execute.emit(cmd)
 	var res := engine.execute_command(cmd)
 	action_executed.emit(cmd, res)
 	return res

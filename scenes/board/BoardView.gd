@@ -222,16 +222,15 @@ func refresh_all() -> void:
 		if p != null: p.render(st)
 	_sync_all_seat_highlights(state_machine.current_state if state_machine else InputStateMachine.State.IDLE, state_machine.selected_give_target_seat if state_machine else -1)
 	_flight_fx.capture_after_refresh(self, st)
-
 func _wire_runtime_signals() -> void:
 	var ev := engine.get_events()
 	_bound_engine_signals = [
-		[&"turn_started", func(s: int, _t = 0): refresh_all(); if engine and engine.get_state(): _flight_fx.call_deferred("on_turn_started", self, s, engine.get_state())],
+		[&"turn_started", func(s: int, _t = 0): refresh_all(); _flight_fx.call_deferred("dispatch_turn_started_sequence", self, engine, s)],
 		[&"hand_replenished", func(s: int, cnt: int): if engine and engine.get_state(): _flight_fx.call_deferred("on_hand_replenished", self, s, cnt, engine.get_state())],
 		[&"resources_changed", func(avail_h: int, _sp: int, _j: int, _st: int): if workshop_presenter and engine: workshop_presenter.render(engine.get_state()); if seat_presenter and engine: seat_presenter.handle_resources_changed(avail_h, engine.get_state())],
 		[&"river_bonus_triggered", func(_s: int, cid: int): _on_feedback_updated(tr(LocalizationKeys.UI_BOARD_RIVER_BONUS_FMT) % _s, false); if river_presenter: river_presenter.on_river_bonus_triggered(cid)],
 		[&"river_cleared", river_presenter.on_river_cleared],
-		[&"eternal_awakened", func(_i, r: int): if revival_coordinator and engine: revival_coordinator.render(engine.get_state()); if engine and engine.get_state(): _flight_fx.play_revival_discard_flight(self, r, engine.get_state())],
+		[&"eternal_awakened", func(_i, r: int): if revival_coordinator and engine: revival_coordinator.render(engine.get_state()); _flight_fx.mark_revival_discard_pending(r)],
 		[&"eternal_curse_appeased", _on_curse_appeased_event],
 		[&"eternal_revival_choice_requested", revival_coordinator.on_eternal_revival_choice_requested],
 		[&"terrain_changed", terrain_presenter.on_terrain_changed],
@@ -247,6 +246,7 @@ func _wire_runtime_signals() -> void:
 	for pair in _bound_engine_signals:
 		if not ev.is_connected(pair[0], pair[1]): ev.connect(pair[0], pair[1])
 	_bound_sm_signals = [
+		[&"command_about_to_execute", func(c): if engine: _flight_fx.prepare_before_command(self, c, engine.get_state())],
 		[&"highlight_slots_requested", _on_highlight_slots_requested], [&"feedback_updated", _on_feedback_updated],
 		[&"state_changed", _on_state_changed], [&"action_executed", _on_action_executed],
 		[&"ability_vortex_inspect_requested", func(_a, _c): open_vortex_inspect(true, true)],
@@ -269,10 +269,8 @@ func _on_sync_batch_skipped(_sync_id: int, context: Dictionary) -> void:
 		revival_coordinator.revival_area.clear_deferred_purify_visual(et_id)
 	refresh_all()
 func _on_sync_batch_dispatched(_sync_id: int, context: Dictionary) -> void:
-	var et_id: StringName = context.get("purified_eternal_id", &"")
-	_last_sync_handled_purify = (et_id != &"")
-	if et_id != &"": _play_jewel_purify_vfx(context.get("used_recipe_id", &""), int(context.get("purified_shrine_slot", -1)), et_id); return
-	if top_bar_presenter and engine: top_bar_presenter.pop_newly_earned_stars(engine.get_state())
+	_last_sync_handled_purify = _flight_fx.dispatch_sync_sequence(self, engine, context)
+	if not _last_sync_handled_purify and top_bar_presenter and engine: top_bar_presenter.pop_newly_earned_stars(engine.get_state())
 func _play_jewel_purify_vfx(recipe_id: StringName, slot_idx: int, eternal_id: StringName) -> void:
 	var start_pos := workshop_presenter.get_recipe_jewel_start_pos(recipe_id) if workshop_presenter else global_position
 	if workshop_presenter and engine: workshop_presenter.render(engine.get_state())
@@ -289,14 +287,12 @@ func _sync_camp_reward_guidance() -> void:
 		if river_presenter: river_presenter.clear_highlights()
 	if terrain_presenter: terrain_presenter.sync_camp_slot_highlights(st)
 	if feedback_presenter: feedback_presenter.sync_camp_reward_guidance(st)
-
 func _on_highlight_slots_requested(legal_slots: Array[SlotRef]) -> void:
 	if engine and engine.get_state() and engine.get_state().phase == GameState.Phase.AWAITING_CAMP_REWARD_TARGET:
 		_sync_camp_reward_guidance(); return
 	if terrain_presenter: terrain_presenter.highlight_field_slots(legal_slots)
 	if river_presenter: river_presenter.highlight_river_slots(legal_slots)
 	if top_bar_presenter: top_bar_presenter.highlight_zones_from_slots(legal_slots)
-
 func _on_feedback_updated(text: String, is_warning: bool) -> void:
 	if feedback_presenter: feedback_presenter.show_feedback(text, is_warning, true)
 func on_feedback_updated(text: String, is_warning: bool) -> void:
@@ -314,20 +310,24 @@ func _sync_all_seat_highlights(new_state: InputStateMachine.State, target_seat: 
 	if st != null and seat_presenter: seat_presenter.sync_target_highlights(st, new_state, target_seat)
 	if st != null and hand_presenter and st.game_mode == GameState.GameMode.SOLO_GOLEMS: hand_presenter.refresh_give_target_highlights(st, new_state == InputStateMachine.State.GIVE_MODE, target_seat)
 func _on_action_executed(cmd: GameCommand, result: ValidationResult) -> void:
-	if not result.is_valid: _on_feedback_updated(tr(LocalizationKeys.UI_BOARD_ACTION_FAILED_FMT) % result.error_message, true); return
-	var flight_origins := _flight_fx.prepare_command_origins(self, cmd)
-	if engine and engine.get_state(): _flight_fx.capture_before_refresh(self, engine.get_state())
-	var handled_purify := _last_sync_handled_purify
+	if not result.is_valid: _flight_fx.consume_pending_command(); _on_feedback_updated(tr(LocalizationKeys.UI_BOARD_ACTION_FAILED_FMT) % result.error_message, true); return
+	var handled_seq := _last_sync_handled_purify
 	_last_sync_handled_purify = false
-	if handled_purify or (cmd is CraftJewelCommand) or (cmd is PlayCardCommand and cmd.ability_target_eternal_id != &""):
-		if not handled_purify:
-			if cmd is CraftJewelCommand: _play_jewel_purify_vfx(cmd.recipe_id, cmd.target_shrine_slot, cmd.chosen_eternal_id)
-			else: _play_jewel_purify_vfx(cmd.ability_recipe_id, cmd.ability_target_shrine_slot, cmd.ability_target_eternal_id)
+	if handled_seq:
+		if feedback_presenter and engine and not (cmd is CraftJewelCommand): feedback_presenter.report_action_executed_feedback(cmd, engine.get_state())
+		return
+	var pending := _flight_fx.consume_pending_command()
+	var origins: Dictionary = pending["origins"] if pending.has("origins") and not (pending["origins"] as Dictionary).is_empty() else _flight_fx.prepare_command_origins(self, cmd)
+	if cmd is CraftJewelCommand or (cmd is PlayCardCommand and cmd.ability_target_eternal_id != &""):
+		var r_id: StringName = (cmd as CraftJewelCommand).recipe_id if cmd is CraftJewelCommand else (cmd as PlayCardCommand).ability_recipe_id
+		var s_slot: int = (cmd as CraftJewelCommand).target_shrine_slot if cmd is CraftJewelCommand else (cmd as PlayCardCommand).ability_target_shrine_slot
+		var et_id: StringName = (cmd as CraftJewelCommand).chosen_eternal_id if cmd is CraftJewelCommand else (cmd as PlayCardCommand).ability_target_eternal_id
+		_play_jewel_purify_vfx(r_id, s_slot, et_id)
 		if terrain_presenter and engine: terrain_presenter.refresh_field(engine.get_state())
 	else:
 		if feedback_presenter and engine: feedback_presenter.report_action_executed_feedback(cmd, engine.get_state())
 		refresh_all()
-	if engine and engine.get_state(): _flight_fx.play_command_flights(self, cmd, engine.get_state(), flight_origins)
+		if engine and engine.get_state(): _flight_fx.play_command_flights(self, cmd, engine.get_state(), origins)
 func _unhandled_input(event: InputEvent) -> void:
 	if input_router: input_router.handle_unhandled_input(event, get_viewport(), ghost_reveal_dialog != null and ghost_reveal_dialog.visible)
 func _mount_modal(dlg: Node) -> void:
