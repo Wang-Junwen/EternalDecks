@@ -26,6 +26,8 @@ var _state_machine: InputStateMachine = null
 var _cached_input_state: InputStateMachine.State = InputStateMachine.State.IDLE
 var _cached_target_seat: int = -1
 var _wheel_viewport: Control = null
+var _wheel_wrappers: Dictionary = {} # seat_id -> Control
+var _wheel_mirror_wrapper: Control = null
 var _wheel_mirror_panel: PlayerSeatPanel = null
 var _last_wheel_seat_id: int = -1
 var _give_target_dialog: GiveTargetDialog = null
@@ -65,6 +67,8 @@ func rebuild_seats(state: GameState) -> void:
 		child.queue_free()
 	right_seats_container.visible = false
 	seat_panel_nodes.clear()
+	_wheel_wrappers.clear()
+	_wheel_mirror_wrapper = null
 	_wheel_mirror_panel = null
 	_last_wheel_seat_id = -1
 
@@ -78,18 +82,32 @@ func rebuild_seats(state: GameState) -> void:
 	left_seats_container.add_child(_wheel_viewport)
 
 	for p in state.players:
+		var wrapper := _create_wheel_wrapper("SeatWrapper_%d" % p.seat_id)
+		_wheel_viewport.add_child(wrapper)
 		var sp: PlayerSeatPanel = _prefab_seat_panel.instantiate()
 		sp.setup(p.seat_id, p.seat_name)
 		sp.seat_clicked.connect(_on_seat_clicked)
-		_wheel_viewport.add_child(sp)
+		wrapper.add_child(sp)
 		seat_panel_nodes[p.seat_id] = sp
+		_wheel_wrappers[p.seat_id] = wrapper
 
 	if state.players.size() == 2:
+		_wheel_mirror_wrapper = _create_wheel_wrapper("SeatWrapper_Mirror")
+		_wheel_viewport.add_child(_wheel_mirror_wrapper)
 		_wheel_mirror_panel = _prefab_seat_panel.instantiate()
 		_wheel_mirror_panel.seat_clicked.connect(_on_seat_clicked)
-		_wheel_viewport.add_child(_wheel_mirror_panel)
+		_wheel_mirror_wrapper.add_child(_wheel_mirror_panel)
 
 	_layout_wheel(state, false)
+
+func _create_wheel_wrapper(p_name: String) -> Control:
+	var w := Control.new()
+	w.name = p_name
+	w.custom_minimum_size = Vector2(240.0, 80.0)
+	w.size = Vector2(240.0, 80.0)
+	w.pivot_offset = Vector2(120.0, 40.0)
+	w.mouse_filter = Control.MOUSE_FILTER_PASS
+	return w
 
 func _on_seat_clicked(seat_id: int) -> void:
 	seat_panel_clicked.emit(seat_id)
@@ -138,25 +156,26 @@ func _layout_wheel(state: GameState, allow_animate: bool) -> void:
 	var scale_side := Vector2(0.82, 0.82)
 	var scale_cur := Vector2(1.04, 1.04)
 
-	# 先隐藏全部主面板，再按滚轮三槽精确激活
-	for sid in seat_panel_nodes:
-		var sp: PlayerSeatPanel = seat_panel_nodes[sid]
-		if sp != null and is_instance_valid(sp):
-			sp.visible = false
-			sp.pivot_offset = panel_sz * 0.5
+	# 先隐藏全部外层滚轮槽位，再按滚轮三槽精确激活（内层 PlayerSeatPanel 的状态刷新绝不污染外层滚轮比例）
+	for sid in _wheel_wrappers:
+		var w: Control = _wheel_wrappers[sid]
+		if w != null and is_instance_valid(w):
+			w.visible = false
+			w.pivot_offset = panel_sz * 0.5
 
-	var cur_panel: PlayerSeatPanel = seat_panel_nodes.get(cur_sid, null) as PlayerSeatPanel
-	var next_panel: PlayerSeatPanel = seat_panel_nodes.get(next_sid, null) as PlayerSeatPanel if total > 1 else null
-	var prev_panel: PlayerSeatPanel = null
+	var cur_wrap: Control = _wheel_wrappers.get(cur_sid, null) as Control
+	var next_wrap: Control = _wheel_wrappers.get(next_sid, null) as Control if total > 1 else null
+	var prev_wrap: Control = null
 	if total == 2:
-		prev_panel = _wheel_mirror_panel
-		if prev_panel != null and is_instance_valid(prev_panel):
+		prev_wrap = _wheel_mirror_wrapper
+		if _wheel_mirror_panel != null and is_instance_valid(_wheel_mirror_panel):
 			var prev_p := state.players[prev_idx]
-			prev_panel.setup(prev_p.seat_id, prev_p.seat_name)
-			prev_panel.update_data(prev_p.hand.size(), prev_p.draw_pile.size(), false)
-			prev_panel.pivot_offset = panel_sz * 0.5
+			_wheel_mirror_panel.setup(prev_p.seat_id, prev_p.seat_name)
+			_wheel_mirror_panel.update_data(prev_p.hand.size(), prev_p.draw_pile.size(), false)
+		if prev_wrap != null and is_instance_valid(prev_wrap):
+			prev_wrap.pivot_offset = panel_sz * 0.5
 	elif total >= 3:
-		prev_panel = seat_panel_nodes.get(prev_sid, null) as PlayerSeatPanel
+		prev_wrap = _wheel_wrappers.get(prev_sid, null) as Control
 
 	var should_spin: bool = allow_animate and (_last_wheel_seat_id != -1) and (_last_wheel_seat_id != cur_sid) and _wheel_viewport.is_inside_tree() and not _tween_group.is_reduce_motion()
 	_last_wheel_seat_id = cur_sid
@@ -166,54 +185,54 @@ func _layout_wheel(state: GameState, allow_animate: bool) -> void:
 		if tw != null:
 			tw.set_parallel(true)
 			tw.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-			if prev_panel != null and is_instance_valid(prev_panel):
-				prev_panel.visible = true
-				prev_panel.z_index = 1
-				prev_panel.position = pos_cur
-				prev_panel.scale = scale_cur
-				prev_panel.modulate.a = 1.0
-				tw.tween_property(prev_panel, "position", pos_prev, 0.30)
-				tw.tween_property(prev_panel, "scale", scale_side, 0.30)
-				tw.tween_property(prev_panel, "modulate:a", 0.70, 0.30)
-			if cur_panel != null and is_instance_valid(cur_panel):
-				cur_panel.visible = true
-				cur_panel.z_index = 5
-				cur_panel.position = pos_next
-				cur_panel.scale = scale_side
-				cur_panel.modulate.a = 0.70
-				tw.tween_property(cur_panel, "position", pos_cur, 0.30)
-				tw.tween_property(cur_panel, "scale", scale_cur, 0.30)
-				tw.tween_property(cur_panel, "modulate:a", 1.0, 0.30)
-			if next_panel != null and is_instance_valid(next_panel):
-				next_panel.visible = true
-				next_panel.z_index = 1
-				next_panel.position = pos_enter
-				next_panel.scale = Vector2(0.72, 0.72)
-				next_panel.modulate.a = 0.0
-				tw.tween_property(next_panel, "position", pos_next, 0.30)
-				tw.tween_property(next_panel, "scale", scale_side, 0.30)
-				tw.tween_property(next_panel, "modulate:a", 0.70, 0.30)
+			if prev_wrap != null and is_instance_valid(prev_wrap):
+				prev_wrap.visible = true
+				prev_wrap.z_index = 1
+				prev_wrap.position = pos_cur
+				prev_wrap.scale = scale_cur
+				prev_wrap.modulate.a = 1.0
+				tw.tween_property(prev_wrap, "position", pos_prev, 0.30)
+				tw.tween_property(prev_wrap, "scale", scale_side, 0.30)
+				tw.tween_property(prev_wrap, "modulate:a", 0.70, 0.30)
+			if cur_wrap != null and is_instance_valid(cur_wrap):
+				cur_wrap.visible = true
+				cur_wrap.z_index = 5
+				cur_wrap.position = pos_next
+				cur_wrap.scale = scale_side
+				cur_wrap.modulate.a = 0.70
+				tw.tween_property(cur_wrap, "position", pos_cur, 0.30)
+				tw.tween_property(cur_wrap, "scale", scale_cur, 0.30)
+				tw.tween_property(cur_wrap, "modulate:a", 1.0, 0.30)
+			if next_wrap != null and is_instance_valid(next_wrap):
+				next_wrap.visible = true
+				next_wrap.z_index = 1
+				next_wrap.position = pos_enter
+				next_wrap.scale = Vector2(0.72, 0.72)
+				next_wrap.modulate.a = 0.0
+				tw.tween_property(next_wrap, "position", pos_next, 0.30)
+				tw.tween_property(next_wrap, "scale", scale_side, 0.30)
+				tw.tween_property(next_wrap, "modulate:a", 0.70, 0.30)
 			return
 
 	_tween_group.kill_tag(&"wheel_spin")
-	if prev_panel != null and is_instance_valid(prev_panel):
-		prev_panel.visible = true
-		prev_panel.z_index = 1
-		prev_panel.position = pos_prev
-		prev_panel.scale = scale_side
-		prev_panel.modulate.a = 0.70
-	if cur_panel != null and is_instance_valid(cur_panel):
-		cur_panel.visible = true
-		cur_panel.z_index = 5
-		cur_panel.position = pos_cur
-		cur_panel.scale = scale_cur
-		cur_panel.modulate.a = 1.0
-	if next_panel != null and is_instance_valid(next_panel):
-		next_panel.visible = true
-		next_panel.z_index = 1
-		next_panel.position = pos_next
-		next_panel.scale = scale_side
-		next_panel.modulate.a = 0.70
+	if prev_wrap != null and is_instance_valid(prev_wrap):
+		prev_wrap.visible = true
+		prev_wrap.z_index = 1
+		prev_wrap.position = pos_prev
+		prev_wrap.scale = scale_side
+		prev_wrap.modulate.a = 0.70
+	if cur_wrap != null and is_instance_valid(cur_wrap):
+		cur_wrap.visible = true
+		cur_wrap.z_index = 5
+		cur_wrap.position = pos_cur
+		cur_wrap.scale = scale_cur
+		cur_wrap.modulate.a = 1.0
+	if next_wrap != null and is_instance_valid(next_wrap):
+		next_wrap.visible = true
+		next_wrap.z_index = 1
+		next_wrap.position = pos_next
+		next_wrap.scale = scale_side
+		next_wrap.modulate.a = 0.70
 
 func sync_target_highlights(state: GameState, current_input_state: InputStateMachine.State, target_seat: int = -1) -> void:
 	_cached_input_state = current_input_state
@@ -309,6 +328,8 @@ func _on_dispose() -> void:
 	seat_panel_nodes.clear()
 	heart_token_nodes.clear()
 	_wheel_viewport = null
+	_wheel_wrappers.clear()
+	_wheel_mirror_wrapper = null
 	_wheel_mirror_panel = null
 	_last_wheel_seat_id = -1
 	left_seats_container = null
