@@ -573,6 +573,18 @@ static func animate_jewel_fly_and_purify(
 	jewel_fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	jewel_fx.z_index = 0
 	jewel_fx.scale = Vector2(0.8, 0.8)
+	var ruby_tex := ArtCatalog.load_texture(ArtCatalog.PATH_ICON_RUBY)
+	if ruby_tex != null:
+		jewel_fx.self_modulate = Color(1, 1, 1, 0.0)
+		var ruby_rect := TextureRect.new()
+		ruby_rect.name = "ArtRubyIcon"
+		ruby_rect.texture = ruby_tex
+		ruby_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		ruby_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ruby_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ruby_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ruby_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		jewel_fx.add_child(ruby_rect)
 	UILayers.mount_to_layer(parent_container, jewel_fx, UILayers.LAYER_FX)
 	if p_group != null:
 		p_group.track_fx_node(jewel_fx)
