@@ -11,47 +11,128 @@ var pulse_tween: Tween
 var style_normal: StyleBoxFlat
 var style_legal: StyleBoxFlat
 var _tween_group: TweenGroup = TweenGroup.new()
+var _well_rect: TextureRect = null
+var _stack_container: Control = null
+var _stacked_card_ids: Array[int] = []
 
 func _exit_tree() -> void:
 	_tween_group.kill_all()
 	pulse_tween = null
+	_clear_stacked_cards()
 
 @onready var vortex_slot_label: Label = get_node_or_null("VortexSlotLabel")
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	custom_minimum_size = Vector2(0, 44)
+	if custom_minimum_size.y < 140.0:
+		custom_minimum_size = Vector2(maxf(custom_minimum_size.x, 220.0), 174.0)
 	pivot_offset = size * 0.5
 	
 	_setup_styles()
 	_setup_vortex_well_art()
+	_ensure_stack_container()
 	_update_style()
 	gui_input.connect(_on_gui_input)
 
 func _setup_vortex_well_art() -> void:
-	if get_node_or_null("ArtVortexWellBg") != null:
+	if _well_rect != null:
+		return
+	var existing := get_node_or_null("ArtVortexWellBg") as TextureRect
+	if existing != null:
+		_well_rect = existing
 		return
 	var tex := ArtCatalog.load_texture(ArtCatalog.PATH_BOARD_VORTEX_WELL)
 	if tex == null:
 		return
-	var well := TextureRect.new()
-	well.name = "ArtVortexWellBg"
-	well.texture = tex
-	well.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-	well.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	well.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	well.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	well.modulate = Color(1, 1, 1, 0.42)
-	well.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(well)
-	move_child(well, 0)
+	_well_rect = TextureRect.new()
+	_well_rect.name = "ArtVortexWellBg"
+	_well_rect.texture = tex
+	_well_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	_well_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_well_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_well_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_well_rect.modulate = Color(1, 1, 1, 0.90)
+	_well_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_well_rect.offset_top = 4.0
+	_well_rect.offset_bottom = -22.0
+	add_child(_well_rect)
+	move_child(_well_rect, 0)
+
+func _ensure_stack_container() -> void:
+	if _stack_container != null and is_instance_valid(_stack_container):
+		return
+	_stack_container = Control.new()
+	_stack_container.name = "VortexStackContainer"
+	_stack_container.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stack_container.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_stack_container.offset_top = 4.0
+	_stack_container.offset_bottom = -22.0
+	add_child(_stack_container)
+	if vortex_slot_label != null and vortex_slot_label.get_parent() == self:
+		move_child(_stack_container, vortex_slot_label.get_index())
+
+func _clear_stacked_cards() -> void:
+	_stacked_card_ids.clear()
+	if _stack_container == null or not is_instance_valid(_stack_container):
+		return
+	for child in _stack_container.get_children():
+		_stack_container.remove_child(child)
+		child.free()
+
+func refresh_vortex_cards(state: GameState) -> void:
+	_ensure_stack_container()
+	if state == null or _stack_container == null:
+		return
+	var total := state.vortex_cards.size()
+	var start_idx := maxi(0, total - 4)
+	var top_ids: Array[int] = []
+	for i in range(start_idx, total):
+		top_ids.append(state.vortex_cards[i])
+	if top_ids == _stacked_card_ids:
+		return
+	_clear_stacked_cards()
+	_stacked_card_ids = top_ids.duplicate()
+	if top_ids.is_empty():
+		return
+
+	const CARD_SCALE := 0.56
+	const STEP := Vector2(10.0, -5.0)
+	var count := top_ids.size()
+	var container_size := _stack_container.size
+	if container_size.x <= 10.0 or container_size.y <= 10.0:
+		container_size = Vector2(maxf(custom_minimum_size.x, 220.0), maxf(custom_minimum_size.y - 26.0, 140.0))
+	var center := container_size * 0.5
+	var base_offset := -STEP * float(count - 1) * 0.5
+
+	for idx in range(count):
+		var cid: int = top_ids[idx]
+		var card: CardInstance = state.get_card(cid)
+		if card == null:
+			continue
+		var cv := CardViewFactory.create_card_view(card, CardViewFactory.DisplayContext.DIALOG_PREVIEW)
+		if cv == null:
+			continue
+		cv.scale = Vector2(CARD_SCALE, CARD_SCALE)
+		if cv.has_method("set_interactive"):
+			cv.set_interactive(false)
+		_set_mouse_filter_ignore_recursive(cv)
+		var card_sz := cv.custom_minimum_size if cv.custom_minimum_size.x > 0.0 else ThemeStyles.CARD_SIZE_NORMAL
+		var scaled_sz := card_sz * CARD_SCALE
+		cv.position = center - scaled_sz * 0.5 + base_offset + STEP * float(idx)
+		_stack_container.add_child(cv)
+
+func _set_mouse_filter_ignore_recursive(node: Node) -> void:
+	if node is Control:
+		(node as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for ch in node.get_children():
+		_set_mouse_filter_ignore_recursive(ch)
 
 func _setup_styles() -> void:
-	style_normal = ThemeStyles.make_flat_style(ThemeStyles.COLOR_VORTEX_BG, ThemeStyles.COLOR_VORTEX_BORDER, ThemeStyles.RADIUS_MD, 1)
+	style_normal = ThemeStyles.make_flat_style(Color(0.04, 0.05, 0.09, 0.55), ThemeStyles.COLOR_VORTEX_BORDER, ThemeStyles.RADIUS_LG, 1)
 	
-	style_legal = ThemeStyles.make_flat_style(ThemeStyles.COLOR_VORTEX_LEGAL_BG, ThemeStyles.COLOR_VORTEX_LEGAL_BORDER, ThemeStyles.RADIUS_MD, 2)
+	style_legal = ThemeStyles.make_flat_style(ThemeStyles.COLOR_VORTEX_LEGAL_BG, ThemeStyles.COLOR_VORTEX_LEGAL_BORDER, ThemeStyles.RADIUS_LG, 2)
 	style_legal.shadow_color = ThemeStyles.COLOR_VORTEX_LEGAL_SHADOW
-	style_legal.shadow_size = 6
+	style_legal.shadow_size = 8
 
 func set_legal(legal: bool) -> void:
 	if is_legal == legal:

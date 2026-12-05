@@ -248,6 +248,22 @@ visible = false
 layout_mode = 2
 mouse_filter = 1
 
+[node name="VortexSlot" type="PanelContainer" parent="RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(240, 174)
+layout_mode = 2
+mouse_filter = 0
+script = ExtResource("6_vortexslot")
+
+[node name="VortexSlotLabel" type="Label" parent="RootMargin/MainVBox/BodyHBox/LeftJewelWorkshop/Margin/VBox/VortexSlot"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 8
+theme_override_font_sizes/font_size = 12
+text = ""
+horizontal_alignment = 1
+vertical_alignment = 2
+
 [node name="CenterFieldPanel" type="PanelContainer" parent="RootMargin/MainVBox/BodyHBox"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -474,20 +490,6 @@ mouse_filter = 0
 script = ExtResource("5_stageslot")
 
 [node name="AbilitySlotLabel" type="Label" parent="RootMargin/MainVBox/BodyHBox/RightObjectivePanel/Margin/VBox/StageAbilitySlot"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_font_sizes/font_size = 12
-text = ""
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="VortexSlot" type="PanelContainer" parent="RootMargin/MainVBox/BodyHBox/RightObjectivePanel/Margin/VBox"]
-unique_name_in_owner = true
-layout_mode = 2
-mouse_filter = 0
-script = ExtResource("6_vortexslot")
-
-[node name="VortexSlotLabel" type="Label" parent="RootMargin/MainVBox/BodyHBox/RightObjectivePanel/Margin/VBox/VortexSlot"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 12

@@ -125,6 +125,8 @@ func _on_render(state: GameState) -> void:
 		else:
 			vortex_slot_label.text = tr(LocalizationKeys.UI_BOARD_VORTEX_NORMAL_FMT) % vortex_count
 			vortex_slot_label.add_theme_color_override("font_color", ThemeStyles.COLOR_VORTEX_NORMAL_TEXT)
+	if vortex_slot != null and vortex_slot.has_method("refresh_vortex_cards"):
+		vortex_slot.refresh_vortex_cards(state)
 
 ## 更新能力收集槽与弃牌漩涡槽的合法高亮态
 func set_zone_highlights(stage_legal: bool, vortex_legal: bool) -> void:
