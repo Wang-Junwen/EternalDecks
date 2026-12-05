@@ -23,6 +23,8 @@ var heart_count_label: Label = null
 var jewel_count_label: Label = null
 var btn_confirm_craft: Button = null
 var jewel_workshop: Control = null
+var _astrolabe_dial: Control = null
+var _astrolabe_slots: Dictionary = {} # StringName (recipe_id) -> Button
 
 func _on_setup(refs: Dictionary) -> void:
 	var ext_recipes = refs.get(REF_RECIPE_BUTTONS, null)
@@ -53,22 +55,118 @@ func _on_setup(refs: Dictionary) -> void:
 func _setup_astrolabe_backdrop() -> void:
 	if jewel_workshop == null or not is_instance_valid(jewel_workshop):
 		return
-	if jewel_workshop.get_node_or_null("ArtWorkshopAstrolabeBg") != null:
+	var old_bg := jewel_workshop.get_node_or_null("ArtWorkshopAstrolabeBg")
+	if old_bg != null:
+		old_bg.queue_free()
+	if _astrolabe_dial != null and is_instance_valid(_astrolabe_dial):
 		return
 	var tex := ArtCatalog.load_texture(ArtCatalog.PATH_BOARD_JEWEL_WORKSHOP_ASTROLABE)
 	if tex == null:
 		return
-	var bg := TextureRect.new()
-	bg.name = "ArtWorkshopAstrolabeBg"
-	bg.texture = tex
-	bg.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bg.modulate = Color(1, 1, 1, 0.18)
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	jewel_workshop.add_child(bg)
-	jewel_workshop.move_child(bg, 0)
+	var vbox := jewel_workshop.get_node_or_null("Margin/VBox") as VBoxContainer
+	if vbox == null:
+		return
+
+	const DIAL_SIZE := 212.0
+	var center_wrap := CenterContainer.new()
+	center_wrap.name = "AstrolabeWrap"
+	center_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vbox.add_child(center_wrap)
+
+	_astrolabe_dial = Control.new()
+	_astrolabe_dial.name = "AstrolabeDial"
+	_astrolabe_dial.custom_minimum_size = Vector2(DIAL_SIZE, DIAL_SIZE)
+	_astrolabe_dial.size = Vector2(DIAL_SIZE, DIAL_SIZE)
+	_astrolabe_dial.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	center_wrap.add_child(_astrolabe_dial)
+
+	var dial_rect := TextureRect.new()
+	dial_rect.name = "DialTexture"
+	dial_rect.texture = tex
+	dial_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	dial_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	dial_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	dial_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dial_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_astrolabe_dial.add_child(dial_rect)
+
+	_astrolabe_slots.clear()
+	var center := Vector2(DIAL_SIZE * 0.5, DIAL_SIZE * 0.5)
+	var ring_r := DIAL_SIZE * 0.323
+	const SLOT_SIZE := 32.0
+	for i in range(RuleEngine.ALL_RECIPES.size()):
+		var r_id: StringName = RuleEngine.ALL_RECIPES[i]
+		var angle := -PI * 0.5 + float(i) * (TAU / 8.0)
+		var slot_center := center + Vector2(cos(angle), sin(angle)) * ring_r
+
+		var s_btn := Button.new()
+		s_btn.name = "AstrolabeSlot_%d" % (i + 1)
+		s_btn.flat = false
+		s_btn.focus_mode = Control.FOCUS_NONE
+		s_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		s_btn.custom_minimum_size = Vector2(SLOT_SIZE, SLOT_SIZE)
+		s_btn.size = Vector2(SLOT_SIZE, SLOT_SIZE)
+		s_btn.position = slot_center - Vector2(SLOT_SIZE * 0.5, SLOT_SIZE * 0.5)
+		s_btn.set_meta("recipe_id", r_id)
+		_apply_astrolabe_slot_style(s_btn, false, false)
+
+		var j_tok: ResourceToken = PREFAB_TOKEN.instantiate()
+		j_tok.name = "DialJewelToken"
+		j_tok.token_type = ResourceToken.TokenType.JEWEL
+		j_tok.token_size = 22.0
+		j_tok.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		j_tok.set_anchors_preset(Control.PRESET_CENTER)
+		j_tok.offset_left = -11.0
+		j_tok.offset_top = -11.0
+		j_tok.offset_right = 11.0
+		j_tok.offset_bottom = 11.0
+		s_btn.add_child(j_tok)
+
+		var idx_lbl := Label.new()
+		idx_lbl.name = "SlotIndexBadge"
+		idx_lbl.text = "★" if r_id == RuleEngine.RECIPE_8 else str(i + 1)
+		idx_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		idx_lbl.add_theme_font_size_override("font_size", 10)
+		idx_lbl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.35, 1.0) if r_id == RuleEngine.RECIPE_8 else Color(0.95, 0.90, 0.78, 1.0))
+		idx_lbl.add_theme_color_override("font_outline_color", Color(0.08, 0.08, 0.12, 1.0))
+		idx_lbl.add_theme_constant_override("outline_size", 3)
+		idx_lbl.position = Vector2(SLOT_SIZE - 10.0, -3.0)
+		s_btn.add_child(idx_lbl)
+
+		s_btn.pressed.connect(func():
+			var linked: Button = recipe_buttons.get(r_id, null)
+			if linked != null and not linked.disabled:
+				linked.pressed.emit()
+		)
+		s_btn.mouse_entered.connect(_on_recipe_button_mouse_entered.bind(s_btn))
+		s_btn.mouse_exited.connect(_on_tooltip_mouse_exited)
+
+		_astrolabe_dial.add_child(s_btn)
+		_astrolabe_slots[r_id] = s_btn
+
+func _apply_astrolabe_slot_style(s_btn: Button, is_selected: bool, is_used: bool) -> void:
+	if s_btn == null:
+		return
+	var sb := StyleBoxFlat.new()
+	sb.set_corner_radius_all(999)
+	if is_selected:
+		sb.bg_color = Color(0.32, 0.25, 0.06, 0.45)
+		sb.border_color = Color(1.0, 0.86, 0.18, 1.0)
+		sb.set_border_width_all(3)
+		sb.shadow_color = Color(1.0, 0.80, 0.12, 0.85)
+		sb.shadow_size = 8
+	elif is_used:
+		sb.bg_color = Color(0.08, 0.10, 0.14, 0.55)
+		sb.border_color = Color(0.30, 0.34, 0.40, 0.5)
+		sb.set_border_width_all(1)
+	else:
+		sb.bg_color = Color(0, 0, 0, 0)
+		sb.border_color = Color(0.85, 0.72, 0.38, 0.45)
+		sb.set_border_width_all(1)
+	s_btn.add_theme_stylebox_override("normal", sb)
+	s_btn.add_theme_stylebox_override("hover", sb)
+	s_btn.add_theme_stylebox_override("pressed", sb)
+	s_btn.add_theme_stylebox_override("disabled", sb)
 
 func _bind_hover_tips() -> void:
 	for r_id in recipe_buttons:
@@ -232,17 +330,39 @@ func refresh_workshop_recipes(state: GameState) -> void:
 			btn.disabled = not has_unpurified
 			btn.modulate = Color.WHITE if has_unpurified else ThemeStyles.COLOR_BTN_NO_TARGET_DIM
 
+		var dial_btn: Button = _astrolabe_slots.get(r_id, null)
+		if dial_btn != null:
+			var d_tok := dial_btn.get_node_or_null("DialJewelToken") as ResourceToken
+			if d_tok != null:
+				d_tok.set_token(ResourceToken.TokenType.JEWEL, not is_used)
+			dial_btn.disabled = btn.disabled
+			dial_btn.modulate = btn.modulate
+			_apply_astrolabe_slot_style(dial_btn, false, is_used)
+
 func highlight_active_recipe(active_recipe_id: StringName, state: GameState) -> void:
 	for r_id in recipe_buttons:
 		var btn: Button = recipe_buttons[r_id]
+		var is_used: bool = (state != null and state.is_recipe_used(r_id))
+		var is_sel: bool = (StringName(r_id) == active_recipe_id)
 		if btn != null:
-			if r_id == active_recipe_id:
+			if is_sel:
 				btn.modulate = ThemeStyles.COLOR_PULSE_ABILITY
-			elif state != null and not state.is_recipe_used(r_id):
+			elif not is_used:
 				btn.modulate = Color.WHITE
+		var dial_btn: Button = _astrolabe_slots.get(r_id, null)
+		if dial_btn != null:
+			_apply_astrolabe_slot_style(dial_btn, is_sel, is_used)
+			if is_sel:
+				dial_btn.modulate = ThemeStyles.COLOR_PULSE_ABILITY
+			elif not is_used:
+				dial_btn.modulate = Color.WHITE if (state == null or state.has_unpurified_eternal()) else ThemeStyles.COLOR_BTN_NO_TARGET_DIM
 
 ## 获取指定配方的宝石飞行起点全局坐标
 func get_recipe_jewel_start_pos(recipe_id: StringName) -> Vector2:
+	if recipe_id != &"" and _astrolabe_slots.has(recipe_id):
+		var dial_btn: Button = _astrolabe_slots[recipe_id]
+		if dial_btn != null and is_instance_valid(dial_btn) and dial_btn.is_inside_tree():
+			return dial_btn.global_position + dial_btn.size * 0.5
 	if recipe_id != &"" and recipe_buttons.has(recipe_id):
 		var btn: Button = recipe_buttons[recipe_id]
 		if btn != null and is_instance_valid(btn) and btn.is_inside_tree():
