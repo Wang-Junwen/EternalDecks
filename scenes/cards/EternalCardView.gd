@@ -781,6 +781,38 @@ func _update_curse_consecration_slot(spec: Dictionary) -> void:
 		else:
 			curse_target_label.add_theme_color_override("font_color", _curse_target_color)
 
+	# C 组双色附带禁令迷你斜切色块（美杜莎/克拉肯: 红绿；米诺陶/木乃伊: 蓝黄）
+	var et_key := String(spec.get("id", eternal_id)).to_upper()
+	var is_rg_curse := (et_key == "ET_MEDUSA" or et_key == "ET_KRAKEN" or bool(spec.get("forbid_red_green_dual", false)))
+	var is_by_curse := (et_key == "ET_MINOTAUR" or et_key == "ET_MUMMY" or bool(spec.get("forbid_blue_yellow_dual", false)))
+	var has_dual_curse := is_rg_curse or is_by_curse
+	if curse_view != null:
+		var dual_chip := curse_view.get_node_or_null("ArtDualCurseChip") as Control
+		if has_dual_curse:
+			if dual_chip == null:
+				dual_chip = Control.new()
+				dual_chip.name = "ArtDualCurseChip"
+				dual_chip.custom_minimum_size = Vector2(9, 11)
+				dual_chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+				dual_chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				curse_view.add_child(dual_chip)
+				if curse_ban_label != null and curse_ban_label.get_parent() == curse_view:
+					curse_view.move_child(dual_chip, curse_ban_label.get_index())
+			for conn in dual_chip.draw.get_connections():
+				dual_chip.draw.disconnect(conn.callable)
+			var c_left := Color(EternalDatabase.SUIT_HEX_RED if is_rg_curse else EternalDatabase.SUIT_HEX_BLUE)
+			var c_right := Color(EternalDatabase.SUIT_HEX_GREEN if is_rg_curse else EternalDatabase.SUIT_HEX_YELLOW)
+			dual_chip.draw.connect(func() -> void:
+				var sz := dual_chip.size
+				dual_chip.draw_colored_polygon(PackedVector2Array([Vector2.ZERO, Vector2(sz.x, 0), Vector2(0, sz.y)]), c_left)
+				dual_chip.draw_colored_polygon(PackedVector2Array([Vector2(sz.x, 0), sz, Vector2(0, sz.y)]), c_right)
+				dual_chip.draw_rect(Rect2(Vector2.ZERO, sz), ThemeStyles.COLOR_MINERAL_INK, false, 1.0)
+			)
+			dual_chip.visible = true
+			dual_chip.queue_redraw()
+		elif dual_chip != null:
+			dual_chip.visible = false
+
 	if curse_ban_label:
 		curse_ban_label.text = "✖"
 		curse_ban_label.visible = true
@@ -816,11 +848,12 @@ func _update_curse_consecration_slot(spec: Dictionary) -> void:
 
 	var has_art_frame_badge := ArtCatalog.get_eternal_frame_texture() != null
 	if has_art_frame_badge:
-		curse_conce_slot.custom_minimum_size = Vector2(32, 24)
-		curse_badge_panel.custom_minimum_size = Vector2(32, 24)
-		curse_badge_panel.offset_left = -16.0
+		var badge_w := 40.0 if has_dual_curse else 32.0
+		curse_conce_slot.custom_minimum_size = Vector2(badge_w, 24)
+		curse_badge_panel.custom_minimum_size = Vector2(badge_w, 24)
+		curse_badge_panel.offset_left = -badge_w * 0.5
 		curse_badge_panel.offset_top = -12.0
-		curse_badge_panel.offset_right = 16.0
+		curse_badge_panel.offset_right = badge_w * 0.5
 		curse_badge_panel.offset_bottom = 12.0
 	curse_badge_panel.visible = true
 	curse_badge_panel.pivot_offset = curse_badge_panel.size * 0.5 if curse_badge_panel.size.x > 0.0 else Vector2(16.0, 12.0)

@@ -154,6 +154,7 @@ static func build_eternal_tooltip_data(et_id: String, state = null) -> TooltipDa
 	var curse_token: StringName = &"danger"
 	var curse_bbcode: String = ""
 	var curse_short: String = (def.tooltip_curse_rule if not def.tooltip_curse_rule.is_empty() else "禁牌").replace("全场所有玩家，严禁将数字为「", "").replace("」的卡牌打出到场地上！", "").replace("全场所有玩家，严禁打出", "")
+	var curse_label_prefix := "禁出数字「%s」" % curse_short if not def.forbidden_numbers.is_empty() else curse_short
 	
 	if is_purified:
 		curse_title = "✓ 场地诅咒 [已供奉解咒]"
@@ -164,15 +165,15 @@ static func build_eternal_tooltip_data(et_id: String, state = null) -> TooltipDa
 		curse_title = "⚡ 场地诅咒 [生效中]"
 		curse_color = Color(0.94, 0.27, 0.27)
 		curse_token = &"danger"
-		curse_bbcode = "%s [color=#EF4444]禁出数字「%s」[/color] (供奉%s破除)" % [
-			def.tooltip_curse_icon, curse_short, def.jewel_need
+		curse_bbcode = "%s [color=#EF4444]%s[/color] (供奉%s破除)" % [
+			def.tooltip_curse_icon, curse_label_prefix, def.jewel_need
 		]
 	else:
 		curse_title = "⚡ 场地诅咒 (沉睡中待激活)"
 		curse_color = Color(0.96, 0.62, 0.04)
 		curse_token = &"warning"
-		curse_bbcode = "%s 禁出数字「%s」 (供奉%s破除)" % [
-			def.tooltip_curse_icon, curse_short, def.jewel_need
+		curse_bbcode = "%s %s (供奉%s破除)" % [
+			def.tooltip_curse_icon, curse_label_prefix, def.jewel_need
 		]
 	data.add_section(curse_title, curse_bbcode, curse_color, curse_token)
 	
