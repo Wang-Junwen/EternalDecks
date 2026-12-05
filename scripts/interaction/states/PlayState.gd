@@ -119,9 +119,12 @@ func _emit_play_feedback(sm: InputStateMachine, st: GameState, card: CardInstanc
 		sm.feedback_updated.emit(tr(LocalizationKeys.UI_SM_PLAY_NO_SLOTS_FMT) % [card_info, reason], true)
 		return
 
+	var has_field := false
 	var has_stage_zone := false
 	var has_vortex := false
 	for ms in matching_slots:
+		if ms.is_field:
+			has_field = true
 		if ms.is_stage_zone:
 			has_stage_zone = true
 		if ms.is_vortex:
@@ -137,6 +140,12 @@ func _emit_play_feedback(sm: InputStateMachine, st: GameState, card: CardInstanc
 		)
 	elif has_vortex:
 		_emit_vortex_ability_feedback(sm, st, ab_id, card_info)
+	elif not has_field and card != null:
+		var curse_res := CurseFilter.validate_field_card(st, card)
+		if not curse_res.is_valid:
+			sm.feedback_updated.emit("%s %s（仅可打入生命之河）" % [card_info, curse_res.error_message], true)
+		else:
+			sm.feedback_updated.emit(tr(LocalizationKeys.UI_SM_PLAY_NORMAL_HINT_FMT) % card_info, false)
 	else:
 		sm.feedback_updated.emit(tr(LocalizationKeys.UI_SM_PLAY_NORMAL_HINT_FMT) % card_info, false)
 
