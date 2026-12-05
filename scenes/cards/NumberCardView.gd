@@ -109,17 +109,9 @@ func _update_selected_offset() -> void:
 	var target_y := base_pos_y - (28.0 if is_selected else 0.0)
 	var target_scale := Vector2(1.06, 1.06) if is_selected else Vector2.ONE
 	z_index = 20 if is_selected else 0
-	if not is_inside_tree() or _tween_group.is_reduce_motion():
-		_tween_group.kill_tag(&"hover")
-		hover_tween = null
-		position.y = target_y
-		scale = target_scale
-		return
-	hover_tween = _tween_group.create_tween(self, &"hover")
-	if hover_tween != null:
-		hover_tween.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		hover_tween.tween_property(self, "position:y", target_y, 0.12)
-		hover_tween.parallel().tween_property(self, "scale", target_scale, 0.12)
+	var p1 := Vector2(0.22, 1.32) if is_selected else Vector2(0.25, 1.12)
+	var p2 := Vector2(0.36, 1.0) if is_selected else Vector2(0.45, 1.0)
+	hover_tween = CardAnimator.animate_card_lift(self, target_y, target_scale, _tween_group, 0.24 if is_selected else 0.20, p1, p2)
 
 # --- OPT-004: 原生拖拽支持 (Drag & Drop) ---
 
@@ -655,33 +647,13 @@ func _on_mouse_entered() -> void:
 	if not is_interactive or is_selected:
 		return
 	z_index = 10
-	if _tween_group.is_reduce_motion():
-		_tween_group.kill_tag(&"hover")
-		hover_tween = null
-		position.y = base_pos_y - 12.0
-		scale = Vector2.ONE
-		return
-	hover_tween = _tween_group.create_tween(self, &"hover")
-	if hover_tween != null:
-		hover_tween.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		hover_tween.tween_property(self, "position:y", base_pos_y - 12.0, 0.12)
-		hover_tween.parallel().tween_property(self, "scale", Vector2(1.03, 1.03), 0.12)
+	hover_tween = CardAnimator.animate_card_lift(self, base_pos_y - 12.0, Vector2(1.03, 1.03), _tween_group, 0.20, Vector2(0.22, 1.24), Vector2(0.36, 1.0))
 
 func _on_mouse_exited() -> void:
 	if not is_interactive or is_selected:
 		return
 	z_index = 0
-	if _tween_group.is_reduce_motion():
-		_tween_group.kill_tag(&"hover")
-		hover_tween = null
-		position.y = base_pos_y
-		scale = Vector2.ONE
-		return
-	hover_tween = _tween_group.create_tween(self, &"hover")
-	if hover_tween != null:
-		hover_tween.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		hover_tween.tween_property(self, "position:y", base_pos_y, 0.12)
-		hover_tween.parallel().tween_property(self, "scale", Vector2(1.0, 1.0), 0.12)
+	hover_tween = CardAnimator.animate_card_lift(self, base_pos_y, Vector2.ONE, _tween_group, 0.18, Vector2(0.25, 1.10), Vector2(0.45, 1.0))
 
 func _on_gui_input(event: InputEvent) -> void:
 	if not is_interactive:

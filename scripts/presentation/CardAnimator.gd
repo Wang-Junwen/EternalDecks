@@ -834,3 +834,63 @@ static func animate_card_flight(
 			on_finished.call()
 	)
 	return tween
+
+# 13. 标准三次贝塞尔缓动曲线采样 (支持过冲控制点)
+static func cubic_bezier_ease(t: float, p1x: float, p1y: float, p2x: float, p2y: float) -> float:
+	if t <= 0.0:
+		return 0.0
+	if t >= 1.0:
+		return 1.0
+	var cx := 3.0 * p1x
+	var bx := 3.0 * (p2x - p1x) - cx
+	var ax := 1.0 - cx - bx
+	var cy := 3.0 * p1y
+	var by := 3.0 * (p2y - p1y) - cy
+	var ay := 1.0 - cy - by
+
+	var u := t
+	for _i in range(5):
+		var x := ((ax * u + bx) * u + cx) * u - t
+		var dx := (3.0 * ax * u + 2.0 * bx) * u + cx
+		if absf(dx) < 1e-5:
+			break
+		u = clampf(u - x / dx, 0.0, 1.0)
+	return ((ay * u + by) * u + cy) * u
+
+# 14. 基于三次贝塞尔曲线的卡牌选中/悬停上下位移动效 (带灵动回弹与零跳变衔接)
+static func animate_card_lift(
+	card_view: Control,
+	target_y: float,
+	target_scale: Vector2,
+	p_group: TweenGroup,
+	duration: float = 0.24,
+	p1: Vector2 = Vector2(0.22, 1.32),
+	p2: Vector2 = Vector2(0.36, 1.0)
+) -> Tween:
+	if card_view == null or not is_instance_valid(card_view):
+		return null
+	if not card_view.is_inside_tree() or (p_group != null and p_group.is_reduce_motion()):
+		if p_group != null:
+			p_group.kill_tag(&"hover")
+		card_view.position.y = target_y
+		card_view.scale = target_scale
+		return null
+
+	var tw: Tween = p_group.create_tween(card_view, &"hover") if p_group != null else card_view.create_tween()
+	if tw == null:
+		card_view.position.y = target_y
+		card_view.scale = target_scale
+		return null
+
+	var start_y := card_view.position.y
+	var start_scale := card_view.scale
+	tw.tween_method(func(t: float):
+		if card_view == null or not is_instance_valid(card_view):
+			return
+		var e := cubic_bezier_ease(t, p1.x, p1.y, p2.x, p2.y)
+		card_view.position.y = lerpf(start_y, target_y, e)
+		var sx := maxf(0.05, lerpf(start_scale.x, target_scale.x, e))
+		var sy := maxf(0.05, lerpf(start_scale.y, target_scale.y, e))
+		card_view.scale = Vector2(sx, sy)
+	, 0.0, 1.0, maxf(0.05, duration))
+	return tw
