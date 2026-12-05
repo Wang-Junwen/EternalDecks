@@ -199,6 +199,8 @@ func rotate_colors(animated: bool = true) -> void:
 	if animated and is_inside_tree():
 		is_rotating = true
 		CardAnimator.animate_card_rotate_180(self, get_tree(), func():
+			if not is_instance_valid(self):
+				return
 			is_rotated = not is_rotated
 			var temp := primary_color
 			primary_color = secondary_color

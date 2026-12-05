@@ -167,8 +167,7 @@ func on_active_hand_card_rotated(cid: int, is_rotated: bool) -> void:
 	if card != null:
 		card.is_rotated = is_rotated
 	if _state_machine != null and _state_machine.current_state == InputStateMachine.State.PLAY_MODE and _state_machine.selected_hand_card_id == cid:
-		if _state_machine.current_state_obj is PlayState:
-			(_state_machine.current_state_obj as PlayState).update_play_mode_highlights(_state_machine)
+		_state_machine.refresh_play_mode_highlights()
 
 func on_active_hand_card_clicked(cid: int) -> void:
 	var st := _get_state()

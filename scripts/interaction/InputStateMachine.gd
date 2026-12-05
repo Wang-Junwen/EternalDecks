@@ -287,6 +287,11 @@ func emit_empty_highlights() -> void:
 	var empty: Array[SlotRef] = []
 	highlight_slots_requested.emit(empty)
 
+## 当选中手牌发生旋转等属性变更时，刷新当前 PLAY_MODE 的合法槽位高亮
+func refresh_play_mode_highlights() -> void:
+	if current_state == State.PLAY_MODE and _state_obj is PlayState:
+		(_state_obj as PlayState).update_play_mode_highlights(self)
+
 static func get_ability_short_name(ability_id: StringName) -> String:
 	const SHORT_NAME_KEYS := {
 		&"ABILITY_PHOENIX": LocalizationKeys.UI_ABILITY_SHORT_PHOENIX,
