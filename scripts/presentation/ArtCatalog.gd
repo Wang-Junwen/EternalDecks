@@ -12,10 +12,18 @@ const PATH_BRAND_ICON := "res://assets/brand/A-03.jpg"
 const PATH_BG_TABLETOP := "res://assets/backgrounds/B-03.jpg"
 
 # 版图组件
+const PATH_BOARD_REVIVAL_PANEL := "res://assets/board/C-01.jpg"
+const PATH_BOARD_ETERNAL_EMPTY_SHRINE := "res://assets/board/C-02.jpg"
+const PATH_BOARD_ETERNAL_PURIFY_OVERLAY := "res://assets/board/C-03.png"
+const PATH_BOARD_JEWEL_WORKSHOP_ASTROLABE := "res://assets/board/C-04.png"
 const PATH_BOARD_MOUNTAIN_TRACK := "res://assets/board/C-08.jpg"
 const PATH_BOARD_CAVE_TRACK := "res://assets/board/C-09.jpg"
 const PATH_BOARD_CAMP_TRACK := "res://assets/board/C-10.jpg"
 const PATH_BOARD_FIELD_SLOT := "res://assets/board/C-11.png"
+const PATH_BOARD_RIVER_TRACK := "res://assets/board/C-15.jpg"
+const PATH_BOARD_RIVER_REWARD_BASE := "res://assets/board/C-16.jpg"
+const PATH_BOARD_VORTEX_WELL := "res://assets/board/C-17.png"
+const PATH_BOARD_TERRAIN_DECK_BASE := "res://assets/board/C-18.jpg"
 const PATH_BOARD_SEAT_PANEL := "res://assets/board/C-19.png"
 
 # 卡牌系统

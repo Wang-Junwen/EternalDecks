@@ -47,7 +47,28 @@ func _on_setup(refs: Dictionary) -> void:
 		jewel_token_nodes = []
 
 	setup_recipe_tokens()
+	_setup_astrolabe_backdrop()
 	_bind_hover_tips()
+
+func _setup_astrolabe_backdrop() -> void:
+	if jewel_workshop == null or not is_instance_valid(jewel_workshop):
+		return
+	if jewel_workshop.get_node_or_null("ArtWorkshopAstrolabeBg") != null:
+		return
+	var tex := ArtCatalog.load_texture(ArtCatalog.PATH_BOARD_JEWEL_WORKSHOP_ASTROLABE)
+	if tex == null:
+		return
+	var bg := TextureRect.new()
+	bg.name = "ArtWorkshopAstrolabeBg"
+	bg.texture = tex
+	bg.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bg.modulate = Color(1, 1, 1, 0.18)
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	jewel_workshop.add_child(bg)
+	jewel_workshop.move_child(bg, 0)
 
 func _bind_hover_tips() -> void:
 	for r_id in recipe_buttons:

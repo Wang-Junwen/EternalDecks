@@ -63,10 +63,16 @@ func _ensure_nodes() -> void:
 
 func _init_styles() -> void:
 	_ensure_nodes()
-	var sb := ThemeStyles.make_flat_style(ThemeStyles.COLOR_SURFACE_OBSIDIAN, ThemeStyles.COLOR_GOLD_ACCENT, ThemeStyles.RADIUS_LG, 1)
-	sb.shadow_color = ThemeStyles.COLOR_SHADOW_PANEL
-	sb.shadow_size = 6
-	add_theme_stylebox_override("panel", sb)
+	var revival_tex := ArtCatalog.load_texture(ArtCatalog.PATH_BOARD_REVIVAL_PANEL)
+	if revival_tex != null:
+		var t_sb := ArtCatalog.make_texture_stylebox(revival_tex, 18, Color(1, 1, 1, 0.96))
+		t_sb.set_content_margin_all(1.0)
+		add_theme_stylebox_override("panel", t_sb)
+	else:
+		var sb := ThemeStyles.make_flat_style(ThemeStyles.COLOR_SURFACE_OBSIDIAN, ThemeStyles.COLOR_GOLD_ACCENT, ThemeStyles.RADIUS_LG, 1)
+		sb.shadow_color = ThemeStyles.COLOR_SHADOW_PANEL
+		sb.shadow_size = 6
+		add_theme_stylebox_override("panel", sb)
 	var title_lbl := get_node_or_null("Margin/VBox/HeaderHBox/Title") as Label
 	if title_lbl:
 		title_lbl.add_theme_color_override("font_color", ThemeStyles.COLOR_HIGHLIGHT_SELECT)
@@ -209,6 +215,18 @@ func _create_empty_shrine_view(slot_idx: int) -> Control:
 	m.add_theme_constant_override("margin_right", 6)
 	m.add_theme_constant_override("margin_bottom", 6)
 	m.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	var empty_tex := ArtCatalog.load_texture(ArtCatalog.PATH_BOARD_ETERNAL_EMPTY_SHRINE)
+	if empty_tex != null:
+		var bg_rect := TextureRect.new()
+		bg_rect.name = "ArtEmptyShrineBg"
+		bg_rect.texture = empty_tex
+		bg_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		bg_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		bg_rect.stretch_mode = TextureRect.STRETCH_SCALE
+		bg_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bg_rect.modulate = Color(1, 1, 1, 0.92)
+		m.add_child(bg_rect)
 
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 3)
@@ -489,6 +507,7 @@ func refresh_view() -> void:
 
 				var is_visually_purified: bool = (et.status == EternalState.Status.PURIFIED) and not _deferred_purify_eternal_ids.has(et_id)
 				card_view.setup_from_state(et)
+				_set_slot_purify_overlay(slot_p, is_visually_purified)
 				if is_visually_purified:
 					purified_count += 1
 					if _just_purified_impact_ids.erase(et_id):
@@ -497,8 +516,10 @@ func refresh_view() -> void:
 					# Task #98: 宝石飞行命中前暂缓渲染为已净化态，维持觉醒生效态
 					card_view.update_status(EternalState.Status.AWAKENED)
 			else:
+				_set_slot_purify_overlay(slot_p, false)
 				_attach_empty_view(i, slot_p)
 		else:
+			_set_slot_purify_overlay(slot_p, false)
 			_attach_empty_view(i, slot_p)
 			var empty_v := _empty_views[i]
 			if is_instance_valid(empty_v):
@@ -541,6 +562,31 @@ func refresh_view() -> void:
 
 	_update_physical_stars(has_star1, has_star2, has_star3, purified_count, shrine.size())
 	_update_slot_highlights()
+
+func _set_slot_purify_overlay(slot_p: PanelContainer, visible_overlay: bool) -> void:
+	if slot_p == null or not is_instance_valid(slot_p):
+		return
+	var ov := slot_p.get_node_or_null("ArtPurifyOverlay") as TextureRect
+	if visible_overlay:
+		var tex := ArtCatalog.load_texture(ArtCatalog.PATH_BOARD_ETERNAL_PURIFY_OVERLAY)
+		if tex == null:
+			if ov != null:
+				ov.visible = false
+			return
+		if ov == null:
+			ov = TextureRect.new()
+			ov.name = "ArtPurifyOverlay"
+			ov.texture = tex
+			ov.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+			ov.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			ov.stretch_mode = TextureRect.STRETCH_SCALE
+			ov.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			ov.modulate = Color(1, 1, 1, 0.28)
+			ov.z_index = 2
+			slot_p.add_child(ov)
+		ov.visible = true
+	elif ov != null:
+		ov.visible = false
 
 func _update_physical_stars(has_star1: bool, has_star2: bool, has_star3: bool, purified_count: int, shrine_count: int) -> void:
 	if physical_star_nodes.size() < 3:

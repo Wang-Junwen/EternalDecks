@@ -379,12 +379,21 @@ func _update_art_slot_layer(occupied: bool) -> void:
 		_art_slot_rect.stretch_mode = TextureRect.STRETCH_SCALE
 		_art_slot_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		bg_panel.add_child(_art_slot_rect)
-	var show_art := (not is_special_reward_slot) and (not is_river) and (not occupied) and (not is_sealed)
-	if show_art:
+	var show_field_art := (not is_special_reward_slot) and (not is_river) and (not occupied) and (not is_sealed)
+	var show_reward_art := is_special_reward_slot and (not occupied) and (not is_sealed)
+	if show_field_art:
 		var tex := ArtCatalog.load_texture(ArtCatalog.PATH_BOARD_FIELD_SLOT)
 		_art_slot_rect.texture = tex
 		_art_slot_rect.visible = tex != null
+		_art_slot_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		_art_slot_rect.modulate = Color(1, 1, 1, 0.85)
+		_art_slot_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	elif show_reward_art:
+		var r_tex := ArtCatalog.load_texture(ArtCatalog.PATH_BOARD_RIVER_REWARD_BASE)
+		_art_slot_rect.texture = r_tex
+		_art_slot_rect.visible = r_tex != null
+		_art_slot_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		_art_slot_rect.modulate = Color(1, 1, 1, 0.72)
 		_art_slot_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	else:
 		_art_slot_rect.visible = false

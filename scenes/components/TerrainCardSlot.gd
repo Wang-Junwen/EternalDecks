@@ -272,10 +272,11 @@ func _update_view() -> void:
 	rule_short_label.text = rule_str
 
 	var terrain_tex := ArtCatalog.get_terrain_illustration_texture(terrain_id)
-	var has_art := terrain_tex != null
+	var base_tex := terrain_tex if terrain_tex != null else ArtCatalog.load_texture(ArtCatalog.PATH_BOARD_TERRAIN_DECK_BASE)
+	var has_art := base_tex != null
 
 	if _art_illust_rect != null:
-		_art_illust_rect.texture = terrain_tex
+		_art_illust_rect.texture = base_tex
 		_art_illust_rect.visible = has_art
 		_art_illust_rect.modulate = Color.WHITE
 

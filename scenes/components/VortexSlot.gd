@@ -24,8 +24,27 @@ func _ready() -> void:
 	pivot_offset = size * 0.5
 	
 	_setup_styles()
+	_setup_vortex_well_art()
 	_update_style()
 	gui_input.connect(_on_gui_input)
+
+func _setup_vortex_well_art() -> void:
+	if get_node_or_null("ArtVortexWellBg") != null:
+		return
+	var tex := ArtCatalog.load_texture(ArtCatalog.PATH_BOARD_VORTEX_WELL)
+	if tex == null:
+		return
+	var well := TextureRect.new()
+	well.name = "ArtVortexWellBg"
+	well.texture = tex
+	well.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	well.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	well.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	well.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	well.modulate = Color(1, 1, 1, 0.42)
+	well.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(well)
+	move_child(well, 0)
 
 func _setup_styles() -> void:
 	style_normal = ThemeStyles.make_flat_style(ThemeStyles.COLOR_VORTEX_BG, ThemeStyles.COLOR_VORTEX_BORDER, ThemeStyles.RADIUS_MD, 1)

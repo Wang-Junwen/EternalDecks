@@ -32,7 +32,23 @@ func _on_setup(refs: Dictionary) -> void:
 	_prefab_card_slot = custom_slot if custom_slot != null else DEFAULT_PREFAB_CARD_SLOT
 
 	_build_river_slots()
+	_bind_river_track_draw()
 	_bind_hover_tips()
+
+func _bind_river_track_draw() -> void:
+	if river_slots_container == null:
+		return
+	if not river_slots_container.draw.is_connected(_on_river_slots_draw):
+		river_slots_container.draw.connect(_on_river_slots_draw)
+	river_slots_container.queue_redraw()
+
+func _on_river_slots_draw() -> void:
+	if river_slots_container == null:
+		return
+	var tex := ArtCatalog.load_texture(ArtCatalog.PATH_BOARD_RIVER_TRACK)
+	if tex == null or river_slots_container.size.x <= 0.0 or river_slots_container.size.y <= 0.0:
+		return
+	river_slots_container.draw_texture_rect(tex, Rect2(Vector2.ZERO, river_slots_container.size), false, Color(1, 1, 1, 0.34))
 
 func _build_river_slots() -> void:
 	if river_slots_container == null:
