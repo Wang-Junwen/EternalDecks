@@ -79,21 +79,31 @@ func _capture_river_centers(board_view: Node, state: GameState) -> void:
 
 func prepare_before_command(board_view: Node, cmd: GameCommand, state: GameState) -> void:
 	_pending_cmd = cmd
-	_pending_origins = prepare_command_origins(board_view, cmd)
+	_pending_origins = prepare_command_origins(board_view, cmd, state)
 	_pending_revival_discard_row = -1
 	if state != null:
 		capture_before_refresh(board_view, state)
 
-func prepare_command_origins(board_view: Node, cmd: GameCommand) -> Dictionary:
+func prepare_command_origins(board_view: Node, cmd: GameCommand, state: GameState = null) -> Dictionary:
 	var origins: Dictionary = {}
 	if board_view == null or cmd == null or not board_view.is_inside_tree():
 		return origins
 	var hand_nodes = board_view.get("hand_card_nodes")
 	if cmd is PlayCardCommand:
-		origins[cmd.card_instance_id] = _resolve_hand_card_center(board_view, hand_nodes, cmd.card_instance_id, cmd.seat_id)
-		for t_cid in cmd.ability_target_cards:
+		var p_cmd := cmd as PlayCardCommand
+		origins[p_cmd.card_instance_id] = _resolve_hand_card_center(board_view, hand_nodes, p_cmd.card_instance_id, p_cmd.seat_id)
+		for t_cid in p_cmd.ability_target_cards:
 			if river_card_centers.has(t_cid):
 				origins[t_cid] = river_card_centers[t_cid]
+		if state != null and state.field != null and p_cmd.destination == PlayCardCommand.DestinationType.FIELD:
+			var swapped_cid := state.field.get_card_at(p_cmd.field_row, p_cmd.field_slot)
+			if swapped_cid >= 0:
+				origins["_swapped_cid"] = swapped_cid
+				var field_slots = board_view.get("field_slot_nodes")
+				if field_slots is Array and p_cmd.field_row >= 0 and p_cmd.field_row < field_slots.size():
+					var row_arr: Array = field_slots[p_cmd.field_row]
+					if p_cmd.field_slot >= 0 and p_cmd.field_slot < row_arr.size() and is_instance_valid(row_arr[p_cmd.field_slot]):
+						origins["_swapped_pos"] = _get_control_center(row_arr[p_cmd.field_slot] as Control)
 	elif cmd is CraftJewelCommand:
 		for cid in cmd.ingredient_card_ids:
 			origins[cid] = _resolve_hand_card_center(board_view, hand_nodes, cid, cmd.seat_id)
@@ -154,6 +164,9 @@ func dispatch_turn_started_sequence(board_view: Node, engine: GameEngine, seat_i
 	var st := engine.get_state()
 	var sched = board_view.get("anim_scheduler")
 	var seat_presenter = board_view.get("seat_presenter")
+	var pending_cnt := int(pending_turn_draw_counts.get(seat_id, 0))
+	if pending_cnt > 0 and sched != null and board_view.is_inside_tree():
+		_hide_drawn_hand_cards(board_view, seat_id, pending_cnt, st)
 	if sched == null or not board_view.is_inside_tree():
 		if seat_presenter != null:
 			seat_presenter.run_wheel_spin_step(st, Callable(), {"instant": true})
@@ -237,31 +250,46 @@ func _collect_command_flights(board_view: Node, cmd: GameCommand, state: GameSta
 		var start_pos: Vector2 = origins.get(p_cmd.card_instance_id, _get_seat_hand_center(board_view, p_cmd.seat_id))
 		var card_inst: CardInstance = state.get_card(p_cmd.card_instance_id)
 		var target_pos := start_pos
+		var reveal_ctrl: Control = null
 		match p_cmd.destination:
 			PlayCardCommand.DestinationType.FIELD:
 				var field_slots = board_view.get("field_slot_nodes")
 				if field_slots is Array and p_cmd.field_row >= 0 and p_cmd.field_row < field_slots.size():
 					var row_arr: Array = field_slots[p_cmd.field_row]
 					if p_cmd.field_slot >= 0 and p_cmd.field_slot < row_arr.size() and is_instance_valid(row_arr[p_cmd.field_slot]):
-						target_pos = _get_control_center(row_arr[p_cmd.field_slot] as Control)
+						var slot_ctrl := row_arr[p_cmd.field_slot] as Control
+						target_pos = _get_control_center(slot_ctrl)
+						reveal_ctrl = slot_ctrl.get("current_card_view") as Control
 			PlayCardCommand.DestinationType.RIVER:
 				target_pos = _get_river_card_target_pos(board_view, state, p_cmd.card_instance_id, 0)
+				reveal_ctrl = _get_river_card_view(board_view, state, p_cmd.card_instance_id)
 			PlayCardCommand.DestinationType.STAGE_ZONE:
 				var stage_slot := board_view.get("stage_ability_slot") as Control
 				if stage_slot != null and is_instance_valid(stage_slot):
 					target_pos = _get_control_center(stage_slot)
 			PlayCardCommand.DestinationType.VORTEX:
 				target_pos = _get_vortex_center(board_view)
-		list.append({"start": start_pos, "target": target_pos, "card": card_inst, "dur": 0.26, "delay": 0.0, "rot": p_cmd.is_rotated})
+		list.append({"start": start_pos, "target": target_pos, "card": card_inst, "dur": 0.26, "delay": 0.0, "rot": p_cmd.is_rotated, "reveal": reveal_ctrl})
+
+		# 米诺陶换牌：场地原卡牌与手牌互相飞到对应位置
+		if origins.has("_swapped_cid"):
+			var swapped_cid := int(origins["_swapped_cid"])
+			var swapped_start: Vector2 = origins.get("_swapped_pos", target_pos)
+			var hand_nodes = board_view.get("hand_card_nodes")
+			var swapped_reveal: Control = hand_nodes.get(swapped_cid, null) as Control if hand_nodes is Dictionary else null
+			var swapped_target := _get_control_center(swapped_reveal) if (swapped_reveal != null and is_instance_valid(swapped_reveal) and swapped_reveal.is_inside_tree()) else _get_seat_hand_center(board_view, p_cmd.seat_id)
+			list.append({"start": swapped_start, "target": swapped_target, "card": state.get_card(swapped_cid), "dur": 0.28, "delay": 0.04, "rot": false, "reveal": swapped_reveal})
 
 		if p_cmd.destination == PlayCardCommand.DestinationType.VORTEX and card_inst != null and card_inst.definition != null:
 			var ab_id: StringName = card_inst.definition.ability_id
 			if ab_id == &"ABILITY_KRAKEN":
-				var hand_target := _get_seat_hand_center(board_view, p_cmd.seat_id)
+				var hand_nodes = board_view.get("hand_card_nodes")
 				for i in range(p_cmd.ability_target_cards.size()):
 					var t_cid: int = p_cmd.ability_target_cards[i]
 					var r_start: Vector2 = origins.get(t_cid, _get_river_slot_center(board_view, mini(i, 4)))
-					list.append({"start": r_start, "target": hand_target, "card": state.get_card(t_cid), "dur": 0.28, "delay": 0.28 + float(i) * 0.08, "rot": false})
+					var t_reveal: Control = hand_nodes.get(t_cid, null) as Control if hand_nodes is Dictionary else null
+					var hand_target := _get_control_center(t_reveal) if (t_reveal != null and is_instance_valid(t_reveal) and t_reveal.is_inside_tree()) else _get_seat_hand_center(board_view, p_cmd.seat_id)
+					list.append({"start": r_start, "target": hand_target, "card": state.get_card(t_cid), "dur": 0.28, "delay": 0.28 + float(i) * 0.08, "rot": false, "reveal": t_reveal})
 			elif ab_id == &"ABILITY_MEDUSA":
 				var r_pool_pos := _get_river_slot_center(board_view, 5)
 				var v_start := _get_vortex_center(board_view)
@@ -350,11 +378,13 @@ func play_draw_flight_to_hand(board_view: Node, seat_id: int, drawn_count: int, 
 		var cid: int = player.hand[hand_idx] if hand_idx < total_hand else -1
 		var card_inst: CardInstance = state.get_card(cid) if cid >= 0 else null
 		var target_pos := _get_seat_hand_center(board_view, seat_id)
+		var reveal_ctrl: Control = null
 		if hand_nodes is Dictionary and cid >= 0 and hand_nodes.has(cid):
 			var cv = hand_nodes[cid]
 			if cv is Control and is_instance_valid(cv) and cv.is_inside_tree():
 				target_pos = _get_control_center(cv)
-		flights.append({"start": start_pos, "target": target_pos, "card": card_inst, "dur": 0.30, "delay": float(i) * 0.09, "rot": false})
+				reveal_ctrl = cv
+		flights.append({"start": start_pos, "target": target_pos, "card": card_inst, "dur": 0.30, "delay": float(i) * 0.09, "rot": false, "reveal": reveal_ctrl})
 	_play_flight_batch(board_view, flights, on_all_done, task_ctx)
 
 func play_mummy_draw_flight(board_view: Node, drawer_seat_id: int, target_deck_seat_id: int, card_instance_id: int, state: GameState) -> void:
@@ -362,12 +392,41 @@ func play_mummy_draw_flight(board_view: Node, drawer_seat_id: int, target_deck_s
 		return
 	var start_pos := _get_seat_deck_center(board_view, target_deck_seat_id)
 	var target_pos := _get_seat_hand_center(board_view, drawer_seat_id)
+	var reveal_ctrl: Control = null
 	var hand_nodes = board_view.get("hand_card_nodes")
 	if hand_nodes is Dictionary and hand_nodes.has(card_instance_id):
 		var cv = hand_nodes[card_instance_id]
 		if cv is Control and is_instance_valid(cv) and cv.is_inside_tree():
 			target_pos = _get_control_center(cv)
-	_launch_flight(board_view, start_pos, target_pos, state.get_card(card_instance_id), 0.28, 0.0, false, Callable(), {})
+			reveal_ctrl = cv
+	_play_flight_batch(board_view, [{"start": start_pos, "target": target_pos, "card": state.get_card(card_instance_id), "dur": 0.28, "delay": 0.0, "rot": false, "reveal": reveal_ctrl}], Callable(), {})
+
+func _hide_drawn_hand_cards(board_view: Node, seat_id: int, drawn_count: int, state: GameState) -> void:
+	var player := state.get_player(seat_id)
+	if player == null:
+		return
+	var hand_nodes = board_view.get("hand_card_nodes")
+	if not (hand_nodes is Dictionary):
+		return
+	var total := player.hand.size()
+	var start_idx := maxi(0, total - drawn_count)
+	for i in range(drawn_count):
+		var idx := start_idx + i
+		if idx < total:
+			var cid := player.hand[idx]
+			if hand_nodes.has(cid):
+				var cv = hand_nodes[cid]
+				if cv is Control and is_instance_valid(cv):
+					cv.modulate.a = 0.0
+
+func _get_river_card_view(board_view: Node, state: GameState, cid: int) -> Control:
+	var idx := state.river_cards.find(cid)
+	var river_slots = board_view.get("river_slot_nodes")
+	if river_slots is Array and idx >= 0 and idx < river_slots.size():
+		var slot: Variant = river_slots[idx]
+		if slot is Object and is_instance_valid(slot):
+			return slot.get("current_card_view") as Control
+	return null
 
 func play_ghost_solo_draw_flights(board_view: Node, drawn_by_seat: Dictionary, state: GameState) -> void:
 	if board_view == null or state == null or not board_view.is_inside_tree():
@@ -391,12 +450,24 @@ func _play_flight_batch(board_view: Node, flights: Array[Dictionary], on_all_don
 		if on_all_done.is_valid():
 			on_all_done.call()
 		return
-	var remaining := [flights.size()]
-	var one_done := func() -> void:
-		remaining[0] -= 1
-		if remaining[0] <= 0 and on_all_done.is_valid():
-			on_all_done.call()
+	var is_instant := bool(task_ctx.get("instant", false))
 	for f in flights:
+		var rev = f.get("reveal", null)
+		if rev is Control and is_instance_valid(rev):
+			rev.modulate.a = 1.0 if is_instant else 0.0
+	if is_instant:
+		if on_all_done.is_valid():
+			on_all_done.call()
+		return
+	var remaining := [flights.size()]
+	for f in flights:
+		var reveal_node: Control = f.get("reveal", null) as Control
+		var item_done := func() -> void:
+			if reveal_node != null and is_instance_valid(reveal_node):
+				reveal_node.modulate.a = 1.0
+			remaining[0] -= 1
+			if remaining[0] <= 0 and on_all_done.is_valid():
+				on_all_done.call()
 		_launch_flight(
 			board_view,
 			f["start"],
@@ -405,7 +476,7 @@ func _play_flight_batch(board_view: Node, flights: Array[Dictionary], on_all_don
 			float(f["dur"]),
 			float(f["delay"]),
 			bool(f["rot"]),
-			one_done,
+			item_done,
 			task_ctx
 		)
 

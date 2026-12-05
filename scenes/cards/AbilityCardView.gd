@@ -26,6 +26,7 @@ var _art_select_rect: Control = null
 var _art_select_tex: Texture2D = null
 var _art_top_crest_lbl: Label = null
 var is_face_down: bool = false
+var _is_dragging: bool = false
 var art_overrides: Dictionary = {}
 
 ## 全量永恒者能力卡及兼容条目静态展示配置表（使用本地化键）
@@ -201,6 +202,23 @@ func _get_drag_data(_at_position: Vector2) -> Variant:
 		card_clicked.emit(self)
 	
 	# 创建与真实卡牌一致的美术预览虚影
+	var preview := _create_visual_proxy()
+	# BUG-011: 使用透明无尺寸根容器包裹 preview，消除 Godot 4 引擎每帧将根节点位置覆盖归零的问题
+	var drag_root := Control.new()
+	drag_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	drag_root.add_child(preview)
+	preview.position = -size * 0.5
+	set_drag_preview(drag_root)
+	_is_dragging = true
+	modulate.a = 0.0
+	
+	return {
+		"type": "card",
+		"card_id": card_instance_id,
+		"view": self
+	}
+
+func _create_visual_proxy() -> Control:
 	var preview := CardViewFactory.PREFAB_ABILITY_CARD.instantiate() as AbilityCardView
 	preview.custom_minimum_size = size
 	preview.size = size
@@ -213,18 +231,44 @@ func _get_drag_data(_at_position: Vector2) -> Variant:
 	CardViewFactory.set_mouse_passthrough_recursive(preview, true)
 	preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	preview.modulate.a = 0.88
-	# BUG-011: 使用透明无尺寸根容器包裹 preview，消除 Godot 4 引擎每帧将根节点位置覆盖归零的问题
-	var drag_root := Control.new()
-	drag_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	drag_root.add_child(preview)
-	preview.position = -size * 0.5
-	set_drag_preview(drag_root)
-	
-	return {
-		"type": "card",
-		"card_id": card_instance_id,
-		"view": self
-	}
+	return preview
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_DRAG_END and _is_dragging:
+		_is_dragging = false
+		if not is_inside_tree():
+			return
+		var vp := get_viewport()
+		if vp != null and vp.gui_is_drag_successful():
+			modulate.a = 1.0
+			return
+		var tree := get_tree()
+		var host: Node = tree.current_scene if (tree != null and tree.current_scene != null) else get_parent()
+		if host == null or not host.is_inside_tree() or _tween_group.is_reduce_motion():
+			modulate.a = 1.0
+			return
+		var proxy := _create_visual_proxy()
+		proxy.modulate.a = 0.95
+		UILayers.mount_to_layer(host, proxy, UILayers.LAYER_FX)
+		_tween_group.track_fx_node(proxy)
+		proxy.global_position = get_global_mouse_position() - size * 0.5
+		var tw := _tween_group.create_tween(proxy, &"drag_return")
+		if tw == null:
+			var p_n := proxy.get_parent()
+			if p_n != null: p_n.remove_child(proxy)
+			proxy.queue_free()
+			modulate.a = 1.0
+			return
+		tw.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tw.tween_property(proxy, "global_position", global_position, 0.18)
+		tw.tween_callback(func():
+			if proxy != null and is_instance_valid(proxy):
+				var p_n := proxy.get_parent()
+				if p_n != null: p_n.remove_child(proxy)
+				proxy.queue_free()
+			if is_instance_valid(self):
+				modulate.a = 1.0
+		)
 
 ## 设置能力卡美术要素覆盖（供美术测试沙盒热替换使用）
 func set_art_override(key: StringName, value: Variant) -> void:
