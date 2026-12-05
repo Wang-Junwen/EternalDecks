@@ -681,7 +681,8 @@ func _update_slot_highlights() -> void:
 			elif i == _selected_slot_index:
 				card_view.set_craft_highlight("selected")
 				if not is_flipping:
-					slot_p.scale = Vector2.ONE
+					slot_p.pivot_offset = slot_p.size * 0.5
+					slot_p.scale = Vector2(1.06, 1.06)
 				slot_p.mouse_default_cursor_shape = Control.CURSOR_ARROW
 			else:
 				card_view.set_craft_highlight("candidate")

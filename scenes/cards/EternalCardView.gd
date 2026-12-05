@@ -45,6 +45,9 @@ var _curse_glow_active: bool = false
 var _curse_target_text: String = "1"
 var _curse_target_color: Color = ThemeStyles.COLOR_CURSE_TEXT_NUMBER
 var _craft_highlight_mode: String = ""
+var _craft_select_glow_panel: Panel = null
+var _craft_select_vfx_layer: Control = null
+var _craft_select_vfx_tex: Texture2D = null
 var _art_base_rect: TextureRect = null
 var _art_frame_rect: TextureRect = null
 var _art_portrait_rect: TextureRect = null
@@ -235,8 +238,82 @@ func set_craft_highlight(mode: String) -> void:
 	if not is_inside_tree():
 		return
 	_update_craft_banner()
+	_update_craft_outer_vfx()
 	_update_style()
 	_sync_compat_labels()
+
+func _ensure_craft_outer_vfx() -> void:
+	if _craft_select_glow_panel == null:
+		_craft_select_glow_panel = Panel.new()
+		_craft_select_glow_panel.name = "CraftSelectGlowPanel"
+		_craft_select_glow_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_craft_select_glow_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_craft_select_glow_panel.offset_left = -3.0
+		_craft_select_glow_panel.offset_top = -3.0
+		_craft_select_glow_panel.offset_right = 3.0
+		_craft_select_glow_panel.offset_bottom = 3.0
+		_craft_select_glow_panel.z_index = 24
+		_craft_select_glow_panel.visible = false
+		add_child(_craft_select_glow_panel)
+	if _craft_select_vfx_layer == null:
+		_craft_select_vfx_layer = Control.new()
+		_craft_select_vfx_layer.name = "CraftSelectVfxLayer"
+		_craft_select_vfx_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_craft_select_vfx_layer.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		_craft_select_vfx_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_craft_select_vfx_layer.offset_left = -16.0
+		_craft_select_vfx_layer.offset_top = -16.0
+		_craft_select_vfx_layer.offset_right = 16.0
+		_craft_select_vfx_layer.offset_bottom = 16.0
+		_craft_select_vfx_layer.z_index = 25
+		_craft_select_vfx_layer.visible = false
+		_craft_select_vfx_layer.draw.connect(_on_craft_select_vfx_draw)
+		add_child(_craft_select_vfx_layer)
+
+func _on_craft_select_vfx_draw() -> void:
+	if _craft_select_vfx_layer == null or _craft_select_vfx_tex == null:
+		return
+	ArtCatalog.draw_card_select_vfx(_craft_select_vfx_layer, _craft_select_vfx_tex, _craft_select_vfx_layer.size, 16.0)
+
+func _update_craft_outer_vfx() -> void:
+	_ensure_craft_outer_vfx()
+	if _craft_highlight_mode == "" or _is_purified_status():
+		if _craft_select_glow_panel != null:
+			_craft_select_glow_panel.visible = false
+		if _craft_select_vfx_layer != null:
+			_craft_select_vfx_layer.visible = false
+		return
+
+	if _craft_highlight_mode == "selected":
+		var glow_sb := StyleBoxFlat.new()
+		glow_sb.bg_color = Color(1.0, 0.85, 0.2, 0.08)
+		glow_sb.border_color = ThemeStyles.COLOR_ACTIVE_SEAT_GOLD
+		glow_sb.set_border_width_all(3)
+		glow_sb.set_corner_radius_all(8)
+		glow_sb.shadow_color = Color(1.0, 0.84, 0.15, 0.92)
+		glow_sb.shadow_size = 20
+		_craft_select_glow_panel.add_theme_stylebox_override("panel", glow_sb)
+		_craft_select_glow_panel.visible = true
+
+		var sel_tex := ArtCatalog.load_texture(ArtCatalog.PATH_VFX_CARD_SELECT)
+		_craft_select_vfx_tex = sel_tex
+		_craft_select_vfx_layer.visible = (sel_tex != null)
+		if _craft_select_vfx_layer.visible:
+			_craft_select_vfx_layer.queue_redraw()
+	elif _craft_highlight_mode == "call":
+		var call_sb := StyleBoxFlat.new()
+		call_sb.bg_color = Color(0.2, 1.0, 0.72, 0.08)
+		call_sb.border_color = ThemeStyles.COLOR_CONSEC_HOLY_MINT
+		call_sb.set_border_width_all(3)
+		call_sb.set_corner_radius_all(8)
+		call_sb.shadow_color = ThemeStyles.with_alpha(ThemeStyles.COLOR_CONSEC_HOLY_MINT, 0.85)
+		call_sb.shadow_size = 18
+		_craft_select_glow_panel.add_theme_stylebox_override("panel", call_sb)
+		_craft_select_glow_panel.visible = true
+		_craft_select_vfx_layer.visible = false
+	else:
+		_craft_select_glow_panel.visible = false
+		_craft_select_vfx_layer.visible = false
 
 func _update_craft_banner() -> void:
 	if craft_hint_banner == null or craft_hint_label == null:
@@ -261,10 +338,12 @@ func _update_craft_banner() -> void:
 			craft_hint_label.text = tr(LocalizationKeys.UI_CARD_ETERNAL_CONSECRATE_HINT)
 			craft_hint_label.add_theme_color_override("font_color", ThemeStyles.COLOR_CONSEC_HOLY_MINT)
 		"selected":
-			sb.bg_color = ThemeStyles.COLOR_CRAFT_SEL_BG
-			sb.border_color = ThemeStyles.COLOR_ACTIVE_SEAT_GOLD
+			sb.bg_color = Color(0.95, 0.76, 0.16, 0.96)
+			sb.border_color = Color(1.0, 0.95, 0.65, 1.0)
+			sb.set_border_width_all(2)
+			craft_hint_banner.z_index = 28
 			craft_hint_label.text = tr(LocalizationKeys.UI_CARD_ETERNAL_SELECTED_HINT)
-			craft_hint_label.add_theme_color_override("font_color", ThemeStyles.COLOR_ACTIVE_SEAT_GOLD)
+			craft_hint_label.add_theme_color_override("font_color", Color(0.16, 0.10, 0.02, 1.0))
 		"candidate":
 			sb.bg_color = ThemeStyles.COLOR_CRAFT_CAND_BG
 			sb.border_color = ThemeStyles.COLOR_CRAFT_CAND_BORDER
@@ -605,6 +684,7 @@ func _update_view() -> void:
 			appease_btn.visible = false
 
 	_update_craft_banner()
+	_update_craft_outer_vfx()
 	_sync_compat_labels(spec)
 	_update_style()
 
