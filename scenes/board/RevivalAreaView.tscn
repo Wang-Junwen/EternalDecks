@@ -15,14 +15,14 @@ script = ExtResource("1_revival")
 layout_mode = 2
 mouse_filter = 1
 theme_override_constants/margin_left = 12
-theme_override_constants/margin_top = 6
+theme_override_constants/margin_top = 4
 theme_override_constants/margin_right = 12
-theme_override_constants/margin_bottom = 6
+theme_override_constants/margin_bottom = 4
 
 [node name="VBox" type="VBoxContainer" parent="Margin"]
 layout_mode = 2
 mouse_filter = 1
-theme_override_constants/separation = 4
+theme_override_constants/separation = 2
 
 [node name="HeaderHBox" type="HBoxContainer" parent="Margin/VBox"]
 layout_mode = 2

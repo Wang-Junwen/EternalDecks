@@ -351,11 +351,11 @@ func _build_shrine_slots() -> void:
 		group_panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		group_panel.mouse_filter = Control.MOUSE_FILTER_PASS
 		if revival_tex != null:
-			var g_sb := ArtCatalog.make_texture_stylebox(revival_tex, 14, Color(1, 1, 1, 0.96))
-			g_sb.content_margin_left = 8.0
-			g_sb.content_margin_right = 8.0
-			g_sb.content_margin_top = 4.0
-			g_sb.content_margin_bottom = 4.0
+			var g_sb := ArtCatalog.make_texture_stylebox(revival_tex, 24, Color(1, 1, 1, 0.98))
+			g_sb.content_margin_left = 24.0
+			g_sb.content_margin_right = 24.0
+			g_sb.content_margin_top = 12.0
+			g_sb.content_margin_bottom = 12.0
 			group_panel.add_theme_stylebox_override("panel", g_sb)
 		else:
 			var g_sb := ThemeStyles.make_flat_style(ThemeStyles.COLOR_SURFACE_OBSIDIAN, ThemeStyles.COLOR_GOLD_ACCENT, ThemeStyles.RADIUS_MD, 1)
