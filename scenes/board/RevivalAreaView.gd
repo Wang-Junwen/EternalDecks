@@ -507,6 +507,8 @@ func refresh_view() -> void:
 
 	var shrine: Array[StringName] = st.revival_shrine
 	var purified_count: int = 0
+	var group1_purified: int = 0
+	var group2_purified: int = 0
 
 	for i in range(9):
 		var slot_p: PanelContainer = slot_panels[i]
@@ -527,6 +529,10 @@ func refresh_view() -> void:
 				_set_slot_purify_overlay(slot_p, is_visually_purified)
 				if is_visually_purified:
 					purified_count += 1
+					if i < 3:
+						group1_purified += 1
+					elif i < 6:
+						group2_purified += 1
 					if _just_purified_impact_ids.erase(et_id):
 						card_view.play_curse_purify_transition()
 				elif et.status == EternalState.Status.PURIFIED:
@@ -566,18 +572,21 @@ func refresh_view() -> void:
 
 	var achieved_tag := tr(LocalizationKeys.UI_REVIVAL_STAR_ACHIEVED_TAG)
 	if star1_indicator:
-		star1_indicator.text = (tr(LocalizationKeys.UI_REVIVAL_STAR_PREFIX_FMT) % 1) + (achieved_tag if has_star1 else "(%d/3)" % mini(purified_count, 3))
+		star1_indicator.text = (tr(LocalizationKeys.UI_REVIVAL_STAR_PREFIX_FMT) % 1) + (achieved_tag if has_star1 else "(解咒1~3: %d/3)" % group1_purified)
+		star1_indicator.tooltip_text = "第 1~3 位永恒者全部解除诅咒时获得（当前 %d/3）" % group1_purified
 		star1_indicator.add_theme_color_override("font_color", ThemeStyles.COLOR_GOLD_ACCENT if has_star1 else ThemeStyles.COLOR_SLATE_DIM_TEXT)
 
 	if star2_indicator:
-		star2_indicator.text = (tr(LocalizationKeys.UI_REVIVAL_STAR_PREFIX_FMT) % 2) + (achieved_tag if has_star2 else "(%d/6)" % mini(purified_count, 6))
+		star2_indicator.text = (tr(LocalizationKeys.UI_REVIVAL_STAR_PREFIX_FMT) % 2) + (achieved_tag if has_star2 else "(解咒4~6: %d/3)" % group2_purified)
+		star2_indicator.tooltip_text = "第 4~6 位永恒者全部解除诅咒时获得（当前 %d/3）" % group2_purified
 		star2_indicator.add_theme_color_override("font_color", ThemeStyles.COLOR_GOLD_ACCENT if has_star2 else ThemeStyles.COLOR_SLATE_DIM_TEXT)
 
 	if star3_indicator:
-		star3_indicator.text = (tr(LocalizationKeys.UI_REVIVAL_STAR_PREFIX_FMT) % 3) + (achieved_tag if has_star3 else "(%d/9)" % shrine.size())
+		star3_indicator.text = (tr(LocalizationKeys.UI_REVIVAL_STAR_PREFIX_FMT) % 3) + (achieved_tag if has_star3 else "(第9位复苏: %d/9)" % shrine.size())
+		star3_indicator.tooltip_text = "第 9 位永恒者复苏入驻时获得（当前 %d/9）" % shrine.size()
 		star3_indicator.add_theme_color_override("font_color", ThemeStyles.COLOR_GOLD_ACCENT if has_star3 else ThemeStyles.COLOR_SLATE_DIM_TEXT)
 
-	_update_physical_stars(has_star1, has_star2, has_star3, purified_count, shrine.size())
+	_update_physical_stars(has_star1, has_star2, has_star3, group1_purified, group2_purified, shrine.size())
 	_update_slot_highlights()
 
 func _set_slot_purify_overlay(slot_p: PanelContainer, visible_overlay: bool) -> void:
@@ -605,19 +614,20 @@ func _set_slot_purify_overlay(slot_p: PanelContainer, visible_overlay: bool) -> 
 	elif ov != null:
 		ov.visible = false
 
-func _update_physical_stars(has_star1: bool, has_star2: bool, has_star3: bool, purified_count: int, shrine_count: int) -> void:
+func _update_physical_stars(has_star1: bool, has_star2: bool, has_star3: bool, group1_purified: int, group2_purified: int, shrine_count: int) -> void:
 	if physical_star_nodes.size() < 3:
 		return
 
 	var configs := [
-		[physical_star_nodes[0], has_star1, "%d/3" % mini(purified_count, 3)],
-		[physical_star_nodes[1], has_star2, "%d/6" % mini(purified_count, 6)],
-		[physical_star_nodes[2], has_star3, "%d/9" % shrine_count]
+		[physical_star_nodes[0], has_star1, "%d/3" % group1_purified, "第 1~3 位永恒者全部解除诅咒时获得（当前 %d/3）" % group1_purified],
+		[physical_star_nodes[1], has_star2, "%d/3" % group2_purified, "第 4~6 位永恒者全部解除诅咒时获得（当前 %d/3）" % group2_purified],
+		[physical_star_nodes[2], has_star3, "%d/9" % shrine_count, "第 9 位永恒者复苏入驻时获得（当前 %d/9）" % shrine_count]
 	]
 	for cfg in configs:
 		var node: Control = cfg[0]
 		var achieved: bool = cfg[1]
 		var txt: String = cfg[2]
+		node.tooltip_text = String(cfg[3])
 		var icon := node.get_node_or_null("StarIcon") as Label
 		var stat := node.get_node_or_null("StarStatus") as Label
 		if icon and stat:
