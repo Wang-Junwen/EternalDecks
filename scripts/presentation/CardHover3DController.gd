@@ -29,6 +29,7 @@ var _sub_viewport: SubViewport = null
 var _vp_scale_holder: Control = null
 
 var _hovered_source: Control = null
+var _active_snapshot: Control = null
 var _hovered_base_rect: Rect2 = Rect2()
 var _cur_rot_x: float = 0.0
 var _cur_rot_y: float = 0.0
@@ -166,6 +167,7 @@ func _clear_hover_immediate() -> void:
 	if _hovered_source != null and is_instance_valid(_hovered_source):
 		_hovered_source.modulate.a = 1.0
 	_hovered_source = null
+	_active_snapshot = null
 	_is_active = false
 	_cur_rot_x = 0.0
 	_cur_rot_y = 0.0
@@ -244,6 +246,14 @@ func update_hover_for_card(target_card: Control, mouse_pos: Vector2, delta: floa
 	_shader_mat.set_shader_parameter("x_rot", _cur_rot_x)
 	_shader_mat.set_shader_parameter("y_rot", _cur_rot_y)
 
+	# 联动驱动复苏态永恒者立绘的 2.5D 深度视差 + 法线光照（如国王 E-03 深度/法线贴图试验）
+	if _active_snapshot != null and is_instance_valid(_active_snapshot) and _active_snapshot.has_method("apply_hover_3d_depth_material"):
+		var norm_tilt := Vector2(
+			clampf(_cur_rot_y / maxf(MAX_ROT_Y_DEG, 0.001), -1.0, 1.0),
+			clampf(-_cur_rot_x / maxf(MAX_ROT_X_DEG, 0.001), -1.0, 1.0)
+		)
+		_active_snapshot.apply_hover_3d_depth_material(true, norm_tilt)
+
 	var display_size: Vector2 = (rect.size + Vector2(VIEWPORT_PAD * 2.0, VIEWPORT_PAD * 2.0)) * _cur_scale
 	_preview_rect.size = display_size
 	_preview_rect.position = _cur_center - display_size * 0.5
@@ -290,6 +300,7 @@ func _begin_hover(card: Control) -> void:
 	if snapshot == null:
 		_clear_hover_immediate()
 		return
+	_active_snapshot = snapshot
 	snapshot.visible = true
 	snapshot.modulate = Color.WHITE
 	snapshot.scale = Vector2.ONE
@@ -299,6 +310,8 @@ func _begin_hover(card: Control) -> void:
 	snapshot.position = Vector2(VIEWPORT_PAD, VIEWPORT_PAD)
 	# 保留双色卡 180° 旋转后的视觉朝向
 	snapshot.rotation = card.rotation
+	if snapshot.has_method("apply_hover_3d_depth_material"):
+		snapshot.apply_hover_3d_depth_material(true, Vector2.ZERO)
 
 	# 活跃悬停期间持续刷新，确保容器排版与自绘信号完整渲染，退出悬停时立即关闭
 	_sub_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS

@@ -4,6 +4,7 @@ class_name EternalCardView
 extends Control
 
 const GRAYSCALE_SHADER := preload("res://assets/shaders/grayscale_desaturate.gdshader")
+const PORTRAIT_3D_DEPTH_SHADER := preload("res://assets/shaders/eternal_portrait_3d_depth.gdshader")
 
 signal appease_requested(eternal_id: StringName)
 signal eternal_clicked(card_view: EternalCardView)
@@ -41,6 +42,7 @@ var _tween_group: TweenGroup = TweenGroup.new()
 var _is_curse_triggered_alert: bool = false
 
 var _portrait_grayscale_mat: ShaderMaterial = null
+var _portrait_3d_depth_mat: ShaderMaterial = null
 var _curse_grayscale_mat: ShaderMaterial = null
 var _curse_glow_active: bool = false
 var _curse_target_text: String = "1"
@@ -1214,6 +1216,29 @@ func _get_portrait_art_grayscale_material() -> ShaderMaterial:
 	mat.set_shader_parameter("desaturate", 1.0)
 	mat.set_shader_parameter("brightness", 1.45)
 	return mat
+
+## 复苏态立绘 2.5D 深度视差 + 法线动态打光开关（仅对已复苏且具备深度/法线贴图的永恒者生效）
+func apply_hover_3d_depth_material(enabled: bool, tilt_offset: Vector2 = Vector2.ZERO) -> bool:
+	if _art_portrait_rect == null or not is_instance_valid(_art_portrait_rect):
+		return false
+	var is_revived_visual: bool = (display_context == DisplayContext.REVIVAL_SHRINE) or _is_awakened_status() or _is_purified_status()
+	if not enabled or not is_revived_visual:
+		if _portrait_3d_depth_mat != null and _art_portrait_rect.material == _portrait_3d_depth_mat:
+			_art_portrait_rect.material = _get_portrait_art_grayscale_material() if _is_sleeping_status() else null
+		return false
+
+	var depth_tex: Texture2D = ArtCatalog.get_eternal_portrait_depth_texture(eternal_id)
+	if depth_tex == null:
+		return false
+
+	if _portrait_3d_depth_mat == null:
+		_portrait_3d_depth_mat = ShaderMaterial.new()
+		_portrait_3d_depth_mat.shader = PORTRAIT_3D_DEPTH_SHADER
+		_portrait_3d_depth_mat.set_shader_parameter("depth_tex", depth_tex)
+	_portrait_3d_depth_mat.set_shader_parameter("tilt_offset", tilt_offset)
+	if _art_portrait_rect.material != _portrait_3d_depth_mat:
+		_art_portrait_rect.material = _portrait_3d_depth_mat
+	return true
 
 func _ensure_art_layers() -> void:
 	if _shadow_panel == null and bg_panel != null:

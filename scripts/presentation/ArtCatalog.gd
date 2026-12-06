@@ -52,6 +52,8 @@ const PATH_CARD_TOTEM_PURPLE := "res://assets/cards/totems/D-21.png"
 const PATH_ETERNAL_PORTRAIT_PHOENIX := "res://assets/eternals/portraits/E-01.jpg"
 const PATH_ETERNAL_PORTRAIT_MERMAID := "res://assets/eternals/portraits/E-02.jpg"
 const PATH_ETERNAL_PORTRAIT_KING := "res://assets/eternals/portraits/E-03.jpg"
+const PATH_ETERNAL_PORTRAIT_KING_DEPTH := "res://assets/eternals/portraits/E-03-depth.jpg"
+const PATH_ETERNAL_PORTRAIT_KING_NORMAL := "res://assets/eternals/portraits/E-03-normal.jpg"
 const PATH_ETERNAL_PORTRAIT_GHOST := "res://assets/eternals/portraits/E-05.jpg"
 const PATH_ETERNAL_PORTRAIT_SKELETON := "res://assets/eternals/portraits/E-06.jpg"
 const PATH_ETERNAL_PORTRAIT_WITCH := "res://assets/eternals/portraits/E-07.jpg"
@@ -194,6 +196,22 @@ static func get_eternal_portrait_texture(eternal_id: StringName) -> Texture2D:
 			return load_texture(PATH_ETERNAL_PORTRAIT_MINOTAUR)
 		&"ET_KRAKEN":
 			return load_texture(PATH_ETERNAL_PORTRAIT_KRAKEN)
+		_:
+			return null
+
+## 按永恒者 ID 获取复苏态立绘深度图（白近黑远，供 2.5D POM 立体悬停使用）
+static func get_eternal_portrait_depth_texture(eternal_id: StringName) -> Texture2D:
+	match eternal_id:
+		&"ET_KING":
+			return load_texture(PATH_ETERNAL_PORTRAIT_KING_DEPTH)
+		_:
+			return null
+
+## 按永恒者 ID 获取复苏态立绘法线贴图（切线空间，供 2.5D 动态浮雕高光使用）
+static func get_eternal_portrait_normal_texture(eternal_id: StringName) -> Texture2D:
+	match eternal_id:
+		&"ET_KING":
+			return load_texture(PATH_ETERNAL_PORTRAIT_KING_NORMAL)
 		_:
 			return null
 

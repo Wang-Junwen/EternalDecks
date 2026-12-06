@@ -12,6 +12,7 @@ func run_tests() -> void:
 	test_tilt_shader_valid()
 	await test_hover_3d_controller_tilt_and_reset()
 	await test_faithful_eternal_snapshot_preserves_real_deck_and_dual_draw()
+	await test_king_revived_portrait_3d_depth_and_normal_effect()
 
 func _get_tree() -> SceneTree:
 	return Engine.get_main_loop() as SceneTree
@@ -132,4 +133,37 @@ func test_faithful_eternal_snapshot_preserves_real_deck_and_dual_draw() -> void:
 
 	src_medusa.queue_free()
 	board.queue_free()
+	await _get_tree().process_frame
+
+func test_king_revived_portrait_3d_depth_and_normal_effect() -> void:
+	var depth_tex := ArtCatalog.get_eternal_portrait_depth_texture(&"ET_KING")
+	var normal_tex := ArtCatalog.get_eternal_portrait_normal_texture(&"ET_KING")
+	assert_not_null(depth_tex, "国王 E-03-depth.jpg 深度图必须可加载")
+	assert_not_null(normal_tex, "国王 E-03-normal.jpg 法线贴图必须可加载")
+
+	var depth_sh := load("res://assets/shaders/eternal_portrait_3d_depth.gdshader") as Shader
+	assert_not_null(depth_sh, "eternal_portrait_3d_depth.gdshader 必须可加载")
+	if depth_sh != null:
+		assert_true(depth_sh.code.contains("uniform sampler2D depth_tex"), "方案 A 着色器必须声明 depth_tex")
+		assert_true(depth_sh.code.contains("uniform vec2 tilt_offset"), "着色器必须声明 tilt_offset")
+		assert_true(depth_sh.code.contains("varying vec4 v_modulate"), "必须通过 vertex varying 传递 modulate 防止 COLOR 平方发黑")
+
+	var king_card: EternalCardView = CardHover3DController.PREFAB_ETERNAL_CARD.instantiate() as EternalCardView
+	_get_tree().root.add_child(king_card)
+	await _get_tree().process_frame
+	king_card.eternal_id = &"ET_KING"
+	king_card.current_status = EternalState.Status.SLEEPING
+	king_card.set_display_context(EternalCardView.DisplayContext.FIELD_SLEEPING)
+
+	assert_false(king_card.apply_hover_3d_depth_material(true, Vector2(0.5, -0.3)), "未复苏沉睡态国王不应启用 3D 深度立体材质")
+
+	king_card.current_status = EternalState.Status.AWAKENED
+	king_card.set_display_context(EternalCardView.DisplayContext.REVIVAL_SHRINE)
+	assert_true(king_card.apply_hover_3d_depth_material(true, Vector2(0.6, -0.4)), "复苏态国王悬停时必须启用 2.5D 深度+法线立体材质")
+	var mat := king_card._art_portrait_rect.material as ShaderMaterial
+	assert_not_null(mat, "复苏态国王立绘必须绑定 ShaderMaterial")
+	if mat != null:
+		assert_equal(mat.get_shader_parameter("tilt_offset"), Vector2(0.6, -0.4), "Shader tilt_offset 必须实时同步")
+
+	king_card.queue_free()
 	await _get_tree().process_frame
