@@ -790,6 +790,9 @@ func _create_gallery_flow() -> HFlowContainer:
 func _register_gallery_card(parent: Control, cv: Control) -> void:
 	if cv == null:
 		return
+	# 图鉴由 CardHover3DController 统一接管 3D 悬停，关闭手牌上浮避免 FlowContainer 内多行卡牌飞向 y=0
+	if "enable_hover_lift" in cv:
+		cv.set("enable_hover_lift", false)
 	parent.add_child(cv)
 	_gallery_views.append(cv)
 	if cv.has_signal("card_clicked"):

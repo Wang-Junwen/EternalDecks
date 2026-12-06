@@ -11,6 +11,7 @@ signal card_clicked(card_view: AbilityCardView)
 
 var is_selected: bool = false
 var is_interactive: bool = true
+var enable_hover_lift: bool = true
 var base_pos_y: float = 0.0
 var hover_tween: Tween
 var _tween_group: TweenGroup = TweenGroup.new()
@@ -496,13 +497,19 @@ func _on_art_select_draw() -> void:
 	ArtCatalog.draw_card_select_vfx(_art_select_rect, _art_select_tex, _art_select_rect.size, 16.0)
 
 func _on_mouse_entered() -> void:
-	if not is_interactive or is_selected:
+	if not is_interactive or not enable_hover_lift or is_selected:
+		return
+	var p := get_parent()
+	if p is FlowContainer or p is GridContainer:
 		return
 	z_index = 10
 	hover_tween = CardAnimator.animate_card_lift(self, base_pos_y - 10.0, Vector2(1.03, 1.03), _tween_group, 0.20, Vector2(0.22, 1.24), Vector2(0.36, 1.0))
 
 func _on_mouse_exited() -> void:
-	if not is_interactive or is_selected:
+	if not is_interactive or not enable_hover_lift or is_selected:
+		return
+	var p := get_parent()
+	if p is FlowContainer or p is GridContainer:
 		return
 	z_index = 0
 	hover_tween = CardAnimator.animate_card_lift(self, base_pos_y, Vector2.ONE, _tween_group, 0.18, Vector2(0.25, 1.10), Vector2(0.45, 1.0))
