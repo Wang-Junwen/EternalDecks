@@ -138,8 +138,10 @@ func test_faithful_eternal_snapshot_preserves_real_deck_and_dual_draw() -> void:
 func test_king_revived_portrait_3d_depth_and_normal_effect() -> void:
 	var depth_tex := ArtCatalog.get_eternal_portrait_depth_texture(&"ET_KING")
 	var normal_tex := ArtCatalog.get_eternal_portrait_normal_texture(&"ET_KING")
+	var phoenix_depth_tex := ArtCatalog.get_eternal_portrait_depth_texture(&"ET_PHOENIX")
 	assert_not_null(depth_tex, "国王 E-03-depth.jpg 深度图必须可加载")
 	assert_not_null(normal_tex, "国王 E-03-normal.jpg 法线贴图必须可加载")
+	assert_not_null(phoenix_depth_tex, "凤凰 E-01-depth.jpg 深度图必须可加载")
 
 	var depth_sh := load("res://assets/shaders/eternal_portrait_3d_depth.gdshader") as Shader
 	assert_not_null(depth_sh, "eternal_portrait_3d_depth.gdshader 必须可加载")
