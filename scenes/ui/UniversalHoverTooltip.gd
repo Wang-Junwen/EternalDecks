@@ -709,9 +709,11 @@ func _resolve_card_avoid_rect(vp_size: Vector2) -> Rect2:
 	var src: Variant = current_data.source_node
 	if not (src is Control) or not src.is_inside_tree():
 		return Rect2()
-	# 若关联的节点是卡牌类（永恒者/地形卡/数字卡/能力卡），按 3D 放大后的安全包围盒避让
+	# 若关联的节点是卡牌类（或带 is_eternal 标记的复苏区神座槽位），按 3D 放大后的安全包围盒避让
+	var is_eternal_meta: bool = current_data.has_meta("is_eternal") and bool(current_data.get_meta("is_eternal"))
 	var is_card_node: bool = (
-		src is EternalCardView
+		is_eternal_meta
+		or src is EternalCardView
 		or src is TerrainCardSlot
 		or src is NumberCardView
 		or src is AbilityCardView
@@ -722,11 +724,13 @@ func _resolve_card_avoid_rect(vp_size: Vector2) -> Rect2:
 	if base_rect.size.x <= 1.0 or base_rect.size.y <= 1.0:
 		return Rect2()
 	var scale_mult: float = 1.12 if _tween_group.is_reduce_motion() else CardHover3DController.HOVER_SCALE
-	var padded_size: Vector2 = (base_rect.size + Vector2(16.0, 16.0)) * scale_mult
+	var half_w: float = base_rect.size.x * scale_mult * 0.5 + 16.0
+	var half_h: float = base_rect.size.y * scale_mult * 0.5 + 16.0
 	var center := base_rect.get_center() + Vector2(0.0, -CardHover3DController.HOVER_LIFT_Y)
-	center.x = clampf(center.x, padded_size.x * 0.5 + 8.0, vp_size.x - padded_size.x * 0.5 - 8.0)
-	center.y = clampf(center.y, padded_size.y * 0.5 + 8.0, vp_size.y - padded_size.y * 0.5 - 8.0)
-	return Rect2(center - padded_size * 0.5, padded_size)
+	center.x = clampf(center.x, half_w, vp_size.x - half_w)
+	center.y = clampf(center.y, half_h, vp_size.y - half_h)
+	var avoid_size := Vector2(half_w * 2.0, half_h * 2.0)
+	return Rect2(center - avoid_size * 0.5, avoid_size)
 
 ## 精准避让放大卡牌包围盒算法（优先右侧 -> 左侧 -> 下方 -> 上方，确保与卡面 0 重叠）
 static func calculate_avoiding_rect_position(

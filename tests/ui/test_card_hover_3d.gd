@@ -167,3 +167,27 @@ func test_king_revived_portrait_3d_depth_and_normal_effect() -> void:
 
 	king_card.queue_free()
 	await _get_tree().process_frame
+
+	# 验证复苏区神座槽位（Panel + is_eternal meta）触发的 Tooltip 必须返回有效避让包围盒且 0 重叠
+	var tip := UniversalHoverTooltip.new()
+	_get_tree().root.add_child(tip)
+	var shrine_slot := Panel.new()
+	shrine_slot.position = Vector2(520.0, 24.0)
+	shrine_slot.size = Vector2(114.0, 158.0)
+	_get_tree().root.add_child(shrine_slot)
+	await _get_tree().process_frame
+
+	var td := TooltipData.build_eternal_tooltip_data("ET_KING")
+	td.source_node = shrine_slot
+	td.set_meta("is_eternal", true)
+	td.set_meta("eternal_id", &"ET_KING")
+	tip.current_data = td
+
+	var avoid_rect: Rect2 = tip._resolve_card_avoid_rect(Vector2(1920.0, 1080.0))
+	assert_true(avoid_rect.size.x > shrine_slot.size.x, "复苏区神座槽位必须生成 3D 放大避让包围盒")
+	var tip_pos := UniversalHoverTooltip.calculate_avoiding_rect_position(avoid_rect, Vector2(420.0, 360.0), Vector2(1920.0, 1080.0), 18.0)
+	assert_false(Rect2(tip_pos, Vector2(420.0, 360.0)).intersects(avoid_rect), "复苏区 Tips 必须与放大后的神座永恒者卡牌 0 重叠")
+
+	shrine_slot.queue_free()
+	tip.queue_free()
+	await _get_tree().process_frame

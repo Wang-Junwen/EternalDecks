@@ -405,7 +405,10 @@ func _on_shrine_slot_mouse_entered(idx: int) -> void:
 		var data := TooltipData.build_eternal_tooltip_data(String(et_id), st)
 		data.set_meta("is_eternal", true)
 		data.set_meta("eternal_id", et_id)
-		if idx < slot_panels.size() and slot_panels[idx] != null:
+		var embedded_card := get_shrine_eternal_card(idx)
+		if embedded_card != null:
+			data.source_node = embedded_card
+		elif idx < slot_panels.size() and slot_panels[idx] != null:
 			data.source_node = slot_panels[idx]
 		inspect_requested.emit(data)
 
