@@ -63,6 +63,16 @@ func test_hover_3d_controller_tilt_and_reset() -> void:
 		assert_true(ctrl.current_tilt_deg.y < -1.0, "鼠标在左侧时 y_rot 必须为负 (实际: %.2f)" % ctrl.current_tilt_deg.y)
 		assert_true(ctrl.current_tilt_deg.x > 1.0, "鼠标在顶部时 x_rot 必须为正 (实际: %.2f)" % ctrl.current_tilt_deg.x)
 
+		# 验证放大后悬停范围扩大：鼠标移出原始小卡矩形、但仍在放大卡面内时必须保持悬停不中断
+		var enlarged_rect: Rect2 = ctrl.get_active_enlarged_rect()
+		assert_true(enlarged_rect.size.x > rect.size.x * 1.2, "放大后的悬停保活范围必须显著大于原始卡牌尺寸")
+		var outside_base_but_inside_enlarged := Vector2(rect.end.x + 8.0, enlarged_rect.get_center().y)
+		assert_false(rect.has_point(outside_base_but_inside_enlarged), "测试点应位于原始卡牌之外")
+		assert_true(enlarged_rect.has_point(outside_base_but_inside_enlarged), "测试点应位于放大卡面之内")
+		assert_equal(ctrl._pick_hoverable_card(outside_base_but_inside_enlarged), terrain_card, "鼠标在放大卡面范围内时必须保持当前卡牌悬停")
+		var far_outside := enlarged_rect.end + Vector2(60.0, 60.0)
+		assert_true(ctrl._pick_hoverable_card(far_outside) != terrain_card, "鼠标移出放大卡面边界后必须结束当前悬停")
+
 		# 鼠标移出后立即清理复位
 		ctrl.update_hover_for_card(null, Vector2.ZERO, 0.016)
 		assert_false(ctrl.is_hover_active, "鼠标移出后必须退出 3D 悬停态")

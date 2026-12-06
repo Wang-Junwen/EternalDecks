@@ -216,10 +216,14 @@ func update_hover_for_card(target_card: Control, mouse_pos: Vector2, delta: floa
 		return
 	_hovered_base_rect = rect
 
-	# 计算鼠标相对卡牌中心的归一化偏移 [-1, 1]
+	# 计算鼠标相对放大后卡牌中心的归一化偏移 [-1, 1]，确保在放大卡面全范围内 3D 倾斜平滑线性
 	var center := rect.get_center()
-	var nx: float = clampf((mouse_pos.x - center.x) / maxf(rect.size.x * 0.5, 1.0), -1.0, 1.0)
-	var ny: float = clampf((mouse_pos.y - center.y) / maxf(rect.size.y * 0.5, 1.0), -1.0, 1.0)
+	var active_scale: float = maxf(_cur_scale, 1.0)
+	var active_center: Vector2 = _cur_center if _cur_center != Vector2.ZERO else center
+	var active_half_w: float = maxf(rect.size.x * active_scale * 0.5, 1.0)
+	var active_half_h: float = maxf(rect.size.y * active_scale * 0.5, 1.0)
+	var nx: float = clampf((mouse_pos.x - active_center.x) / active_half_w, -1.0, 1.0)
+	var ny: float = clampf((mouse_pos.y - active_center.y) / active_half_h, -1.0, 1.0)
 
 	var reduce := _is_reduce_motion()
 	var target_rot_y: float = 0.0 if reduce else (nx * MAX_ROT_Y_DEG)
@@ -415,10 +419,31 @@ func _strip_scripts_and_input_recursive(node: Node) -> void:
 	for child in node.get_children():
 		_strip_scripts_and_input_recursive(child)
 
+## 获取当前激活的放大卡牌屏幕包围盒（含原卡并集与微小边缘防抖余量，作为悬停保活范围）
+func get_active_enlarged_rect() -> Rect2:
+	if not _is_active or _hovered_source == null or not is_instance_valid(_hovered_source):
+		return Rect2()
+	if not _hovered_source.is_visible_in_tree():
+		return Rect2()
+	var base_rect := _hovered_source.get_global_rect()
+	if base_rect.size.x <= 1.0 or base_rect.size.y <= 1.0:
+		return Rect2()
+	var s: float = maxf(_cur_scale, 1.0)
+	var enlarged_size: Vector2 = base_rect.size * s + Vector2(8.0, 8.0)
+	var c: Vector2 = _cur_center if _cur_center != Vector2.ZERO else base_rect.get_center()
+	var enlarged_rect := Rect2(c - enlarged_size * 0.5, enlarged_size)
+	return enlarged_rect.merge(base_rect)
+
 ## 按四大目标区域拾取鼠标悬停的卡牌（不含手牌区，保留手牌原有交互）
 func _pick_hoverable_card(mouse_pos: Vector2) -> Control:
 	if _board_view == null or not is_instance_valid(_board_view):
 		return null
+
+	# 0. 若当前已有放大的悬停卡牌，优先按「放大后的实际卡面范围」保活，避免检视边缘时提前退出
+	if _is_active and _hovered_source != null and is_instance_valid(_hovered_source) and _hovered_source.is_visible_in_tree():
+		var active_rect := get_active_enlarged_rect()
+		if active_rect.size.x > 1.0 and active_rect.has_point(mouse_pos):
+			return _hovered_source
 
 	# 1. 复苏区神座中已入驻的永恒者
 	var revival_area = _board_view.get("revival_area")
