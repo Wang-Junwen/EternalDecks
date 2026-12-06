@@ -510,14 +510,14 @@ func _run_revival_flight_anim(card_view: EternalCardView, done: Callable, group:
 	var aura_emitters: Array[CPUParticles2D] = []
 	var vfx_ctrl: Variant = _board_view.get("vfx_controller") if _board_view != null else null
 
-	# 阶段 1 (0.46s)：暗幕渐暗，灰色沉睡卡牌从原位飞至屏幕正中央并放大至 2.45x
-	tw.set_parallel(true)
-	tw.tween_property(dim_bg, "color:a", 0.54, 0.40).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	tw.tween_property(card_anchor, "global_position", screen_center, 0.46).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tw.tween_method(apply_card_scale, 1.0, REVIVAL_CENTER_SCALE, 0.46).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	# 注意：Godot 4 中必须使用默认串行 + 同组内 .parallel()，严禁 chain().set_parallel(true)（否则后续阶段会全部抢跑并行）
+	# 阶段 1 (0.45s)：暗幕渐暗，灰色沉睡卡牌从原位飞至屏幕正中央并放大至 2.45x
+	tw.tween_property(dim_bg, "color:a", 0.54, 0.38).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(card_anchor, "global_position", screen_center, 0.45).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_method(apply_card_scale, 1.0, REVIVAL_CENTER_SCALE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
-	# 阶段 2 (2.65s)：抵达中央 -> 充分展示专属围绕特效 + 多段 3D 透视晃动 + 灰度褪去恢复全彩原色调 + 凝视定格
-	tw.chain().tween_callback(func() -> void:
+	# 阶段 2 (2.25s)：抵达中央 -> 绽放专属围绕特效 + 多段 3D 透视晃动 + 灰度褪去恢复全彩原色调 + 彻底回正凝视
+	tw.tween_callback(func() -> void:
 		if vfx_ctrl != null and is_instance_valid(vfx_ctrl) and vfx_ctrl.has_method("spawn_eternal_revival_aura"):
 			var spawned: Variant = vfx_ctrl.spawn_eternal_revival_aura(aura_anchor, eternal_id, card_size * REVIVAL_CENTER_SCALE)
 			if spawned is Array:
@@ -539,41 +539,42 @@ func _run_revival_flight_anim(card_view: EternalCardView, done: Callable, group:
 		if is_instance_valid(shader_mat):
 			shader_mat.set_shader_parameter("awaken_flash", val)
 
-	# 2a (0.55s)：向右上方优雅 3D 倾斜，专属元素包裹灰雕卡面并开始褪灰
-	tw.chain().set_parallel(true)
-	tw.tween_method(set_y_rot, 0.0, 20.0, 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	tw.tween_method(set_x_rot, 0.0, -11.0, 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	tw.tween_method(set_desat, 1.0, 0.45, 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+	# 2a (0.45s)：向右上方优雅 3D 倾斜，专属元素包裹灰雕卡面并开始褪灰
+	tw.tween_method(set_y_rot, 0.0, 20.0, 0.45).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.parallel().tween_method(set_x_rot, 0.0, -11.0, 0.45).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.parallel().tween_method(set_desat, 1.0, 0.45, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
 
-	# 2b (0.75s)：反向大幅 3D 晃动展示，彻底转为全彩原色调并迸发主题觉醒光华
-	tw.chain().set_parallel(true)
-	tw.tween_method(set_y_rot, 20.0, -20.0, 0.75).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	tw.tween_method(set_x_rot, -11.0, 12.0, 0.75).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	tw.tween_method(set_desat, 0.45, 0.0, 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.tween_method(set_flash, 0.0, 0.78, 0.32).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	# 2b (0.60s)：反向大幅 3D 晃动展示，彻底转为全彩原色调并迸发主题觉醒光华
+	tw.tween_method(set_y_rot, 20.0, -20.0, 0.60).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.parallel().tween_method(set_x_rot, -11.0, 12.0, 0.60).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.parallel().tween_method(set_desat, 0.45, 0.0, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_method(set_flash, 0.0, 0.78, 0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
-	# 2c (0.65s)：光华柔和收敛，全彩卡面轻缓回摆展示专属环绕特效
-	tw.chain().set_parallel(true)
-	tw.tween_method(set_y_rot, -20.0, 10.0, 0.65).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	tw.tween_method(set_x_rot, 12.0, -5.0, 0.65).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	tw.tween_method(set_flash, 0.78, 0.0, 0.50).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	# 2c (0.50s)：光华柔和收敛，全彩卡面轻缓回摆展示专属环绕特效
+	tw.tween_method(set_y_rot, -20.0, 10.0, 0.50).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.parallel().tween_method(set_x_rot, 12.0, -5.0, 0.50).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.parallel().tween_method(set_flash, 0.78, 0.0, 0.42).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
-	# 2d (0.70s)：缓慢回正并全彩定格凝视 0.35s，确保看清全彩卡面与专属特效
-	tw.chain().set_parallel(true)
+	# 2d (0.35s + 0.35s)：彻底回正为纯正向平面，并全彩定格凝视 0.35s，确保正向展示清晰
 	tw.tween_method(set_y_rot, 10.0, 0.0, 0.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	tw.tween_method(set_x_rot, -5.0, 0.0, 0.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	tw.chain().tween_interval(0.35)
+	tw.parallel().tween_method(set_x_rot, -5.0, 0.0, 0.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.tween_callback(func() -> void:
+		set_x_rot.call(0.0)
+		set_y_rot.call(0.0)
+		set_desat.call(0.0)
+		set_flash.call(0.0)
+	)
+	tw.tween_interval(0.35)
 
-	# 阶段 3 (0.52s)：停止围绕粒子继续发射，暗幕散去，全彩卡牌缩小并飞入对应神座（落座后保留原版神座特效）
-	tw.chain().tween_callback(func() -> void:
+	# 阶段 3 (0.50s)：停止围绕粒子继续发射，暗幕散去，以纯正向姿态缩小并飞入对应神座（落座后保留原版神座特效）
+	tw.tween_callback(func() -> void:
 		for em in aura_emitters:
 			if em != null and is_instance_valid(em):
 				em.emitting = false
 	)
-	tw.chain().set_parallel(true)
-	tw.tween_property(dim_bg, "color:a", 0.0, 0.40).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-	tw.tween_property(card_anchor, "global_position", target_center, 0.52).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
-	tw.tween_method(apply_card_scale, REVIVAL_CENTER_SCALE, 1.0, 0.52).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(dim_bg, "color:a", 0.0, 0.38).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_property(card_anchor, "global_position", target_center, 0.50).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	tw.parallel().tween_method(apply_card_scale, REVIVAL_CENTER_SCALE, 1.0, 0.50).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 
 	tw.finished.connect(_on_flying_card_tween_finished.bind(stage_root, done), CONNECT_ONE_SHOT)
 
