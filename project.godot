@@ -14,7 +14,7 @@ config/name="EternalDecks"
 config/description="Cooperative limited-communication card board game built with Godot 4.x"
 run/main_scene="res://scenes/main/Main.tscn"
 config/features=PackedStringArray("4.5", "Forward Plus")
-config/icon="res://icon.svg"
+config/icon="res://assets/brand/A-03.jpg"
 
 [autoload]
 
