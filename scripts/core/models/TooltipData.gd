@@ -198,23 +198,38 @@ static func build_eternal_tooltip_data(et_id: String, state = null) -> TooltipDa
 	
 	return data
 
-## 动态追踪永恒者卡牌分布统计
+## 动态追踪永恒者卡牌分布统计（兼容未复苏 exclusive_deck 与已复苏洗入玩家牌库后的实时去向）
 static func _trace_eternal_card_distribution(et_alias: String, state) -> Dictionary:
 	var result: Dictionary = {"deck": 0, "field": 0, "river_vortex": 0, "hand": 0, "total": 0}
 	if state == null:
 		return result
-	
-	var et_state = state.get_eternal(StringName(et_alias))
-	if et_state == null or et_state.exclusive_deck.is_empty():
+
+	var resolved_def: EternalDefinition = EternalDatabase.get_eternal_def(et_alias)
+	var et_id: StringName = resolved_def.eternal_id if resolved_def != null else StringName(et_alias)
+	var et_state = state.get_eternal(et_id)
+	var tracked_ids: Array[int] = []
+
+	if et_state != null and not et_state.exclusive_deck.is_empty():
+		for inst_id in et_state.exclusive_deck:
+			tracked_ids.append(int(inst_id))
+	elif "card_instances" in state and state.card_instances is Dictionary:
+		# 永恒者复苏后 exclusive_deck 已清空并洗入玩家牌库，按 card_id 前缀精准追踪其 8 张真实卡牌
+		var prefix: String = String(et_id) + "_CARD_"
+		for inst_id in state.card_instances:
+			var inst = state.card_instances[inst_id]
+			if inst != null and inst.definition != null and String(inst.definition.card_id).begins_with(prefix):
+				tracked_ids.append(int(inst_id))
+
+	if tracked_ids.is_empty():
 		return result
-	
-	for inst_id in et_state.exclusive_deck:
+
+	for inst_id in tracked_ids:
 		var inst = state.get_card(inst_id)
 		if inst == null:
 			continue
 		result["total"] += 1
 		match inst.current_zone:
-			CardInstance.Zone.PLAYER_DECK:
+			CardInstance.Zone.PLAYER_DECK, CardInstance.Zone.ETERNAL_POOL:
 				result["deck"] += 1
 			CardInstance.Zone.FIELD:
 				result["field"] += 1

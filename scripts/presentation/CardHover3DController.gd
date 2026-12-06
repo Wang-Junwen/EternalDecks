@@ -9,6 +9,9 @@ class_name CardHover3DController
 extends Node
 
 const TILT_SHADER := preload("res://assets/shaders/card_3d_tilt.gdshader")
+const PREFAB_ETERNAL_CARD := preload("res://scenes/cards/EternalCardView.tscn")
+const PREFAB_NUMBER_CARD := preload("res://scenes/cards/NumberCardView.tscn")
+const PREFAB_ABILITY_CARD := preload("res://scenes/cards/AbilityCardView.tscn")
 
 const MAX_ROT_X_DEG: float = 15.0
 const MAX_ROT_Y_DEG: float = 17.0
@@ -172,8 +175,10 @@ func _clear_hover_immediate() -> void:
 	if _sub_viewport != null and is_instance_valid(_sub_viewport):
 		_sub_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	if _vp_scale_holder != null and is_instance_valid(_vp_scale_holder):
+		# 立即从节点树移除并释放旧预览，杜绝切换卡牌时旧卡与新卡重叠或串牌
 		for c in _vp_scale_holder.get_children():
-			c.queue_free()
+			_vp_scale_holder.remove_child(c)
+			c.free()
 
 func _process(delta: float) -> void:
 	if _is_headless() or _board_view == null or not is_instance_valid(_board_view) or not _board_view.is_inside_tree():
@@ -280,25 +285,114 @@ func _begin_hover(card: Control) -> void:
 	_sub_viewport.size_2d_override_stretch = true
 	_sub_viewport.size = Vector2i(int(round(logical_w * SUPERSAMPLE)), int(round(logical_h * SUPERSAMPLE)))
 
-	var clone := card.duplicate(0) as Control
-	if clone == null:
+	# 使用真实卡牌预制体构建 100% 高保真视图快照（保留双色牌库芯片、双色数字卡、诅咒徽章等全部自绘逻辑）
+	var snapshot := _build_faithful_card_snapshot(card, card_size)
+	if snapshot == null:
 		_clear_hover_immediate()
 		return
-	_strip_scripts_and_input_recursive(clone)
-	clone.visible = true
-	clone.modulate = Color.WHITE
-	clone.scale = Vector2.ONE
-	clone.size = card_size
-	clone.pivot_offset = card_size * 0.5
-	clone.position = Vector2(VIEWPORT_PAD, VIEWPORT_PAD)
+	snapshot.visible = true
+	snapshot.modulate = Color.WHITE
+	snapshot.scale = Vector2.ONE
+	snapshot.custom_minimum_size = card_size
+	snapshot.size = card_size
+	snapshot.pivot_offset = card_size * 0.5
+	snapshot.position = Vector2(VIEWPORT_PAD, VIEWPORT_PAD)
 	# 保留双色卡 180° 旋转后的视觉朝向
-	clone.rotation = card.rotation
-	_vp_scale_holder.add_child(clone)
+	snapshot.rotation = card.rotation
 
-	_sub_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+	# 活跃悬停期间持续刷新，确保容器排版与自绘信号完整渲染，退出悬停时立即关闭
+	_sub_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	# 原卡隐形占位（保留在原位继续接收点击，零重影零布局抖动）
 	_hovered_source.modulate.a = 0.0
 	_overlay_root.visible = true
+
+## 按源卡真实类型实例化高保真视图（替代 duplicate(0) 避免丢失双色绘制与动态节点）
+func _build_faithful_card_snapshot(card: Control, card_size: Vector2) -> Control:
+	if card is EternalCardView:
+		var src := card as EternalCardView
+		var ev := PREFAB_ETERNAL_CARD.instantiate() as EternalCardView
+		ev.is_interactive = false
+		ev.eternal_id = src.eternal_id
+		ev.eternal_name = src.eternal_name
+		ev.curse_name = src.curse_name
+		ev.curse_desc = src.curse_desc
+		ev.remaining_deck_count = src.remaining_deck_count
+		ev.max_deck_count = src.max_deck_count
+		ev.current_status = src.current_status
+		ev.display_context = src.display_context
+		ev.is_revival_candidate = src.is_revival_candidate
+		ev.is_face_down = src.is_face_down
+		ev.art_overrides = src.art_overrides.duplicate(true)
+		ev.custom_minimum_size = card_size
+		ev.size = card_size
+		_vp_scale_holder.add_child(ev)
+		ev._update_view()
+		_disable_input_recursive(ev)
+		return ev
+
+	if card is NumberCardView:
+		var src := card as NumberCardView
+		var nv := PREFAB_NUMBER_CARD.instantiate() as NumberCardView
+		nv.is_interactive = false
+		nv.suppress_aura_glow = true
+		nv.card_instance_id = src.card_instance_id
+		nv.number_value = src.number_value
+		nv.primary_color = src.primary_color
+		nv.secondary_color = src.secondary_color
+		nv.is_rare_wild = src.is_rare_wild
+		nv.is_camp_reward = src.is_camp_reward
+		nv.is_rotated = src.is_rotated
+		nv.is_face_down = src.is_face_down
+		nv.art_overrides = src.art_overrides.duplicate(true)
+		nv.custom_minimum_size = card_size
+		nv.size = card_size
+		_vp_scale_holder.add_child(nv)
+		nv._update_view()
+		_disable_input_recursive(nv)
+		return nv
+
+	if card is AbilityCardView:
+		var src := card as AbilityCardView
+		var av := PREFAB_ABILITY_CARD.instantiate() as AbilityCardView
+		av.is_interactive = false
+		av.suppress_aura_glow = true
+		av.card_instance_id = src.card_instance_id
+		av.ability_title = src.ability_title
+		av.ability_desc = src.ability_desc
+		av.ability_symbol = src.ability_symbol
+		av._ability_id = src._ability_id
+		av.is_face_down = src.is_face_down
+		av.art_overrides = src.art_overrides.duplicate(true)
+		av.custom_minimum_size = card_size
+		av.size = card_size
+		_vp_scale_holder.add_child(av)
+		av._update_view()
+		_disable_input_recursive(av)
+		return av
+
+	if card is TerrainCardSlot:
+		var src := card as TerrainCardSlot
+		var tv := TerrainCardSlot.new()
+		tv.custom_minimum_size = card_size
+		tv.size = card_size
+		_vp_scale_holder.add_child(tv)
+		tv.setup(src.row_index, src.terrain_id, src.remaining_deck_count, src.is_sealed, src.has_dynamic_deck)
+		_disable_input_recursive(tv)
+		return tv
+
+	# 未知控件兜底
+	var fallback := card.duplicate(0) as Control
+	if fallback == null:
+		return null
+	_strip_scripts_and_input_recursive(fallback)
+	_vp_scale_holder.add_child(fallback)
+	return fallback
+
+func _disable_input_recursive(node: Node) -> void:
+	if node is Control:
+		(node as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for child in node.get_children():
+		_disable_input_recursive(child)
 
 func _strip_scripts_and_input_recursive(node: Node) -> void:
 	if node.get_script() != null:

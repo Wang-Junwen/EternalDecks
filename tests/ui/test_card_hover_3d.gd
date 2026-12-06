@@ -11,6 +11,7 @@ func _init() -> void:
 func run_tests() -> void:
 	test_tilt_shader_valid()
 	await test_hover_3d_controller_tilt_and_reset()
+	await test_faithful_eternal_snapshot_preserves_real_deck_and_dual_draw()
 
 func _get_tree() -> SceneTree:
 	return Engine.get_main_loop() as SceneTree
@@ -79,5 +80,56 @@ func test_hover_3d_controller_tilt_and_reset() -> void:
 	assert_false(Rect2(pos_edge, tip_size).intersects(right_edge_card), "靠右卡牌的 Tooltip 必须自动翻至左侧且不重叠")
 	assert_true(pos_edge.x + tip_size.x <= right_edge_card.position.x - 17.0, "右侧空间不足时应自动翻至卡面左侧")
 
+	board.queue_free()
+	await _get_tree().process_frame
+
+func test_faithful_eternal_snapshot_preserves_real_deck_and_dual_draw() -> void:
+	var eng := GameEngine.new()
+	eng.set_presentation_sync_enabled(false)
+	eng.initialize_stage_a(StageRunConfig.create_solo_golems(&"STAGE_A"), 2026)
+
+	var board: BoardView = PREFAB_BOARD.instantiate() as BoardView
+	_get_tree().root.add_child(board)
+	board.setup(eng)
+	await _get_tree().process_frame
+
+	var ctrl: CardHover3DController = board.hover_3d_controller
+	assert_not_null(ctrl, "BoardView 必须挂载 CardHover3DController")
+	ctrl._ensure_overlay_nodes()
+
+	# 1. 构造含 5 张黄+蓝双色牌的 C-1 美杜莎作为源卡，校验快照完全保留真实牌库与双色自绘信号
+	var src_medusa: EternalCardView = CardHover3DController.PREFAB_ETERNAL_CARD.instantiate() as EternalCardView
+	board.add_child(src_medusa)
+	await _get_tree().process_frame
+	src_medusa.eternal_id = &"ET_MEDUSA"
+	src_medusa._update_view()
+
+	var snap: Control = ctrl._build_faithful_card_snapshot(src_medusa, src_medusa.size)
+	assert_true(snap is EternalCardView, "永恒者高保真快照必须是真实 EternalCardView 实例")
+	var snap_ev := snap as EternalCardView
+	assert_equal(snap_ev.eternal_id, &"ET_MEDUSA", "快照永恒者 ID 必须与源卡严格一致")
+	assert_not_null(snap_ev.mini_chips_grid, "快照必须包含 MiniChipsGrid 牌库网格")
+	assert_equal(snap_ev.mini_chips_grid.get_child_count(), 8, "美杜莎快照必须精确显示 8 张专属牌库芯片")
+
+	var dual_draw_connected_count: int = 0
+	for chip in snap_ev.mini_chips_grid.get_children():
+		for sub in chip.get_children():
+			if not (sub is Label) and sub is Control and (sub as Control).draw.get_connections().size() > 0:
+				dual_draw_connected_count += 1
+	assert_equal(dual_draw_connected_count, 5, "美杜莎快照必须完整保留全部 5 张双色牌库芯片的自绘信号（不再被 duplicate(0) 破坏）")
+
+	# 2. 切换悬停另一位永恒者前调用 _clear_hover_immediate()，验证旧快照立即移除（无残影/串牌）
+	ctrl._clear_hover_immediate()
+	assert_equal(ctrl._vp_scale_holder.get_child_count(), 0, "清理悬停后 _vp_scale_holder 必须立即清空为 0，杜绝串牌重叠")
+
+	# 3. 验证复苏清空 exclusive_deck 后，TooltipData 仍能精准追踪 8 张真实卡牌分布
+	var st := eng.get_state()
+	var any_et_id: StringName = st.eternals.keys()[0]
+	var et_state: EternalState = st.get_eternal(any_et_id)
+	et_state.exclusive_deck.clear()
+	var counts: Dictionary = TooltipData._trace_eternal_card_distribution(String(any_et_id), st)
+	assert_equal(int(counts["total"]), 8, "永恒者复苏清空 exclusive_deck 后仍须追踪到全部 8 张真实专属牌库卡牌")
+
+	src_medusa.queue_free()
 	board.queue_free()
 	await _get_tree().process_frame

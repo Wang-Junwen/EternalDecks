@@ -403,6 +403,8 @@ func _on_shrine_slot_mouse_entered(idx: int) -> void:
 	if idx < st.revival_shrine.size():
 		var et_id: StringName = st.revival_shrine[idx]
 		var data := TooltipData.build_eternal_tooltip_data(String(et_id), st)
+		data.set_meta("is_eternal", true)
+		data.set_meta("eternal_id", et_id)
 		if idx < slot_panels.size() and slot_panels[idx] != null:
 			data.source_node = slot_panels[idx]
 		inspect_requested.emit(data)
