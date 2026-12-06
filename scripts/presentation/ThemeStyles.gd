@@ -444,6 +444,23 @@ static func get_suit_name_cn(color_enum: CardDefinition.CardColor) -> String:
 		CardDefinition.CardColor.PURPLE: return TranslationServer.translate(LocalizationKeys.UI_SUIT_PURPLE)
 		_: return TranslationServer.translate(LocalizationKeys.UI_SUIT_NONE)
 
+## 统一格式化卡牌简称（兼容数字牌、双色牌、能力牌、稀有 R 牌）
+static func format_card_brief(card: CardInstance) -> String:
+	if card == null or card.definition == null:
+		return TranslationServer.translate(LocalizationKeys.UI_BOARD_BRIEF_UNKNOWN_CARD)
+	if card.is_rare_wild():
+		return TranslationServer.translate(LocalizationKeys.UI_BOARD_BRIEF_RARE_CARD)
+	if card.definition.card_type == CardDefinition.CardType.ABILITY:
+		return InputStateMachine.get_ability_short_name(card.definition.ability_id) + TranslationServer.translate(LocalizationKeys.UI_BOARD_BRIEF_ABILITY_SUFFIX)
+	if card.definition.is_dual_color():
+		return "%s/%s %d" % [
+			get_suit_name_cn(card.definition.primary_color),
+			get_suit_name_cn(card.definition.secondary_color),
+			card.get_effective_number()
+		]
+	var cname := get_suit_name_cn(card.definition.primary_color)
+	return "%s %d" % [cname, card.get_effective_number()]
+
 ## 创建实体卡牌的圆角带投影 StyleBoxFlat
 static func create_card_base_style(
 	bg_color: Color = COLOR_IVORY_PAPER,

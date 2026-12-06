@@ -13,6 +13,7 @@ func run_tests() -> void:
 	await test_ui_craft_jewel_end_to_end_flow()
 	await test_ui_play_card_and_clear_row_flow()
 	await test_ui_give_card_end_to_end_flow()
+	await test_ui_multiplayer_preselected_give_dialog_flow()
 	await test_ui_multi_turn_gameplay_simulation()
 
 # 辅助夹具：将节点真实挂载到全局 SceneTree，并驱动至少一帧 process_frame 触发 _ready
@@ -298,4 +299,40 @@ func test_ui_multi_turn_gameplay_simulation() -> void:
 		assert_true(inv.is_valid, "步数 %d: 状态不变量保持正常" % simulated_turns)
 
 	print("    [INFO] UI 交互多回合对局模拟顺利完成 %d 回合，全程 0 崩溃！" % simulated_turns)
+	await _unmount_and_free(board)
+
+# ------------------------------------------------------------------------------
+# 仿真 5: 多人合作模式先选手牌再点传牌按钮 -> GiveTargetDialog 弹窗选人完成传牌
+# ------------------------------------------------------------------------------
+func test_ui_multiplayer_preselected_give_dialog_flow() -> void:
+	print("  >>> 仿真 5: 多人合作模式先选牌再点传牌弹窗闭环 (防 GiveTargetDialog 崩溃回归)")
+	var engine := GameEngine.new()
+	var st := engine.initialize_stage_a(StageRunConfig.create_multiplayer(3), 54321)
+	var board: BoardView = load("res://scenes/board/BoardView.tscn").instantiate()
+	await _mount_scene(board)
+	board.setup(engine)
+
+	var p0 := st.get_current_player()
+	var card_to_give: int = p0.hand[0]
+	var hearts_before: int = st.resources.available_hearts
+
+	# 1. 先点选手牌，再点击传牌模式按钮（触发 GiveTargetDialog.open_dialog 带 selected_card_id 分支）
+	board.state_machine.on_hand_card_clicked(card_to_give)
+	board.input_router.on_btn_give_pressed()
+
+	var dlg: GiveTargetDialog = board.seat_presenter._give_target_dialog
+	assert_not_null(dlg, "多人模式下先选牌再点传牌必须生成 GiveTargetDialog")
+	assert_true(dlg.visible, "GiveTargetDialog 必须弹出")
+	assert_true(dlg._seats_box.get_child_count() > 0, "弹窗中必须列出可选队友")
+
+	var target_sp := dlg._seats_box.get_child(0).get_child(0) as PlayerSeatPanel
+	var target_sid := target_sp.seat_id
+	var target_hand_before := st.get_player(target_sid).hand.size()
+
+	target_sp.seat_clicked.emit(target_sid)
+	assert_false(dlg.visible, "选中队友后弹窗必须关闭")
+	assert_equal(st.resources.available_hearts, hearts_before - 1, "传牌后心心必须 -1")
+	assert_equal(st.get_player(target_sid).hand.size(), target_hand_before + 1, "目标魔像手牌必须 +1")
+	assert_equal(board.state_machine.current_state, InputStateMachine.State.IDLE, "传牌完成后必须回到 IDLE")
+
 	await _unmount_and_free(board)

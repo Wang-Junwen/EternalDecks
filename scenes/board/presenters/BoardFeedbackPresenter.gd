@@ -194,14 +194,7 @@ func report_action_executed_feedback(cmd: GameCommand, state_after: GameState) -
 		show_feedback(msg, false)
 
 func _format_card_brief(card: CardInstance) -> String:
-	if card == null or card.definition == null:
-		return tr(LocalizationKeys.UI_BOARD_BRIEF_UNKNOWN_CARD)
-	if card.is_rare_wild():
-		return tr(LocalizationKeys.UI_BOARD_BRIEF_RARE_CARD)
-	if card.definition.card_type == CardDefinition.CardType.ABILITY:
-		return InputStateMachine.get_ability_short_name(card.definition.ability_id) + tr(LocalizationKeys.UI_BOARD_BRIEF_ABILITY_SUFFIX)
-	var cname := ThemeStyles.get_suit_name_cn(card.definition.primary_color)
-	return "%s %d" % [cname, card.get_effective_number()]
+	return ThemeStyles.format_card_brief(card)
 
 func _kill_camp_banner_tween() -> void:
 	_tween_group.kill_tag(&"camp_banner_pop")

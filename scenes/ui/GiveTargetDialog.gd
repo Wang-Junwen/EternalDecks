@@ -96,7 +96,7 @@ func open_dialog(state: GameState, selected_card_id: int = -1) -> void:
 	if selected_card_id >= 0:
 		var card := state.get_card(selected_card_id)
 		if card != null and card.definition != null:
-			_subtitle_label.text = "已选中手牌【%s】，请选择接收该牌的队友" % card.definition.card_name
+			_subtitle_label.text = "已选中手牌【%s】，请选择接收该牌的队友" % ThemeStyles.format_card_brief(card)
 		else:
 			_subtitle_label.text = "请选择接收该手牌的队友"
 	else:

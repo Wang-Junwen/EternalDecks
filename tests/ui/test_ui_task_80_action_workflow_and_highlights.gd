@@ -15,6 +15,7 @@ func run_tests() -> void:
 	await test_tc_80_04_craft_two_phase_consecration()
 	await test_tc_80_05_stage1_cancel_safe_boundary()
 	await test_tc_80_06_visual_contrast_active_vs_target_seat()
+	await test_tc_80_07_multiplayer_give_dialog_with_preselected_cards()
 
 func _mount_scene(node: Node) -> Node:
 	var tree := Engine.get_main_loop() as SceneTree
@@ -295,4 +296,88 @@ func test_tc_80_06_visual_contrast_active_vs_target_seat() -> void:
 	assert_false(target_panel.crown_badge.visible, "目标席位绝不能显示行动皇冠标")
 	assert_false(active_panel.target_pointer_arrow.visible, "行动席位绝不能显示传牌目标箭头")
 	
+	await _unmount_and_free(board)
+
+## TC-80-07: 多人合作模式下先选手牌再点传牌，验证 GiveTargetDialog 弹窗、全卡种简称展示与闭环传牌
+func test_tc_80_07_multiplayer_give_dialog_with_preselected_cards() -> void:
+	print("\n>>> 开始子测试 TC-80-07: 多人合作模式先选牌再传牌 GiveTargetDialog 防回归验证")
+	var engine := GameEngine.new()
+	var cfg := StageRunConfig.create_multiplayer(3)
+	var st := engine.initialize_stage_a(cfg, 8007)
+
+	var board: BoardView = PREFAB_BOARD_VIEW.instantiate()
+	await _mount_scene(board)
+	board.setup(engine)
+
+	var cur_player := st.get_current_player()
+	var num_cid := cur_player.hand[0]
+	var num_card := st.get_card(num_cid)
+
+	# 注入双色牌、能力牌、稀有 R 牌到当前玩家手牌以覆盖全部卡牌类型
+	var dual_def := CardDefinition.new()
+	dual_def.card_id = &"TEST_DUAL_GIVE"
+	dual_def.card_type = CardDefinition.CardType.DUAL_COLOR
+	dual_def.number_value = 5
+	dual_def.primary_color = CardDefinition.CardColor.RED
+	dual_def.secondary_color = CardDefinition.CardColor.GREEN
+	var dual_inst := st.create_card_instance(dual_def, cur_player.seat_id)
+	CardZones.move_card(st, dual_inst.instance_id, CardInstance.Zone.PLAYER_HAND, ZoneMoveArgs.for_seat(cur_player.seat_id))
+
+	var ab_def := CardDefinition.new()
+	ab_def.card_id = &"TEST_AB_GIVE"
+	ab_def.card_type = CardDefinition.CardType.ABILITY
+	ab_def.ability_id = &"ABILITY_PHOENIX"
+	ab_def.primary_color = CardDefinition.CardColor.RED
+	var ab_inst := st.create_card_instance(ab_def, cur_player.seat_id)
+	CardZones.move_card(st, ab_inst.instance_id, CardInstance.Zone.PLAYER_HAND, ZoneMoveArgs.for_seat(cur_player.seat_id))
+
+	var rare_def := CardDefinition.new()
+	rare_def.card_id = &"TEST_RARE_GIVE"
+	rare_def.card_type = CardDefinition.CardType.RARE
+	rare_def.rarity = CardDefinition.Rarity.RARE
+	var rare_inst := st.create_card_instance(rare_def, cur_player.seat_id)
+	CardZones.move_card(st, rare_inst.instance_id, CardInstance.Zone.PLAYER_HAND, ZoneMoveArgs.for_seat(cur_player.seat_id))
+
+	board.refresh_all()
+
+	var test_cases := [
+		{"id": num_cid, "expected": ThemeStyles.format_card_brief(num_card), "label": "普通数字牌"},
+		{"id": dual_inst.instance_id, "expected": ThemeStyles.format_card_brief(dual_inst), "label": "双色牌"},
+		{"id": ab_inst.instance_id, "expected": ThemeStyles.format_card_brief(ab_inst), "label": "能力牌"},
+		{"id": rare_inst.instance_id, "expected": ThemeStyles.format_card_brief(rare_inst), "label": "稀有 R 牌"}
+	]
+
+	for tc in test_cases:
+		board.state_machine.on_hand_card_clicked(tc["id"])
+		board._on_btn_give_pressed()
+		var dlg: GiveTargetDialog = board.seat_presenter._give_target_dialog
+		assert_not_null(dlg, "%s: 多人模式下点击传牌必须创建 GiveTargetDialog" % tc["label"])
+		assert_true(dlg.visible, "%s: GiveTargetDialog 必须弹出可见" % tc["label"])
+		assert_true(dlg._subtitle_label.text.contains(tc["expected"]), "%s: 弹窗副标题必须包含格式化牌名 '%s'，实际: %s" % [tc["label"], tc["expected"], dlg._subtitle_label.text])
+		assert_equal(dlg._seats_box.get_child_count(), 2, "%s: 多人 3 席位模式下弹窗必须列出 2 位队友" % tc["label"])
+		dlg._cancel_btn.pressed.emit()
+		assert_false(dlg.visible, "%s: 点击取消后弹窗必须关闭" % tc["label"])
+		assert_equal(board.state_machine.current_state, InputStateMachine.State.IDLE, "%s: 取消后状态机必须退回 IDLE" % tc["label"])
+
+	# 真实点击弹窗中的魔像队友完成传牌闭环
+	var hearts_before: int = st.resources.available_hearts
+	var self_hand_before: int = cur_player.hand.size()
+
+	board.state_machine.on_hand_card_clicked(num_cid)
+	board._on_btn_give_pressed()
+	var active_dlg: GiveTargetDialog = board.seat_presenter._give_target_dialog
+	var first_holder := active_dlg._seats_box.get_child(0)
+	var first_seat_panel := first_holder.get_child(0) as PlayerSeatPanel
+	assert_not_null(first_seat_panel, "弹窗首位队友面板必须为 PlayerSeatPanel")
+	var picked_sid: int = first_seat_panel.seat_id
+	var picked_hand_before: int = st.get_player(picked_sid).hand.size()
+	first_seat_panel.seat_clicked.emit(picked_sid)
+
+	assert_false(active_dlg.visible, "点选队友后 GiveTargetDialog 必须自动关闭")
+	assert_equal(st.resources.available_hearts, hearts_before - 1, "通过弹窗传牌后可用心心必须减少 1")
+	assert_equal(st.get_player(picked_sid).hand.size(), picked_hand_before + 1, "弹窗选中的队友手牌必须 +1")
+	assert_equal(cur_player.hand.size(), self_hand_before - 1, "当前玩家手牌必须 -1")
+	assert_false(cur_player.hand.has(num_cid), "传出的卡牌必须已从原手牌移除")
+	assert_equal(board.state_machine.current_state, InputStateMachine.State.IDLE, "传牌完成后状态机必须回到 IDLE")
+
 	await _unmount_and_free(board)
