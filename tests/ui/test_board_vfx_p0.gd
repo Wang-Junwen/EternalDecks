@@ -48,7 +48,7 @@ func test_board_vfx_controller_triggers_all_p0_events() -> void:
 
 	# 1. 永恒者复苏唤醒
 	ev.eternal_awakened.emit(&"ET_PHOENIX", 0)
-	assert_true(spawned.has(BoardVfxController.FX_ETERNAL_AWAKEN), "永恒者复苏应触发 holy/resurrection")
+	assert_true(spawned.has(BoardVfxController.FX_ETERNAL_AWAKEN), "永恒者复苏应触发 holy/holy-pillar")
 
 	# 2. 永恒者诅咒激活
 	ev.eternal_curse_activated.emit(&"CURSE_PHOENIX", &"ET_PHOENIX")

@@ -1,12 +1,16 @@
-# 牌桌 P0 粒子特效总控器 (基于 pixelfx_particles GPU 粒子，挂载于 UILayers.LAYER_FX)
-# 覆盖 P0 全部 7 大核心反馈：永恒者复苏、诅咒激活、诅咒净化破碎、宝石合成、胜利之星、生命之心变化、胜利庆典
+# 牌桌 P0 粒子特效总控器（纯 Godot 原生 CPUParticles2D + 复古矿物色板，挂载于 UILayers.LAYER_FX）
+# 彻底规避 Forward Plus (Vulkan) 下第三方自定义 Shader 编译卡顿与 SubViewport 黑框问题：
+# - 零自定义 .gdshader（0ms 首次触发零卡顿）
+# - 零 SubViewport（100% 纯透明，绝无黑框）
+# - 严格对齐《永恒牌》V3.0 新艺术复古塔罗矿物色板
+# - 默认保留 pixelfx 8-bit 音效试听（走 SFX 总线，一键可关）
 class_name BoardVfxController
 extends RefCounted
 
 signal vfx_spawned(effect_id: String, world_pos: Vector2)
 
-# P0 特效 ID 映射常量
-const FX_ETERNAL_AWAKEN: String = "holy/resurrection"
+# P0 特效 ID 常量
+const FX_ETERNAL_AWAKEN: String = "holy/holy-pillar"
 const FX_CURSE_ACTIVATE: String = "shadow/curse"
 const FX_CURSE_SHATTER: String = "ice/ice-shatter"
 const FX_CURSE_BLESSING: String = "holy/blessing"
@@ -23,17 +27,34 @@ const P0_EFFECT_IDS: Array[String] = [
 	FX_CURSE_SHATTER,
 	FX_CURSE_BLESSING,
 	FX_JEWEL_CRAFT,
-	FX_MIRACLE_CRAFT,
 	FX_STAR_GAIN,
 	FX_HEART_LOST,
 	FX_HEART_HEAL,
 	FX_VICTORY_CONFETTI,
 ]
 
-## 是否启用 pixelfx 自带的 8-bit 音效（默认开启供试听，统一走 SFX 总线受设置面板控制）
+# V3.0 复古矿物色板
+const COL_GOLD := Color("#E2A83B")
+const COL_GOLD_BRIGHT := Color("#F7DCA1")
+const COL_VERMILION := Color("#D93B1C")
+const COL_IVORY := Color("#F3EAD8")
+const COL_TEAL := Color("#2D7A6E")
+const COL_COBALT := Color("#225B9E")
+const COL_PURPLE := Color("#4E3468")
+const COL_PURPLE_BRIGHT := Color("#9A74C8")
+const COL_PINK := Color("#E8A8AE")
+
+const TEX_STAR := "res://addons/pixelfx_particles/textures/star5.png"
+const TEX_SPARK := "res://addons/pixelfx_particles/textures/spark7.png"
+const TEX_RING := "res://addons/pixelfx_particles/textures/ring13.png"
+const TEX_DISC := "res://addons/pixelfx_particles/textures/disc5.png"
+const TEX_STREAK := "res://addons/pixelfx_particles/textures/streak8.png"
+const PIXELFX_SFX_ROOT := "res://addons/pixelfx_particles/sfx/"
+
+## 是否启用 pixelfx 8-bit 音效试听（默认开启，走 SFX 总线受设置面板控制）
 var enable_pixelfx_sound: bool = true
 var sound_bus: StringName = &"SFX"
-var sound_volume_db: float = -4.0
+var sound_volume_db: float = -6.0
 
 ## 测试与观测状态
 var last_vfx_id: String = ""
@@ -43,6 +64,8 @@ var _board_view: Control = null
 var _engine: GameEngine = null
 var _events: GameEvents = null
 var _active_nodes: Array[Node] = []
+var _tex_cache: Dictionary = {}
+var _sfx_cache: Dictionary = {}
 
 var _last_hearts: int = -1
 var _last_jewels: int = -1
@@ -112,11 +135,11 @@ func _disconnect_events() -> void:
 			_events.game_victory.disconnect(_on_game_victory)
 	_events = null
 
-## 在 UILayers.LAYER_FX 上指定屏幕坐标播放一个 pixelfx 粒子特效
+## 在 UILayers.LAYER_FX 上指定屏幕坐标播放原生零卡顿粒子特效
 func spawn_vfx(
 	effect_id: String,
 	world_pos: Vector2,
-	palette_preset: String = "",
+	_palette_preset: String = "",
 	zoom_scale: int = 2,
 	allow_sound: bool = true
 ) -> Node2D:
@@ -135,32 +158,194 @@ func spawn_vfx(
 	if fx_layer == null:
 		return null
 
-	var fx := PixelFxParticles2D.new()
-	fx.effect = effect_id
-	if palette_preset != "":
-		fx.palette_preset = palette_preset
-	fx.zoom = clampi(zoom_scale, 1, 4)
-	fx.sound = enable_pixelfx_sound and allow_sound
-	fx.sound_bus = sound_bus
-	fx.sound_volume_db = sound_volume_db
-	fx.autoplay = true
-	fx.free_when_done = true
-	fx.position = world_pos
-	fx.z_index = 20
+	var root := Node2D.new()
+	root.name = "Vfx_%s" % effect_id.replace("/", "_")
+	root.position = world_pos
+	root.z_index = 20
+	root.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	fx_layer.add_child(root)
 
-	_active_nodes.append(fx)
-	fx.tree_exited.connect(func() -> void:
-		_active_nodes.erase(fx)
+	var duration: float = _build_native_vfx(root, effect_id, float(clampi(zoom_scale, 1, 4)))
+	if enable_pixelfx_sound and allow_sound:
+		_play_optional_8bit_sfx(root, effect_id)
+
+	_active_nodes.append(root)
+	root.tree_exited.connect(func() -> void:
+		_active_nodes.erase(root)
 	, CONNECT_ONE_SHOT)
 
-	fx_layer.add_child(fx)
-	return fx
+	var cleanup_tw := root.create_tween()
+	cleanup_tw.tween_interval(duration + 0.35)
+	cleanup_tw.tween_callback(func() -> void:
+		if is_instance_valid(root):
+			root.queue_free()
+	)
+	return root
+
+func _build_native_vfx(root: Node2D, effect_id: String, scale_mult: float) -> float:
+	match effect_id:
+		FX_ETERNAL_AWAKEN:
+			# 神圣金色星芒爆发 + 太阳光环扩散 + 上升光束粒子
+			_add_ring_pulse(root, COL_GOLD_BRIGHT, 0.8 * scale_mult, 4.6 * scale_mult, 0.55)
+			_add_ring_pulse(root, COL_IVORY, 0.4 * scale_mult, 3.2 * scale_mult, 0.42)
+			_add_cpu_burst(root, TEX_STAR, 26, 0.75, 110.0, 220.0, Vector2(0, -140), 1.6 * scale_mult, _grad([COL_IVORY, COL_GOLD, Color(COL_GOLD, 0.0)]))
+			_add_cpu_burst(root, TEX_STREAK, 14, 0.65, 90.0, 180.0, Vector2(0, -240), 1.4 * scale_mult, _grad([COL_GOLD_BRIGHT, COL_VERMILION, Color(COL_GOLD, 0.0)]), Vector2(0, -1), 45.0)
+			return 1.15
+
+		FX_CURSE_ACTIVATE:
+			# 星夜紫诅咒暗环收缩 + 紫红菱形碎片散射
+			_add_ring_pulse(root, COL_PURPLE_BRIGHT, 4.2 * scale_mult, 0.6 * scale_mult, 0.48)
+			_add_cpu_burst(root, TEX_SPARK, 22, 0.65, 60.0, 150.0, Vector2(0, 40), 1.5 * scale_mult, _grad([COL_PURPLE_BRIGHT, COL_PURPLE, Color(COL_PURPLE, 0.0)]))
+			return 0.95
+
+		FX_CURSE_SHATTER:
+			# 暗紫碎裂飞溅
+			_add_ring_pulse(root, COL_PURPLE_BRIGHT, 0.6 * scale_mult, 3.8 * scale_mult, 0.35)
+			_add_cpu_burst(root, TEX_DISC, 24, 0.6, 130.0, 260.0, Vector2(0, 220), 1.3 * scale_mult, _grad([COL_IVORY, COL_PURPLE_BRIGHT, Color(COL_PURPLE, 0.0)]))
+			return 0.9
+
+		FX_CURSE_BLESSING:
+			# 净化金色余韵星芒
+			_add_ring_pulse(root, COL_GOLD, 0.5 * scale_mult, 4.0 * scale_mult, 0.55)
+			_add_cpu_burst(root, TEX_STAR, 18, 0.8, 50.0, 130.0, Vector2(0, -110), 1.5 * scale_mult, _grad([COL_IVORY, COL_GOLD_BRIGHT, Color(COL_GOLD, 0.0)]))
+			return 1.05
+
+		FX_JEWEL_CRAFT:
+			# 宝石工坊合成：清脆晶石星芒爆发
+			_add_ring_pulse(root, COL_GOLD_BRIGHT, 0.5 * scale_mult, 3.4 * scale_mult, 0.42)
+			_add_cpu_burst(root, TEX_STAR, 24, 0.65, 95.0, 210.0, Vector2(0, 80), 1.5 * scale_mult, _grad([COL_IVORY, COL_GOLD, COL_TEAL, Color(COL_GOLD, 0.0)]))
+			return 0.95
+
+		FX_STAR_GAIN:
+			# 胜利之星点亮：锋利日轮金星芒 + 双圆环
+			_add_ring_pulse(root, COL_GOLD_BRIGHT, 0.4 * scale_mult, 3.8 * scale_mult, 0.45)
+			_add_cpu_burst(root, TEX_STAR, 22, 0.7, 80.0, 190.0, Vector2(0, 30), 1.6 * scale_mult, _grad([COL_IVORY, COL_GOLD_BRIGHT, COL_GOLD, Color(COL_GOLD, 0.0)]))
+			return 1.0
+
+		FX_HEART_LOST:
+			# 生命之心消耗：朱砂红碎片下坠
+			_add_ring_pulse(root, COL_VERMILION, 0.5 * scale_mult, 2.6 * scale_mult, 0.32)
+			_add_cpu_burst(root, TEX_DISC, 18, 0.55, 70.0, 160.0, Vector2(0, 280), 1.3 * scale_mult, _grad([COL_VERMILION, Color("#8B2014"), Color(COL_VERMILION, 0.0)]))
+			return 0.85
+
+		FX_HEART_HEAL:
+			# 生命之心恢复：暖金樱粉上升星点
+			_add_ring_pulse(root, COL_PINK, 0.5 * scale_mult, 3.0 * scale_mult, 0.45)
+			_add_cpu_burst(root, TEX_STAR, 20, 0.75, 50.0, 120.0, Vector2(0, -140), 1.4 * scale_mult, _grad([COL_IVORY, COL_PINK, COL_GOLD, Color(COL_PINK, 0.0)]), Vector2(0, -1), 70.0)
+			return 1.0
+
+		FX_VICTORY_CONFETTI:
+			# 胜利礼花：复古四色纸屑双侧喷洒飘落
+			_add_cpu_burst(root, TEX_DISC, 36, 1.4, 180.0, 360.0, Vector2(0, 320), 1.4 * scale_mult, _grad([COL_GOLD, COL_VERMILION, COL_TEAL, Color(COL_IVORY, 0.0)]), Vector2(0, -1), 75.0)
+			_add_cpu_burst(root, TEX_STAR, 20, 1.2, 140.0, 280.0, Vector2(0, 180), 1.5 * scale_mult, _grad([COL_IVORY, COL_GOLD_BRIGHT, Color(COL_GOLD, 0.0)]), Vector2(0, -1), 85.0)
+			return 1.75
+
+		_:
+			_add_cpu_burst(root, TEX_STAR, 16, 0.6, 80.0, 160.0, Vector2.ZERO, 1.3 * scale_mult, _grad([COL_IVORY, COL_GOLD, Color(COL_GOLD, 0.0)]))
+			return 0.85
+
+func _add_cpu_burst(
+	parent: Node2D,
+	tex_path: String,
+	amount: int,
+	lifetime: float,
+	vel_min: float,
+	vel_max: float,
+	gravity: Vector2,
+	base_scale: float,
+	grad: Gradient,
+	direction: Vector2 = Vector2(0, -1),
+	spread_deg: float = 180.0
+) -> void:
+	var p := CPUParticles2D.new()
+	p.texture = _load_tex(tex_path)
+	p.one_shot = true
+	p.explosiveness = 0.92
+	p.amount = amount
+	p.lifetime = lifetime
+	p.direction = direction
+	p.spread = spread_deg
+	p.initial_velocity_min = vel_min
+	p.initial_velocity_max = vel_max
+	p.gravity = gravity
+	p.damping_min = 35.0
+	p.damping_max = 75.0
+	p.scale_amount_min = base_scale * 0.65
+	p.scale_amount_max = base_scale * 1.25
+	p.angular_velocity_min = -180.0
+	p.angular_velocity_max = 180.0
+	p.color_ramp = grad
+	p.emitting = true
+	parent.add_child(p)
+
+func _add_ring_pulse(parent: Node2D, col: Color, start_scale: float, end_scale: float, duration: float) -> void:
+	var tex := _load_tex(TEX_RING)
+	if tex == null:
+		return
+	var sp := Sprite2D.new()
+	sp.texture = tex
+	sp.modulate = Color(col.r, col.g, col.b, 0.9)
+	sp.scale = Vector2(start_scale, start_scale)
+	parent.add_child(sp)
+	var tw := sp.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(sp, "scale", Vector2(end_scale, end_scale), duration).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(sp, "modulate:a", 0.0, duration).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+
+func _grad(colors: Array[Color]) -> Gradient:
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array()
+	g.colors = PackedColorArray()
+	var n: int = colors.size()
+	for i in range(n):
+		var offset: float = float(i) / float(maxi(1, n - 1))
+		g.add_point(offset, colors[i])
+	return g
+
+func _load_tex(path: String) -> Texture2D:
+	if _tex_cache.has(path):
+		return _tex_cache[path] as Texture2D
+	if not ResourceLoader.exists(path):
+		return null
+	var tex := ResourceLoader.load(path) as Texture2D
+	if tex != null:
+		_tex_cache[path] = tex
+	return tex
+
+func _play_optional_8bit_sfx(parent: Node2D, effect_id: String) -> void:
+	var path: String = PIXELFX_SFX_ROOT + effect_id + "/full.ogg"
+	var stream: AudioStream = _sfx_cache.get(path, null) as AudioStream
+	if stream == null:
+		if not ResourceLoader.exists(path):
+			return
+		stream = ResourceLoader.load(path) as AudioStream
+		if stream == null:
+			return
+		_sfx_cache[path] = stream
+	var player := AudioStreamPlayer.new()
+	player.bus = sound_bus
+	player.volume_db = sound_volume_db
+	player.stream = stream
+	parent.add_child(player)
+	player.play()
 
 func _on_eternal_awakened(eternal_id: StringName, _row_index: int) -> void:
+	if _is_headless():
+		spawn_vfx(FX_ETERNAL_AWAKEN, _get_eternal_shrine_center(eternal_id), "gold", 2, true)
+		return
+	call_deferred(&"_spawn_eternal_awakened_deferred", eternal_id)
+
+func _spawn_eternal_awakened_deferred(eternal_id: StringName) -> void:
 	var pos := _get_eternal_shrine_center(eternal_id)
 	spawn_vfx(FX_ETERNAL_AWAKEN, pos, "gold", 2, true)
 
 func _on_eternal_curse_activated(_curse_id: StringName, eternal_id: StringName) -> void:
+	if _is_headless():
+		spawn_vfx(FX_CURSE_ACTIVATE, _get_eternal_shrine_center(eternal_id), "shadow", 2, true)
+		return
+	call_deferred(&"_spawn_curse_activated_deferred", eternal_id)
+
+func _spawn_curse_activated_deferred(eternal_id: StringName) -> void:
 	var pos := _get_eternal_shrine_center(eternal_id)
 	spawn_vfx(FX_CURSE_ACTIVATE, pos, "shadow", 2, true)
 
@@ -179,7 +364,6 @@ func _on_resources_changed(available_hearts: int, _spent_hearts: int, jewels: in
 	_last_jewels = jewels
 	_last_stars = stars
 
-	# 1. 宝石工坊合成（若同时获星则为配方 8 奇迹星）
 	if jewel_crafted:
 		var workshop_pos := _get_control_center(_board_view.get("jewel_workshop") as Control)
 		if star_gained:
@@ -187,12 +371,10 @@ func _on_resources_changed(available_hearts: int, _spent_hearts: int, jewels: in
 		else:
 			spawn_vfx(FX_JEWEL_CRAFT, workshop_pos, "gold", 2, true)
 
-	# 2. 获得胜利之星
 	if star_gained:
 		var star_pos := _get_star_token_center(stars - 1)
 		spawn_vfx(FX_STAR_GAIN, star_pos, "gold", 2, not jewel_crafted)
 
-	# 3. 生命之心消耗 / 恢复
 	if heart_lost:
 		var heart_pos := _get_control_center(_board_view.get("heart_tray") as Control)
 		spawn_vfx(FX_HEART_LOST, heart_pos, "", 2, true)
