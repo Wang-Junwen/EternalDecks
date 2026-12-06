@@ -579,7 +579,12 @@ func _finish_display(global_mouse_pos: Vector2, target_size: Vector2) -> void:
 		if global_mouse_pos == Vector2.ZERO:
 			global_mouse_pos = get_viewport().get_mouse_position()
 
-	var target_pos := calculate_smart_quadrant_position(global_mouse_pos, target_size, vp_size)
+	var avoid_rect := _resolve_card_avoid_rect(vp_size)
+	var target_pos: Vector2
+	if avoid_rect.size.x > 1.0 and avoid_rect.size.y > 1.0:
+		target_pos = calculate_avoiding_rect_position(avoid_rect, target_size, vp_size, 18.0)
+	else:
+		target_pos = calculate_smart_quadrant_position(global_mouse_pos, target_size, vp_size)
 	global_position = target_pos
 
 	_tween_group.kill_tag(&"fade")
@@ -696,3 +701,68 @@ static func calculate_smart_quadrant_position(
 	res.x = clampf(res.x, SCREEN_MARGIN, vp_w - tooltip_size.x - SCREEN_MARGIN)
 	res.y = clampf(res.y, SCREEN_MARGIN, vp_h - tooltip_size.y - SCREEN_MARGIN)
 	return res
+
+## 获取当前悬停卡牌（含 3D 放大后）的避让包围盒，防止 Tips 遮挡变大卡面
+func _resolve_card_avoid_rect(vp_size: Vector2) -> Rect2:
+	if current_data == null or current_data.source_node == null or not is_instance_valid(current_data.source_node):
+		return Rect2()
+	var src: Variant = current_data.source_node
+	if not (src is Control) or not src.is_inside_tree():
+		return Rect2()
+	# 若关联的节点是卡牌类（永恒者/地形卡/数字卡/能力卡），按 3D 放大后的安全包围盒避让
+	var is_card_node: bool = (
+		src is EternalCardView
+		or src is TerrainCardSlot
+		or src is NumberCardView
+		or src is AbilityCardView
+	)
+	if not is_card_node:
+		return Rect2()
+	var base_rect := (src as Control).get_global_rect()
+	if base_rect.size.x <= 1.0 or base_rect.size.y <= 1.0:
+		return Rect2()
+	var scale_mult: float = 1.12 if _tween_group.is_reduce_motion() else CardHover3DController.HOVER_SCALE
+	var padded_size: Vector2 = (base_rect.size + Vector2(16.0, 16.0)) * scale_mult
+	var center := base_rect.get_center() + Vector2(0.0, -CardHover3DController.HOVER_LIFT_Y)
+	center.x = clampf(center.x, padded_size.x * 0.5 + 8.0, vp_size.x - padded_size.x * 0.5 - 8.0)
+	center.y = clampf(center.y, padded_size.y * 0.5 + 8.0, vp_size.y - padded_size.y * 0.5 - 8.0)
+	return Rect2(center - padded_size * 0.5, padded_size)
+
+## 精准避让放大卡牌包围盒算法（优先右侧 -> 左侧 -> 下方 -> 上方，确保与卡面 0 重叠）
+static func calculate_avoiding_rect_position(
+	avoid_rect: Rect2,
+	tooltip_size: Vector2,
+	viewport_size: Vector2 = Vector2(1920, 1080),
+	gap: float = 18.0
+) -> Vector2:
+	var vp_w := viewport_size.x
+	var vp_h := viewport_size.y
+	var centered_y: float = clampf(
+		avoid_rect.get_center().y - tooltip_size.y * 0.5,
+		SCREEN_MARGIN,
+		maxf(SCREEN_MARGIN, vp_h - tooltip_size.y - SCREEN_MARGIN)
+	)
+	var centered_x: float = clampf(
+		avoid_rect.get_center().x - tooltip_size.x * 0.5,
+		SCREEN_MARGIN,
+		maxf(SCREEN_MARGIN, vp_w - tooltip_size.x - SCREEN_MARGIN)
+	)
+
+	# 1. 优先右侧
+	var right_x: float = avoid_rect.end.x + gap
+	if right_x + tooltip_size.x <= vp_w - SCREEN_MARGIN:
+		return Vector2(right_x, centered_y)
+
+	# 2. 次选左侧
+	var left_x: float = avoid_rect.position.x - tooltip_size.x - gap
+	if left_x >= SCREEN_MARGIN:
+		return Vector2(left_x, centered_y)
+
+	# 3. 再选下方
+	var bottom_y: float = avoid_rect.end.y + gap
+	if bottom_y + tooltip_size.y <= vp_h - SCREEN_MARGIN:
+		return Vector2(centered_x, bottom_y)
+
+	# 4. 兜底上方
+	var top_y: float = maxf(SCREEN_MARGIN, avoid_rect.position.y - tooltip_size.y - gap)
+	return Vector2(centered_x, top_y)

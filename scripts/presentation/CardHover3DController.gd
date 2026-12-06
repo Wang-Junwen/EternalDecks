@@ -1,0 +1,399 @@
+# 牌桌卡牌 2D 透视射线伪 3D 悬停展示控制器
+# 覆盖四大区域：场地中已放置卡牌、复苏区神座与场地永恒者、生命之河卡牌、场地卡(地形卡)
+# 采用「原位隐形占位 + FXLayer 顶层 2x 超采样 SubViewport + 透视射线 Shader」架构：
+# - 零点击拦截（原卡仍在原位接收所有点击与信号）
+# - 零布局抖动与遮挡（始终悬浮于所有牌槽与相邻卡牌之上）
+# - 零黑框（纯标准 UI 节点渲染于 transparent_bg SubViewport）
+# - 兼容 SettingsService.reduce_motion 与 Headless 测试安全
+class_name CardHover3DController
+extends Node
+
+const TILT_SHADER := preload("res://assets/shaders/card_3d_tilt.gdshader")
+
+const MAX_ROT_X_DEG: float = 15.0
+const MAX_ROT_Y_DEG: float = 17.0
+const HOVER_SCALE: float = 1.28
+const HOVER_LIFT_Y: float = 16.0
+const SUPERSAMPLE: float = 3.0
+const VIEWPORT_PAD: float = 6.0
+
+var _board_view: Control = null
+var _overlay_root: Control = null
+var _shadow_panel: Panel = null
+var _preview_rect: TextureRect = null
+var _shader_mat: ShaderMaterial = null
+var _sub_viewport: SubViewport = null
+var _vp_scale_holder: Control = null
+
+var _hovered_source: Control = null
+var _hovered_base_rect: Rect2 = Rect2()
+var _cur_rot_x: float = 0.0
+var _cur_rot_y: float = 0.0
+var _cur_scale: float = 1.0
+var _cur_center: Vector2 = Vector2.ZERO
+var _is_active: bool = false
+
+## 观测属性（供自动化测试断言）
+var active_source_card: Control:
+	get: return _hovered_source
+var current_tilt_deg: Vector2:
+	get: return Vector2(_cur_rot_x, _cur_rot_y)
+var is_hover_active: bool:
+	get: return _is_active
+
+## 返回当前 3D 放大悬停卡牌的屏幕包围盒（供 UniversalHoverTooltip 精准避让，避免遮挡）
+func get_active_avoid_rect() -> Rect2:
+	if not _is_active or _hovered_source == null or not is_instance_valid(_hovered_source):
+		return Rect2()
+	var base_size: Vector2 = _hovered_base_rect.size
+	if base_size.x <= 1.0 or base_size.y <= 1.0:
+		return Rect2()
+	var target_scale: float = 1.12 if _is_reduce_motion() else HOVER_SCALE
+	var padded_size: Vector2 = (base_size + Vector2(VIEWPORT_PAD * 2.0, VIEWPORT_PAD * 2.0)) * target_scale
+	var vp_size := _get_viewport_size()
+	var target_center := _hovered_base_rect.get_center() + Vector2(0.0, -HOVER_LIFT_Y)
+	var half_w: float = padded_size.x * 0.5 + 8.0
+	var half_h: float = padded_size.y * 0.5 + 8.0
+	target_center.x = clampf(target_center.x, half_w, vp_size.x - half_w)
+	target_center.y = clampf(target_center.y, half_h, vp_size.y - half_h)
+	return Rect2(target_center - padded_size * 0.5, padded_size)
+
+func setup(board_view: Control) -> void:
+	dispose()
+	_board_view = board_view
+	if _is_headless():
+		return
+	_ensure_overlay_nodes()
+
+func dispose() -> void:
+	_clear_hover_immediate()
+	if _overlay_root != null and is_instance_valid(_overlay_root) and not _overlay_root.is_queued_for_deletion():
+		_overlay_root.queue_free()
+	_overlay_root = null
+	_shadow_panel = null
+	_preview_rect = null
+	_shader_mat = null
+	_sub_viewport = null
+	_vp_scale_holder = null
+	_board_view = null
+
+func _exit_tree() -> void:
+	dispose()
+
+func _is_headless() -> bool:
+	return OS.has_feature("headless") or DisplayServer.get_name() == "headless"
+
+func _is_reduce_motion() -> bool:
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree == null or tree.root == null:
+		return false
+	var sets := tree.root.get_node_or_null("SettingsService")
+	return sets != null and bool(sets.get("reduce_motion"))
+
+func _ensure_overlay_nodes() -> void:
+	if _overlay_root != null and is_instance_valid(_overlay_root):
+		return
+	if _board_view == null or not is_instance_valid(_board_view) or not _board_view.is_inside_tree():
+		return
+	var fx_layer := UILayers.resolve_layer(_board_view, UILayers.LAYER_FX)
+	if fx_layer == null:
+		return
+
+	_overlay_root = Control.new()
+	_overlay_root.name = "CardHover3DOverlay"
+	_overlay_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_overlay_root.z_index = 40
+	_overlay_root.visible = false
+	fx_layer.add_child(_overlay_root)
+
+	_sub_viewport = SubViewport.new()
+	_sub_viewport.name = "CardSnapshotViewport"
+	_sub_viewport.transparent_bg = true
+	_sub_viewport.disable_3d = true
+	_sub_viewport.gui_disable_input = true
+	_sub_viewport.size_2d_override_stretch = true
+	_sub_viewport.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_sub_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	_sub_viewport.size_2d_override = Vector2i(128, 178)
+	_sub_viewport.size = Vector2i(384, 534)
+	_overlay_root.add_child(_sub_viewport)
+
+	_vp_scale_holder = Control.new()
+	_vp_scale_holder.name = "ScaleHolder"
+	_vp_scale_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_vp_scale_holder.scale = Vector2.ONE
+	_sub_viewport.add_child(_vp_scale_holder)
+
+	_shadow_panel = Panel.new()
+	_shadow_panel.name = "DynamicShadow"
+	_shadow_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sh_sb := StyleBoxFlat.new()
+	sh_sb.bg_color = Color(0.02, 0.03, 0.06, 0.48)
+	sh_sb.corner_radius_top_left = 10
+	sh_sb.corner_radius_top_right = 10
+	sh_sb.corner_radius_bottom_left = 10
+	sh_sb.corner_radius_bottom_right = 10
+	sh_sb.shadow_color = Color(0.0, 0.0, 0.0, 0.45)
+	sh_sb.shadow_size = 18
+	_shadow_panel.add_theme_stylebox_override("panel", sh_sb)
+	_overlay_root.add_child(_shadow_panel)
+
+	_shader_mat = ShaderMaterial.new()
+	_shader_mat.shader = TILT_SHADER
+	_shader_mat.set_shader_parameter("fov", 36.0)
+	_shader_mat.set_shader_parameter("x_rot", 0.0)
+	_shader_mat.set_shader_parameter("y_rot", 0.0)
+	_shader_mat.set_shader_parameter("glint_intensity", 0.16)
+
+	_preview_rect = TextureRect.new()
+	_preview_rect.name = "PerspectiveCardPreview"
+	_preview_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_preview_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_preview_rect.stretch_mode = TextureRect.STRETCH_SCALE
+	_preview_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_preview_rect.material = _shader_mat
+	_preview_rect.texture = _sub_viewport.get_texture()
+	_overlay_root.add_child(_preview_rect)
+
+## 供外部在刷新牌桌或切屏前安全归还悬停卡牌
+func clear_hover() -> void:
+	_clear_hover_immediate()
+
+func _clear_hover_immediate() -> void:
+	if _hovered_source != null and is_instance_valid(_hovered_source):
+		_hovered_source.modulate.a = 1.0
+	_hovered_source = null
+	_is_active = false
+	_cur_rot_x = 0.0
+	_cur_rot_y = 0.0
+	_cur_scale = 1.0
+	if _overlay_root != null and is_instance_valid(_overlay_root):
+		_overlay_root.visible = false
+	if _sub_viewport != null and is_instance_valid(_sub_viewport):
+		_sub_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	if _vp_scale_holder != null and is_instance_valid(_vp_scale_holder):
+		for c in _vp_scale_holder.get_children():
+			c.queue_free()
+
+func _process(delta: float) -> void:
+	if _is_headless() or _board_view == null or not is_instance_valid(_board_view) or not _board_view.is_inside_tree():
+		return
+	if not _board_view.visible or _is_modal_blocking() or _is_dragging_or_busy():
+		if _is_active:
+			_clear_hover_immediate()
+		return
+
+	var vp := _board_view.get_viewport()
+	if vp == null:
+		return
+	var mouse_pos: Vector2 = vp.get_mouse_position()
+	var hit_card := _pick_hoverable_card(mouse_pos)
+	update_hover_for_card(hit_card, mouse_pos, delta)
+
+## 核心更新入口（同时供单元测试直接驱动验证）
+func update_hover_for_card(target_card: Control, mouse_pos: Vector2, delta: float = 0.016) -> void:
+	if target_card == null or not is_instance_valid(target_card) or not target_card.is_visible_in_tree():
+		if _is_active:
+			_clear_hover_immediate()
+		return
+
+	if target_card != _hovered_source:
+		_begin_hover(target_card)
+
+	if not _is_active or _hovered_source == null or not is_instance_valid(_hovered_source):
+		return
+
+	var rect := _hovered_source.get_global_rect()
+	if rect.size.x <= 1.0 or rect.size.y <= 1.0:
+		_clear_hover_immediate()
+		return
+	_hovered_base_rect = rect
+
+	# 计算鼠标相对卡牌中心的归一化偏移 [-1, 1]
+	var center := rect.get_center()
+	var nx: float = clampf((mouse_pos.x - center.x) / maxf(rect.size.x * 0.5, 1.0), -1.0, 1.0)
+	var ny: float = clampf((mouse_pos.y - center.y) / maxf(rect.size.y * 0.5, 1.0), -1.0, 1.0)
+
+	var reduce := _is_reduce_motion()
+	var target_rot_y: float = 0.0 if reduce else (nx * MAX_ROT_Y_DEG)
+	var target_rot_x: float = 0.0 if reduce else (-ny * MAX_ROT_X_DEG)
+	var target_scale: float = 1.12 if reduce else HOVER_SCALE
+
+	var smooth: float = 1.0 - exp(-14.0 * maxf(delta, 0.001))
+	_cur_rot_x = lerpf(_cur_rot_x, target_rot_x, smooth)
+	_cur_rot_y = lerpf(_cur_rot_y, target_rot_y, smooth)
+	_cur_scale = lerpf(_cur_scale, target_scale, smooth)
+
+	# 屏幕边缘防裁切：顶部神座向下微舒展，中下部卡牌优雅上浮
+	var vp_size := _get_viewport_size()
+	var target_center := center + Vector2(0.0, -HOVER_LIFT_Y)
+	var half_w: float = rect.size.x * target_scale * 0.5 + 16.0
+	var half_h: float = rect.size.y * target_scale * 0.5 + 16.0
+	target_center.x = clampf(target_center.x, half_w, vp_size.x - half_w)
+	target_center.y = clampf(target_center.y, half_h, vp_size.y - half_h)
+	_cur_center = _cur_center.lerp(target_center, smooth)
+
+	if _is_headless() or _preview_rect == null or not is_instance_valid(_preview_rect):
+		return
+
+	_shader_mat.set_shader_parameter("x_rot", _cur_rot_x)
+	_shader_mat.set_shader_parameter("y_rot", _cur_rot_y)
+
+	var display_size: Vector2 = (rect.size + Vector2(VIEWPORT_PAD * 2.0, VIEWPORT_PAD * 2.0)) * _cur_scale
+	_preview_rect.size = display_size
+	_preview_rect.position = _cur_center - display_size * 0.5
+
+	if _shadow_panel != null and is_instance_valid(_shadow_panel):
+		var sh_size: Vector2 = rect.size * _cur_scale * 0.94
+		var sh_offset := Vector2(-_cur_rot_y * 0.9, _cur_rot_x * 0.9 + 14.0)
+		_shadow_panel.size = sh_size
+		_shadow_panel.position = _cur_center - sh_size * 0.5 + sh_offset
+
+func _begin_hover(card: Control) -> void:
+	_clear_hover_immediate()
+	_hovered_source = card
+	_is_active = true
+	_hovered_base_rect = card.get_global_rect()
+	_cur_center = _hovered_base_rect.get_center()
+	_cur_scale = 1.0
+	_cur_rot_x = 0.0
+	_cur_rot_y = 0.0
+
+	if _is_headless():
+		return
+	_ensure_overlay_nodes()
+	if _overlay_root == null or _sub_viewport == null or _vp_scale_holder == null:
+		return
+
+	# 构建 2x 超采样纯静态视觉快照（剥离脚本避免重跑 _ready 或触发信号）
+	var card_size := _hovered_base_rect.size
+	if card_size.x <= 1.0 or card_size.y <= 1.0:
+		card_size = card.custom_minimum_size
+	if card_size.x <= 1.0 or card_size.y <= 1.0:
+		_clear_hover_immediate()
+		return
+
+	# 使用 size_2d_override + size_2d_override_stretch 以 3x 原生 DPI 重新光栅化矢量字体与高分原画
+	var logical_w: int = maxi(32, int(ceil(card_size.x + VIEWPORT_PAD * 2.0)))
+	var logical_h: int = maxi(32, int(ceil(card_size.y + VIEWPORT_PAD * 2.0)))
+	_sub_viewport.size_2d_override = Vector2i(logical_w, logical_h)
+	_sub_viewport.size_2d_override_stretch = true
+	_sub_viewport.size = Vector2i(int(round(logical_w * SUPERSAMPLE)), int(round(logical_h * SUPERSAMPLE)))
+
+	var clone := card.duplicate(0) as Control
+	if clone == null:
+		_clear_hover_immediate()
+		return
+	_strip_scripts_and_input_recursive(clone)
+	clone.visible = true
+	clone.modulate = Color.WHITE
+	clone.scale = Vector2.ONE
+	clone.size = card_size
+	clone.pivot_offset = card_size * 0.5
+	clone.position = Vector2(VIEWPORT_PAD, VIEWPORT_PAD)
+	# 保留双色卡 180° 旋转后的视觉朝向
+	clone.rotation = card.rotation
+	_vp_scale_holder.add_child(clone)
+
+	_sub_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+	# 原卡隐形占位（保留在原位继续接收点击，零重影零布局抖动）
+	_hovered_source.modulate.a = 0.0
+	_overlay_root.visible = true
+
+func _strip_scripts_and_input_recursive(node: Node) -> void:
+	if node.get_script() != null:
+		node.set_script(null)
+	if node is Control:
+		(node as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for child in node.get_children():
+		_strip_scripts_and_input_recursive(child)
+
+## 按四大目标区域拾取鼠标悬停的卡牌（不含手牌区，保留手牌原有交互）
+func _pick_hoverable_card(mouse_pos: Vector2) -> Control:
+	if _board_view == null or not is_instance_valid(_board_view):
+		return null
+
+	# 1. 复苏区神座中已入驻的永恒者
+	var revival_area = _board_view.get("revival_area")
+	if revival_area != null and is_instance_valid(revival_area) and revival_area.has_method("get_shrine_eternal_card"):
+		for slot_i in range(9):
+			var et_card: Control = revival_area.get_shrine_eternal_card(slot_i)
+			if _hit_test_card(et_card, mouse_pos):
+				return et_card
+
+	# 2. 场地行侧等待复苏的永恒者卡牌
+	var row_eternals = _board_view.get("row_eternal_nodes")
+	if row_eternals is Array:
+		for row_arr in row_eternals:
+			if row_arr is Array:
+				for et_node in row_arr:
+					if et_node is Control and _hit_test_card(et_node as Control, mouse_pos):
+						return et_node as Control
+
+	# 3. 场地卡（地形卡：山脉 / 洞穴 / 营地等）
+	var terrain_tags = _board_view.get("row_terrain_tags")
+	if terrain_tags is Array:
+		for t_node in terrain_tags:
+			if t_node is Control and _hit_test_card(t_node as Control, mouse_pos):
+				return t_node as Control
+
+	# 4. 场地卡槽内已放置的卡牌
+	var field_slots = _board_view.get("field_slot_nodes")
+	if field_slots is Array:
+		for row_arr in field_slots:
+			if row_arr is Array:
+				for slot in row_arr:
+					var card_in_slot := _extract_card_from_slot(slot)
+					if _hit_test_card(card_in_slot, mouse_pos):
+						return card_in_slot
+
+	# 5. 生命之河卡槽内的卡牌
+	var river_slots = _board_view.get("river_slot_nodes")
+	if river_slots is Array:
+		for slot in river_slots:
+			var card_in_slot := _extract_card_from_slot(slot)
+			if _hit_test_card(card_in_slot, mouse_pos):
+				return card_in_slot
+
+	return null
+
+func _extract_card_from_slot(slot: Variant) -> Control:
+	if slot == null or not (slot is Node) or not is_instance_valid(slot):
+		return null
+	var slot_node := slot as Node
+	if "current_card_view" in slot_node:
+		var cv: Variant = slot_node.get("current_card_view")
+		if cv is Control and is_instance_valid(cv):
+			return cv as Control
+	for child in slot_node.get_children():
+		if child is NumberCardView or child is AbilityCardView or child is EternalCardView:
+			return child as Control
+	return null
+
+func _hit_test_card(ctrl: Control, mouse_pos: Vector2) -> bool:
+	if ctrl == null or not is_instance_valid(ctrl) or not ctrl.is_visible_in_tree():
+		return false
+	var rect := ctrl.get_global_rect()
+	return rect.size.x > 1.0 and rect.size.y > 1.0 and rect.has_point(mouse_pos)
+
+func _is_modal_blocking() -> bool:
+	for layer_id in [UILayers.LAYER_MODAL, UILayers.LAYER_HANDOVER]:
+		var layer := UILayers.resolve_layer(_board_view, layer_id)
+		if layer != null:
+			for child in layer.get_children():
+				if child is CanvasItem and (child as CanvasItem).visible:
+					return true
+	return false
+
+func _is_dragging_or_busy() -> bool:
+	var sched = _board_view.get("anim_scheduler")
+	if sched != null and is_instance_valid(sched) and sched.has_method("is_busy") and bool(sched.is_busy()):
+		return true
+	return Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+
+func _get_viewport_size() -> Vector2:
+	if _board_view != null and is_instance_valid(_board_view) and _board_view.is_inside_tree():
+		var vp := _board_view.get_viewport()
+		if vp != null:
+			return vp.get_visible_rect().size
+	return Vector2(1920.0, 1080.0)

@@ -37,6 +37,7 @@ var _is_restarting: bool = false
 var _last_sync_handled_purify: bool = false
 var _flight_fx: BoardFlightFx = BoardFlightFx.new()
 var vfx_controller: BoardVfxController = BoardVfxController.new()
+var hover_3d_controller: CardHover3DController = null
 var _bound_engine_signals: Array = []
 var _bound_sm_signals: Array = []
 
@@ -162,6 +163,10 @@ func _teardown_runtime() -> void:
 	for p in _presenters: if p != null: p.dispose()
 	_presenters.clear()
 	if vfx_controller != null: vfx_controller.dispose()
+	if hover_3d_controller != null and is_instance_valid(hover_3d_controller):
+		hover_3d_controller.dispose()
+		hover_3d_controller.queue_free()
+	hover_3d_controller = null
 	for prop in [&"top_bar_presenter", &"seat_presenter", &"feedback_presenter", &"input_router", &"terrain_presenter", &"river_presenter", &"workshop_presenter", &"hand_presenter", &"revival_coordinator"]: set(prop, null)
 	for c in [field_slot_nodes, river_slot_nodes, eternal_view_nodes, seat_panel_nodes, hand_card_nodes, heart_token_nodes, jewel_token_nodes, star_token_nodes]: c.clear()
 	row_eternal_nodes = [[], [], []]
@@ -191,6 +196,11 @@ func _do_setup() -> void:
 	state_machine = InputStateMachine.new(engine)
 	_init_presenters(); _wire_runtime_signals()
 	if vfx_controller != null: vfx_controller.setup(self, engine)
+	if hover_3d_controller == null or not is_instance_valid(hover_3d_controller):
+		hover_3d_controller = CardHover3DController.new()
+		hover_3d_controller.name = "CardHover3DController"
+		add_child(hover_3d_controller)
+	hover_3d_controller.setup(self)
 	if sync_controller != null and is_instance_valid(sync_controller): set_presentation_sync_controller(sync_controller)
 	refresh_all(); state_machine.cancel_to_idle()
 
@@ -223,6 +233,7 @@ func _init_presenters() -> void:
 
 func refresh_all() -> void:
 	if engine == null or engine.get_state() == null: return
+	if hover_3d_controller != null and is_instance_valid(hover_3d_controller): hover_3d_controller.clear_hover()
 	var st := engine.get_state()
 	_flight_fx.capture_before_refresh(self, st)
 	for p in _presenters:
