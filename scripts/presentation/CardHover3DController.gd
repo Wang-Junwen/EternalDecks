@@ -21,6 +21,9 @@ const SUPERSAMPLE: float = 3.0
 const VIEWPORT_PAD: float = 6.0
 
 var _board_view: Control = null
+var _custom_overlay_parent: Control = null
+var _custom_card_picker: Callable = Callable()
+var _custom_feedback_cb: Callable = Callable()
 var _overlay_root: Control = null
 var _shadow_panel: Panel = null
 var _preview_rect: TextureRect = null
@@ -69,6 +72,22 @@ func setup(board_view: Control) -> void:
 		return
 	_ensure_overlay_nodes()
 
+## 通用自定义宿主接入（供 ArtTestSandbox 美术模拟沙盒等非 BoardView 场景复用）
+func setup_custom(
+	host: Control,
+	card_picker: Callable,
+	overlay_parent: Control = null,
+	feedback_cb: Callable = Callable()
+) -> void:
+	dispose()
+	_board_view = host
+	_custom_card_picker = card_picker
+	_custom_overlay_parent = overlay_parent if overlay_parent != null else host
+	_custom_feedback_cb = feedback_cb
+	if _is_headless():
+		return
+	_ensure_overlay_nodes()
+
 func dispose() -> void:
 	_clear_hover_immediate()
 	if _overlay_root != null and is_instance_valid(_overlay_root) and not _overlay_root.is_queued_for_deletion():
@@ -80,6 +99,9 @@ func dispose() -> void:
 	_sub_viewport = null
 	_vp_scale_holder = null
 	_board_view = null
+	_custom_overlay_parent = null
+	_custom_card_picker = Callable()
+	_custom_feedback_cb = Callable()
 
 func _exit_tree() -> void:
 	dispose()
@@ -99,14 +121,14 @@ func _ensure_overlay_nodes() -> void:
 		return
 	if _board_view == null or not is_instance_valid(_board_view) or not _board_view.is_inside_tree():
 		return
-	var fx_layer := UILayers.resolve_layer(_board_view, UILayers.LAYER_FX)
+	var fx_layer: Node = _custom_overlay_parent if (_custom_overlay_parent != null and is_instance_valid(_custom_overlay_parent)) else UILayers.resolve_layer(_board_view, UILayers.LAYER_FX)
 	if fx_layer == null:
 		return
 
 	_overlay_root = Control.new()
 	_overlay_root.name = "CardHover3DOverlay"
 	_overlay_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_overlay_root.z_index = 40
+	_overlay_root.z_index = 80 if _custom_overlay_parent != null else 40
 	_overlay_root.visible = false
 	fx_layer.add_child(_overlay_root)
 
@@ -201,11 +223,19 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if _is_headless() or not (event is InputEventKey):
 		return
 	var key_ev := event as InputEventKey
-	if key_ev.pressed and not key_ev.echo and key_ev.keycode == KEY_F9:
+	if key_ev.pressed and not key_ev.echo and key_ev.keycode == KEY_V and not key_ev.ctrl_pressed and not key_ev.alt_pressed:
+		# 避免在输入框打字时误触
+		var vp := get_viewport()
+		var focused := vp.gui_get_focus_owner() if vp != null else null
+		if focused is LineEdit or focused is TextEdit:
+			return
 		var variant: StringName = ArtCatalog.toggle_medusa_depth_variant()
 		var label := "A 版 (E-09-1-a)" if variant == &"a" else "B 版 (E-09-1-b)"
-		if _board_view != null and is_instance_valid(_board_view) and _board_view.has_method("_on_feedback_updated"):
-			_board_view._on_feedback_updated("【美杜莎深度图 A/B 对比】已切换为：%s（按 F9 随时切换）" % label, false)
+		var tip_msg := "【美杜莎深度图 A/B 对比】已切换为：%s（按 V 键随时切换）" % label
+		if _custom_feedback_cb.is_valid():
+			_custom_feedback_cb.call(tip_msg)
+		elif _board_view != null and is_instance_valid(_board_view) and _board_view.has_method("_on_feedback_updated"):
+			_board_view._on_feedback_updated(tip_msg, false)
 		if _active_snapshot != null and is_instance_valid(_active_snapshot) and _active_snapshot.has_method("apply_hover_3d_depth_material"):
 			var norm_tilt := Vector2(
 				clampf(_cur_rot_y / maxf(MAX_ROT_Y_DEG, 0.001), -1.0, 1.0),
@@ -461,6 +491,11 @@ func _pick_hoverable_card(mouse_pos: Vector2) -> Control:
 		if active_rect.size.x > 1.0 and active_rect.has_point(mouse_pos):
 			return _hovered_source
 
+	# 自定义宿主拾取器（如 ArtTestSandbox 美术模拟沙盒）
+	if _custom_card_picker.is_valid():
+		var picked: Variant = _custom_card_picker.call(mouse_pos)
+		return picked as Control if picked is Control else null
+
 	# 1. 复苏区神座中已入驻的永恒者
 	var revival_area = _board_view.get("revival_area")
 	if revival_area != null and is_instance_valid(revival_area) and revival_area.has_method("get_shrine_eternal_card"):
@@ -525,6 +560,8 @@ func _hit_test_card(ctrl: Control, mouse_pos: Vector2) -> bool:
 	return rect.size.x > 1.0 and rect.size.y > 1.0 and rect.has_point(mouse_pos)
 
 func _is_modal_blocking() -> bool:
+	if _custom_card_picker.is_valid():
+		return false
 	for layer_id in [UILayers.LAYER_MODAL, UILayers.LAYER_HANDOVER]:
 		var layer := UILayers.resolve_layer(_board_view, layer_id)
 		if layer != null:

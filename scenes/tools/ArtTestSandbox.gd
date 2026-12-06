@@ -67,6 +67,8 @@ var _icon_text_edit: LineEdit = null
 var _alpha_slider: HSlider = null
 var _tint_picker: ColorPickerButton = null
 var _gallery_views: Array[Control] = []
+var hover_3d_controller: CardHover3DController = null
+var _medusa_depth_btn: Button = null
 
 func _ready() -> void:
 	_scan_project_textures()
@@ -77,6 +79,91 @@ func _ready() -> void:
 	_build_right_panel()
 	_spawn_default_test_cards()
 	_refresh_all()
+	_setup_hover_3d_controller()
+
+func _exit_tree() -> void:
+	if hover_3d_controller != null and is_instance_valid(hover_3d_controller):
+		hover_3d_controller.dispose()
+
+func _setup_hover_3d_controller() -> void:
+	if hover_3d_controller == null or not is_instance_valid(hover_3d_controller):
+		hover_3d_controller = CardHover3DController.new()
+		hover_3d_controller.name = "SandboxCardHover3DController"
+		add_child(hover_3d_controller)
+	hover_3d_controller.setup_custom(self, _pick_sandbox_hover_card, self, func(msg: String) -> void:
+		_set_status(msg)
+		_sync_medusa_depth_btn_text()
+	)
+	_ensure_medusa_depth_toggle_btn()
+	if gallery_scroll != null:
+		var vbar := gallery_scroll.get_v_scroll_bar()
+		if vbar != null and not vbar.value_changed.is_connected(_on_gallery_scrolled):
+			vbar.value_changed.connect(_on_gallery_scrolled)
+
+func _ensure_medusa_depth_toggle_btn() -> void:
+	if _medusa_depth_btn != null and is_instance_valid(_medusa_depth_btn):
+		return
+	var top_hbox := get_node_or_null("MainVBox/TopBar/TopHBox") as HBoxContainer
+	if top_hbox == null:
+		return
+	_medusa_depth_btn = Button.new()
+	_medusa_depth_btn.name = "MedusaDepthABBtn"
+	ThemeStyles.apply_button_theme(_medusa_depth_btn)
+	_sync_medusa_depth_btn_text()
+	_medusa_depth_btn.pressed.connect(func() -> void:
+		var v := ArtCatalog.toggle_medusa_depth_variant()
+		_sync_medusa_depth_btn_text()
+		var label := "A 版 (E-09-1-a)" if v == &"a" else "B 版 (E-09-1-b)"
+		_set_status("【美杜莎深度图 A/B 对比】已切换为：%s（也可按 V 键瞬切）" % label)
+	)
+	top_hbox.add_child(_medusa_depth_btn)
+
+func _sync_medusa_depth_btn_text() -> void:
+	if _medusa_depth_btn != null and is_instance_valid(_medusa_depth_btn):
+		_medusa_depth_btn.text = "美杜莎深度: %s (V)" % ("A" if ArtCatalog.medusa_depth_variant == &"a" else "B")
+
+func _on_gallery_scrolled(_val: float) -> void:
+	if hover_3d_controller != null and is_instance_valid(hover_3d_controller):
+		hover_3d_controller.clear_hover()
+
+func _pick_sandbox_hover_card(mouse_pos: Vector2) -> Control:
+	if texture_file_dialog != null and texture_file_dialog.visible:
+		return null
+
+	# 1. 全图鉴画廊模式：仅拾取当前 ScrollContainer 可视裁剪区域内的卡牌
+	if _is_gallery_mode:
+		if gallery_scroll != null and not gallery_scroll.get_global_rect().has_point(mouse_pos):
+			return null
+		for gv in _gallery_views:
+			if gv != null and is_instance_valid(gv) and gv.is_visible_in_tree():
+				var r := gv.get_global_rect()
+				if r.size.x > 1.0 and r.size.y > 1.0 and r.has_point(mouse_pos):
+					return gv
+		return null
+
+	# 2. 演武场模式：复苏区永恒者 + 场地 3x4 卡槽内卡牌 + 右侧选中大预览卡
+	for ev in _shrine_cards:
+		if ev != null and is_instance_valid(ev) and ev.is_visible_in_tree():
+			var r := ev.get_global_rect()
+			if r.size.x > 1.0 and r.size.y > 1.0 and r.has_point(mouse_pos):
+				return ev
+
+	for row_arr in _field_slots:
+		if row_arr is Array:
+			for slot in row_arr:
+				if slot != null and is_instance_valid(slot) and "current_card_view" in slot:
+					var cv: Variant = slot.get("current_card_view")
+					if cv is Control and is_instance_valid(cv) and (cv as Control).is_visible_in_tree():
+						var r := (cv as Control).get_global_rect()
+						if r.size.x > 1.0 and r.size.y > 1.0 and r.has_point(mouse_pos):
+							return cv as Control
+
+	if _preview_card_view != null and is_instance_valid(_preview_card_view) and _preview_card_view.is_visible_in_tree():
+		var pr := _preview_card_view.get_global_rect()
+		if pr.size.x > 1.0 and pr.size.y > 1.0 and pr.has_point(mouse_pos):
+			return _preview_card_view
+
+	return null
 
 func _bind_top_bar() -> void:
 	if mode_toggle_btn:
@@ -599,6 +686,8 @@ func _build_right_panel() -> void:
 # ==============================================================================
 
 func switch_view_mode(gallery_mode: bool) -> void:
+	if hover_3d_controller != null and is_instance_valid(hover_3d_controller):
+		hover_3d_controller.clear_hover()
 	_is_gallery_mode = gallery_mode
 	if arena_vbox:
 		arena_vbox.visible = not gallery_mode
@@ -1211,6 +1300,8 @@ func _rebuild_preview_card() -> void:
 # ==============================================================================
 
 func _refresh_all() -> void:
+	if hover_3d_controller != null and is_instance_valid(hover_3d_controller):
+		hover_3d_controller.clear_hover()
 	_refresh_hand_views()
 	_refresh_slot_highlights()
 
