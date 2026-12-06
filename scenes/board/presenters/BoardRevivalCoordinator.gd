@@ -168,6 +168,13 @@ func run_jewel_purify_step(
 			if eternal_id != &"":
 				revival_area.clear_deferred_purify_visual(eternal_id)
 			revival_area.refresh_view()
+		var vfx_ctrl = _board_view.get("vfx_controller") if (_board_view != null and is_instance_valid(_board_view)) else null
+		if vfx_ctrl != null and vfx_ctrl.has_method("play_curse_purify_impact_vfx"):
+			var impact_pos: Vector2 = curse_anchor
+			if impact_pos == Vector2.INF and target_node != null and is_instance_valid(target_node):
+				impact_pos = target_node.get_global_rect().get_center()
+			if impact_pos != Vector2.INF:
+				vfx_ctrl.play_curse_purify_impact_vfx(impact_pos)
 
 	if bool(task_ctx.get("instant", false)) or not _is_tree_ready():
 		on_impact.call()
@@ -183,6 +190,10 @@ func run_jewel_purify_step(
 			revival_area.clear_deferred_purify_visual(eternal_id)
 		if step_done.is_valid():
 			step_done.call()
+
+	var vfx_ctrl_launch = _board_view.get("vfx_controller") if (_board_view != null and is_instance_valid(_board_view)) else null
+	if vfx_ctrl_launch != null and vfx_ctrl_launch.has_method("play_jewel_launch_vfx"):
+		vfx_ctrl_launch.play_jewel_launch_vfx(start_pos, false)
 
 	CardAnimator.animate_jewel_fly_and_purify(
 		start_pos,
@@ -241,6 +252,10 @@ func play_jewel_purify_vfx(start_pos: Vector2, slot_idx: int, eternal_id: String
 	var ticket_id: int = _acquire_ticket("jewel_purify", 2.5)
 	if revival_area != null and eternal_id != &"" and ticket_id > 0:
 		revival_area.defer_purify_visual(eternal_id)
+
+	var vfx_ctrl_launch = _board_view.get("vfx_controller") if (_board_view != null and is_instance_valid(_board_view)) else null
+	if vfx_ctrl_launch != null and vfx_ctrl_launch.has_method("play_jewel_launch_vfx"):
+		vfx_ctrl_launch.play_jewel_launch_vfx(start_pos, false)
 
 	CardAnimator.animate_jewel_fly_and_purify(
 		start_pos,

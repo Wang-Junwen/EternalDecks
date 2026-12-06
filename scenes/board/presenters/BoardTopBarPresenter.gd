@@ -190,7 +190,10 @@ func _run_star_pop_tokens(tokens: Array[ResourceToken], step_done: Callable, ctx
 	var grp := ctx.get("group", _tween_group) as TweenGroup
 	var spd := float(ctx.get("speed_scale", -1.0))
 	var red: Variant = ctx.get("reduce_motion", null)
+	var vfx_ctrl = _board_view.get("vfx_controller") if (_board_view != null and is_instance_valid(_board_view)) else null
 	for tok in tokens:
+		if vfx_ctrl != null and vfx_ctrl.has_method("play_star_pop_vfx") and tok != null and is_instance_valid(tok) and tok.is_inside_tree():
+			vfx_ctrl.play_star_pop_vfx(tok.get_global_rect().get_center())
 		CardAnimator.pop_star(tok, _get_tree(), func():
 			remaining[0] -= 1
 			if remaining[0] <= 0 and step_done.is_valid():

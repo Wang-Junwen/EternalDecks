@@ -329,6 +329,30 @@ func _play_optional_8bit_sfx(parent: Node2D, effect_id: String) -> void:
 	parent.add_child(player)
 	player.play()
 
+## 动画帧级卡点接口：宝石从工坊起飞瞬间在精确起点触发合成特效
+func play_jewel_launch_vfx(start_pos: Vector2, is_miracle: bool = false) -> void:
+	if is_miracle:
+		spawn_vfx(FX_MIRACLE_CRAFT, start_pos, "gold", 2, true)
+	else:
+		spawn_vfx(FX_JEWEL_CRAFT, start_pos, "gold", 2, true)
+
+## 动画帧级卡点接口：宝石命中诅咒锚点瞬间在精确位置触发破咒+净化特效
+func play_curse_purify_impact_vfx(impact_pos: Vector2) -> void:
+	spawn_vfx(FX_CURSE_SHATTER, impact_pos, "arcane", 2, true)
+	spawn_vfx(FX_CURSE_BLESSING, impact_pos, "gold", 2, false)
+
+## 动画帧级卡点接口：顶部星标 pop 点亮瞬间在该星标中心触发获星特效
+func play_star_pop_vfx(star_pos: Vector2) -> void:
+	spawn_vfx(FX_STAR_GAIN, star_pos, "gold", 2, true)
+
+func _is_in_animation_sync_mode() -> bool:
+	if _is_headless() or _board_view == null or not is_instance_valid(_board_view):
+		return false
+	var sc: Variant = _board_view.get("sync_controller")
+	if sc == null or not is_instance_valid(sc):
+		return false
+	return not bool(sc.should_auto_skip())
+
 func _on_eternal_awakened(eternal_id: StringName, _row_index: int) -> void:
 	if _is_headless():
 		spawn_vfx(FX_ETERNAL_AWAKEN, _get_eternal_shrine_center(eternal_id), "gold", 2, true)
@@ -341,18 +365,20 @@ func _spawn_eternal_awakened_deferred(eternal_id: StringName) -> void:
 
 func _on_eternal_curse_activated(_curse_id: StringName, eternal_id: StringName) -> void:
 	if _is_headless():
-		spawn_vfx(FX_CURSE_ACTIVATE, _get_eternal_shrine_center(eternal_id), "shadow", 2, true)
+		spawn_vfx(FX_CURSE_ACTIVATE, _get_eternal_curse_center(eternal_id), "shadow", 2, true)
 		return
 	call_deferred(&"_spawn_curse_activated_deferred", eternal_id)
 
 func _spawn_curse_activated_deferred(eternal_id: StringName) -> void:
-	var pos := _get_eternal_shrine_center(eternal_id)
+	var pos := _get_eternal_curse_center(eternal_id)
 	spawn_vfx(FX_CURSE_ACTIVATE, pos, "shadow", 2, true)
 
 func _on_eternal_curse_appeased(curse_id: StringName) -> void:
-	var pos := _get_eternal_shrine_center(curse_id)
-	spawn_vfx(FX_CURSE_SHATTER, pos, "arcane", 2, true)
-	spawn_vfx(FX_CURSE_BLESSING, pos, "gold", 2, false)
+	# 实机动画模式下由 BoardRevivalCoordinator.run_jewel_purify_step 在宝石命中瞬间精准触发
+	if _is_in_animation_sync_mode():
+		return
+	var pos := _get_eternal_curse_center(curse_id)
+	play_curse_purify_impact_vfx(pos)
 
 func _on_resources_changed(available_hearts: int, _spent_hearts: int, jewels: int, stars: int) -> void:
 	var jewel_crafted: bool = (_last_jewels >= 0 and jewels < _last_jewels)
@@ -364,22 +390,24 @@ func _on_resources_changed(available_hearts: int, _spent_hearts: int, jewels: in
 	_last_jewels = jewels
 	_last_stars = stars
 
-	if jewel_crafted:
-		var workshop_pos := _get_control_center(_board_view.get("jewel_workshop") as Control)
-		if star_gained:
-			spawn_vfx(FX_MIRACLE_CRAFT, workshop_pos, "gold", 2, true)
-		else:
-			spawn_vfx(FX_JEWEL_CRAFT, workshop_pos, "gold", 2, true)
+	var in_sync: bool = _is_in_animation_sync_mode()
 
-	if star_gained:
+	# 1. 宝石合成：实机动画模式下由 run_jewel_purify_step 在宝石起飞帧精准触发
+	if jewel_crafted and not in_sync:
+		var workshop_pos := _get_control_center(_board_view.get("jewel_workshop") as Control)
+		play_jewel_launch_vfx(workshop_pos, star_gained)
+
+	# 2. 获得胜利之星：实机动画模式下由 BoardTopBarPresenter._run_star_pop_tokens 在星标弹出帧精准触发
+	if star_gained and not in_sync:
 		var star_pos := _get_star_token_center(stars - 1)
 		spawn_vfx(FX_STAR_GAIN, star_pos, "gold", 2, not jewel_crafted)
 
+	# 3. 生命之心消耗 / 恢复：精准定位到刚变化的那颗心形代币中心
 	if heart_lost:
-		var heart_pos := _get_control_center(_board_view.get("heart_tray") as Control)
+		var heart_pos := _get_heart_token_center(available_hearts)
 		spawn_vfx(FX_HEART_LOST, heart_pos, "", 2, true)
 	elif heart_healed:
-		var heart_pos := _get_control_center(_board_view.get("heart_tray") as Control)
+		var heart_pos := _get_heart_token_center(available_hearts - 1)
 		spawn_vfx(FX_HEART_HEAL, heart_pos, "holy", 2, true)
 
 func _on_game_victory(_reason: String) -> void:
@@ -401,17 +429,55 @@ func _get_control_center(ctrl: Control) -> Vector2:
 			return rect.get_center()
 	return _get_viewport_size() * 0.5
 
+func _resolve_shrine_slot_index(eternal_or_curse_id: StringName) -> int:
+	if _engine == null or _engine.get_state() == null:
+		return -1
+	var shrine: Array = _engine.get_state().revival_shrine
+	var idx: int = shrine.find(eternal_or_curse_id)
+	if idx >= 0:
+		return idx
+	# 兼容传入 curse_id（如 CURSE_PHOENIX）时反查对应永恒者
+	for i in range(shrine.size()):
+		var et_state: EternalState = _engine.get_state().get_eternal(shrine[i])
+		if et_state != null and et_state.definition != null and et_state.definition.curse_id == eternal_or_curse_id:
+			return i
+	return -1
+
 func _get_eternal_shrine_center(eternal_or_curse_id: StringName) -> Vector2:
 	if _board_view != null and is_instance_valid(_board_view):
-		var ev_nodes = _board_view.get("eternal_view_nodes")
-		if ev_nodes is Dictionary and ev_nodes.has(eternal_or_curse_id):
-			var node := ev_nodes[eternal_or_curse_id] as Control
-			if node != null and is_instance_valid(node) and node.is_inside_tree():
-				return _get_control_center(node)
-		var revival_area := _board_view.get("revival_area") as Control
+		var revival_area := _board_view.get("revival_area") as RevivalAreaView
+		var slot_idx := _resolve_shrine_slot_index(eternal_or_curse_id)
 		if revival_area != null and is_instance_valid(revival_area):
-			return _get_control_center(revival_area)
+			if slot_idx >= 0 and slot_idx < revival_area.slot_panels.size():
+				var slot_panel := revival_area.slot_panels[slot_idx]
+				if slot_panel != null and is_instance_valid(slot_panel) and slot_panel.is_inside_tree():
+					return _get_control_center(slot_panel)
+			if revival_area.is_inside_tree():
+				return _get_control_center(revival_area)
 	return _get_viewport_size() * Vector2(0.5, 0.22)
+
+func _get_eternal_curse_center(eternal_or_curse_id: StringName) -> Vector2:
+	if _board_view != null and is_instance_valid(_board_view):
+		var revival_area := _board_view.get("revival_area") as RevivalAreaView
+		var slot_idx := _resolve_shrine_slot_index(eternal_or_curse_id)
+		if revival_area != null and is_instance_valid(revival_area) and slot_idx >= 0:
+			var anchor := revival_area.get_curse_anchor_global_pos(slot_idx)
+			if anchor != Vector2.INF and anchor != Vector2.ZERO:
+				return anchor
+	return _get_eternal_shrine_center(eternal_or_curse_id)
+
+func _get_heart_token_center(heart_idx: int) -> Vector2:
+	if _board_view != null and is_instance_valid(_board_view):
+		var tokens = _board_view.get("heart_token_nodes")
+		if tokens is Array and not tokens.is_empty():
+			var clamped_idx: int = clampi(heart_idx, 0, tokens.size() - 1)
+			var tok := tokens[clamped_idx] as Control
+			if tok != null and is_instance_valid(tok) and tok.is_inside_tree():
+				return _get_control_center(tok)
+		var tray := _board_view.get("heart_tray") as Control
+		if tray != null and is_instance_valid(tray):
+			return _get_control_center(tray)
+	return _get_viewport_size() * Vector2(0.15, 0.25)
 
 func _get_star_token_center(star_idx: int) -> Vector2:
 	if _board_view != null and is_instance_valid(_board_view):
