@@ -1,4 +1,4 @@
-# 场域插槽与行状态模型 (继承 RefCounted，管理 3 行阶梯动态扩展 4->5->6 槽位、行清空圈数与石门封印)
+# 场域插槽与行状态模型 (继承 RefCounted，管理 3 行阶梯动态扩展 4->5->6->7 槽位、行清空圈数与石门封印)
 class_name FieldState
 extends RefCounted
 
@@ -22,17 +22,17 @@ const TERRAIN_SWAMP: StringName = &"swamp"         # 沼泽 (仅限数值 <= 5)
 
 const ROWS_COUNT: int = 3
 const MIN_SLOTS_PER_ROW: int = 4  # 初始默认可用卡槽长度 (4 格)
-const MAX_SLOTS_PER_ROW: int = 6  # 动态阶梯演进最大卡槽长度 (6 格)
+const MAX_SLOTS_PER_ROW: int = 7  # 动态阶梯演进最大卡槽长度 (7 格：4 初始 + 3 永恒者空位)
 const SLOTS_PER_ROW: int = 4      # 兼容旧代码引用常数 (初始 4 格)
 const MAX_LAPS_BEFORE_SEAL: int = 4 # 第 4 回清空后永久封印
 
-# 存储各行插槽中的卡牌 instance_id，空槽用 -1 表示 (3 × 6 物理最大槽位)
+# 存储各行插槽中的卡牌 instance_id，空槽用 -1 表示 (3 × 7 物理最大槽位)
 var grid: Array = []
 
 # 各行已完成并清空的圈数 (Laps completed: 0~4)
 var row_laps: Array[int] = [0, 0, 0]
 
-# 各行当前的可用卡槽容量 (4 -> 5 -> 6 格，由复苏事件正式扩展)
+# 各行当前的可用卡槽容量 (4 -> 5 -> 6 -> 7 格，由复苏事件正式扩展)
 var row_capacities: Array[int] = [MIN_SLOTS_PER_ROW, MIN_SLOTS_PER_ROW, MIN_SLOTS_PER_ROW]
 
 # 各行是否已被玄武岩石门永久封印锁死
@@ -103,13 +103,13 @@ func is_slot_under_camp_rule(row: int, slot: int) -> bool:
 		return false
 	return slot >= camp_slot
 
-# 获取指定行当前卡槽容量 (4 ➔ 5 ➔ 6 格)
+# 获取指定行当前卡槽容量 (4 ➔ 5 ➔ 6 ➔ 7 格)
 func get_row_capacity(row: int) -> int:
 	if row < 0 or row >= ROWS_COUNT:
 		return MIN_SLOTS_PER_ROW
 	return row_capacities[row]
 
-# 该行左侧可用卡槽正式扩展 +1 (最大到 MAX_SLOTS_PER_ROW 6)
+# 该行左侧可用卡槽正式扩展 +1 (最大到 MAX_SLOTS_PER_ROW 7)
 func expand_row_capacity(row: int) -> void:
 	if row >= 0 and row < ROWS_COUNT:
 		row_capacities[row] = clampi(row_capacities[row] + 1, MIN_SLOTS_PER_ROW, MAX_SLOTS_PER_ROW)

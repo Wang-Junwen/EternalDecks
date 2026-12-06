@@ -117,32 +117,33 @@ func test_sealed_cave_row_stays_dim_across_turns_and_interactions() -> void:
 
 	_clear_row_curses_for_deterministic_setup(st)
 
-	# 配置 Row 1 (洞穴，严格递减) 为第 4 轮待封门状态 (6 格容量，已放 5 张，第 6 张封门)
+	# 配置 Row 1 (洞穴，严格递减) 为第 4 轮待封门状态 (7 格容量，已放 6 张，第 7 张封门)
 	var row := FieldState.ROW_CAVE
 	st.row_eternal_stacks[row].clear()
 	st.field.row_laps[row] = 3
 	st.field.row_capacities[row] = FieldState.MAX_SLOTS_PER_ROW
 
 	var seat_id := st.current_seat_id
-	var nums := [9, 8, 7, 6, 5]
+	var nums := [9, 8, 7, 6, 5, 4]
 	var cols := [
 		CardDefinition.CardColor.RED,
 		CardDefinition.CardColor.BLUE,
 		CardDefinition.CardColor.GREEN,
 		CardDefinition.CardColor.YELLOW,
-		CardDefinition.CardColor.RED
+		CardDefinition.CardColor.RED,
+		CardDefinition.CardColor.BLUE
 	]
-	for s in range(5):
+	for s in range(6):
 		var c := _create_number_card(st, seat_id, StringName("CAVE_%d" % s), nums[s], cols[s])
 		CardZones.move_card(st, c.instance_id, CardInstance.Zone.FIELD, {"row": row, "slot": s})
 
-	var final_card := _create_number_card(st, seat_id, &"CAVE_FINAL", 4, CardDefinition.CardColor.BLUE)
+	var final_card := _create_number_card(st, seat_id, &"CAVE_FINAL", 3, CardDefinition.CardColor.GREEN)
 	board.refresh_all()
 	if tree != null:
 		await tree.process_frame
 
-	# 打入第 6 张卡牌填满洞穴行触发封门
-	var cmd := PlayCardCommand.new(seat_id, final_card.instance_id, PlayCardCommand.DestinationType.FIELD, row, 5)
+	# 打入第 7 张卡牌填满洞穴行触发封门
+	var cmd := PlayCardCommand.new(seat_id, final_card.instance_id, PlayCardCommand.DestinationType.FIELD, row, 6)
 	var res := engine.execute_command(cmd)
 	assert_true(res.is_valid, "第 4 轮洞穴末槽出牌必须合法: %s" % res.error_message)
 	assert_true(st.field.is_row_sealed(row), "洞穴行第 4 轮填满后必须被封印")
@@ -218,25 +219,26 @@ func test_sealed_mountain_row_stays_dim_in_camp_reward_and_next_turn() -> void:
 	st.field.row_capacities[row] = FieldState.MAX_SLOTS_PER_ROW
 
 	var seat_id := st.current_seat_id
-	var nums := [1, 2, 3, 4, 5]
+	var nums := [1, 2, 3, 4, 5, 6]
 	var cols := [
 		CardDefinition.CardColor.RED,
 		CardDefinition.CardColor.BLUE,
 		CardDefinition.CardColor.GREEN,
 		CardDefinition.CardColor.YELLOW,
-		CardDefinition.CardColor.RED
+		CardDefinition.CardColor.RED,
+		CardDefinition.CardColor.BLUE
 	]
-	for s in range(5):
+	for s in range(6):
 		var c := _create_number_card(st, seat_id, StringName("MTN_%d" % s), nums[s], cols[s])
 		CardZones.move_card(st, c.instance_id, CardInstance.Zone.FIELD, {"row": row, "slot": s})
 
-	var final_card := _create_number_card(st, seat_id, &"MTN_FINAL", 6, CardDefinition.CardColor.BLUE)
+	var final_card := _create_number_card(st, seat_id, &"MTN_FINAL", 7, CardDefinition.CardColor.GREEN)
 	board.refresh_all()
 	if tree != null:
 		await tree.process_frame
 
-	# 打入第 6 张卡牌填满山脉行 -> 封门并进入 AWAITING_CAMP_REWARD_TARGET
-	var cmd := PlayCardCommand.new(seat_id, final_card.instance_id, PlayCardCommand.DestinationType.FIELD, row, 5)
+	# 打入第 7 张卡牌填满山脉行 -> 封门并进入 AWAITING_CAMP_REWARD_TARGET
+	var cmd := PlayCardCommand.new(seat_id, final_card.instance_id, PlayCardCommand.DestinationType.FIELD, row, 6)
 	var res := engine.execute_command(cmd)
 	assert_true(res.is_valid, "第 4 轮山脉末槽出牌必须合法: %s" % res.error_message)
 	assert_true(st.field.is_row_sealed(row), "山脉行必须已被封印")

@@ -79,7 +79,7 @@ func _inject_hand_ability_card(st: GameState, seat_id: int, id_tag: String, abil
 	CardZones.move_card(st, inst.instance_id, CardInstance.Zone.PLAYER_HAND, {"seat_id": seat_id})
 	return inst
 
-## 将指定行推进至第 4 轮（仅留第 6 个末槽未填）
+## 将指定行推进至第 4 轮（仅留第 7 个末槽未填）
 func _prepare_row_for_round4_seal(st: GameState, row: int, is_descending: bool) -> void:
 	st.field.row_laps[row] = 3
 	st.field.row_capacities[row] = FieldState.MAX_SLOTS_PER_ROW
@@ -90,9 +90,10 @@ func _prepare_row_for_round4_seal(st: GameState, row: int, is_descending: bool) 
 		CardDefinition.CardColor.BLUE,
 		CardDefinition.CardColor.GREEN,
 		CardDefinition.CardColor.YELLOW,
-		CardDefinition.CardColor.PURPLE
+		CardDefinition.CardColor.PURPLE,
+		CardDefinition.CardColor.RED
 	]
-	for s in range(5):
+	for s in range(6):
 		var num := (9 - s) if is_descending else (s + 1)
 		var c := st.create_card_instance(_make_number_def("PRE_%d_%d" % [row, s], num, colors[s]), -1)
 		CardZones.move_card(st, c.instance_id, CardInstance.Zone.FIELD, {"row": row, "slot": s})
@@ -114,7 +115,7 @@ func _dismiss_handover_if_visible(main: Main) -> void:
 func _assert_row_strictly_sealed(bv: BoardView, row: int, phase_tag: String, expect_occupied_cards: bool = true) -> void:
 	assert_true(row >= 0 and row < bv.field_slot_nodes.size(), "[%s] 行 %d 节点集合必须存在" % [phase_tag, row])
 	var slots: Array = bv.field_slot_nodes[row]
-	assert_equal(slots.size(), 6, "[%s] 第4轮封门行 %d 应包含 6 个卡槽" % [phase_tag, row])
+	assert_equal(slots.size(), 7, "[%s] 第4轮封门行 %d 应包含 7 个卡槽" % [phase_tag, row])
 	for s in range(slots.size()):
 		var slot_node: CardSlot = slots[s]
 		assert_true(slot_node.is_sealed, "[%s] Row %d Slot %d is_sealed 必须为 true" % [phase_tag, row, s])
@@ -158,10 +159,10 @@ func test_qa_115_1_cave_row_seal_cross_turn_select_drag_cancel_and_mode_switch()
 	var bv: BoardView = main.board_view
 	await _dismiss_handover_if_visible(main)
 
-	# 准备洞穴行（Row 1，严格降序 9->8->7->6->5）第 4 轮末槽
+	# 准备洞穴行（Row 1，严格降序 9->8->7->6->5->4）第 4 轮末槽
 	_prepare_row_for_round4_seal(st, FieldState.ROW_CAVE, true)
-	# 为当前席位注入一张 4 红（严格 < 5 且与紫不同色）打入洞穴末槽，以及下一回合席位的数字/能力牌
-	var seal_card := _inject_hand_number_card(st, st.current_seat_id, "CAVE_SEAL", 4, CardDefinition.CardColor.RED)
+	# 为当前席位注入一张 3 蓝（严格 < 4 且与红不同色）打入洞穴末槽，以及下一回合席位的数字/能力牌
+	var seal_card := _inject_hand_number_card(st, st.current_seat_id, "CAVE_SEAL", 3, CardDefinition.CardColor.BLUE)
 	var next_seat := 1 if st.current_seat_id == 0 else 0
 	var next_num_card := _inject_hand_number_card(st, next_seat, "NEXT_NUM", 7, CardDefinition.CardColor.RED)
 	var next_num_card2 := _inject_hand_number_card(st, next_seat, "NEXT_NUM2", 3, CardDefinition.CardColor.BLUE)
@@ -182,9 +183,9 @@ func test_qa_115_1_cave_row_seal_cross_turn_select_drag_cancel_and_mode_switch()
 	seal_cv.card_clicked.emit(seal_cv)
 	await tree.process_frame
 
-	var target_cave_slot: CardSlot = bv.field_slot_nodes[FieldState.ROW_CAVE][5]
-	assert_true(target_cave_slot.is_legal, "封门前洞穴第6槽必须合法高亮")
-	target_cave_slot.slot_clicked.emit(FieldState.ROW_CAVE, 5, false)
+	var target_cave_slot: CardSlot = bv.field_slot_nodes[FieldState.ROW_CAVE][6]
+	assert_true(target_cave_slot.is_legal, "封门前洞穴第7槽必须合法高亮")
+	target_cave_slot.slot_clicked.emit(FieldState.ROW_CAVE, 6, false)
 
 	# 等待 PresentationSync 帧末释放并触发 turn_started
 	await tree.process_frame
@@ -284,21 +285,21 @@ func test_qa_115_2_mountain_row_seal_and_camp_reward_guidance_no_washout() -> vo
 	var st: GameState = main.engine.get_state()
 	var bv: BoardView = main.board_view
 
-	# 准备山脉行（Row 0，严格升序 1->2->3->4->5）第4轮末槽
+	# 准备山脉行（Row 0，严格升序 1->2->3->4->5->6）第4轮末槽
 	_prepare_row_for_round4_seal(st, FieldState.ROW_MOUNTAIN, false)
-	var seal_m_card := _inject_hand_number_card(st, st.current_seat_id, "MTN_SEAL", 6, CardDefinition.CardColor.BLUE)
+	var seal_m_card := _inject_hand_number_card(st, st.current_seat_id, "MTN_SEAL", 7, CardDefinition.CardColor.BLUE)
 	var next_seat := (st.current_seat_id + 1) % st.players.size()
 	var next_turn_card := _inject_hand_number_card(st, next_seat, "MTN_NEXT", 2, CardDefinition.CardColor.GREEN)
 
 	bv.refresh_all()
 	await tree.process_frame
 
-	# 1. 点击手牌与山脉第 6 槽完成第 4 轮封门
+	# 1. 点击手牌与山脉第 7 槽完成第 4 轮封门
 	var seal_cv: Control = bv.hand_card_nodes.get(seal_m_card.instance_id, null)
 	assert_not_null(seal_cv, "SOLO_GOLEMS 下当前活动魔像的封门牌视图必须存在")
 	seal_cv.card_clicked.emit(seal_cv)
 	await tree.process_frame
-	bv.field_slot_nodes[FieldState.ROW_MOUNTAIN][5].slot_clicked.emit(FieldState.ROW_MOUNTAIN, 5, false)
+	bv.field_slot_nodes[FieldState.ROW_MOUNTAIN][6].slot_clicked.emit(FieldState.ROW_MOUNTAIN, 6, false)
 	await tree.process_frame
 	await tree.process_frame
 
@@ -369,13 +370,13 @@ func test_qa_115_3_multi_row_seal_hover_click_drop_and_minotaur_defense() -> voi
 
 	# 同时封印山脉行 (Row 0) 与营地行 (Row 2)，保留洞穴行 (Row 1) 开放
 	_prepare_row_for_round4_seal(st, FieldState.ROW_MOUNTAIN, false)
-	var m6 := st.create_card_instance(_make_number_def("M6", 6, CardDefinition.CardColor.BLUE), -1)
-	CardZones.move_card(st, m6.instance_id, CardInstance.Zone.FIELD, {"row": FieldState.ROW_MOUNTAIN, "slot": 5})
+	var m7 := st.create_card_instance(_make_number_def("M7", 7, CardDefinition.CardColor.BLUE), -1)
+	CardZones.move_card(st, m7.instance_id, CardInstance.Zone.FIELD, {"row": FieldState.ROW_MOUNTAIN, "slot": 6})
 	st.field.complete_and_seal_row(FieldState.ROW_MOUNTAIN)
 
 	_prepare_row_for_round4_seal(st, FieldState.ROW_CAMP, false)
-	var camp6 := st.create_card_instance(_make_number_def("C6", 6, CardDefinition.CardColor.BLUE), -1)
-	CardZones.move_card(st, camp6.instance_id, CardInstance.Zone.FIELD, {"row": FieldState.ROW_CAMP, "slot": 5})
+	var camp7 := st.create_card_instance(_make_number_def("C7", 7, CardDefinition.CardColor.BLUE), -1)
+	CardZones.move_card(st, camp7.instance_id, CardInstance.Zone.FIELD, {"row": FieldState.ROW_CAMP, "slot": 6})
 	st.field.complete_and_seal_row(FieldState.ROW_CAMP)
 
 	var cur_seat := st.current_seat_id
@@ -506,13 +507,13 @@ func test_qa_115_5_ui_geometry_and_occlusion_audit_1920x1080() -> void:
 
 	# 构造山脉行封门并进入营地奖励引导，同时让洞穴行第 1 个空槽亮起
 	_prepare_row_for_round4_seal(st, FieldState.ROW_MOUNTAIN, false)
-	var m6 := _inject_hand_number_card(st, st.current_seat_id, "GEO_M6", 6, CardDefinition.CardColor.BLUE)
+	var m7 := _inject_hand_number_card(st, st.current_seat_id, "GEO_M7", 7, CardDefinition.CardColor.BLUE)
 	bv.refresh_all()
 	await tree.process_frame
 
-	bv.state_machine.on_hand_card_clicked(m6.instance_id)
+	bv.state_machine.on_hand_card_clicked(m7.instance_id)
 	await tree.process_frame
-	bv.field_slot_nodes[FieldState.ROW_MOUNTAIN][5].slot_clicked.emit(FieldState.ROW_MOUNTAIN, 5, false)
+	bv.field_slot_nodes[FieldState.ROW_MOUNTAIN][6].slot_clicked.emit(FieldState.ROW_MOUNTAIN, 6, false)
 	await tree.process_frame
 	await tree.process_frame
 

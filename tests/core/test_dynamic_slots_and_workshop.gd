@@ -94,6 +94,30 @@ func test_field_slots_dynamic_progression_4_to_5_to_6() -> void:
 	assert_equal(field.get_row_capacity(0), 6, "复苏 2 位永恒者后，山脉行可用卡槽容量必须动态扩展为 6 格！")
 	assert_true(field.is_row_trigger_slot(0, 5), "第 3 回触发复苏的槽位必须扩展为 Slot 5 (第6格)")
 
+	# 净化已复苏永恒者诅咒以确保第 3 回升序测试聚焦于卡槽扩展
+	for et_id in [&"ET_PHOENIX", &"ET_MERMAID"]:
+		var et := state.get_eternal(et_id)
+		if et:
+			et.status = EternalState.Status.PURIFIED
+
+	# 模拟第 3 回放置 (Slot 0 ~ 5 共 6 张牌): 1 < 2 < 3 < 5 < 7 < 9，复苏第 3 位永恒者 ET_KING
+	var nums_lap3 := [1, 2, 3, 5, 7, 9]
+	var colors_lap3 := [
+		CardDefinition.CardColor.RED, CardDefinition.CardColor.BLUE, CardDefinition.CardColor.GREEN,
+		CardDefinition.CardColor.YELLOW, CardDefinition.CardColor.PURPLE, CardDefinition.CardColor.RED
+	]
+	for s in range(6):
+		var active_seat: int = state.current_seat_id
+		var inst := _create_card(state, active_seat, nums_lap3[s], colors_lap3[s])
+		var cmd := PlayCardCommand.new(active_seat, inst.instance_id, PlayCardCommand.DestinationType.FIELD, 0, s, (&"ET_KING" if s == 5 else &""))
+		var res := engine.execute_command(cmd)
+		assert_true(res.is_valid, "第 3 回放置卡牌到山脉行 Slot %d 必须成功: %s" % [s, res.error_message])
+
+	# 此时第 3 回填满并清空，第 3 位永恒者入驻，圈数变为 3，可用卡槽必须扩展至 7 格
+	assert_equal(field.get_row_laps(0), 3, "山脉行第 3 回结算后，圈数必须递增为 3")
+	assert_equal(field.get_row_capacity(0), 7, "复苏 3 位永恒者后，山脉行可用卡槽容量必须动态扩展为 7 格！")
+	assert_true(field.is_row_trigger_slot(0, 6), "第 4 回触发封门的槽位必须扩展为 Slot 6 (第7格)")
+
 # 测试 2: 宝石工坊 8 大独立配方单次消耗铁律
 func test_workshop_8_recipes_single_use_enforcement() -> void:
 	print("  >>> 子测试: 宝石工坊 8 大独立单次消耗配方")
@@ -190,6 +214,12 @@ func test_board_view_dynamic_slots_and_workshop_ui() -> void:
 	engine.get_state().field.expand_row_capacity(0)
 	board.refresh_all()
 	assert_equal(board.field_slot_nodes[0].size(), 6, "山脉行完成第 2 回后，UI 必须动态扩展至 6 个插槽！")
+
+	# 5. 模拟触发第 3 回清行复苏，验证 UI 自动动态扩展出第 7 个卡槽
+	engine.get_state().field.row_laps[0] = 3
+	engine.get_state().field.expand_row_capacity(0)
+	board.refresh_all()
+	assert_equal(board.field_slot_nodes[0].size(), 7, "山脉行完成第 3 回解锁完第 3 个永恒者后，UI 必须动态扩展至 7 个插槽！")
 
 	_unmount_and_free(board)
 

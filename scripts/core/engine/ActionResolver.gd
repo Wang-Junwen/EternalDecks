@@ -209,7 +209,7 @@ static func perform_eternal_revival(
 			)
 		et.exclusive_deck.clear()
 
-	# 4. 该行左侧可用卡槽正式扩展 +1 (通过 FieldState.row_capacities 记录，最大 6 格)
+	# 4. 该行左侧可用卡槽正式扩展 +1 (通过 FieldState.row_capacities 记录，最大 7 格)
 	state.field.expand_row_capacity(row_index)
 
 	# 4.1 动态地形轮换检查 (清行翻开新地形并派发 terrain_changed)
