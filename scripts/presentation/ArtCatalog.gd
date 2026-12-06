@@ -59,6 +59,8 @@ const PATH_ETERNAL_PORTRAIT_GHOST := "res://assets/eternals/portraits/E-05.jpg"
 const PATH_ETERNAL_PORTRAIT_SKELETON := "res://assets/eternals/portraits/E-06.jpg"
 const PATH_ETERNAL_PORTRAIT_WITCH := "res://assets/eternals/portraits/E-07.jpg"
 const PATH_ETERNAL_PORTRAIT_MEDUSA := "res://assets/eternals/portraits/E-09.jpg"
+const PATH_ETERNAL_PORTRAIT_MEDUSA_DEPTH_A := "res://assets/eternals/portraits/E-09-depth-a.jpg"
+const PATH_ETERNAL_PORTRAIT_MEDUSA_DEPTH_B := "res://assets/eternals/portraits/E-09-depth-b.jpg"
 const PATH_ETERNAL_PORTRAIT_MINOTAUR := "res://assets/eternals/portraits/E-10.jpg"
 const PATH_ETERNAL_PORTRAIT_KRAKEN := "res://assets/eternals/portraits/E-11.jpg"
 const PATH_ETERNAL_SEAL_PHOENIX := "res://assets/eternals/seals/E-01-S.png"
@@ -82,6 +84,12 @@ const PATH_VFX_CARD_SELECT := "res://assets/vfx/I-10.png"
 
 static var _texture_cache: Dictionary = {}
 static var _scaled_slice_cache: Dictionary = {}
+## 美杜莎深度图 A/B 对比开关（&"a" -> E-09-1-a, &"b" -> E-09-1-b，按 F9 实时热切换）
+static var medusa_depth_variant: StringName = &"a"
+
+static func toggle_medusa_depth_variant() -> StringName:
+	medusa_depth_variant = &"b" if medusa_depth_variant == &"a" else &"a"
+	return medusa_depth_variant
 
 ## 安全加载 Texture2D；若路径不存在或加载失败则返回 null（触发调用方纯色/符号回退）。
 static func load_texture(res_path: String) -> Texture2D:
@@ -207,6 +215,8 @@ static func get_eternal_portrait_depth_texture(eternal_id: StringName) -> Textur
 			return load_texture(PATH_ETERNAL_PORTRAIT_PHOENIX_DEPTH)
 		&"ET_KING":
 			return load_texture(PATH_ETERNAL_PORTRAIT_KING_DEPTH)
+		&"ET_MEDUSA":
+			return load_texture(PATH_ETERNAL_PORTRAIT_MEDUSA_DEPTH_B if medusa_depth_variant == &"b" else PATH_ETERNAL_PORTRAIT_MEDUSA_DEPTH_A)
 		_:
 			return null
 

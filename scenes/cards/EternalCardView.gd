@@ -1235,6 +1235,8 @@ func apply_hover_3d_depth_material(enabled: bool, tilt_offset: Vector2 = Vector2
 		_portrait_3d_depth_mat = ShaderMaterial.new()
 		_portrait_3d_depth_mat.shader = PORTRAIT_3D_DEPTH_SHADER
 		_portrait_3d_depth_mat.set_shader_parameter("depth_tex", depth_tex)
+	elif _portrait_3d_depth_mat.get_shader_parameter("depth_tex") != depth_tex:
+		_portrait_3d_depth_mat.set_shader_parameter("depth_tex", depth_tex)
 	_portrait_3d_depth_mat.set_shader_parameter("tilt_offset", tilt_offset)
 	if _art_portrait_rect.material != _portrait_3d_depth_mat:
 		_art_portrait_rect.material = _portrait_3d_depth_mat

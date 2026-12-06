@@ -197,6 +197,22 @@ func _process(delta: float) -> void:
 	var hit_card := _pick_hoverable_card(mouse_pos)
 	update_hover_for_card(hit_card, mouse_pos, delta)
 
+func _unhandled_key_input(event: InputEvent) -> void:
+	if _is_headless() or not (event is InputEventKey):
+		return
+	var key_ev := event as InputEventKey
+	if key_ev.pressed and not key_ev.echo and key_ev.keycode == KEY_F9:
+		var variant: StringName = ArtCatalog.toggle_medusa_depth_variant()
+		var label := "A 版 (E-09-1-a)" if variant == &"a" else "B 版 (E-09-1-b)"
+		if _board_view != null and is_instance_valid(_board_view) and _board_view.has_method("_on_feedback_updated"):
+			_board_view._on_feedback_updated("【美杜莎深度图 A/B 对比】已切换为：%s（按 F9 随时切换）" % label, false)
+		if _active_snapshot != null and is_instance_valid(_active_snapshot) and _active_snapshot.has_method("apply_hover_3d_depth_material"):
+			var norm_tilt := Vector2(
+				clampf(_cur_rot_y / maxf(MAX_ROT_Y_DEG, 0.001), -1.0, 1.0),
+				clampf(-_cur_rot_x / maxf(MAX_ROT_X_DEG, 0.001), -1.0, 1.0)
+			)
+			_active_snapshot.apply_hover_3d_depth_material(true, norm_tilt)
+
 ## 核心更新入口（同时供单元测试直接驱动验证）
 func update_hover_for_card(target_card: Control, mouse_pos: Vector2, delta: float = 0.016) -> void:
 	if target_card == null or not is_instance_valid(target_card) or not target_card.is_visible_in_tree():
