@@ -52,17 +52,21 @@ const PATH_CARD_TOTEM_PURPLE := "res://assets/cards/totems/D-21.png"
 const PATH_ETERNAL_PORTRAIT_PHOENIX := "res://assets/eternals/portraits/E-01.jpg"
 const PATH_ETERNAL_PORTRAIT_PHOENIX_DEPTH := "res://assets/eternals/portraits/E-01-depth.jpg"
 const PATH_ETERNAL_PORTRAIT_MERMAID := "res://assets/eternals/portraits/E-02.jpg"
+const PATH_ETERNAL_PORTRAIT_MERMAID_DEPTH := "res://assets/eternals/portraits/E-02-depth.jpg"
 const PATH_ETERNAL_PORTRAIT_KING := "res://assets/eternals/portraits/E-03.jpg"
 const PATH_ETERNAL_PORTRAIT_KING_DEPTH := "res://assets/eternals/portraits/E-03-depth.jpg"
-const PATH_ETERNAL_PORTRAIT_KING_NORMAL := "res://assets/eternals/portraits/E-03-normal.jpg"
 const PATH_ETERNAL_PORTRAIT_GHOST := "res://assets/eternals/portraits/E-05.jpg"
+const PATH_ETERNAL_PORTRAIT_GHOST_DEPTH := "res://assets/eternals/portraits/E-05-depth.jpg"
 const PATH_ETERNAL_PORTRAIT_SKELETON := "res://assets/eternals/portraits/E-06.jpg"
+const PATH_ETERNAL_PORTRAIT_SKELETON_DEPTH := "res://assets/eternals/portraits/E-06-depth.jpg"
 const PATH_ETERNAL_PORTRAIT_WITCH := "res://assets/eternals/portraits/E-07.jpg"
+const PATH_ETERNAL_PORTRAIT_WITCH_DEPTH := "res://assets/eternals/portraits/E-07-depth.jpg"
 const PATH_ETERNAL_PORTRAIT_MEDUSA := "res://assets/eternals/portraits/E-09.jpg"
-const PATH_ETERNAL_PORTRAIT_MEDUSA_DEPTH_A := "res://assets/eternals/portraits/E-09-depth-a.jpg"
-const PATH_ETERNAL_PORTRAIT_MEDUSA_DEPTH_B := "res://assets/eternals/portraits/E-09-depth-b.jpg"
+const PATH_ETERNAL_PORTRAIT_MEDUSA_DEPTH := "res://assets/eternals/portraits/E-09-depth.jpg"
 const PATH_ETERNAL_PORTRAIT_MINOTAUR := "res://assets/eternals/portraits/E-10.jpg"
+const PATH_ETERNAL_PORTRAIT_MINOTAUR_DEPTH := "res://assets/eternals/portraits/E-10-depth.jpg"
 const PATH_ETERNAL_PORTRAIT_KRAKEN := "res://assets/eternals/portraits/E-11.jpg"
+const PATH_ETERNAL_PORTRAIT_KRAKEN_DEPTH := "res://assets/eternals/portraits/E-11-depth.jpg"
 const PATH_ETERNAL_SEAL_PHOENIX := "res://assets/eternals/seals/E-01-S.png"
 
 # 角色与魔像
@@ -84,12 +88,6 @@ const PATH_VFX_CARD_SELECT := "res://assets/vfx/I-10.png"
 
 static var _texture_cache: Dictionary = {}
 static var _scaled_slice_cache: Dictionary = {}
-## 美杜莎深度图 A/B 对比开关（&"a" -> E-09-1-a, &"b" -> E-09-1-b，按 F9 实时热切换）
-static var medusa_depth_variant: StringName = &"a"
-
-static func toggle_medusa_depth_variant() -> StringName:
-	medusa_depth_variant = &"b" if medusa_depth_variant == &"a" else &"a"
-	return medusa_depth_variant
 
 ## 安全加载 Texture2D；若路径不存在或加载失败则返回 null（触发调用方纯色/符号回退）。
 static func load_texture(res_path: String) -> Texture2D:
@@ -208,23 +206,27 @@ static func get_eternal_portrait_texture(eternal_id: StringName) -> Texture2D:
 		_:
 			return null
 
-## 按永恒者 ID 获取复苏态立绘深度图（白近黑远，供 2.5D POM 立体悬停使用）
+## 按永恒者 ID 获取复苏态立绘深度图（白近黑远，供 2.5D 立体景深窗悬停使用）
 static func get_eternal_portrait_depth_texture(eternal_id: StringName) -> Texture2D:
 	match eternal_id:
 		&"ET_PHOENIX":
 			return load_texture(PATH_ETERNAL_PORTRAIT_PHOENIX_DEPTH)
+		&"ET_MERMAID":
+			return load_texture(PATH_ETERNAL_PORTRAIT_MERMAID_DEPTH)
 		&"ET_KING":
 			return load_texture(PATH_ETERNAL_PORTRAIT_KING_DEPTH)
+		&"ET_GHOST":
+			return load_texture(PATH_ETERNAL_PORTRAIT_GHOST_DEPTH)
+		&"ET_SKELETON":
+			return load_texture(PATH_ETERNAL_PORTRAIT_SKELETON_DEPTH)
+		&"ET_WITCH":
+			return load_texture(PATH_ETERNAL_PORTRAIT_WITCH_DEPTH)
 		&"ET_MEDUSA":
-			return load_texture(PATH_ETERNAL_PORTRAIT_MEDUSA_DEPTH_B if medusa_depth_variant == &"b" else PATH_ETERNAL_PORTRAIT_MEDUSA_DEPTH_A)
-		_:
-			return null
-
-## 按永恒者 ID 获取复苏态立绘法线贴图（切线空间，供 2.5D 动态浮雕高光使用）
-static func get_eternal_portrait_normal_texture(eternal_id: StringName) -> Texture2D:
-	match eternal_id:
-		&"ET_KING":
-			return load_texture(PATH_ETERNAL_PORTRAIT_KING_NORMAL)
+			return load_texture(PATH_ETERNAL_PORTRAIT_MEDUSA_DEPTH)
+		&"ET_MINOTAUR":
+			return load_texture(PATH_ETERNAL_PORTRAIT_MINOTAUR_DEPTH)
+		&"ET_KRAKEN":
+			return load_texture(PATH_ETERNAL_PORTRAIT_KRAKEN_DEPTH)
 		_:
 			return null
 

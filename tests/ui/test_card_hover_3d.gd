@@ -146,20 +146,14 @@ func test_faithful_eternal_snapshot_preserves_real_deck_and_dual_draw() -> void:
 	await _get_tree().process_frame
 
 func test_king_revived_portrait_3d_depth_and_normal_effect() -> void:
-	var depth_tex := ArtCatalog.get_eternal_portrait_depth_texture(&"ET_KING")
-	var normal_tex := ArtCatalog.get_eternal_portrait_normal_texture(&"ET_KING")
-	var phoenix_depth_tex := ArtCatalog.get_eternal_portrait_depth_texture(&"ET_PHOENIX")
-	ArtCatalog.medusa_depth_variant = &"a"
-	var medusa_depth_a := ArtCatalog.get_eternal_portrait_depth_texture(&"ET_MEDUSA")
-	ArtCatalog.toggle_medusa_depth_variant()
-	var medusa_depth_b := ArtCatalog.get_eternal_portrait_depth_texture(&"ET_MEDUSA")
-	ArtCatalog.medusa_depth_variant = &"a"
-	assert_not_null(depth_tex, "国王 E-03-depth.jpg 深度图必须可加载")
-	assert_not_null(normal_tex, "国王 E-03-normal.jpg 法线贴图必须可加载")
-	assert_not_null(phoenix_depth_tex, "凤凰 E-01-depth.jpg 深度图必须可加载")
-	assert_not_null(medusa_depth_a, "美杜莎 A 版深度图 E-09-depth-a.jpg 必须可加载")
-	assert_not_null(medusa_depth_b, "美杜莎 B 版深度图 E-09-depth-b.jpg 必须可加载")
-	assert_true(medusa_depth_a != medusa_depth_b, "美杜莎 A/B 两张深度图必须为不同贴图资产")
+	var depth_eternals: Array[StringName] = [
+		&"ET_PHOENIX", &"ET_MERMAID", &"ET_KING",
+		&"ET_GHOST", &"ET_SKELETON", &"ET_WITCH",
+		&"ET_MEDUSA", &"ET_MINOTAUR", &"ET_KRAKEN",
+	]
+	for et_id in depth_eternals:
+		var d_tex := ArtCatalog.get_eternal_portrait_depth_texture(et_id)
+		assert_not_null(d_tex, "永恒者 %s 的立绘深度图必须可加载" % String(et_id))
 
 	var depth_sh := load("res://assets/shaders/eternal_portrait_3d_depth.gdshader") as Shader
 	assert_not_null(depth_sh, "eternal_portrait_3d_depth.gdshader 必须可加载")

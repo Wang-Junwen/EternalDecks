@@ -68,7 +68,6 @@ var _alpha_slider: HSlider = null
 var _tint_picker: ColorPickerButton = null
 var _gallery_views: Array[Control] = []
 var hover_3d_controller: CardHover3DController = null
-var _medusa_depth_btn: Button = null
 
 func _ready() -> void:
 	_scan_project_textures()
@@ -90,37 +89,11 @@ func _setup_hover_3d_controller() -> void:
 		hover_3d_controller = CardHover3DController.new()
 		hover_3d_controller.name = "SandboxCardHover3DController"
 		add_child(hover_3d_controller)
-	hover_3d_controller.setup_custom(self, _pick_sandbox_hover_card, self, func(msg: String) -> void:
-		_set_status(msg)
-		_sync_medusa_depth_btn_text()
-	)
-	_ensure_medusa_depth_toggle_btn()
+	hover_3d_controller.setup_custom(self, _pick_sandbox_hover_card, self, _set_status)
 	if gallery_scroll != null:
 		var vbar := gallery_scroll.get_v_scroll_bar()
 		if vbar != null and not vbar.value_changed.is_connected(_on_gallery_scrolled):
 			vbar.value_changed.connect(_on_gallery_scrolled)
-
-func _ensure_medusa_depth_toggle_btn() -> void:
-	if _medusa_depth_btn != null and is_instance_valid(_medusa_depth_btn):
-		return
-	var top_hbox := get_node_or_null("MainVBox/TopBar/TopHBox") as HBoxContainer
-	if top_hbox == null:
-		return
-	_medusa_depth_btn = Button.new()
-	_medusa_depth_btn.name = "MedusaDepthABBtn"
-	ThemeStyles.apply_button_theme(_medusa_depth_btn)
-	_sync_medusa_depth_btn_text()
-	_medusa_depth_btn.pressed.connect(func() -> void:
-		var v := ArtCatalog.toggle_medusa_depth_variant()
-		_sync_medusa_depth_btn_text()
-		var label := "A 版 (E-09-1-a)" if v == &"a" else "B 版 (E-09-1-b)"
-		_set_status("【美杜莎深度图 A/B 对比】已切换为：%s（也可按 V 键瞬切）" % label)
-	)
-	top_hbox.add_child(_medusa_depth_btn)
-
-func _sync_medusa_depth_btn_text() -> void:
-	if _medusa_depth_btn != null and is_instance_valid(_medusa_depth_btn):
-		_medusa_depth_btn.text = "美杜莎深度: %s (V)" % ("A" if ArtCatalog.medusa_depth_variant == &"a" else "B")
 
 func _on_gallery_scrolled(_val: float) -> void:
 	if hover_3d_controller != null and is_instance_valid(hover_3d_controller):
