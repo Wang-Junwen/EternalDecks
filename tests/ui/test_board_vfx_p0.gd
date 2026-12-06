@@ -10,6 +10,7 @@ func _init() -> void:
 
 func run_tests() -> void:
 	test_p0_effect_scenes_loadable()
+	test_all_12_eternals_revival_aura_and_shader_uniforms()
 	await test_board_vfx_controller_triggers_all_p0_events()
 
 func _get_tree() -> SceneTree:
@@ -79,5 +80,35 @@ func test_board_vfx_controller_triggers_all_p0_events() -> void:
 	ev.game_victory.emit("4_STARS")
 	assert_true(spawned.has(BoardVfxController.FX_VICTORY_CONFETTI), "胜利结算应触发 ui/confetti")
 
+	# 8. 永恒者中央 3D 复苏围绕特效（Headless 下安全记录事件且无报错）
+	var dummy_anchor := Node2D.new()
+	board.add_child(dummy_anchor)
+	vfx.spawn_eternal_revival_aura(dummy_anchor, &"ET_PHOENIX", Vector2(260, 360))
+	assert_equal(vfx.last_vfx_id, "eternal_aura/phoenix_flame", "凤凰复苏围绕特效应记录 eternal_aura/phoenix_flame")
+	assert_true(spawned.has("eternal_aura/phoenix_flame"), "凤凰复苏应发出 eternal_aura/phoenix_flame 信号")
+	dummy_anchor.queue_free()
+
 	board.queue_free()
 	await _get_tree().process_frame
+
+func test_all_12_eternals_revival_aura_and_shader_uniforms() -> void:
+	var eternal_ids: Array[StringName] = [
+		&"ET_PHOENIX", &"ET_MERMAID", &"ET_KING", &"ET_FAIRY",
+		&"ET_GHOST", &"ET_SKELETON", &"ET_WITCH", &"ET_VAMPIRE",
+		&"ET_MEDUSA", &"ET_MINOTAUR", &"ET_KRAKEN", &"ET_MUMMY",
+	]
+	var seen_tags: Dictionary = {}
+	for et_id in eternal_ids:
+		var theme: Dictionary = BoardVfxController.get_eternal_revival_theme(et_id)
+		var tag: String = String(theme.get("tag", ""))
+		assert_true(tag != "" and tag != "default_gold", "永恒者 %s 必须有专属复苏特效主题 tag" % String(et_id))
+		assert_false(seen_tags.has(tag), "永恒者 %s 的专属特效 tag 不得重复: %s" % [String(et_id), tag])
+		seen_tags[tag] = true
+		assert_true(theme.get("tint") is Color, "永恒者 %s 必须定义主色调 tint" % String(et_id))
+		assert_true(ResourceLoader.exists(String(theme.get("tex", ""))), "永恒者 %s 专属粒子贴图必须存在" % String(et_id))
+
+	var shader := load("res://assets/shaders/card_3d_tilt.gdshader") as Shader
+	assert_not_null(shader, "card_3d_tilt.gdshader 必须可加载")
+	assert_true(shader.code.contains("desaturate_amount"), "3D 卡牌着色器必须支持 desaturate_amount 变彩参数")
+	assert_true(shader.code.contains("awaken_flash"), "3D 卡牌着色器必须支持 awaken_flash 觉醒闪光参数")
+	assert_true(shader.code.contains("awaken_tint"), "3D 卡牌着色器必须支持 awaken_tint 主题色参数")

@@ -9,6 +9,10 @@ uniform float x_rot : hint_range(-45.0, 45.0) = 0.0;
 uniform float inset : hint_range(0.0, 0.5) = 0.0;
 uniform float glint_intensity : hint_range(0.0, 0.5) = 0.16;
 uniform vec4 glint_color : source_color = vec4(0.96, 0.90, 0.72, 1.0);
+// 永恒者复苏灰->彩渐变控制（0=全彩原色调，1=枯岩冷灰沉睡态）
+uniform float desaturate_amount : hint_range(0.0, 1.0) = 0.0;
+uniform float awaken_flash : hint_range(0.0, 1.0) = 0.0;
+uniform vec4 awaken_tint : source_color = vec4(0.95, 0.78, 0.38, 1.0);
 
 varying flat vec2 o;
 varying vec3 p;
@@ -57,12 +61,25 @@ void fragment() {
 		discard;
 	}
 
+	// 灰雕沉睡态 -> 全彩复苏态平滑去饱和混合（贴合 V3.0 枯岩冷灰 #5D646B）
+	vec3 base_rgb = tex_col.rgb;
+	if (desaturate_amount > 0.001) {
+		float lum = dot(base_rgb, vec3(0.299, 0.587, 0.114));
+		vec3 stone_gray = vec3(lum * 0.86, lum * 0.89, lum * 0.93);
+		base_rgb = mix(base_rgb, stone_gray, desaturate_amount);
+	}
+
 	// 随倾斜角度柔和掠过的复古哑金微光（克制不刺眼）
 	float tilt_mag = clamp((abs(x_rot) + abs(y_rot)) / 28.0, 0.0, 1.0);
 	vec2 light_dir = normalize(vec2(y_rot + 0.001, -x_rot + 0.001));
 	float sweep = dot(uv - 0.5, light_dir);
 	float band = smoothstep(0.45, 0.0, abs(sweep - 0.12 * tilt_mag));
-	vec3 lit_rgb = mix(tex_col.rgb, tex_col.rgb + glint_color.rgb * 0.45, band * tilt_mag * glint_intensity);
+	vec3 lit_rgb = mix(base_rgb, base_rgb + glint_color.rgb * 0.45, band * tilt_mag * glint_intensity);
+
+	// 变彩苏醒瞬间的主题闪光（克制柔和）
+	if (awaken_flash > 0.001) {
+		lit_rgb = mix(lit_rgb, awaken_tint.rgb, awaken_flash * 0.55);
+	}
 
 	COLOR = vec4(lit_rgb, tex_col.a * COLOR.a);
 }

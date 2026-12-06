@@ -3,6 +3,9 @@ class_name BoardRevivalCoordinator
 extends BoardPresenterBase
 
 const PREFAB_ETERNAL_CARD := preload("res://scenes/cards/EternalCardView.tscn")
+const CARD_3D_TILT_SHADER := preload("res://assets/shaders/card_3d_tilt.gdshader")
+const REVIVAL_SUBVIEWPORT_SUPERSAMPLE: int = 3
+const REVIVAL_CENTER_SCALE: float = 2.35
 
 const REF_ROW_ETERNAL_NODES := &"row_eternal_nodes"
 const REF_ETERNAL_VIEW_NODES := &"eternal_view_nodes"
@@ -328,12 +331,12 @@ func _on_revival_flight_completed(row_idx: int, chosen_id: StringName, eternal_n
 		_emit_feedback(tr(LocalizationKeys.UI_BOARD_ETERNAL_REVIVE_FAIL_FMT) % res.error_message, true)
 		_emit_refresh()
 
-func _on_flying_card_tween_finished(flying_card: EternalCardView, on_complete: Callable) -> void:
-	if is_instance_valid(flying_card):
-		var p := flying_card.get_parent()
+func _on_flying_card_tween_finished(stage_root: Node, on_complete: Callable) -> void:
+	if stage_root != null and is_instance_valid(stage_root):
+		var p := stage_root.get_parent()
 		if p != null:
-			p.remove_child(flying_card)
-		flying_card.queue_free()
+			p.remove_child(stage_root)
+		stage_root.queue_free()
 	if on_complete.is_valid():
 		on_complete.call()
 
@@ -343,40 +346,234 @@ func _run_revival_flight_anim(card_view: EternalCardView, done: Callable, group:
 			done.call()
 		return
 
+	# 演出开始前清除可能残留的悬停 3D 预览，避免视觉重叠
+	var hover_ctrl: Variant = _board_view.get("hover_3d_controller") if _board_view != null else null
+	if hover_ctrl != null and is_instance_valid(hover_ctrl) and hover_ctrl.has_method("clear_hover"):
+		hover_ctrl.clear_hover()
+
 	var start_pos := card_view.global_position
+	var card_size := card_view.size
+	if card_size.x <= 1.0 or card_size.y <= 1.0:
+		card_size = ThemeStyles.CARD_SIZE_SLOT
 	var target_pos := revival_area.get_next_shrine_slot_global_pos()
+	var eternal_id: StringName = card_view.eternal_id
 
-	var flying_card: EternalCardView = PREFAB_ETERNAL_CARD.instantiate()
-	UILayers.mount_to_layer(_board_view, flying_card, UILayers.LAYER_FX)
-	if group != null:
-		group.track_fx_node(flying_card)
-	flying_card.global_position = start_pos
-	flying_card.size = card_view.size
-	flying_card.custom_minimum_size = card_view.custom_minimum_size
-	flying_card.z_index = 0
-	flying_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var st := _get_state()
-	if st != null:
-		flying_card.setup_from_state(st.get_eternal(card_view.eternal_id))
-
-	card_view.modulate.a = 0.0
-
-	var tw := group.create_tween(flying_card, &"revival_flight_tween") if group != null else _create_tween(&"revival_flight_tween", flying_card)
-	if tw == null:
-		_on_flying_card_tween_finished(flying_card, done)
+	# 减弱动效模式：保持原位轻柔淡入落座，不进行全屏放大晃动
+	if reduce_motion:
+		var simple_card: EternalCardView = PREFAB_ETERNAL_CARD.instantiate()
+		UILayers.mount_to_layer(_board_view, simple_card, UILayers.LAYER_FX)
+		if group != null:
+			group.track_fx_node(simple_card)
+		simple_card.global_position = target_pos
+		simple_card.size = card_size
+		simple_card.custom_minimum_size = card_size
+		simple_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var st_rm := _get_state()
+		if st_rm != null:
+			simple_card.setup_from_state(st_rm.get_eternal(eternal_id))
+		simple_card.current_status = EternalState.Status.AWAKENED
+		simple_card.set_display_context(EternalCardView.DisplayContext.REVIVAL_SHRINE)
+		simple_card.modulate.a = 0.35
+		card_view.modulate.a = 0.0
+		var tw_rm := group.create_tween(simple_card, &"revival_flight_tween") if group != null else _create_tween(&"revival_flight_tween", simple_card)
+		if tw_rm == null:
+			_on_flying_card_tween_finished(simple_card, done)
+			return
+		tw_rm.tween_property(simple_card, "modulate:a", 1.0, 0.12).set_trans(Tween.TRANS_SINE)
+		tw_rm.finished.connect(_on_flying_card_tween_finished.bind(simple_card, done), CONNECT_ONE_SHOT)
 		return
 
-	if reduce_motion:
-		flying_card.global_position = target_pos
-		flying_card.modulate.a = 0.35
-		tw.tween_property(flying_card, "modulate:a", 1.0, 0.08).set_trans(Tween.TRANS_SINE)
-	else:
-		tw.set_parallel(true)
-		tw.tween_property(flying_card, "global_position", target_pos, 0.42).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-		tw.tween_property(flying_card, "scale", Vector2(1.15, 1.15), 0.21).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		tw.chain().tween_property(flying_card, "scale", Vector2(1.0, 1.0), 0.21).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	# 构建中央复苏展示舞台（挂载于 FX 层并受 TweenGroup 生命周期托管）
+	var vp_size := _board_view.get_viewport_rect().size
+	if vp_size.x <= 1.0 or vp_size.y <= 1.0:
+		vp_size = Vector2(1280.0, 720.0)
+	var start_center := start_pos + card_size * 0.5
+	var screen_center := vp_size * 0.5
+	var target_center := target_pos + card_size * 0.5
 
-	tw.finished.connect(_on_flying_card_tween_finished.bind(flying_card, done), CONNECT_ONE_SHOT)
+	var stage_root := Control.new()
+	stage_root.name = "EternalRevivalStage"
+	stage_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stage_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	stage_root.size = vp_size
+	stage_root.z_index = 60
+	UILayers.mount_to_layer(_board_view, stage_root, UILayers.LAYER_FX)
+	if group != null:
+		group.track_fx_node(stage_root)
+
+	# 1. 半透明聚光暗幕
+	var dim_bg := ColorRect.new()
+	dim_bg.name = "RevivalDimBackdrop"
+	dim_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dim_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim_bg.size = vp_size
+	dim_bg.color = Color(0.03, 0.04, 0.08, 0.0)
+	stage_root.add_child(dim_bg)
+
+	# 2. 3x 原生矢量超采样 SubViewport（内部渲染全彩复苏态永恒者，保证 2.35x 放大后依然锐利不发糊）
+	var logical_size := Vector2i(maxi(int(round(card_size.x)), 64), maxi(int(round(card_size.y)), 90))
+	var sub_vp := SubViewport.new()
+	sub_vp.name = "RevivalCardSnapshotViewport"
+	sub_vp.transparent_bg = true
+	sub_vp.disable_3d = true
+	sub_vp.gui_disable_input = true
+	sub_vp.size_2d_override_stretch = true
+	sub_vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	sub_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	sub_vp.size_2d_override = logical_size
+	sub_vp.size = logical_size * REVIVAL_SUBVIEWPORT_SUPERSAMPLE
+	stage_root.add_child(sub_vp)
+
+	var flying_card: EternalCardView = PREFAB_ETERNAL_CARD.instantiate()
+	flying_card.display_context = EternalCardView.DisplayContext.REVIVAL_SHRINE
+	flying_card.custom_minimum_size = card_size
+	flying_card.size = card_size
+	flying_card.position = Vector2.ZERO
+	flying_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sub_vp.add_child(flying_card)
+	var st := _get_state()
+	if st != null:
+		var et_state := st.get_eternal(eternal_id)
+		if et_state != null:
+			flying_card.setup_from_state(et_state)
+	# 强制内部卡面为全彩复苏态，由外层 3D 透视着色器的 desaturate_amount 控制从灰到彩的丝滑觉醒
+	flying_card.current_status = EternalState.Status.AWAKENED
+	flying_card.set_display_context(EternalCardView.DisplayContext.REVIVAL_SHRINE)
+
+	# 3. 随卡面中心移动的锚点（托管动态投影、3D 透视卡面与专属围绕粒子）
+	var card_anchor := Control.new()
+	card_anchor.name = "RevivalCardAnchor"
+	card_anchor.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card_anchor.global_position = start_center
+	stage_root.add_child(card_anchor)
+
+	var shadow_panel := Panel.new()
+	shadow_panel.name = "RevivalCardShadow"
+	shadow_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sh_sb := StyleBoxFlat.new()
+	sh_sb.bg_color = Color(0.02, 0.03, 0.06, 0.52)
+	sh_sb.corner_radius_top_left = 12
+	sh_sb.corner_radius_top_right = 12
+	sh_sb.corner_radius_bottom_left = 12
+	sh_sb.corner_radius_bottom_right = 12
+	sh_sb.shadow_color = Color(0.0, 0.0, 0.0, 0.55)
+	sh_sb.shadow_size = 24
+	shadow_panel.add_theme_stylebox_override("panel", sh_sb)
+	card_anchor.add_child(shadow_panel)
+
+	var theme: Dictionary = BoardVfxController.get_eternal_revival_theme(eternal_id)
+	var theme_tint: Color = theme.get("tint", Color(1.0, 0.85, 0.35, 1.0))
+
+	var shader_mat := ShaderMaterial.new()
+	shader_mat.shader = CARD_3D_TILT_SHADER
+	shader_mat.set_shader_parameter("fov", 38.0)
+	shader_mat.set_shader_parameter("x_rot", 0.0)
+	shader_mat.set_shader_parameter("y_rot", 0.0)
+	shader_mat.set_shader_parameter("glint_intensity", 0.24)
+	shader_mat.set_shader_parameter("desaturate_amount", 1.0)
+	shader_mat.set_shader_parameter("awaken_flash", 0.0)
+	shader_mat.set_shader_parameter("awaken_tint", theme_tint)
+
+	var preview_rect := TextureRect.new()
+	preview_rect.name = "RevivalPerspectiveCard"
+	preview_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	preview_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	preview_rect.stretch_mode = TextureRect.STRETCH_SCALE
+	preview_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	preview_rect.material = shader_mat
+	preview_rect.texture = sub_vp.get_texture()
+	card_anchor.add_child(preview_rect)
+
+	var aura_anchor := Node2D.new()
+	aura_anchor.name = "EternalRevivalAuraAnchor"
+	aura_anchor.position = Vector2.ZERO
+	card_anchor.add_child(aura_anchor)
+
+	var apply_card_scale := func(s: float) -> void:
+		if not is_instance_valid(preview_rect) or not is_instance_valid(shadow_panel):
+			return
+		var sz := card_size * s
+		preview_rect.size = sz
+		preview_rect.position = -sz * 0.5
+		shadow_panel.size = sz * 0.96
+		shadow_panel.position = -shadow_panel.size * 0.5 + Vector2(0.0, 12.0 * s)
+	apply_card_scale.call(1.0)
+
+	# 隐藏场地原卡，交棒给中央复苏舞台
+	card_view.modulate.a = 0.0
+
+	var tw := group.create_tween(stage_root, &"revival_flight_tween") if group != null else _create_tween(&"revival_flight_tween", stage_root)
+	if tw == null:
+		_on_flying_card_tween_finished(stage_root, done)
+		return
+
+	var aura_emitters: Array[CPUParticles2D] = []
+	var vfx_ctrl: Variant = _board_view.get("vfx_controller") if _board_view != null else null
+
+	# 阶段 1 (0.42s)：暗幕渐暗，灰色沉睡卡牌从原位飞至屏幕正中央并放大至 2.35x
+	tw.set_parallel(true)
+	tw.tween_property(dim_bg, "color:a", 0.48, 0.36).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.tween_property(card_anchor, "global_position", screen_center, 0.42).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_method(apply_card_scale, 1.0, REVIVAL_CENTER_SCALE, 0.42).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+	# 阶段 2 (1.30s)：抵达中央 -> 绽放该永恒者专属围绕特效 + 3D 透视晃动展示 + 灰度褪去恢复全彩原色调
+	tw.chain().tween_callback(func() -> void:
+		if vfx_ctrl != null and is_instance_valid(vfx_ctrl) and vfx_ctrl.has_method("spawn_eternal_revival_aura"):
+			var spawned: Variant = vfx_ctrl.spawn_eternal_revival_aura(aura_anchor, eternal_id, card_size * REVIVAL_CENTER_SCALE)
+			if spawned is Array:
+				for em in spawned:
+					if em is CPUParticles2D:
+						aura_emitters.append(em)
+	)
+
+	var set_x_rot := func(deg: float) -> void:
+		if is_instance_valid(shader_mat):
+			shader_mat.set_shader_parameter("x_rot", deg)
+	var set_y_rot := func(deg: float) -> void:
+		if is_instance_valid(shader_mat):
+			shader_mat.set_shader_parameter("y_rot", deg)
+	var set_desat := func(val: float) -> void:
+		if is_instance_valid(shader_mat):
+			shader_mat.set_shader_parameter("desaturate_amount", val)
+	var set_flash := func(val: float) -> void:
+		if is_instance_valid(shader_mat):
+			shader_mat.set_shader_parameter("awaken_flash", val)
+
+	# 2a (0.34s)：向右上方 3D 倾斜，开始褪灰变彩
+	tw.chain().set_parallel(true)
+	tw.tween_method(set_y_rot, 0.0, 18.0, 0.34).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_method(set_x_rot, 0.0, -10.0, 0.34).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_method(set_desat, 1.0, 0.35, 0.34).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+
+	# 2b (0.44s)：反方向 3D 晃动展示，彻底转为全彩并迸发觉醒主题光华
+	tw.chain().set_parallel(true)
+	tw.tween_method(set_y_rot, 18.0, -18.0, 0.44).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_method(set_x_rot, -10.0, 11.0, 0.44).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_method(set_desat, 0.35, 0.0, 0.30).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_method(set_flash, 0.0, 0.72, 0.20).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+	# 2c (0.42s)：轻柔回摆定格，光华收敛为纯净全彩原色调
+	tw.chain().set_parallel(true)
+	tw.tween_method(set_y_rot, -18.0, 8.0, 0.24).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_method(set_x_rot, 11.0, -4.0, 0.24).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_method(set_flash, 0.72, 0.0, 0.34).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+	tw.chain().set_parallel(true)
+	tw.tween_method(set_y_rot, 8.0, 0.0, 0.18).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.tween_method(set_x_rot, -4.0, 0.0, 0.18).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
+	# 阶段 3 (0.48s)：停止围绕粒子继续发射，暗幕散去，全彩卡牌缩小并飞入对应神座（落座后保留原版神座特效）
+	tw.chain().tween_callback(func() -> void:
+		for em in aura_emitters:
+			if em != null and is_instance_valid(em):
+				em.emitting = false
+	)
+	tw.chain().set_parallel(true)
+	tw.tween_property(dim_bg, "color:a", 0.0, 0.36).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	tw.tween_property(card_anchor, "global_position", target_center, 0.48).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_method(apply_card_scale, REVIVAL_CENTER_SCALE, 1.0, 0.48).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+
+	tw.finished.connect(_on_flying_card_tween_finished.bind(stage_root, done), CONNECT_ONE_SHOT)
 
 func animate_eternal_revival_flight(card_view: EternalCardView, on_complete: Callable) -> void:
 	if not _is_tree_ready() or revival_area == null:
@@ -397,7 +594,7 @@ func animate_eternal_revival_flight(card_view: EternalCardView, on_complete: Cal
 					bool(ctx.get("reduce_motion", false))
 				),
 			on_complete,
-			2.0
+			4.5
 		)
 	else:
 		_run_revival_flight_anim(card_view, on_complete, _tween_group, false, _tween_group.is_reduce_motion())

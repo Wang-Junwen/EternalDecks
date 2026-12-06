@@ -345,6 +345,108 @@ func play_curse_purify_impact_vfx(impact_pos: Vector2) -> void:
 func play_star_pop_vfx(star_pos: Vector2) -> void:
 	spawn_vfx(FX_STAR_GAIN, star_pos, "gold", 2, true)
 
+## 查询 12 位永恒者各自的复苏专属围绕特效主题（火焰/潮汐/日轮/蝶光/冥雾/沙漏/炼金/血月/蛇辉/烈斧/深海/金沙）
+static func get_eternal_revival_theme(eternal_id: StringName) -> Dictionary:
+	match eternal_id:
+		&"ET_PHOENIX":
+			return {"tag": &"phoenix_flame", "tint": COL_VERMILION, "accent": COL_GOLD_BRIGHT, "tex": TEX_STREAK, "spark_tex": TEX_SPARK, "dir": Vector2(0, -1), "spread": 50.0, "grav": Vector2(0, -220), "vel": Vector2(75, 165), "amount": 44}
+		&"ET_MERMAID":
+			return {"tag": &"mermaid_tide", "tint": COL_COBALT, "accent": COL_TEAL, "tex": TEX_DISC, "spark_tex": TEX_RING, "dir": Vector2(0, -1), "spread": 140.0, "grav": Vector2(0, -65), "vel": Vector2(45, 115), "amount": 38}
+		&"ET_KING":
+			return {"tag": &"king_sunburst", "tint": COL_GOLD, "accent": COL_IVORY, "tex": TEX_STAR, "spark_tex": TEX_STREAK, "dir": Vector2(0, -1), "spread": 180.0, "grav": Vector2(0, -40), "vel": Vector2(85, 180), "amount": 40}
+		&"ET_FAIRY":
+			return {"tag": &"fairy_pollen", "tint": COL_PINK, "accent": COL_TEAL, "tex": TEX_STAR, "spark_tex": TEX_DISC, "dir": Vector2(0, -1), "spread": 180.0, "grav": Vector2(0, -55), "vel": Vector2(40, 105), "amount": 42}
+		&"ET_GHOST":
+			return {"tag": &"ghost_mist", "tint": COL_COBALT, "accent": COL_IVORY, "tex": TEX_DISC, "spark_tex": TEX_SPARK, "dir": Vector2(0, -1), "spread": 120.0, "grav": Vector2(0, -90), "vel": Vector2(30, 85), "amount": 36}
+		&"ET_SKELETON":
+			return {"tag": &"skeleton_hourglass", "tint": COL_IVORY, "accent": COL_GOLD, "tex": TEX_SPARK, "spark_tex": TEX_STAR, "dir": Vector2(0, 1), "spread": 55.0, "grav": Vector2(0, 120), "vel": Vector2(35, 95), "amount": 40}
+		&"ET_WITCH":
+			return {"tag": &"witch_alchemy", "tint": COL_PURPLE_BRIGHT, "accent": COL_TEAL, "tex": TEX_DISC, "spark_tex": TEX_STAR, "dir": Vector2(0, -1), "spread": 135.0, "grav": Vector2(0, -110), "vel": Vector2(55, 130), "amount": 40}
+		&"ET_VAMPIRE":
+			return {"tag": &"vampire_bloodmoon", "tint": Color("#A61C1C"), "accent": COL_VERMILION, "tex": TEX_SPARK, "spark_tex": TEX_DISC, "dir": Vector2(0, -1), "spread": 160.0, "grav": Vector2(0, -70), "vel": Vector2(60, 140), "amount": 42}
+		&"ET_MEDUSA":
+			return {"tag": &"medusa_serpent", "tint": COL_TEAL, "accent": COL_GOLD, "tex": TEX_SPARK, "spark_tex": TEX_STAR, "dir": Vector2(0, -1), "spread": 180.0, "grav": Vector2(0, -30), "vel": Vector2(65, 145), "amount": 40}
+		&"ET_MINOTAUR":
+			return {"tag": &"minotaur_fury", "tint": COL_VERMILION, "accent": Color("#B85D19"), "tex": TEX_STREAK, "spark_tex": TEX_DISC, "dir": Vector2(0, -1), "spread": 180.0, "grav": Vector2(0, 90), "vel": Vector2(110, 220), "amount": 44}
+		&"ET_KRAKEN":
+			return {"tag": &"kraken_abyss", "tint": COL_COBALT, "accent": COL_PURPLE_BRIGHT, "tex": TEX_DISC, "spark_tex": TEX_STREAK, "dir": Vector2(0, -1), "spread": 140.0, "grav": Vector2(0, 110), "vel": Vector2(85, 175), "amount": 42}
+		&"ET_MUMMY":
+			return {"tag": &"mummy_sands", "tint": COL_GOLD, "accent": Color("#C98A2E"), "tex": TEX_DISC, "spark_tex": TEX_STAR, "dir": Vector2(1, -0.35), "spread": 45.0, "grav": Vector2(45, -35), "vel": Vector2(70, 160), "amount": 44}
+		_:
+			return {"tag": &"eternal_default", "tint": COL_GOLD, "accent": COL_IVORY, "tex": TEX_STAR, "spark_tex": TEX_SPARK, "dir": Vector2(0, -1), "spread": 180.0, "grav": Vector2(0, -80), "vel": Vector2(65, 145), "amount": 36}
+
+## 在中央放大的永恒者卡牌周围生成专属环绕特效（纯原生 CPUParticles2D，零卡顿零黑框）
+func spawn_eternal_revival_aura(parent: Node2D, eternal_id: StringName, card_size: Vector2) -> Array[CPUParticles2D]:
+	var emitters: Array[CPUParticles2D] = []
+	var theme: Dictionary = get_eternal_revival_theme(eternal_id)
+	last_vfx_id = "eternal_aura/" + String(theme["tag"])
+	vfx_spawn_count += 1
+	var pos: Vector2 = parent.global_position if (parent != null and is_instance_valid(parent)) else _get_viewport_size() * 0.5
+	vfx_spawned.emit(last_vfx_id, pos)
+
+	if _is_headless() or _is_reduce_motion() or parent == null or not is_instance_valid(parent):
+		return emitters
+
+	var tint: Color = theme["tint"]
+	var accent: Color = theme["accent"]
+	var vel_range: Vector2 = theme["vel"]
+	var extents := Vector2(maxf(card_size.x * 0.52, 48.0), maxf(card_size.y * 0.52, 64.0))
+
+	# 1. 持续环绕卡面四周的主特效粒子（如火焰升腾、潮汐水泡、金沙流转、幽冥灵雾）
+	var aura := CPUParticles2D.new()
+	aura.name = "EternalAuraPrimary"
+	aura.texture = _load_tex(String(theme["tex"]))
+	aura.one_shot = false
+	aura.amount = int(theme["amount"])
+	aura.lifetime = 0.85
+	aura.preprocess = 0.1
+	aura.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	aura.emission_rect_extents = extents
+	aura.direction = theme["dir"] as Vector2
+	aura.spread = float(theme["spread"])
+	aura.initial_velocity_min = vel_range.x
+	aura.initial_velocity_max = vel_range.y
+	aura.gravity = theme["grav"] as Vector2
+	aura.damping_min = 20.0
+	aura.damping_max = 50.0
+	aura.scale_amount_min = 1.6
+	aura.scale_amount_max = 3.2
+	aura.angular_velocity_min = -140.0
+	aura.angular_velocity_max = 140.0
+	aura.color_ramp = _grad([COL_IVORY, accent, tint, Color(tint, 0.0)])
+	aura.emitting = true
+	parent.add_child(aura)
+	emitters.append(aura)
+
+	# 2. 变彩苏醒瞬间的星芒伴生脉冲
+	var spark := CPUParticles2D.new()
+	spark.name = "EternalAuraSparks"
+	spark.texture = _load_tex(String(theme["spark_tex"]))
+	spark.one_shot = false
+	spark.amount = 20
+	spark.lifetime = 0.75
+	spark.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	spark.emission_rect_extents = extents * 0.9
+	spark.direction = Vector2(0, -1)
+	spark.spread = 180.0
+	spark.initial_velocity_min = 50.0
+	spark.initial_velocity_max = 140.0
+	spark.gravity = Vector2(0, -30)
+	spark.scale_amount_min = 1.4
+	spark.scale_amount_max = 2.6
+	spark.angular_velocity_min = -180.0
+	spark.angular_velocity_max = 180.0
+	spark.color_ramp = _grad([COL_IVORY, accent, Color(accent, 0.0)])
+	spark.emitting = true
+	parent.add_child(spark)
+	emitters.append(spark)
+
+	# 3. 主题扩散双光环
+	_add_ring_pulse(parent, accent, 1.4, 7.2, 0.65)
+	_add_ring_pulse(parent, tint, 0.9, 5.6, 0.50)
+
+	return emitters
+
 func _is_in_animation_sync_mode() -> bool:
 	if _is_headless() or _board_view == null or not is_instance_valid(_board_view):
 		return false
