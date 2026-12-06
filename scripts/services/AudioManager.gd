@@ -532,6 +532,12 @@ func _restore_active_bgm_volume(duration_sec: float) -> void:
 	_crossfade_tween = create_tween()
 	_crossfade_tween.tween_property(active_player, "volume_db", NORMAL_DB, duration_sec)
 
+## 按 BGM ID 加载音轨并强制确保启用无缝循环（不依赖本地 .ogg.import 缓存）
+func get_bgm_stream(bgm_id: StringName) -> AudioStream:
+	if not BGM_TRACKS.has(bgm_id):
+		return null
+	return _load_audio_stream(String(BGM_TRACKS[bgm_id]), true)
+
 func _load_audio_stream(path: String, enable_loop: bool) -> AudioStream:
 	if _stream_cache.has(path):
 		return _stream_cache[path] as AudioStream

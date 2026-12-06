@@ -30,18 +30,18 @@ func test_audio_bus_layout_aligned_with_settings() -> void:
 	assert_true(AudioServer.get_bus_index(&"SFX") >= 0, "SFX 音频总线必须存在")
 
 func test_bgm_assets_exist_and_loop_enabled() -> void:
-	var expected_paths: Array[String] = [
-		"res://assets/audio/bgm/m01_title_theme.ogg",
-		"res://assets/audio/bgm/m02_stage_select.ogg",
-		"res://assets/audio/bgm/m03_stage_a_nature_star.ogg",
-		"res://assets/audio/bgm/m04_gameplay_tension.ogg",
-	]
-	for path in expected_paths:
+	var am := _get_audio_manager()
+	assert_not_null(am, "AudioManager 必须存在")
+	if am == null:
+		return
+	var expected_ids: Array[StringName] = [&"M-01", &"M-02", &"M-03", &"M-04"]
+	for bgm_id in expected_ids:
+		var path: String = String(am.BGM_TRACKS[bgm_id])
 		assert_true(ResourceLoader.exists(path), "BGM 资源必须存在: %s" % path)
-		var stream := ResourceLoader.load(path)
+		var stream: AudioStream = am.get_bgm_stream(bgm_id)
 		assert_true(stream is AudioStreamOggVorbis, "BGM 必须导入为 AudioStreamOggVorbis: %s" % path)
 		if stream is AudioStreamOggVorbis:
-			assert_true((stream as AudioStreamOggVorbis).loop, "BGM 必须开启 loop=true: %s" % path)
+			assert_true((stream as AudioStreamOggVorbis).loop, "经 AudioManager 加载的 BGM 必须强制开启 loop=true: %s" % path)
 
 func test_sfx_and_stinger_assets_exist_and_loadable() -> void:
 	var am := _get_audio_manager()
