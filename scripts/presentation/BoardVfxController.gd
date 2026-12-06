@@ -397,9 +397,9 @@ func spawn_eternal_revival_aura(parent: Node2D, eternal_id: StringName, card_siz
 	aura.name = "EternalAuraPrimary"
 	aura.texture = _load_tex(String(theme["tex"]))
 	aura.one_shot = false
-	aura.amount = int(theme["amount"])
-	aura.lifetime = 0.85
-	aura.preprocess = 0.1
+	aura.amount = int(round(float(theme["amount"]) * 1.4))
+	aura.lifetime = 1.15
+	aura.preprocess = 0.2
 	aura.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
 	aura.emission_rect_extents = extents
 	aura.direction = theme["dir"] as Vector2
@@ -409,8 +409,8 @@ func spawn_eternal_revival_aura(parent: Node2D, eternal_id: StringName, card_siz
 	aura.gravity = theme["grav"] as Vector2
 	aura.damping_min = 20.0
 	aura.damping_max = 50.0
-	aura.scale_amount_min = 1.6
-	aura.scale_amount_max = 3.2
+	aura.scale_amount_min = 2.0
+	aura.scale_amount_max = 3.8
 	aura.angular_velocity_min = -140.0
 	aura.angular_velocity_max = 140.0
 	aura.color_ramp = _grad([COL_IVORY, accent, tint, Color(tint, 0.0)])
@@ -423,17 +423,17 @@ func spawn_eternal_revival_aura(parent: Node2D, eternal_id: StringName, card_siz
 	spark.name = "EternalAuraSparks"
 	spark.texture = _load_tex(String(theme["spark_tex"]))
 	spark.one_shot = false
-	spark.amount = 20
-	spark.lifetime = 0.75
+	spark.amount = 28
+	spark.lifetime = 0.95
 	spark.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
-	spark.emission_rect_extents = extents * 0.9
+	spark.emission_rect_extents = extents * 0.92
 	spark.direction = Vector2(0, -1)
 	spark.spread = 180.0
-	spark.initial_velocity_min = 50.0
-	spark.initial_velocity_max = 140.0
+	spark.initial_velocity_min = 55.0
+	spark.initial_velocity_max = 155.0
 	spark.gravity = Vector2(0, -30)
-	spark.scale_amount_min = 1.4
-	spark.scale_amount_max = 2.6
+	spark.scale_amount_min = 1.8
+	spark.scale_amount_max = 3.2
 	spark.angular_velocity_min = -180.0
 	spark.angular_velocity_max = 180.0
 	spark.color_ramp = _grad([COL_IVORY, accent, Color(accent, 0.0)])
@@ -442,8 +442,8 @@ func spawn_eternal_revival_aura(parent: Node2D, eternal_id: StringName, card_siz
 	emitters.append(spark)
 
 	# 3. 主题扩散双光环
-	_add_ring_pulse(parent, accent, 1.4, 7.2, 0.65)
-	_add_ring_pulse(parent, tint, 0.9, 5.6, 0.50)
+	_add_ring_pulse(parent, accent, 1.6, 8.4, 0.90)
+	_add_ring_pulse(parent, tint, 1.0, 6.6, 0.72)
 
 	return emitters
 

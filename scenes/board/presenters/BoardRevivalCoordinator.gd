@@ -5,7 +5,7 @@ extends BoardPresenterBase
 const PREFAB_ETERNAL_CARD := preload("res://scenes/cards/EternalCardView.tscn")
 const CARD_3D_TILT_SHADER := preload("res://assets/shaders/card_3d_tilt.gdshader")
 const REVIVAL_SUBVIEWPORT_SUPERSAMPLE: int = 3
-const REVIVAL_CENTER_SCALE: float = 2.35
+const REVIVAL_CENTER_SCALE: float = 2.45
 
 const REF_ROW_ETERNAL_NODES := &"row_eternal_nodes"
 const REF_ETERNAL_VIEW_NODES := &"eternal_view_nodes"
@@ -510,13 +510,13 @@ func _run_revival_flight_anim(card_view: EternalCardView, done: Callable, group:
 	var aura_emitters: Array[CPUParticles2D] = []
 	var vfx_ctrl: Variant = _board_view.get("vfx_controller") if _board_view != null else null
 
-	# 阶段 1 (0.42s)：暗幕渐暗，灰色沉睡卡牌从原位飞至屏幕正中央并放大至 2.35x
+	# 阶段 1 (0.46s)：暗幕渐暗，灰色沉睡卡牌从原位飞至屏幕正中央并放大至 2.45x
 	tw.set_parallel(true)
-	tw.tween_property(dim_bg, "color:a", 0.48, 0.36).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	tw.tween_property(card_anchor, "global_position", screen_center, 0.42).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tw.tween_method(apply_card_scale, 1.0, REVIVAL_CENTER_SCALE, 0.42).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(dim_bg, "color:a", 0.54, 0.40).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.tween_property(card_anchor, "global_position", screen_center, 0.46).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_method(apply_card_scale, 1.0, REVIVAL_CENTER_SCALE, 0.46).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
-	# 阶段 2 (1.30s)：抵达中央 -> 绽放该永恒者专属围绕特效 + 3D 透视晃动展示 + 灰度褪去恢复全彩原色调
+	# 阶段 2 (2.65s)：抵达中央 -> 充分展示专属围绕特效 + 多段 3D 透视晃动 + 灰度褪去恢复全彩原色调 + 凝视定格
 	tw.chain().tween_callback(func() -> void:
 		if vfx_ctrl != null and is_instance_valid(vfx_ctrl) and vfx_ctrl.has_method("spawn_eternal_revival_aura"):
 			var spawned: Variant = vfx_ctrl.spawn_eternal_revival_aura(aura_anchor, eternal_id, card_size * REVIVAL_CENTER_SCALE)
@@ -539,39 +539,41 @@ func _run_revival_flight_anim(card_view: EternalCardView, done: Callable, group:
 		if is_instance_valid(shader_mat):
 			shader_mat.set_shader_parameter("awaken_flash", val)
 
-	# 2a (0.34s)：向右上方 3D 倾斜，开始褪灰变彩
+	# 2a (0.55s)：向右上方优雅 3D 倾斜，专属元素包裹灰雕卡面并开始褪灰
 	tw.chain().set_parallel(true)
-	tw.tween_method(set_y_rot, 0.0, 18.0, 0.34).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	tw.tween_method(set_x_rot, 0.0, -10.0, 0.34).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	tw.tween_method(set_desat, 1.0, 0.35, 0.34).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_method(set_y_rot, 0.0, 20.0, 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_method(set_x_rot, 0.0, -11.0, 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_method(set_desat, 1.0, 0.45, 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
 
-	# 2b (0.44s)：反方向 3D 晃动展示，彻底转为全彩并迸发觉醒主题光华
+	# 2b (0.75s)：反向大幅 3D 晃动展示，彻底转为全彩原色调并迸发主题觉醒光华
 	tw.chain().set_parallel(true)
-	tw.tween_method(set_y_rot, 18.0, -18.0, 0.44).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	tw.tween_method(set_x_rot, -10.0, 11.0, 0.44).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	tw.tween_method(set_desat, 0.35, 0.0, 0.30).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.tween_method(set_flash, 0.0, 0.72, 0.20).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_method(set_y_rot, 20.0, -20.0, 0.75).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_method(set_x_rot, -11.0, 12.0, 0.75).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_method(set_desat, 0.45, 0.0, 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_method(set_flash, 0.0, 0.78, 0.32).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
-	# 2c (0.42s)：轻柔回摆定格，光华收敛为纯净全彩原色调
+	# 2c (0.65s)：光华柔和收敛，全彩卡面轻缓回摆展示专属环绕特效
 	tw.chain().set_parallel(true)
-	tw.tween_method(set_y_rot, -18.0, 8.0, 0.24).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	tw.tween_method(set_x_rot, 11.0, -4.0, 0.24).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	tw.tween_method(set_flash, 0.72, 0.0, 0.34).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_method(set_y_rot, -20.0, 10.0, 0.65).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_method(set_x_rot, 12.0, -5.0, 0.65).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_method(set_flash, 0.78, 0.0, 0.50).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
+	# 2d (0.70s)：缓慢回正并全彩定格凝视 0.35s，确保看清全彩卡面与专属特效
 	tw.chain().set_parallel(true)
-	tw.tween_method(set_y_rot, 8.0, 0.0, 0.18).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	tw.tween_method(set_x_rot, -4.0, 0.0, 0.18).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.tween_method(set_y_rot, 10.0, 0.0, 0.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.tween_method(set_x_rot, -5.0, 0.0, 0.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.chain().tween_interval(0.35)
 
-	# 阶段 3 (0.48s)：停止围绕粒子继续发射，暗幕散去，全彩卡牌缩小并飞入对应神座（落座后保留原版神座特效）
+	# 阶段 3 (0.52s)：停止围绕粒子继续发射，暗幕散去，全彩卡牌缩小并飞入对应神座（落座后保留原版神座特效）
 	tw.chain().tween_callback(func() -> void:
 		for em in aura_emitters:
 			if em != null and is_instance_valid(em):
 				em.emitting = false
 	)
 	tw.chain().set_parallel(true)
-	tw.tween_property(dim_bg, "color:a", 0.0, 0.36).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-	tw.tween_property(card_anchor, "global_position", target_center, 0.48).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
-	tw.tween_method(apply_card_scale, REVIVAL_CENTER_SCALE, 1.0, 0.48).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(dim_bg, "color:a", 0.0, 0.40).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	tw.tween_property(card_anchor, "global_position", target_center, 0.52).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_method(apply_card_scale, REVIVAL_CENTER_SCALE, 1.0, 0.52).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 
 	tw.finished.connect(_on_flying_card_tween_finished.bind(stage_root, done), CONNECT_ONE_SHOT)
 
@@ -594,7 +596,7 @@ func animate_eternal_revival_flight(card_view: EternalCardView, on_complete: Cal
 					bool(ctx.get("reduce_motion", false))
 				),
 			on_complete,
-			4.5
+			6.5
 		)
 	else:
 		_run_revival_flight_anim(card_view, on_complete, _tween_group, false, _tween_group.is_reduce_motion())
