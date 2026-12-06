@@ -75,6 +75,8 @@ func show_feedback(text: String, is_warning: bool, preserve_turn_guard: bool = f
 	if rule_explanation_label != null and is_instance_valid(rule_explanation_label):
 		rule_explanation_label.text = text
 		rule_explanation_label.add_theme_color_override("font_color", ThemeStyles.COLOR_STATUS_DANGER if is_warning else ThemeStyles.COLOR_LIGHT_TEXT)
+	if is_warning:
+		ThemeStyles.play_ui_sfx(&"C-11", 0.02)
 
 func set_pending_ability_feedback(msg: String) -> void:
 	pending_ability_feedback = msg

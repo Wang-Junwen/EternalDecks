@@ -563,6 +563,25 @@ static func apply_button_theme(btn: Button) -> void:
 	btn.add_theme_color_override("font_hover_color", COLOR_BTN_TEXT_HOVER)
 	btn.add_theme_color_override("font_disabled_color", COLOR_TEXT_DISABLED)
 	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	bind_button_click_sfx(btn)
+
+## 统一安全触发 AudioManager 音效（无 Autoload 时静默忽略）
+static func play_ui_sfx(sfx_id: StringName, pitch_jitter: float = 0.0) -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree == null or tree.root == null:
+		return
+	var am := tree.root.get_node_or_null("AudioManager")
+	if am != null and am.has_method("play_sfx_by_id"):
+		am.play_sfx_by_id(sfx_id, pitch_jitter)
+
+## 幂等为按钮绑定统一点击音效（全局统一使用 U-01，与 AudioManager node_added 共用标记防双响）
+static func bind_button_click_sfx(btn: Button) -> void:
+	if btn == null or btn.get_meta("_audio_sfx_bound", false) or btn.get_meta("_suppress_click_sfx", false):
+		return
+	btn.set_meta("_audio_sfx_bound", true)
+	btn.pressed.connect(func() -> void:
+		play_ui_sfx(&"U-01", 0.025)
+	)
 
 ## 为主按钮应用 V3.0 新艺术扁平版画贴图样式（贴图缺失时自动回退至 apply_button_theme）
 static func apply_primary_art_button_theme(btn: Button) -> void:
@@ -580,6 +599,7 @@ static func apply_primary_art_button_theme(btn: Button) -> void:
 	btn.add_theme_color_override("font_hover_color", COLOR_BTN_TEXT_HOVER)
 	btn.add_theme_color_override("font_disabled_color", COLOR_TEXT_DISABLED)
 	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	bind_button_click_sfx(btn)
 
 ## 为小面板应用 V3.0 新艺术纸纹细框贴图样式（贴图缺失时自动回退）
 static func apply_small_art_panel_theme(panel: Control) -> void:

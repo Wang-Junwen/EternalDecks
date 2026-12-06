@@ -39,3 +39,8 @@ __pycache__/
 *.py[cod]
 *$py.class
 
+# External raw asset staging directories (local only)
+artv2.2/
+audiov1.0/
+
+

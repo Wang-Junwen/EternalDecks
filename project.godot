@@ -21,6 +21,7 @@ config/icon="res://icon.svg"
 SaveService="*res://scripts/services/SaveService.gd"
 SettingsService="*res://scripts/services/SettingsService.gd"
 GameSession="*res://scripts/services/GameSession.gd"
+AudioManager="*res://scripts/services/AudioManager.gd"
 
 [display]
 

@@ -9,6 +9,7 @@ const PREFAB_STAGE_SELECT := preload("res://scenes/stages/StageSelectScreen.tscn
 const PREFAB_BOARD_VIEW := preload("res://scenes/board/BoardView.tscn")
 const PREFAB_GAME_OVER := preload("res://scenes/ui/GameOverDialog.tscn")
 const PREFAB_PAUSE := preload("res://scenes/ui/PauseDialog.tscn")
+const PREFAB_SETTINGS := preload("res://scenes/ui/SettingsDialog.tscn")
 const PREFAB_HANDOVER := preload("res://scenes/ui/TurnHandoverOverlay.tscn")
 const PREFAB_HANDBOOK := preload("res://scenes/ui/RuleHandbookDialog.tscn")
 const PREFAB_ART_SANDBOX := preload("res://scenes/tools/ArtTestSandbox.tscn")
@@ -19,6 +20,7 @@ var board_view: BoardView
 var presentation_sync: PresentationSyncController = null
 var game_over_dialog: GameOverDialog
 var pause_dialog: PauseDialog
+var settings_dialog: SettingsDialog = null
 var handover_overlay: TurnHandoverOverlay
 var rule_handbook_dialog: Control = null
 
@@ -130,6 +132,7 @@ func _clear_screens() -> void:
 	board_view = null
 	handover_overlay = null
 	pause_dialog = null
+	settings_dialog = null
 	game_over_dialog = null
 	rule_handbook_dialog = null
 
@@ -145,6 +148,7 @@ func show_title_screen() -> void:
 	title_screen.mode_selected.connect(_on_mode_selected)
 	title_screen.run_config_selected.connect(func(cfg): current_run_config = cfg)
 	title_screen.handbook_opened.connect(_on_handbook_opened)
+	title_screen.settings_opened.connect(_on_settings_opened)
 	title_screen.art_sandbox_opened.connect(show_art_sandbox)
 	title_screen.exit_game_requested.connect(func(): get_tree().quit())
 
@@ -163,6 +167,15 @@ func _on_handbook_opened() -> void:
 		rule_handbook_dialog = PREFAB_HANDBOOK.instantiate()
 	UILayers.mount_to_layer(self, rule_handbook_dialog, UILayers.LAYER_MODAL)
 	rule_handbook_dialog.open_dialog()
+
+## 打开全局音频与系统设置弹窗（局内与局外通用）
+func _on_settings_opened() -> void:
+	if board_view and is_instance_valid(board_view):
+		board_view.hide_tooltip(true)
+	if settings_dialog == null or not is_instance_valid(settings_dialog):
+		settings_dialog = PREFAB_SETTINGS.instantiate() as SettingsDialog
+	UILayers.mount_to_layer(self, settings_dialog, UILayers.LAYER_MODAL)
+	settings_dialog.open_dialog()
 
 ## 选定模式后进入战役大地图
 func _on_mode_selected(_mode: SceneRouter.GameMode) -> void:
@@ -183,6 +196,7 @@ func show_stage_select_screen() -> void:
 	stage_select_screen.stage_started.connect(_on_stage_started)
 	stage_select_screen.embark_requested.connect(_on_embark_requested)
 	stage_select_screen.returned_to_title.connect(show_title_screen)
+	stage_select_screen.settings_opened.connect(_on_settings_opened)
 
 func _on_embark_requested(config: StageRunConfig) -> void:
 	current_run_config = config
@@ -237,6 +251,7 @@ func start_gameplay(stage_id: String, seed_val: int = 0) -> void:
 	board_view.restart_game_requested.connect(func(): start_gameplay(stage_id, randi()))
 	board_view.return_to_stage_select_requested.connect(show_stage_select_screen)
 	board_view.pause_requested.connect(_on_pause_requested)
+	board_view.settings_requested.connect(_on_settings_opened)
 
 	# 3. 挂载本地多人换人遮罩至 HandoverLayer (70)（默认保持隐藏，不阻塞席位轮转视觉演示）
 	handover_overlay = PREFAB_HANDOVER.instantiate()
@@ -253,6 +268,7 @@ func start_gameplay(stage_id: String, seed_val: int = 0) -> void:
 	pause_dialog = PREFAB_PAUSE.instantiate()
 	UILayers.mount_to_layer(self, pause_dialog, UILayers.LAYER_MODAL)
 	board_view.pause_dialog = pause_dialog
+	pause_dialog.settings_requested.connect(_on_settings_opened)
 	pause_dialog.restart_requested.connect(func(): start_gameplay(stage_id, randi()))
 	pause_dialog.return_to_stage_select_requested.connect(show_stage_select_screen)
 

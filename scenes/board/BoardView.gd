@@ -5,16 +5,18 @@ extends Control
 signal restart_game_requested()
 signal return_to_stage_select_requested()
 signal pause_requested()
+signal settings_requested()
 
 const PREFAB_CARD_SLOT := preload("res://scenes/components/CardSlot.tscn")
 const PREFAB_SEAT_PANEL := preload("res://scenes/components/PlayerSeatPanel.tscn")
 const PREFAB_TOKEN := preload("res://scenes/components/ResourceToken.tscn")
 const PREFAB_PAUSE_DIALOG := preload("res://scenes/ui/PauseDialog.tscn")
+const PREFAB_SETTINGS_DIALOG := preload("res://scenes/ui/SettingsDialog.tscn")
 const PREFAB_HOVER_TOOLTIP := preload("res://scenes/ui/UniversalHoverTooltip.tscn")
 
 const UNIQUE_NODE_MAP := {
 	&"jewel_workshop": "%LeftJewelWorkshop", &"field_board_area": "%CenterFieldPanel", &"stage_column_area": "%RightObjectivePanel", &"river_container": "%RiverSection", &"revival_area": "%RevivalAreaView",
-	&"stage_title_label": "%StageTitleLabel", &"pause_button": "%PauseButton", &"jewel_count_label": "%JewelCountLabel", &"jewel_grid": "%JewelGrid", &"btn_confirm_craft": "%BtnConfirmCraft",
+	&"stage_title_label": "%StageTitleLabel", &"pause_button": "%PauseButton", &"settings_button": "%SettingsButton", &"jewel_count_label": "%JewelCountLabel", &"jewel_grid": "%JewelGrid", &"btn_confirm_craft": "%BtnConfirmCraft",
 	&"row_mountain_eternals": "%Eternals0", &"seal_bonus_0": "%SealBonus0", &"row_cave_eternals": "%Eternals1", &"heart_count_label": "%HeartLabel", &"heart_tray": "%HeartBox",
 	&"row_camp_eternals": "%Eternals2", &"stage_ability_slot": "%StageAbilitySlot", &"ability_slot_label": "%AbilitySlotLabel", &"vortex_slot": "%VortexSlot", &"vortex_slot_label": "%VortexSlotLabel",
 	&"btn_mode_play": "%BtnPlayMode", &"btn_mode_craft": "%BtnCraftMode", &"btn_mode_give": "%BtnGiveMode", &"btn_cancel_action": "%BtnCancel", &"give_sub_panel": "%GiveSubPanel",
@@ -28,11 +30,13 @@ var state_machine: InputStateMachine
 var sync_controller: PresentationSyncController = null
 var anim_scheduler: BoardAnimationScheduler = null
 var pause_dialog: PauseDialog
+var settings_dialog: SettingsDialog = null
 var vortex_inspect_dialog: VortexInspectDialog = null
 var ghost_reveal_dialog: GhostRevealDialog = null
 var _is_restarting: bool = false
 var _last_sync_handled_purify: bool = false
 var _flight_fx: BoardFlightFx = BoardFlightFx.new()
+var vfx_controller: BoardVfxController = BoardVfxController.new()
 var _bound_engine_signals: Array = []
 var _bound_sm_signals: Array = []
 
@@ -55,6 +59,7 @@ var stage_column_area
 var river_container
 var stage_title_label: Label
 var pause_button: Button
+var settings_button: Button
 var revival_area: RevivalAreaView
 var jewel_count_label: Label
 var jewel_grid: GridContainer
@@ -156,6 +161,7 @@ func _teardown_runtime() -> void:
 	_bound_sm_signals.clear()
 	for p in _presenters: if p != null: p.dispose()
 	_presenters.clear()
+	if vfx_controller != null: vfx_controller.dispose()
 	for prop in [&"top_bar_presenter", &"seat_presenter", &"feedback_presenter", &"input_router", &"terrain_presenter", &"river_presenter", &"workshop_presenter", &"hand_presenter", &"revival_coordinator"]: set(prop, null)
 	for c in [field_slot_nodes, river_slot_nodes, eternal_view_nodes, seat_panel_nodes, hand_card_nodes, heart_token_nodes, jewel_token_nodes, star_token_nodes]: c.clear()
 	row_eternal_nodes = [[], [], []]
@@ -178,12 +184,13 @@ func release_presentation_ticket(ticket_id: int) -> void:
 
 func _do_setup() -> void:
 	_resolve_unique_nodes(); _ensure_anim_scheduler()
-	for pair in [[get_node_or_null("%GmGrantRareButton"), _on_gm_grant_rare_pressed], [get_node_or_null("%ResetButton"), _on_reset_pressed], [pause_button, _on_pause_pressed]]:
+	for pair in [[get_node_or_null("%GmGrantRareButton"), _on_gm_grant_rare_pressed], [get_node_or_null("%ResetButton"), _on_reset_pressed], [settings_button, _on_settings_pressed], [pause_button, _on_pause_pressed]]:
 		if pair[0] != null:
 			ThemeStyles.apply_button_theme(pair[0])
 			if not pair[0].pressed.is_connected(pair[1]): pair[0].pressed.connect(pair[1])
 	state_machine = InputStateMachine.new(engine)
 	_init_presenters(); _wire_runtime_signals()
+	if vfx_controller != null: vfx_controller.setup(self, engine)
 	if sync_controller != null and is_instance_valid(sync_controller): set_presentation_sync_controller(sync_controller)
 	refresh_all(); state_machine.cancel_to_idle()
 
@@ -368,6 +375,13 @@ func _on_gm_grant_rare_pressed() -> void:
 	_on_feedback_updated("[GM] 已为 Player %d 发放 1 张万能神鹿 R 牌" % (sid + 1) if ok else "[GM] 发牌失败", not ok)
 func _on_reset_pressed() -> void: if not _is_restarting: _is_restarting = true; restart_game_requested.emit()
 func _on_pause_restarted() -> void: if not _is_restarting: _is_restarting = true; restart_game_requested.emit()
+func _on_settings_pressed() -> void:
+	hide_tooltip(true)
+	if not settings_requested.get_connections().is_empty(): settings_requested.emit(); return
+	if settings_dialog == null or not is_instance_valid(settings_dialog):
+		settings_dialog = PREFAB_SETTINGS_DIALOG.instantiate() as SettingsDialog
+	_mount_modal(settings_dialog)
+	settings_dialog.open_dialog()
 func _on_pause_pressed() -> void:
 	hide_tooltip(true)
 	if not pause_requested.get_connections().is_empty(): pause_requested.emit(); return

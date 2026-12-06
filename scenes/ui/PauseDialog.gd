@@ -3,18 +3,26 @@ class_name PauseDialog
 extends Control
 
 signal resume_requested()
+signal settings_requested()
 signal restart_requested()
 signal return_to_stage_select_requested()
+
+const PREFAB_SETTINGS_DIALOG := preload("res://scenes/ui/SettingsDialog.tscn")
 
 @onready var panel: Panel = $CenterContainer/Panel
 @onready var title_label: Label = $CenterContainer/Panel/Margin/VBox/TitleLabel
 @onready var resume_btn: Button = $CenterContainer/Panel/Margin/VBox/ResumeButton
+@onready var settings_btn: Button = get_node_or_null("CenterContainer/Panel/Margin/VBox/SettingsButton") as Button
 @onready var restart_btn: Button = $CenterContainer/Panel/Margin/VBox/RestartButton
 @onready var exit_btn: Button = $CenterContainer/Panel/Margin/VBox/ExitButton
 var _tween_group: TweenGroup = TweenGroup.new()
+var _local_settings_dialog: SettingsDialog = null
 
 func _exit_tree() -> void:
 	_tween_group.kill_all()
+	if _local_settings_dialog != null and is_instance_valid(_local_settings_dialog) and not _local_settings_dialog.is_queued_for_deletion():
+		_local_settings_dialog.queue_free()
+	_local_settings_dialog = null
 
 func _init() -> void:
 	visible = false
@@ -24,6 +32,7 @@ func _ensure_nodes() -> void:
 		panel = $CenterContainer/Panel
 		title_label = $CenterContainer/Panel/Margin/VBox/TitleLabel
 		resume_btn = $CenterContainer/Panel/Margin/VBox/ResumeButton
+		settings_btn = get_node_or_null("CenterContainer/Panel/Margin/VBox/SettingsButton") as Button
 		restart_btn = $CenterContainer/Panel/Margin/VBox/RestartButton
 		exit_btn = $CenterContainer/Panel/Margin/VBox/ExitButton
 
@@ -34,6 +43,8 @@ func _ready() -> void:
 	
 	if resume_btn and not resume_btn.pressed.is_connected(_on_resume_pressed):
 		resume_btn.pressed.connect(_on_resume_pressed)
+	if settings_btn and not settings_btn.pressed.is_connected(_on_settings_pressed):
+		settings_btn.pressed.connect(_on_settings_pressed)
 	if restart_btn and not restart_btn.pressed.is_connected(_on_restart_pressed):
 		restart_btn.pressed.connect(_on_restart_pressed)
 	if exit_btn and not exit_btn.pressed.is_connected(_on_exit_pressed):
@@ -65,6 +76,8 @@ func _init_styles() -> void:
 	panel.add_theme_stylebox_override("panel", sb)
 	
 	ThemeStyles.apply_button_theme(resume_btn)
+	if settings_btn:
+		ThemeStyles.apply_button_theme(settings_btn)
 	ThemeStyles.apply_button_theme(restart_btn)
 	ThemeStyles.apply_button_theme(exit_btn)
 
@@ -78,6 +91,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func open_dialog() -> void:
 	visible = true
+	ThemeStyles.play_ui_sfx(&"U-04")
 	if _tween_group.is_reduce_motion() or not is_inside_tree():
 		modulate.a = 1.0
 	else:
@@ -89,7 +103,21 @@ func open_dialog() -> void:
 
 func _on_resume_pressed() -> void:
 	visible = false
+	ThemeStyles.play_ui_sfx(&"U-05")
 	resume_requested.emit()
+
+func _on_settings_pressed() -> void:
+	if not settings_requested.get_connections().is_empty():
+		settings_requested.emit()
+		return
+	if _local_settings_dialog == null or not is_instance_valid(_local_settings_dialog):
+		_local_settings_dialog = PREFAB_SETTINGS_DIALOG.instantiate() as SettingsDialog
+		if is_inside_tree():
+			UILayers.mount_to_layer(self, _local_settings_dialog, UILayers.LAYER_MODAL)
+		else:
+			add_child(_local_settings_dialog)
+	if _local_settings_dialog != null:
+		_local_settings_dialog.open_dialog()
 
 func _on_restart_pressed() -> void:
 	visible = false

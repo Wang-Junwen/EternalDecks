@@ -7,17 +7,20 @@ extends Control
 signal stage_started(stage_id: String)
 signal embark_requested(config: StageRunConfig)
 signal returned_to_title()
+signal settings_opened()
 
 const PREFAB_STAGE_CARD := preload("res://scenes/stages/StageCard.tscn")
 const PREFAB_STAGE_BRIEFING := preload("res://scenes/ui/StageBriefingDialog.tscn")
 const PREFAB_STAGE_DETAILS := preload("res://scenes/ui/StageDetailsPanel.tscn")
 const PREFAB_DIFFICULTY_DLG := preload("res://scenes/ui/DifficultyDialog.tscn")
+const PREFAB_SETTINGS_DIALOG := preload("res://scenes/ui/SettingsDialog.tscn")
 
 @onready var title_label: Label = $TopBar/TitleLabel if has_node("TopBar/TitleLabel") else null
 @onready var stage_container: HBoxContainer = $StageCarousel/StageContainer if has_node("StageCarousel/StageContainer") else null
 @onready var stage_carousel: ScrollContainer = $StageCarousel if has_node("StageCarousel") else null
 @onready var back_btn: Button = $TopBar/BackButton if has_node("TopBar/BackButton") else null
 @onready var mode_label: Label = $TopBar/ModeLabel if has_node("TopBar/ModeLabel") else null
+@onready var settings_btn: Button = $TopBar/SettingsButton if has_node("TopBar/SettingsButton") else null
 
 # 兼容性节点引用 (隐藏保留，防旧单测破损)
 @onready var briefing_panel: Control = get_node_or_null("BriefingPanel") as Control
@@ -35,6 +38,7 @@ var stage_briefing_dialog: StageBriefingDialog = null
 # 兼容性弹窗引用 (向下兼容旧接口)
 var stage_details_panel: StageDetailsPanel = null
 var difficulty_dialog: DifficultyDialog = null
+var settings_dialog: SettingsDialog = null
 
 func _get_game_session() -> Node:
 	if is_inside_tree():
@@ -94,6 +98,10 @@ func _exit_tree() -> void:
 	if difficulty_dialog != null and is_instance_valid(difficulty_dialog) and not difficulty_dialog.is_queued_for_deletion():
 		difficulty_dialog.queue_free()
 	difficulty_dialog = null
+
+	if settings_dialog != null and is_instance_valid(settings_dialog) and not settings_dialog.is_queued_for_deletion():
+		settings_dialog.queue_free()
+	settings_dialog = null
 
 func _on_save_service_loaded(_progress: Variant) -> void:
 	if is_inside_tree():
@@ -163,6 +171,8 @@ func _ensure_components() -> void:
 		back_btn = $TopBar/BackButton
 	if mode_label == null and has_node("TopBar/ModeLabel"):
 		mode_label = $TopBar/ModeLabel
+	if settings_btn == null and has_node("TopBar/SettingsButton"):
+		settings_btn = $TopBar/SettingsButton
 
 	# 确保一体化战备与出征指挥台
 	if stage_briefing_dialog == null or not is_instance_valid(stage_briefing_dialog):
@@ -210,6 +220,9 @@ func _init_buttons() -> void:
 	if start_btn and not start_btn.pressed.is_connected(_on_start_pressed):
 		start_btn.pressed.connect(_on_start_pressed)
 		ThemeStyles.apply_button_theme(start_btn)
+	if settings_btn and not settings_btn.pressed.is_connected(_on_settings_pressed):
+		settings_btn.pressed.connect(_on_settings_pressed)
+		ThemeStyles.apply_button_theme(settings_btn)
 
 func _init_scroll_bar() -> void:
 	if stage_carousel:
@@ -386,3 +399,16 @@ func _on_difficulty_embark_confirmed(config: StageRunConfig) -> void:
 
 func _on_back_pressed() -> void:
 	returned_to_title.emit()
+
+func _on_settings_pressed() -> void:
+	if not settings_opened.get_connections().is_empty():
+		settings_opened.emit()
+		return
+	if settings_dialog == null or not is_instance_valid(settings_dialog):
+		settings_dialog = PREFAB_SETTINGS_DIALOG.instantiate() as SettingsDialog
+		if is_inside_tree():
+			UILayers.mount_to_layer(self, settings_dialog, UILayers.LAYER_MODAL)
+		else:
+			add_child(settings_dialog)
+	if settings_dialog != null:
+		settings_dialog.open_dialog()

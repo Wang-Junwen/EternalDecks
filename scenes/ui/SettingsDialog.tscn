@@ -1,0 +1,188 @@
+[gd_scene load_steps=2 format=3 uid="uid://ce1ghst4mx3wy"]
+
+[ext_resource type="Script" path="res://scenes/ui/SettingsDialog.gd" id="1_settingsdlg"]
+
+[node name="SettingsDialog" type="Control"]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+script = ExtResource("1_settingsdlg")
+
+[node name="DimBackdrop" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+color = Color(0.03, 0.04, 0.06, 0.82)
+
+[node name="CenterContainer" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 1
+
+[node name="Panel" type="Panel" parent="CenterContainer"]
+custom_minimum_size = Vector2(540, 390)
+layout_mode = 2
+mouse_filter = 0
+
+[node name="Margin" type="MarginContainer" parent="CenterContainer/Panel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 1
+theme_override_constants/margin_left = 30
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 30
+theme_override_constants/margin_bottom = 24
+
+[node name="VBox" type="VBoxContainer" parent="CenterContainer/Panel/Margin"]
+layout_mode = 2
+mouse_filter = 1
+theme_override_constants/separation = 18
+
+[node name="TitleLabel" type="Label" parent="CenterContainer/Panel/Margin/VBox"]
+layout_mode = 2
+theme_type_variation = &"LabelTitle"
+theme_override_font_sizes/font_size = 24
+text = "音频设置"
+horizontal_alignment = 1
+
+[node name="TopSeparator" type="HSeparator" parent="CenterContainer/Panel/Margin/VBox"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="MasterRow" type="HBoxContainer" parent="CenterContainer/Panel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="NameLabel" type="Label" parent="CenterContainer/Panel/Margin/VBox/MasterRow"]
+custom_minimum_size = Vector2(96, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "主音量"
+
+[node name="MuteToggle" type="Button" parent="CenterContainer/Panel/Margin/VBox/MasterRow"]
+custom_minimum_size = Vector2(88, 34)
+layout_mode = 2
+toggle_mode = true
+text = "开启"
+
+[node name="VolumeSlider" type="HSlider" parent="CenterContainer/Panel/Margin/VBox/MasterRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+max_value = 100.0
+step = 1.0
+value = 80.0
+
+[node name="PercentLabel" type="Label" parent="CenterContainer/Panel/Margin/VBox/MasterRow"]
+custom_minimum_size = Vector2(52, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "80%"
+horizontal_alignment = 2
+
+[node name="BgmRow" type="HBoxContainer" parent="CenterContainer/Panel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="NameLabel" type="Label" parent="CenterContainer/Panel/Margin/VBox/BgmRow"]
+custom_minimum_size = Vector2(96, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "背景音乐"
+
+[node name="MuteToggle" type="Button" parent="CenterContainer/Panel/Margin/VBox/BgmRow"]
+custom_minimum_size = Vector2(88, 34)
+layout_mode = 2
+toggle_mode = true
+text = "开启"
+
+[node name="VolumeSlider" type="HSlider" parent="CenterContainer/Panel/Margin/VBox/BgmRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+max_value = 100.0
+step = 1.0
+value = 80.0
+
+[node name="PercentLabel" type="Label" parent="CenterContainer/Panel/Margin/VBox/BgmRow"]
+custom_minimum_size = Vector2(52, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "80%"
+horizontal_alignment = 2
+
+[node name="SfxRow" type="HBoxContainer" parent="CenterContainer/Panel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="NameLabel" type="Label" parent="CenterContainer/Panel/Margin/VBox/SfxRow"]
+custom_minimum_size = Vector2(96, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "游戏音效"
+
+[node name="MuteToggle" type="Button" parent="CenterContainer/Panel/Margin/VBox/SfxRow"]
+custom_minimum_size = Vector2(88, 34)
+layout_mode = 2
+toggle_mode = true
+text = "开启"
+
+[node name="VolumeSlider" type="HSlider" parent="CenterContainer/Panel/Margin/VBox/SfxRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+max_value = 100.0
+step = 1.0
+value = 80.0
+
+[node name="PercentLabel" type="Label" parent="CenterContainer/Panel/Margin/VBox/SfxRow"]
+custom_minimum_size = Vector2(52, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "80%"
+horizontal_alignment = 2
+
+[node name="Spacer" type="Control" parent="CenterContainer/Panel/Margin/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="BottomSeparator" type="HSeparator" parent="CenterContainer/Panel/Margin/VBox"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="ActionsRow" type="HBoxContainer" parent="CenterContainer/Panel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="ResetButton" type="Button" parent="CenterContainer/Panel/Margin/VBox/ActionsRow"]
+custom_minimum_size = Vector2(150, 42)
+layout_mode = 2
+text = "恢复默认"
+
+[node name="CloseButton" type="Button" parent="CenterContainer/Panel/Margin/VBox/ActionsRow"]
+custom_minimum_size = Vector2(180, 42)
+layout_mode = 2
+theme_type_variation = &"ButtonPrimary"
+text = "完成"

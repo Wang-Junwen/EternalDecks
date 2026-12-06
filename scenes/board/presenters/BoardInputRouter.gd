@@ -170,6 +170,7 @@ func on_active_hand_card_rotated(cid: int, is_rotated: bool) -> void:
 	var card := st.get_card(cid)
 	if card != null:
 		card.is_rotated = is_rotated
+		ThemeStyles.play_ui_sfx(&"C-05", 0.03)
 	if _state_machine != null and _state_machine.current_state == InputStateMachine.State.PLAY_MODE and _state_machine.selected_hand_card_id == cid:
 		_state_machine.refresh_play_mode_highlights()
 
@@ -181,6 +182,7 @@ func on_active_hand_card_clicked(cid: int) -> void:
 			_state_machine.submit_mummy_draw_seat(card.owner_seat_id)
 		return
 	if _state_machine != null:
+		ThemeStyles.play_ui_sfx(&"C-02", 0.04)
 		_state_machine.on_hand_card_clicked(cid)
 
 func on_inactive_hand_card_clicked(seat_id: int) -> void:

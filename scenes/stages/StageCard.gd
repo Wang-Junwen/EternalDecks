@@ -347,6 +347,8 @@ func _on_gui_input(event: InputEvent) -> void:
 
 func _activate_card() -> void:
 	if is_unlocked:
+		ThemeStyles.play_ui_sfx(&"U-01", 0.025)
 		stage_clicked.emit(stage_id)
 	else:
+		ThemeStyles.play_ui_sfx(&"C-11", 0.02)
 		play_shake()

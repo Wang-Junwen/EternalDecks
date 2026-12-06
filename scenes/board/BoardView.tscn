@@ -84,6 +84,13 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 12
 text = "UI_BOARD_RESTART_BTN"
 
+[node name="SettingsButton" type="Button" parent="RootMargin/MainVBox/TopSection/TopBar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(80, 30)
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "⚙ 设置"
+
 [node name="PauseButton" type="Button" parent="RootMargin/MainVBox/TopSection/TopBar"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(80, 30)

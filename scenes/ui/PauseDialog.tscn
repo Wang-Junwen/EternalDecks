@@ -32,7 +32,7 @@ grow_vertical = 2
 mouse_filter = 1
 
 [node name="Panel" type="Panel" parent="CenterContainer"]
-custom_minimum_size = Vector2(400, 320)
+custom_minimum_size = Vector2(400, 370)
 layout_mode = 2
 mouse_filter = 1
 
@@ -70,6 +70,11 @@ custom_minimum_size = Vector2(0, 42)
 layout_mode = 2
 theme_type_variation = &"ButtonPrimary"
 text = "UI_DIALOG_PAUSE_RESUME"
+
+[node name="SettingsButton" type="Button" parent="CenterContainer/Panel/Margin/VBox"]
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+text = "⚙ 音频设置"
 
 [node name="RestartButton" type="Button" parent="CenterContainer/Panel/Margin/VBox"]
 custom_minimum_size = Vector2(0, 42)

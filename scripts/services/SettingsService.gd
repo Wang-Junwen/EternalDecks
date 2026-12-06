@@ -14,6 +14,9 @@ var _settings_path: String = SETTINGS_PATH
 var master_volume: float = 0.8
 var bgm_volume: float = 0.8
 var sfx_volume: float = 0.8
+var master_muted: bool = false
+var bgm_muted: bool = false
+var sfx_muted: bool = false
 var fullscreen: bool = false
 var animation_speed_scale: float = 1.0
 var reduce_motion: bool = false
@@ -32,6 +35,9 @@ func load_settings(path: String = "") -> void:
 			master_volume = clampf(float(cfg.get_value("audio", "master_volume", 0.8)), 0.0, 1.0)
 			bgm_volume = clampf(float(cfg.get_value("audio", "bgm_volume", 0.8)), 0.0, 1.0)
 			sfx_volume = clampf(float(cfg.get_value("audio", "sfx_volume", 0.8)), 0.0, 1.0)
+			master_muted = bool(cfg.get_value("audio", "master_muted", false))
+			bgm_muted = bool(cfg.get_value("audio", "bgm_muted", false))
+			sfx_muted = bool(cfg.get_value("audio", "sfx_muted", false))
 			fullscreen = bool(cfg.get_value("display", "fullscreen", false))
 			animation_speed_scale = clampf(float(cfg.get_value("accessibility", "animation_speed_scale", 1.0)), 0.5, 3.0)
 			reduce_motion = bool(cfg.get_value("accessibility", "reduce_motion", false))
@@ -48,6 +54,9 @@ func save_settings(path: String = "") -> bool:
 	cfg.set_value("audio", "master_volume", master_volume)
 	cfg.set_value("audio", "bgm_volume", bgm_volume)
 	cfg.set_value("audio", "sfx_volume", sfx_volume)
+	cfg.set_value("audio", "master_muted", master_muted)
+	cfg.set_value("audio", "bgm_muted", bgm_muted)
+	cfg.set_value("audio", "sfx_muted", sfx_muted)
 	cfg.set_value("display", "fullscreen", fullscreen)
 	cfg.set_value("accessibility", "animation_speed_scale", animation_speed_scale)
 	cfg.set_value("accessibility", "reduce_motion", reduce_motion)
@@ -61,13 +70,16 @@ func reset_to_defaults() -> void:
 	settings_changed.emit(&"master_volume", master_volume)
 	settings_changed.emit(&"bgm_volume", bgm_volume)
 	settings_changed.emit(&"sfx_volume", sfx_volume)
+	settings_changed.emit(&"master_muted", master_muted)
+	settings_changed.emit(&"bgm_muted", bgm_muted)
+	settings_changed.emit(&"sfx_muted", sfx_muted)
 	settings_changed.emit(&"fullscreen", fullscreen)
 	settings_changed.emit(&"animation_speed_scale", animation_speed_scale)
 	settings_changed.emit(&"reduce_motion", reduce_motion)
 
 func set_master_volume(volume: float, persist: bool = true) -> void:
 	master_volume = clampf(volume, 0.0, 1.0)
-	_apply_audio_bus_volume(&"Master", master_volume)
+	_apply_audio_bus_volume(&"Master", master_volume, master_muted)
 	if persist:
 		save_settings()
 	settings_changed.emit(&"master_volume", master_volume)
@@ -75,19 +87,55 @@ func set_master_volume(volume: float, persist: bool = true) -> void:
 func get_master_volume() -> float:
 	return master_volume
 
+func set_master_muted(muted: bool, persist: bool = true) -> void:
+	master_muted = muted
+	_apply_audio_bus_volume(&"Master", master_volume, master_muted)
+	if persist:
+		save_settings()
+	settings_changed.emit(&"master_muted", master_muted)
+
+func is_master_muted() -> bool:
+	return master_muted
+
 func set_bgm_volume(volume: float, persist: bool = true) -> void:
 	bgm_volume = clampf(volume, 0.0, 1.0)
-	_apply_audio_bus_volume(&"BGM", bgm_volume)
+	_apply_audio_bus_volume(&"BGM", bgm_volume, bgm_muted)
 	if persist:
 		save_settings()
 	settings_changed.emit(&"bgm_volume", bgm_volume)
 
+func get_bgm_volume() -> float:
+	return bgm_volume
+
+func set_bgm_muted(muted: bool, persist: bool = true) -> void:
+	bgm_muted = muted
+	_apply_audio_bus_volume(&"BGM", bgm_volume, bgm_muted)
+	if persist:
+		save_settings()
+	settings_changed.emit(&"bgm_muted", bgm_muted)
+
+func is_bgm_muted() -> bool:
+	return bgm_muted
+
 func set_sfx_volume(volume: float, persist: bool = true) -> void:
 	sfx_volume = clampf(volume, 0.0, 1.0)
-	_apply_audio_bus_volume(&"SFX", sfx_volume)
+	_apply_audio_bus_volume(&"SFX", sfx_volume, sfx_muted)
 	if persist:
 		save_settings()
 	settings_changed.emit(&"sfx_volume", sfx_volume)
+
+func get_sfx_volume() -> float:
+	return sfx_volume
+
+func set_sfx_muted(muted: bool, persist: bool = true) -> void:
+	sfx_muted = muted
+	_apply_audio_bus_volume(&"SFX", sfx_volume, sfx_muted)
+	if persist:
+		save_settings()
+	settings_changed.emit(&"sfx_muted", sfx_muted)
+
+func is_sfx_muted() -> bool:
+	return sfx_muted
 
 func set_fullscreen(enabled: bool, persist: bool = true) -> void:
 	fullscreen = enabled
@@ -117,24 +165,27 @@ func _reset_fields_to_defaults() -> void:
 	master_volume = 0.8
 	bgm_volume = 0.8
 	sfx_volume = 0.8
+	master_muted = false
+	bgm_muted = false
+	sfx_muted = false
 	fullscreen = false
 	animation_speed_scale = 1.0
 	reduce_motion = false
 
 func _apply_all_runtime_settings() -> void:
-	_apply_audio_bus_volume(&"Master", master_volume)
-	_apply_audio_bus_volume(&"BGM", bgm_volume)
-	_apply_audio_bus_volume(&"SFX", sfx_volume)
+	_apply_audio_bus_volume(&"Master", master_volume, master_muted)
+	_apply_audio_bus_volume(&"BGM", bgm_volume, bgm_muted)
+	_apply_audio_bus_volume(&"SFX", sfx_volume, sfx_muted)
 	_apply_fullscreen(fullscreen)
 
-func _apply_audio_bus_volume(bus_name: StringName, volume: float) -> void:
+func _apply_audio_bus_volume(bus_name: StringName, volume: float, muted: bool = false) -> void:
 	var bus_idx: int = AudioServer.get_bus_index(bus_name)
 	if bus_idx < 0:
 		return
 	if OS.has_feature("headless") or DisplayServer.get_name() == "headless":
 		return
 	AudioServer.set_bus_volume_db(bus_idx, linear_to_db(maxf(volume, 0.0001)))
-	AudioServer.set_bus_mute(bus_idx, volume <= 0.0001)
+	AudioServer.set_bus_mute(bus_idx, muted or volume <= 0.0001)
 
 func _apply_fullscreen(enabled: bool) -> void:
 	if DisplayServer.get_name() == "headless":
